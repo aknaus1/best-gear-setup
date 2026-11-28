@@ -229,6 +229,7 @@ public class BestGearSetupPlugin extends Plugin
 		Theme.use(config.theme());
 		panel = new Sidebar(this, config, itemManager, spriteManager, skillIconManager);
 		panel.showGuide(!"true".equals(configManager.getConfiguration(Options.GROUP, Options.GUIDE_KEY)));
+		panel.setSeenChanges(configManager.getConfiguration(Options.GROUP, Options.SEEN_KEY));
 		BufferedImage icon = Sidebar.createNavIcon();
 		navButton = NavigationButton.builder()
 			.tooltip("Best Gear Setup")
@@ -878,8 +879,9 @@ public class BestGearSetupPlugin extends Plugin
 			onPanel(Sidebar::refreshSearchFilter);
 			return;
 		}
-		// Per-account keys (owned items) change with every bank update; they must not trigger a search.
-		if (event.getProfile() != null)
+		// Per-account keys (owned items) change with every bank update; they must not trigger a search. Nor does
+		// noting which changes the panel's cards have shown.
+		if (event.getProfile() != null || Options.SEEN_KEY.equals(key))
 		{
 			return;
 		}

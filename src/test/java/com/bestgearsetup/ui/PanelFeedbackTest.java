@@ -136,6 +136,57 @@ public class PanelFeedbackTest
 	}
 
 	@Test
+	public void cardDotsClearOnceSeenAndReturnWithNewChanges() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() ->
+		{
+			Map<String, Object> saved = new java.util.HashMap<>();
+			BestGearSetupPlugin plugin = new BestGearSetupPlugin()
+			{
+				@Override public net.runelite.client.config.ConfigDescriptor getConfigDescriptor()
+				{
+					return com.bestgearsetup.ConfigItemsForTests.descriptor();
+				}
+				@Override public OwnedItems getOwnedItems() { return com.bestgearsetup.ConfigItemsForTests.emptyOwnedItems(); }
+				@Override public Map<Slot, SlotLock> getLocks() { return Collections.emptyMap(); }
+				@Override public Set<Integer> getExcluded() { return Collections.emptySet(); }
+				@Override public void setConfig(String key, Object value) { saved.put(key, value); }
+			};
+			Options changed = new Options()
+			{
+				@Override public int specDwh() { return 2; }
+				@Override public boolean aoe() { return true; }
+			};
+			Sidebar panel = new Sidebar(plugin, changed, null, null, null);
+			Sidebar.EditorButton fight = (Sidebar.EditorButton) named(panel, "fightEditorButton");
+			javax.swing.JButton conditions = (javax.swing.JButton) named(panel, "fightConditionsToggle");
+			assertTrue(fight.marked);
+			assertTrue("A card open before its editor is shown isn't seen", ((SidebarSection) conditions.getParent()).unseen());
+			fight.doClick();
+			assertTrue("Pre-fight preparation is still unseen", fight.marked);
+			assertFalse(((SidebarSection) conditions.getParent()).unseen());
+			((javax.swing.JButton) named(panel, "preparationToggle")).doClick();
+			assertFalse("Every changed card has been seen", fight.marked);
+			assertTrue("The count stays on the hover", fight.getToolTipText().endsWith("; 2 changed"));
+			assertNull("Nothing else was saved", saved.get(Options.GUIDE_KEY));
+
+			String seen = (String) saved.get(Options.SEEN_KEY);
+			Sidebar next = new Sidebar(plugin, changed, null, null, null);
+			next.setSeenChanges(seen);
+			assertFalse("Seen changes stay seen next time", ((Sidebar.EditorButton) named(next, "fightEditorButton")).marked);
+			Sidebar later = new Sidebar(plugin, new Options()
+			{
+				@Override public int specDwh() { return 3; }
+				@Override public boolean aoe() { return true; }
+			}, null, null, null);
+			later.setSeenChanges(seen);
+			assertTrue("A new change marks it again", ((Sidebar.EditorButton) named(later, "fightEditorButton")).marked);
+			assertFalse(((SidebarSection) named(later, "fightConditionsSection")).unseen());
+			assertTrue(((SidebarSection) named(later, "preparationSection")).unseen());
+		});
+	}
+
+	@Test
 	public void emptySearchesSayWhyAndWhichTargetIsKept() throws Exception
 	{
 		GameData data = WikiGameData.get(RuneLiteAPI.GSON).gameData(RuneLiteAPI.GSON);

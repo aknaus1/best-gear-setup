@@ -176,6 +176,21 @@ final class SettingRows
 		return count;
 	}
 
+	/** The saved values under {@code within} that differ from their defaults, whatever the target shows or forces. */
+	String state(Container within)
+	{
+		ArrayList<String> changed = new ArrayList<>();
+		settings.forEach((key, getter) ->
+		{
+			Object value = getter.apply(config);
+			if (SwingUtilities.isDescendingFrom(rows.get(key), within) && !Objects.equals(value, getter.apply(DEFAULTS)))
+			{
+				changed.add(key + "=" + value);
+			}
+		});
+		return Integer.toString(changed.hashCode(), 36);
+	}
+
 	private static Object shown(JComponent control)
 	{
 		return control instanceof JCheckBox ? (Object) ((JCheckBox) control).isSelected()

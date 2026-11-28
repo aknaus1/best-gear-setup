@@ -29,6 +29,8 @@ public interface Options extends Config
 	String CUSTOM_THEME_KEY = "customTheme";
 	/** Whether the sidebar's Getting started guide was closed; set by the panel, not a config item. */
 	String GUIDE_KEY = "guideSeen";
+	/** The changes each editor card held when last opened, so its dot stays cleared; set by the panel. */
+	String SEEN_KEY = "seenChanges";
 
 	/**
 	 * A search snapshot returns its captured value; a plain config or RuneLite's own config proxy uses the declared

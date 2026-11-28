@@ -7,6 +7,11 @@ the Plugin Hub.
 
 ## Unreleased
 
+- The dots on **Assumptions**, **Rules** and **Settings** now mark changes you haven't looked at yet. Each card with
+  changes shows its own dot, which clears once you open that card in its editor, and the button's dot clears once
+  every such card is seen. They stay cleared after a restart and come back only when a card's changes differ from
+  what it showed you last, e.g. a setting changed on RuneLite's config page. The hover still counts every change.
+
 ## 1.1.5 (in progress)
 
 - Field Guide: right-click a result item to look it up in Field Guide (shown while that plugin is on); Field Guide

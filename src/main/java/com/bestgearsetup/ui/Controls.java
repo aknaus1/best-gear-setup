@@ -271,6 +271,16 @@ final class Controls
 		button.setFocusable(false);
 	}
 
+	/** A dot in the theme's accent midway down the right edge, clear of the corner studs some frames draw. */
+	static void dot(Graphics g, JComponent c)
+	{
+		Graphics2D dot = (Graphics2D) g.create();
+		dot.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		dot.setColor(Theme.color("accent"));
+		dot.fillOval(c.getWidth() - 8, c.getHeight() / 2 - 2, 5, 5);
+		dot.dispose();
+	}
+
 	/** A clickable row in a suggestion list, matching the monster search rows; it keeps its own padding border. */
 	static void listRow(AbstractButton button)
 	{
