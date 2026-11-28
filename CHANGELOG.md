@@ -7,11 +7,6 @@ the Plugin Hub.
 
 ## Unreleased
 
-- The dots on **Assumptions**, **Rules** and **Settings** now mark changes you haven't looked at yet. Each card with
-  changes shows its own dot, which clears once you open that card in its editor, and the button's dot clears once
-  every such card is seen. They stay cleared after a restart and come back only when a card's changes differ from
-  what it showed you last, e.g. a setting changed on RuneLite's config page. The hover still counts every change.
-
 ## 1.1.5 (in progress)
 
 - Field Guide: right-click a result item to look it up in Field Guide (shown while that plugin is on); Field Guide
@@ -65,12 +60,15 @@ the Plugin Hub.
   the **?** by the title opens it again. Players updating from an earlier version don't get it automatically.
 - *Find best setup* is now **Search again**: picking a monster or changing a setting already searches, so the button
   is for catching up with new gear, levels and prices.
-- **Assumptions**, **Rules** and **Settings** show a dot in the theme's accent while anything in them is changed
-  from its default; the hover says how many. Every card in those editors counts its changed options in its heading,
-  like the rule cards (Pre-fight preparation now also counts the tome and *Use active defence* turned off). Options
-  hidden for the target, or forced on by it, don't count. Rules now counts all its rules (prayers, spells and owned
-  items too), not only locks and exclusions, and no longer adds the count to its label. Highlight and menu settings
-  changed on RuneLite's config page now show in the panel too.
+- **Assumptions**, **Rules** and **Settings** show a dot in the theme's accent while they hold changes you haven't
+  looked at yet. Each card with changes shows its own dot, which clears once you open that card in its editor; the
+  button's dot clears once every such card is seen. They stay cleared after a restart and come back only when a
+  card's changes differ from what it showed you last, e.g. a setting changed on RuneLite's config page. The hover
+  says how many options are changed from their defaults. Every card in those editors counts its changed options in
+  its heading, like the rule cards (Pre-fight preparation now also counts the tome and *Use active defence* turned
+  off). Options hidden for the target, or forced on by it, don't count. Rules now counts all its rules (prayers,
+  spells and owned items too), not only locks and exclusions, and no longer adds the count to its label. Highlight
+  and menu settings changed on RuneLite's config page now show in the panel too.
 
 ## 1.1.4 (released 2026-11-25)
 
