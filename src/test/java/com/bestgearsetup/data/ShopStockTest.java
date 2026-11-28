@@ -4,16 +4,37 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
-import com.google.gson.JsonParser;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 import org.junit.Test;
 
-/** No GE's shop stock: coin prices, other currencies and catalogued variants. */
+/** No GE's shop stock, as Field Guide reports it: coin prices, other currencies and catalogued variants. */
 public class ShopStockTest
 {
-	private static final ShopStock STOCK = ShopStock.parse(new JsonParser().parse(
-		"{\"coins\": {\"1\": 500, \"2\": 300, \"5\": 40}, \"other\": {\"3\": [\"Tokkul\", 78000], \"4\": [\"Castle wars ticket\", 6],"
-			+ " \"5\": [\"Tokkul\", 1]}}").getAsJsonObject());
+	private static final ShopStock STOCK = ShopStock.fromFieldGuide(message(
+		map(1, 500, 2, 300, 5, 40), map(3, "78,000 Tokkul", 4, "6 Castle wars ticket", 5, "1 Tokkul")));
+
+	private static Map<Integer, Object> map(Object... pairs)
+	{
+		Map<Integer, Object> map = new HashMap<>();
+		for (int i = 0; i < pairs.length; i += 2)
+		{
+			map.put((Integer) pairs[i], pairs[i + 1]);
+		}
+		return map;
+	}
+
+	private static Map<String, Object> message(Map<Integer, Object> coins, Map<Integer, Object> other)
+	{
+		Map<String, Object> data = new HashMap<>();
+		data.put("version", 1);
+		data.put("known", true);
+		data.put("coins", coins);
+		data.put("other", other);
+		return data;
+	}
 
 	private static Gear gear(int id, Integer... variants)
 	{
@@ -53,12 +74,19 @@ public class ShopStockTest
 	}
 
 	@Test
-	public void theBundledSnapshotPricesRealShopItems()
+	public void fieldGuidesStoppedOtherVersionsAndMalformedMessagesGiveNoStock()
 	{
-		ShopStock bundled = ShopStock.bundled();
-		assertTrue(bundled.price(gear(1127)) > 0);
-		assertEquals("78,000 Tokkul", bundled.otherPrice(gear(6568)));
-		assertTrue(bundled.stocks(gear(8839)));
-		assertFalse(bundled.stocks(gear(4151)));
+		assertNull(ShopStock.fromFieldGuide(null));
+		Map<String, Object> stopped = new HashMap<>();
+		stopped.put("version", 1);
+		stopped.put("stopped", true);
+		assertNull(ShopStock.fromFieldGuide(stopped));
+		Map<String, Object> later = message(map(1, 500), map());
+		later.put("version", 2);
+		assertNull(ShopStock.fromFieldGuide(later));
+		assertNull("A price that isn't an int", ShopStock.fromFieldGuide(message(map(1, "500"), map())));
+		assertNull(ShopStock.fromFieldGuide(message(map(1, 500), map(2, 7))));
+		assertEquals(ShopStock.of(Collections.singletonMap(1, 500L), Collections.emptyMap()),
+			ShopStock.fromFieldGuide(message(map(1, 500), map())));
 	}
 }

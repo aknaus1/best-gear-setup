@@ -7,6 +7,11 @@ the Plugin Hub.
 
 ## Unreleased
 
+- **No GE** now asks the Field Guide plugin what shops sell your account: only shops and items whose quest, skill
+  and diary requirements you meet, at the cheapest price you qualify for (Barrows gloves 104,000 with the Lumbridge
+  & Draynor elite diary, else 130,000). Without Field Guide on, the setting isn't shown. The bundled shop snapshot
+  and its Wiki scraper are gone.
+
 ## 1.1.5 (in progress)
 
 - Field Guide: right-click a result item to look it up in Field Guide (shown while that plugin is on); Field Guide

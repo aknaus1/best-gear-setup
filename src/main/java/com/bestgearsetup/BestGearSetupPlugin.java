@@ -146,6 +146,8 @@ public class BestGearSetupPlugin extends Plugin
 	private volatile Map<Integer, Long> prices = Collections.emptyMap();
 	/** The shop stock the latest search priced with (No GE), or null. */
 	private volatile ShopStock shopPrices;
+	/** What shops sell this account, as Field Guide last said; null while Field Guide is off. No GE needs it. */
+	private volatile ShopStock fieldGuideShops;
 	volatile Summary lastSearched;
 	/** Equipment ids and their variants: the only ownership changes that can alter a result. */
 	volatile Set<Integer> gearIds = Collections.emptySet();
@@ -271,11 +273,22 @@ public class BestGearSetupPlugin extends Plugin
 		{
 			requestGameData();
 		}
+		// Field Guide answers if it's running; if it starts later, its "ready" asks again.
+		askFieldGuideForShops();
+	}
+
+	private void askFieldGuideForShops()
+	{
+		Map<String, Object> request = new HashMap<>();
+		request.put("reply", "bestgearsetup");
+		request.put("version", 1);
+		eventBus.post(new PluginMessage("fieldguide", "shopAccess", request));
 	}
 
 	@Override
 	protected void shutDown()
 	{
+		fieldGuideShops = null;
 		lifecycle.incrementAndGet();
 		searchGeneration.incrementAndGet();
 		// Release the setups (and through them the catalogue) and stop running searches from storing more.
@@ -926,12 +939,22 @@ public class BestGearSetupPlugin extends Plugin
 	}
 
 	/**
-	 * Field Guide asks for a monster's best setup: {"npc": id, "name": optional, "level": optional, 0 unknown}.
-	 * Malformed requests are ignored.
+	 * Field Guide asks for a monster's best setup: {"npc": id, "name": optional, "level": optional, 0 unknown}, or
+	 * says what shops sell this account (see {@link ShopStock#fromFieldGuide}). Malformed requests are ignored.
 	 */
 	@Subscribe
 	public void onPluginMessage(PluginMessage message)
 	{
+		if ("fieldguide".equals(message.getNamespace()) && "ready".equals(message.getName()))
+		{
+			askFieldGuideForShops();
+			return;
+		}
+		if ("bestgearsetup".equals(message.getNamespace()) && "shopAccess".equals(message.getName()))
+		{
+			setFieldGuideShops(ShopStock.fromFieldGuide(message.getData()));
+			return;
+		}
 		if (!"bestgearsetup".equals(message.getNamespace()) || !"lookup".equals(message.getName()))
 		{
 			return;
@@ -2128,10 +2151,36 @@ public class BestGearSetupPlugin extends Plugin
 		});
 	}
 
-	/** No GE's shop stock when the search may buy (budget or best in slot), else null. */
-	static ShopStock shopStock(Options config)
+	/** Field Guide's latest answer (null when it stopped); No GE searches again with it when it changes. */
+	void setFieldGuideShops(ShopStock shops)
 	{
-		return config.noGe() && !config.mode().isHeldOnly() ? ShopStock.bundled() : null;
+		ShopStock before = fieldGuideShops;
+		fieldGuideShops = shops;
+		if (!Objects.equals(before, shops))
+		{
+			onPanel(Sidebar::updateNoGe);
+			if (config.noGe())
+			{
+				rerun();
+			}
+		}
+	}
+
+	/** Whether Field Guide has said what shops sell this account, which No GE needs. */
+	public boolean hasShopAccess()
+	{
+		return fieldGuideShops != null;
+	}
+
+	/** No GE's shop stock when the search may buy (budget or best in slot) and Field Guide has answered, else null. */
+	ShopStock shopStock(Options config)
+	{
+		return shopStock(config, fieldGuideShops);
+	}
+
+	static ShopStock shopStock(Options config, ShopStock fieldGuide)
+	{
+		return config.noGe() && !config.mode().isHeldOnly() ? fieldGuide : null;
 	}
 
 	/**
@@ -2148,6 +2197,12 @@ public class BestGearSetupPlugin extends Plugin
 				map.computeIfAbsent(item.getId(), key -> shops != null && shops.stocks(item) ? shops.price(item)
 					: ItemCosts.price(item, itemManager::getItemPrice, id -> itemManager.getItemComposition(id).isTradeable()));
 			}
+		}
+		if (shops != null)
+		{
+			// No id is negative: this keys the search cache to Field Guide's answer, which can change what's stocked
+			// without changing a price.
+			map.put(-1, (long) shops.hashCode());
 		}
 		return map;
 	}
