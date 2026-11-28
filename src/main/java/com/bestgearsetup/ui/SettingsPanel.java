@@ -99,6 +99,6 @@ class SettingsPanel extends JPanel
 
 	private void summarise()
 	{
-		accordion.summarise(settingRows::changed);
+		accordion.summarise(settingRows);
 	}
 }

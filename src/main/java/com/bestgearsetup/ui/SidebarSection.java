@@ -1,9 +1,8 @@
 package com.bestgearsetup.ui;
 
 import java.awt.*;
-import java.util.ArrayList;
+import java.util.*;
 import java.util.List;
-import java.util.function.ToIntFunction;
 import javax.swing.*;
 import javax.swing.border.AbstractBorder;
 import javax.swing.border.EmptyBorder;
@@ -16,17 +15,32 @@ class SidebarSection extends JPanel
 	private static final int GAP = 4;
 
 	private final Accordion accordion;
+	private final String key;
 	private final String title;
-	private final JButton toggle = new JButton();
+	private final JButton toggle = new JButton()
+	{
+		@Override
+		protected void paintComponent(Graphics g)
+		{
+			super.paintComponent(g);
+			if (unseen())
+			{
+				Controls.dot(g, this);
+			}
+		}
+	};
 	private final JPanel content = new JPanel();
 	private String summary = "";
 	private int count;
+	/** What the card's changes are; while it differs from what was last seen, the card shows a dot. */
+	private String state = "";
 	/** What the section covers, shown under the expand / collapse hint. */
 	private String description;
 
 	private SidebarSection(Accordion accordion, String key, String title)
 	{
 		this.accordion = accordion;
+		this.key = key;
 		this.title = title;
 		setName(key + "Section");
 		setLayout(new BorderLayout());
@@ -60,10 +74,41 @@ class SidebarSection extends JPanel
 	/** Show how many options or rules in this card are changed from their defaults. */
 	void setSummary(int count)
 	{
+		setSummary(count, String.valueOf(count));
+	}
+
+	/** Show the count, and mark the card until {@code state} has been seen. */
+	void setSummary(int count, String state)
+	{
 		this.count = count;
+		this.state = state;
 		summary = count > 0 ? " (" + count + ")" : "";
 		updateToggle();
+		view();
 		accordion.onChange.run();
+	}
+
+	/** Whether this card shows on the screen for this target. */
+	private boolean inView()
+	{
+		return getParent() != null && getParent().isVisible();
+	}
+
+	/** Whether this card holds changes that haven't been seen since they were made. */
+	boolean unseen()
+	{
+		return count > 0 && inView() && !state.equals(accordion.seen.get(key));
+	}
+
+	/** Note the changes as seen while the card is open in the editor in view. */
+	private void view()
+	{
+		if (accordion.open && content.isVisible() && unseen())
+		{
+			accordion.seen.put(key, state);
+			toggle.repaint();
+			accordion.onSeen.run();
+		}
 	}
 
 	void setToolTip(String description)
@@ -81,6 +126,7 @@ class SidebarSection extends JPanel
 		}
 		content.setVisible(expanded);
 		updateToggle();
+		view();
 		revalidate();
 		repaint();
 	}
@@ -128,6 +174,14 @@ class SidebarSection extends JPanel
 		Runnable onChange = () ->
 		{
 		};
+		/** The state each card's changes were in when last seen, by card; shared by every editor. */
+		Map<String, String> seen = new HashMap<>();
+		/** Runs when a card's changes are seen, to save that and clear the editor's mark. */
+		Runnable onSeen = () ->
+		{
+		};
+		/** Whether this group's editor is the view shown. */
+		private boolean open;
 
 		Accordion(boolean independent)
 		{
@@ -153,17 +207,29 @@ class SidebarSection extends JPanel
 			return row;
 		}
 
-		/** Set each card's count; {@code changed} counts the options a card holds that are not at their default. */
-		void summarise(ToIntFunction<SidebarSection> changed)
+		/** Set each card's count of the options it holds that are not at their default. */
+		void summarise(SettingRows rows)
 		{
-			sections.forEach(section -> section.setSummary(changed.applyAsInt(section)));
+			sections.forEach(section -> section.setSummary(rows.changed(section), rows.state(section)));
 		}
 
 		/** The counts of the cards in view; a card hidden for this target doesn't count. */
 		int changed()
 		{
-			return sections.stream().filter(section -> section.getParent() != null && section.getParent().isVisible())
-				.mapToInt(section -> section.count).sum();
+			return sections.stream().filter(SidebarSection::inView).mapToInt(section -> section.count).sum();
+		}
+
+		/** Whether any card in view holds changes not yet seen. */
+		boolean unseen()
+		{
+			return sections.stream().anyMatch(SidebarSection::unseen);
+		}
+
+		/** Show or leave this group's editor; the cards open in it count as seen. */
+		void setOpen(boolean open)
+		{
+			this.open = open;
+			sections.forEach(SidebarSection::view);
 		}
 
 		SidebarSection create(String key, String title)

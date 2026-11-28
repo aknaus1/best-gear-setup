@@ -150,7 +150,7 @@ public class SidebarLayoutTest
 				// Each editor's change dot is painted inside its button, so marking all three leaves the labels room.
 				for (String name : new String[]{"fightEditorButton", "gearEditorButton", "settingsButton"})
 				{
-					((Sidebar.EditorButton) named(panel, name)).mark(99, "changed");
+					((Sidebar.EditorButton) named(panel, name)).mark(99, true, "changed");
 				}
 				layout(panel);
 				layout(panel);

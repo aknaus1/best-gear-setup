@@ -99,7 +99,7 @@ class FightOptionsPanel extends JPanel
 		settingRows.row("expensiveItemThreshold").setVisible(riskLimited);
 		settingRows.row("forinthrySurge").setVisible(target.getName().contains("revenant") && selected("wilderness"));
 		settingRows.row("specTomeOfWater").setVisible(selected("specVulnerability"));
-		accordion.summarise(settingRows::changed);
+		accordion.summarise(settingRows);
 		revalidate();
 	}
 

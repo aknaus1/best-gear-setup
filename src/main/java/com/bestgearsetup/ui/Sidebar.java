@@ -67,6 +67,8 @@ public class Sidebar extends PluginPanel
 	private final JButton filterBadge = new JButton("Bosses");
 	private JButton editorOrigin;
 	private final Map<String, JButton> editorBackButtons = new HashMap<>();
+	/** The state each editor card's changes were in when last seen, by card. */
+	private final Map<String, String> seen = new HashMap<>();
 	private final JLabel budgetError = new JLabel();
 	private final JLabel noMatches = new JLabel();
 	final JButton findButton = new JButton("Search again");
@@ -125,10 +127,16 @@ public class Sidebar extends PluginPanel
 		this.sprites = new SpriteCache(spriteManager);
 		this.skillIcons = skillIconManager;
 		this.constraints = new ConstraintsPanel(plugin, itemManager, spriteManager == null ? null : sprites);
-		for (SidebarSection.Accordion editor : Arrays.asList(fightOptions.accordion, constraints.accordion,
-			settingsPanel.accordion))
+		for (SidebarSection.Accordion editor : editors())
 		{
+			editor.seen = seen;
 			editor.onChange = this::markEditors;
+			editor.onSeen = () ->
+			{
+				plugin.setConfig(Options.SEEN_KEY, seen.entrySet().stream().map(e -> e.getKey() + ":" + e.getValue())
+					.collect(Collectors.joining(",")));
+				markEditors();
+			};
 		}
 
 		setLayout(new BorderLayout());
@@ -516,15 +524,34 @@ public class Sidebar extends PluginPanel
 		Controls.restyle(this);
 	}
 
-	/** Mark each editor's button while its options differ from their defaults or it holds rules. */
-	private void markEditors()
+	private List<SidebarSection.Accordion> editors()
 	{
-		fightButton.mark(fightOptions.accordion.changed(), "changed");
-		gearButton.mark(constraints.accordion.changed(), "set");
-		settingsButton.mark(settingsPanel.accordion.changed(), "changed");
+		return Arrays.asList(fightOptions.accordion, constraints.accordion, settingsPanel.accordion);
 	}
 
-	/** An editor's button, with a dot in the theme's accent at its right while the editor holds changes. */
+	/** Restore which changes each editor card last showed, as saved under {@link Options#SEEN_KEY}. */
+	public void setSeenChanges(String saved)
+	{
+		for (String entry : saved == null ? new String[0] : saved.split(","))
+		{
+			String[] parts = entry.split(":", 2);
+			if (parts.length == 2) { seen.put(parts[0], parts[1]); }
+		}
+		markEditors();
+	}
+
+	/**
+	 * Mark each editor's button while a card in it holds changes not yet seen; its hover counts every option changed
+	 * from its default or rule set.
+	 */
+	private void markEditors()
+	{
+		fightButton.mark(fightOptions.accordion.changed(), fightOptions.accordion.unseen(), "changed");
+		gearButton.mark(constraints.accordion.changed(), constraints.accordion.unseen(), "set");
+		settingsButton.mark(settingsPanel.accordion.changed(), settingsPanel.accordion.unseen(), "changed");
+	}
+
+	/** An editor's button, with a dot in the theme's accent at its right while the editor holds unseen changes. */
 	static final class EditorButton extends JButton
 	{
 		private final String tip;
@@ -537,11 +564,11 @@ public class Sidebar extends PluginPanel
 			setToolTipText(tip);
 		}
 
-		void mark(int count, String what)
+		void mark(int count, boolean unseen, String what)
 		{
-			marked = count > 0;
-			setToolTipText(marked ? tip + "; " + count + " " + what : tip);
-			getAccessibleContext().setAccessibleDescription(marked ? count + " " + what : null);
+			marked = unseen;
+			setToolTipText(count > 0 ? tip + "; " + count + " " + what : tip);
+			getAccessibleContext().setAccessibleDescription(count > 0 ? count + " " + what : null);
 			repaint();
 		}
 
@@ -551,12 +578,7 @@ public class Sidebar extends PluginPanel
 			super.paintComponent(g);
 			if (marked)
 			{
-				Graphics2D dot = (Graphics2D) g.create();
-				dot.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-				dot.setColor(Theme.color("accent"));
-				// Midway down the right edge, clear of the corner studs some frames draw
-				dot.fillOval(getWidth() - 8, getHeight() / 2 - 2, 5, 5);
-				dot.dispose();
+				Controls.dot(g, this);
 			}
 		}
 	}
@@ -624,6 +646,11 @@ public class Sidebar extends PluginPanel
 	private void openEditor(String key)
 	{
 		views.show(cards, key);
+		String[] keys = {"fight", "gear", "settings"};
+		for (int i = 0; i < keys.length; i++)
+		{
+			editors().get(i).setOpen(keys[i].equals(key));
+		}
 		JButton back = editorBackButtons.get(key);
 		if (back != null) { back.requestFocusInWindow(); }
 		revalidate();
