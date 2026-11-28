@@ -7,6 +7,13 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Seen change dots load the RuneLite profile's own seen state on a profile switch and a new target, not only at
+  startup.
+- A Rules card's dot comes back when its rules change, even at the same count (one excluded item swapped for
+  another).
+- Theme colours are safe to read from the bank overlay while the Custom theme is edited.
+- Saving or undoing in the Custom theme editor re-themes the panel once, not twice.
+
 ## 1.1.5 (in progress)
 
 - Slot swaps: click a slot in a result's equipment grid to see the nearest better and worse items it could hold

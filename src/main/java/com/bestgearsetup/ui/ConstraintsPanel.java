@@ -165,7 +165,7 @@ class ConstraintsPanel extends JPanel
 			locks.list.add(ruleRow(icon, lockLabel(data, slot, lock), slotName, "Unlock " + slotName,
 				() -> plugin.setLock(slot, null)));
 		});
-		locks.finish(current.size(), "No locks.", "Clear locks", plugin::clearLocks);
+		locks.finish(current.entrySet(), "No locks.", "Clear locks", plugin::clearLocks);
 	}
 
 	/** What the lock list calls a lock: "Keep empty", "Always fill", or the locked item's name. */
@@ -198,7 +198,7 @@ class ConstraintsPanel extends JPanel
 				: boost != null || antifire != null ? "Boost" : null,
 				"Use " + name + " again", () -> plugin.setExcluded(id, false)));
 		}
-		exclusions.finish(excluded.size(), "No excluded items.", "Clear exclusions", plugin::clearExclusions);
+		exclusions.finish(excluded, "No excluded items.", "Clear exclusions", plugin::clearExclusions);
 	}
 
 	/** The prayer book with excluded prayers dimmed and outlined, then any other excluded names. */
@@ -214,7 +214,7 @@ class ConstraintsPanel extends JPanel
 				otherPrayers.add(ruleRow(iconLabel(), GameData.titleCase(name), "not a prayer", "Remove " + GameData.titleCase(name),
 					() -> plugin.setPrayerExcluded(name, false)));
 		}
-		prayers.setSummary(excluded.size());
+		prayers.setSummary(excluded);
 		prayers.revalidate();
 		prayers.repaint();
 	}
@@ -292,7 +292,7 @@ class ConstraintsPanel extends JPanel
 			owned.list.add(ruleRow(itemIcon(id), name, item == null ? null : item.getSlot().getDisplayName(),
 				"Unmark " + name, () -> plugin.setManualOwned(id, false)));
 		}
-		owned.finish(manual.size(), "None marked.", null, null);
+		owned.finish(manual, "None marked.", null, null);
 	}
 
 	/** Rebuild the blocked and forced cards from the current spell rules. */
@@ -325,7 +325,7 @@ class ConstraintsPanel extends JPanel
 		{
 			card.list.add(spellRow(name, known.get(name)));
 		}
-		card.finish(names.size(), empty, clearText, clear);
+		card.finish(names, empty, clearText, clear);
 	}
 
 	/** A spell rule shows its level and spellbook, or flags a stale name. */
@@ -631,8 +631,9 @@ class ConstraintsPanel extends JPanel
 		 * Count the listed rules in the header. An empty list says so; a list of several rules ends with a button
 		 * that clears them all.
 		 */
-		private void finish(int count, String empty, String clearText, Runnable clear)
+		private void finish(Collection<?> rules, String empty, String clearText, Runnable clear)
 		{
+			int count = rules.size();
 			if (count == 0)
 			{
 				JLabel none = new JLabel(empty);
@@ -651,7 +652,7 @@ class ConstraintsPanel extends JPanel
 			Controls.restyle(list);
 			list.revalidate();
 			list.repaint();
-			section.setSummary(count);
+			section.setSummary(rules);
 		}
 	}
 }

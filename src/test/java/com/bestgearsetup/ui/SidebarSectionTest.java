@@ -20,7 +20,7 @@ public class SidebarSectionTest
 			SidebarSection.Accordion accordion = new SidebarSection.Accordion(false);
 			SidebarSection fight = accordion.create("fightConditions", "Fight conditions");
 			SidebarSection gear = accordion.create("gearRules", "Locks & exclusions");
-			gear.setSummary(3);
+			gear.setSummary(java.util.Arrays.asList(1, 2, 3));
 			JButton fightToggle = (JButton) fight.getComponent(0);
 			JButton gearToggle = (JButton) gear.getComponent(0);
 			assertFalse(fight.getContent().isVisible());
@@ -37,6 +37,28 @@ public class SidebarSectionTest
 			assertEquals("Collapsed", gearToggle.getAccessibleContext().getAccessibleDescription());
 			fightToggle.doClick();
 			assertFalse(fight.getContent().isVisible());
+		});
+	}
+
+	@Test
+	public void aRuleCardIsMarkedAgainWhenItsRulesChangeAtTheSameCount() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() ->
+		{
+			SidebarSection.Accordion accordion = new SidebarSection.Accordion(true);
+			SidebarSection rules = accordion.create("exclusions", "Excluded items");
+			javax.swing.JPanel editor = new javax.swing.JPanel();
+			editor.add(rules);
+			rules.setSummary(java.util.Arrays.asList(4151));
+			assertTrue(rules.unseen());
+			rules.setExpanded(true);
+			accordion.setOpen(true);
+			assertFalse("Seen once open", rules.unseen());
+			accordion.setOpen(false);
+			rules.setSummary(java.util.Arrays.asList(4587));
+			assertTrue("Another item at the same count is new", rules.unseen());
+			rules.setSummary(java.util.Arrays.asList(4151));
+			assertFalse("Back to what was seen", rules.unseen());
 		});
 	}
 
