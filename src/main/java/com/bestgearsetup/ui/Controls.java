@@ -38,6 +38,8 @@ final class Controls
 	/** Which of primary, secondary, wiki or header a button is, so a theme change can repaint it. */
 	private static final String KIND = "bestgearsetup.kind";
 	private static final String ROLE = "bestgearsetup.role";
+	/** The theme key naming a button's words; see {@link #label}. */
+	private static final String LABEL = "bestgearsetup.label";
 	/** The Swing colours the panel is built with, in the order of the theme colours that replace them. */
 	private static final java.util.List<Color> BUILT = java.util.Arrays.asList(ColorScheme.DARK_GRAY_COLOR,
 		ColorScheme.DARKER_GRAY_COLOR, Color.WHITE, ColorScheme.LIGHT_GRAY_COLOR);
@@ -87,6 +89,13 @@ final class Controls
 		skin(button);
 	}
 
+	/** Puts the theme's words for {@code key} on a button, as {@link #restyle} does again at each theme change. */
+	static void label(AbstractButton button, String key)
+	{
+		button.putClientProperty(LABEL, key);
+		button.setText(Theme.text(key));
+	}
+
 	/**
 	 * Re-applies the current theme to every themed button under {@code root}. Every container is invalidated too:
 	 * Swing passes invalidation up only through valid parents, so a panel not laid out since it was built (such as a
@@ -102,6 +111,11 @@ final class Controls
 		for (Component child : root.getComponents())
 		{
 			Object kind = child instanceof JComponent ? ((JComponent) child).getClientProperty(KIND) : null;
+			Object label = child instanceof AbstractButton ? ((JComponent) child).getClientProperty(LABEL) : null;
+			if (label != null)
+			{
+				((AbstractButton) child).setText(Theme.text((String) label));
+			}
 			if (kind == null && child instanceof JComponent)
 			{
 				recolour((JComponent) child);

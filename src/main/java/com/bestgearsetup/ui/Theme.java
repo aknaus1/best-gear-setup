@@ -10,7 +10,8 @@ import lombok.RequiredArgsConstructor;
  * The panel's look, chosen with the Theme setting. Each theme is a bundled JSON file,
  * {@code /com/bestgearsetup/themes/<name>.json}, naming a painter for each kind of button, a frame for cards and
  * boxes, and their colours; any key a theme leaves out is read from Classic. Custom is the player's own, saved in
- * the hidden Custom theme setting and edited, exported and imported in Settings.
+ * the hidden Custom theme setting and edited, exported and imported in Settings; it can also change the words on the
+ * main buttons.
  */
 @RequiredArgsConstructor
 public enum Theme
@@ -43,6 +44,10 @@ public enum Theme
 	/** The Custom theme editor's data: each non-colour key's allowed values, labels and colour groups. */
 	static final JsonObject EDITOR = Names.load("/com/bestgearsetup/theme-editor.json");
 	static final JsonObject CHOICES = EDITOR.getAsJsonObject("choices");
+	/** The buttons whose words Custom can change, with the most characters each has room for. */
+	private static final JsonObject ROOM = EDITOR.getAsJsonObject("labels");
+	/** Their keys; Classic's values are the usual words. */
+	static final List<String> LABELS = new ArrayList<>(ROOM.keySet());
 	/** Longer than any real theme, short enough that a pasted mistake can't fill the config. */
 	private static final int MAX_JSON = 20_000;
 
@@ -115,7 +120,8 @@ public enum Theme
 			JsonElement value = theme.value(key);
 			if (!key.equals("_comment") && (theme == CLASSIC || !value.equals(entry.getValue())))
 			{
-				out.append(",\n  \"").append(key).append("\": \"").append(value.getAsString()).append('"');
+				// The value as JSON, so a label's quotes and backslashes are escaped
+				out.append(",\n  \"").append(key).append("\": ").append(value);
 			}
 		}
 		return out.append("\n}\n").toString();
@@ -125,6 +131,12 @@ public enum Theme
 	static String style(String key)
 	{
 		return current.value(key).getAsString();
+	}
+
+	/** The words this theme puts on a button, e.g. "Search again" for "searchLabel". */
+	public static String text(String key)
+	{
+		return current.get(key);
 	}
 
 	public static Color color(String key)
@@ -150,13 +162,20 @@ public enum Theme
 	}
 
 	/** What's wrong with one known key's value, or null. */
-	private static String problem(String key, JsonElement value)
+	static String problem(String key, JsonElement value)
 	{
 		if (key.equals("_comment"))
 		{
 			return null;
 		}
 		String text = value != null && value.isJsonPrimitive() ? value.getAsString() : "";
+		if (LABELS.contains(key))
+		{
+			// No "<", so a label can't turn a button into HTML
+			int room = ROOM.get(key).getAsInt();
+			return text.matches("[^<\\p{Cntrl}]{1," + room + "}") && !text.trim().isEmpty() ? null
+				: "The " + CLASSIC.get(key) + " label must be 1 to " + room + " characters, without <";
+		}
 		String kind = CLASSIC.data().has(key) ? CLASSIC.data().get(key).getAsString() : "";
 		if (kind.startsWith("#"))
 		{
@@ -172,7 +191,7 @@ public enum Theme
 		return key + " must be one of " + String.join(", ", names);
 	}
 
-	private static JsonObject parse(String json)
+	static JsonObject parse(String json)
 	{
 		if (json == null || json.length() > MAX_JSON)
 		{

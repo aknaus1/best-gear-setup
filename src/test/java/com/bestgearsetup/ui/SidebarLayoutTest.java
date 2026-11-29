@@ -184,6 +184,63 @@ public class SidebarLayoutTest
 		return null;
 	}
 
+	@Test
+	public void theLongestButtonLabelsStayInsideTheSidebarAndLeaveTheirNeighboursRoom() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() ->
+		{
+			// Each label as long as it may be, in wide letters
+			com.google.gson.JsonObject custom = new com.google.gson.JsonObject();
+			for (String key : Theme.LABELS)
+			{
+				String words = "Mmmmmmmmmmmmmmmmmmmm";
+				while (Theme.problem(key, new com.google.gson.JsonPrimitive(words)) != null)
+				{
+					words = words.substring(1);
+				}
+				custom.addProperty(key, words);
+			}
+			Theme.setCustom(custom.toString());
+			Theme.use(Theme.CUSTOM);
+			try
+			{
+				BestGearSetupPlugin plugin = org.mockito.Mockito.mock(BestGearSetupPlugin.class, org.mockito.Answers.RETURNS_MOCKS);
+				org.mockito.Mockito.doReturn(com.bestgearsetup.ConfigItemsForTests.descriptor()).when(plugin).getConfigDescriptor();
+				org.mockito.Mockito.doReturn(com.bestgearsetup.ConfigItemsForTests.emptyOwnedItems()).when(plugin).getOwnedItems();
+				Sidebar panel = new Sidebar(plugin, new Options() {}, null, null, null);
+				panel.modeBox.setSelectedItem(com.bestgearsetup.calc.SearchMode.BUDGET);
+				panel.applyTheme();
+				panel.setSize(225, 600);
+				for (int pass = 0; pass < 3; pass++) { layout(panel); }
+				String[][] buttons = {{"findButton", "searchLabel"}, {"clearSearch", "clearLabel"},
+					{"fightEditorButton", "assumptionsLabel"}, {"gearEditorButton", "rulesLabel"},
+					{"settingsButton", "settingsLabel"}, {"fightBack", "backLabel"}};
+				java.util.List<Component> checked = new java.util.ArrayList<>(java.util.Arrays.asList(panel.wikiButton, panel.useGpButton));
+				for (String[] button : buttons)
+				{
+					assertEquals(custom.get(button[1]).getAsString(), ((JButton) named(panel, button[0])).getText());
+					checked.add(named(panel, button[0]));
+				}
+				assertEquals(custom.get("wikiLabel").getAsString(), panel.wikiButton.getText());
+				for (Component c : checked)
+				{
+					assertTrue(c.getName() + " runs past its row: " + c.getBounds(),
+						c.getX() >= 0 && c.getX() + c.getWidth() <= c.getParent().getWidth());
+				}
+				for (Component c : new Component[]{named(panel, "findButton"), panel.budgetField,
+					panel.wikiButton.getParent().getComponent(0)})
+				{
+					assertTrue("Squeezed by its neighbour's label: " + c.getBounds(), c.getWidth() >= 60);
+				}
+			}
+			finally
+			{
+				Theme.use(Theme.CLASSIC);
+				Theme.setCustom("");
+			}
+		});
+	}
+
 	private static void assertFits(JScrollPane scroll, Component component)
 	{
 		Rectangle bounds = SwingUtilities.convertRectangle(component.getParent(), component.getBounds(),

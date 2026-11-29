@@ -1,5 +1,5 @@
 {
-  "_comment": "The Custom theme editor: 'choices' are the allowed values of each non-colour key (also what imports are checked against), 'names' their labels; the 'panel', 'cards', 'results' and 'details' colours are always listed, then the keys of each painter in use. Colour labels come from key names. 'contrast' lists, for each of those groups, a text colour and the fill it sits on (two for a gradient, measured at its middle); the editor flags any below 3:1.",
+  "_comment": "The Custom theme editor: 'choices' are the allowed values of each non-colour key (also what imports are checked against), 'names' their labels, 'labels' the buttons whose words Custom can change and the most characters each has room for (their Classic values are the defaults); the 'panel', 'cards', 'results' and 'details' colours are always listed, then the keys of each painter in use. Colour labels come from key names. 'contrast' lists, for each of those groups, a text colour and the fill it sits on (two for a gradient, measured at its middle); the editor flags any below 3:1.",
   "choices": {
     "primary": [
       "flat",
@@ -79,6 +79,16 @@
     "primaryFont": "Main button font",
     "buttonFont": "Button font",
     "details": "Details"
+  },
+  "labels": {
+    "searchLabel": 20,
+    "clearLabel": 12,
+    "assumptionsLabel": 12,
+    "rulesLabel": 12,
+    "settingsLabel": 12,
+    "backLabel": 20,
+    "wikiLabel": 8,
+    "gpLabel": 12
   },
   "panel": [
     "panel",

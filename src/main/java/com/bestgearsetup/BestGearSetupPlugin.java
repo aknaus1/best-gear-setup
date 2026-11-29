@@ -835,7 +835,7 @@ public class BestGearSetupPlugin extends Plugin
 		{
 			if (generation == searchGeneration.get())
 			{
-				p.clearResults("Account changed. Click Search again to use this account's levels and items.");
+				p.clearResults("Account changed. Click " + Theme.text("searchLabel") + " to use this account's levels and items.");
 			}
 			p.syncFromConfig();
 			p.updateOwnedStatus();

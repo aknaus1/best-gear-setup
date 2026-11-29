@@ -1,5 +1,5 @@
 {
-  "_comment": "The default look. Other themes list only what they change; any key they leave out is read from here. Painters: flat (FlatLaf chips), edge (flat chips with a coloured left edge, a lip on the main button), forged (gradient metal and stone, animated), ribbon (the game's Wiki banner, the Wiki's default), crystal (facets and a glint), wood (grain and brass studs), molten (obsidian cracks, rising embers; lava on the main button), arcane (stars, a pulsing outline and an orbiting spark). Frames: flat (square outline), chamfer (cut corners, dark rim) or plank (wood grain). New painters read <painter>Top/Bottom/Text for ordinary buttons and <painter>MainTop/MainBottom/MainText for the main one, plus <painter>Rim and <painter>HoverRim. corner (0-6 px), motion and texture (on/off) apply to every painter. panel, text, muted, well, wellOutline and focus colour the panel and its inputs; dpsEdge, specEdge, costEdge, styleEdge, tabSelected and owned colour the results. primaryFont and buttonFont: default, small, regular or bold. ghostHover, rowHover, badge*, scroll*, progress, boss and warning colour the smaller parts.",
+  "_comment": "The default look. Other themes list only what they change; any key they leave out is read from here. Painters: flat (FlatLaf chips), edge (flat chips with a coloured left edge, a lip on the main button), forged (gradient metal and stone, animated), ribbon (the game's Wiki banner, the Wiki's default), crystal (facets and a glint), wood (grain and brass studs), molten (obsidian cracks, rising embers; lava on the main button), arcane (stars, a pulsing outline and an orbiting spark). Frames: flat (square outline), chamfer (cut corners, dark rim) or plank (wood grain). New painters read <painter>Top/Bottom/Text for ordinary buttons and <painter>MainTop/MainBottom/MainText for the main one, plus <painter>Rim and <painter>HoverRim. corner (0-6 px), motion and texture (on/off) apply to every painter. panel, text, muted, well, wellOutline and focus colour the panel and its inputs; dpsEdge, specEdge, costEdge, styleEdge, tabSelected and owned colour the results. primaryFont and buttonFont: default, small, regular or bold. ghostHover, rowHover, badge*, scroll*, progress, boss and warning colour the smaller parts. searchLabel, clearLabel, assumptionsLabel, rulesLabel, settingsLabel, backLabel, wikiLabel and gpLabel are the words on those buttons (no <; theme-editor.json caps their length); the built-in themes keep these.",
   "primary": "flat",
   "secondary": "flat",
   "wiki": "ribbon",
@@ -107,5 +107,13 @@
   "scrollHover": "#676767",
   "progress": "#DC8A00",
   "boss": "#DC8A00",
-  "warning": "#FFD24D"
+  "warning": "#FFD24D",
+  "searchLabel": "Search again",
+  "clearLabel": "Clear search",
+  "assumptionsLabel": "Assumptions",
+  "rulesLabel": "Rules",
+  "settingsLabel": "Settings",
+  "backLabel": "Back to results",
+  "wikiLabel": "Wiki",
+  "gpLabel": "Use my GP"
 }
