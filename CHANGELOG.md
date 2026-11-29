@@ -7,11 +7,6 @@ the Plugin Hub.
 
 ## Unreleased
 
-- **Button labels** in the Custom theme editor rename the panel's buttons (Search again, Clear search, Assumptions,
-  Rules, Settings, Back to results, Wiki, Use my GP), each as long as its spot has room for (8 to 20 characters); an
-  empty field puts back the usual words. The labels are saved, exported and imported with Custom, kept by Start from and Surprise me, and the
-  Getting started guide names the buttons by them. Export now escapes quotes in theme values.
-
 ## 1.1.5 (in progress)
 
 - Field Guide: right-click a result item to look it up in Field Guide (shown while that plugin is on); Field Guide
@@ -74,6 +69,11 @@ the Plugin Hub.
   off). Options hidden for the target, or forced on by it, don't count. Rules now counts all its rules (prayers,
   spells and owned items too), not only locks and exclusions, and no longer adds the count to its label. Highlight
   and menu settings changed on RuneLite's config page now show in the panel too.
+- **Button labels** in the Custom theme editor rename the panel's buttons (Search again, Clear search, Assumptions,
+  Rules, Settings, Back to results, Wiki, Use my GP), each as long as its spot has room for (8 to 20 characters); an
+  empty field puts back the usual words. The labels are saved, exported and imported with Custom, kept by Start
+  from and Surprise me, and the Getting started guide names the buttons by them. Export now escapes quotes in theme
+  values.
 
 ## 1.1.4 (released 2026-11-25)
 
