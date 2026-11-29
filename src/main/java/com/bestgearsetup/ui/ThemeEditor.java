@@ -2,12 +2,12 @@ package com.bestgearsetup.ui;
 
 import com.bestgearsetup.BestGearSetupPlugin;
 import com.bestgearsetup.Options;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
+import com.google.gson.*;
 import java.awt.*;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.StringSelection;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
 import java.util.*;
 import java.util.List;
 import javax.swing.*;
@@ -20,7 +20,8 @@ import net.runelite.client.ui.components.ColorJButton;
  * The Custom theme's editor in Settings: start from any theme, choose painters and colours, and export or import
  * the theme as text through the clipboard. Until Custom is first saved the editor shows the panel's theme, so the
  * first change starts Custom from it; after that it shows and edits Custom. A preview stands in for the parts
- * Settings hides, Undo steps back through the session's changes, and text that is hard to read is flagged.
+ * Settings hides, Undo steps back through the session's changes, and text that is hard to read is flagged. Custom can
+ * also change the words on the panel's main buttons.
  */
 class ThemeEditor extends JPanel
 {
@@ -38,6 +39,9 @@ class ThemeEditor extends JPanel
 	private final JCheckBox everyUse = new JCheckBox("Change every use of a colour");
 	private final JPanel colours = new JPanel();
 	private final Map<String, ColorJButton> swatches = new LinkedHashMap<>();
+	/** Each button label's field, by theme key, under the Button labels heading. */
+	private final Map<String, JTextField> labels = new LinkedHashMap<>();
+	private final JPanel labelRows = new JPanel();
 	/** The colour groups shown open; all start closed. */
 	private final Set<String> open = new HashSet<>();
 	private final JLabel contrast = new JLabel();
@@ -73,7 +77,8 @@ class ThemeEditor extends JPanel
 		JButton start = new JButton("Start from");
 		Controls.secondary(start);
 		start.setToolTipText("Replace Custom with a copy of this theme");
-		start.addActionListener(e -> save(Theme.export((Theme) base.getSelectedItem()), "Started from " + base.getSelectedItem()));
+		start.addActionListener(e -> save(keepLabels(Theme.export((Theme) base.getSelectedItem())),
+			"Started from " + base.getSelectedItem()));
 		JPanel startRow = new JPanel(new BorderLayout(4, 0));
 		startRow.setOpaque(false);
 		startRow.add(base, BorderLayout.CENTER);
@@ -124,6 +129,7 @@ class ThemeEditor extends JPanel
 		colours.setOpaque(false);
 		add(spaced(colours));
 		add(spaced(contrast));
+		addLabels();
 
 		JPanel actions = new JPanel(new GridLayout(2, 2, 4, 4));
 		actions.setOpaque(false);
@@ -202,6 +208,13 @@ class ThemeEditor extends JPanel
 				rebuildColours(keys);
 			}
 			swatches.forEach((key, swatch) -> show(swatch, from.get(key)));
+			labels.forEach((key, field) ->
+			{
+				if (!field.isFocusOwner())
+				{
+					field.setText(from.get(key));
+				}
+			});
 			String hard = hardToRead(from, keys.keySet());
 			Sidebar.setSmall(contrast, Theme.color("warning"));
 			contrast.setText("<html><div style='width:170px'>Hard to read: " + hard + "</div></html>");
@@ -293,7 +306,7 @@ class ThemeEditor extends JPanel
 		List<String> keys = new ArrayList<>();
 		for (String other : Theme.CLASSIC.data().keySet())
 		{
-			if (from.get(other).equalsIgnoreCase(from.get(key)))
+			if (!Theme.LABELS.contains(other) && from.get(other).equalsIgnoreCase(from.get(key)))
 			{
 				keys.add(other);
 			}
@@ -430,7 +443,8 @@ class ThemeEditor extends JPanel
 	{
 		Theme from = Theme.values()[RANDOM.nextInt(Theme.values().length - 1)];
 		float turn = .15f + RANDOM.nextFloat() * .7f;
-		Set<String> kept = new HashSet<>();
+		// Labels are words, not colours: the player's stay
+		Set<String> kept = new HashSet<>(Theme.LABELS);
 		for (String group : new String[]{"results", "ribbon"})
 		{
 			GROUPS.getAsJsonArray(group).forEach(key -> kept.add(key.getAsString()));
@@ -439,7 +453,7 @@ class ThemeEditor extends JPanel
 		for (Map.Entry<String, JsonElement> entry : Theme.CLASSIC.data().entrySet())
 		{
 			String key = entry.getKey();
-			String value = from.get(key);
+			String value = Theme.LABELS.contains(key) ? source().get(key) : from.get(key);
 			if (value.startsWith("#") && !kept.contains(key))
 			{
 				float[] hsb = Color.RGBtoHSB(Integer.parseInt(value.substring(1, 3), 16),
@@ -551,6 +565,79 @@ class ThemeEditor extends JPanel
 		box.setFont(FontManager.getRunescapeSmallFont());
 		box.setBorder(new EmptyBorder(4, 0, 4, 0));
 		return box;
+	}
+
+	/** The Button labels heading and, opened, a field for each label under the usual words it replaces. */
+	private void addLabels()
+	{
+		JButton heading = new JButton("Button labels");
+		Controls.ghost(heading);
+		heading.setIconTextGap(6);
+		heading.setToolTipText("Change the words on the panel's buttons");
+		labelRows.setLayout(new BoxLayout(labelRows, BoxLayout.Y_AXIS));
+		labelRows.setOpaque(false);
+		Runnable chevron = () -> heading.setIcon(new Controls.Chevron(labelRows.isVisible() ? Controls.Chevron.DOWN
+			: Controls.Chevron.RIGHT, (Color) null));
+		labelRows.setVisible(false);
+		chevron.run();
+		heading.addActionListener(e ->
+		{
+			labelRows.setVisible(!labelRows.isVisible());
+			chevron.run();
+			revalidate();
+		});
+		add(spaced(heading));
+		for (String key : Theme.LABELS)
+		{
+			String usual = Theme.CLASSIC.get(key);
+			JTextField field = new JTextField();
+			Controls.field(field);
+			field.setToolTipText("Leave empty for " + usual);
+			field.addActionListener(e -> relabel(key, field));
+			field.addFocusListener(new FocusAdapter()
+			{
+				@Override
+				public void focusLost(FocusEvent e)
+				{
+					relabel(key, field);
+				}
+			});
+			labels.put(key, field);
+			JPanel row = new JPanel(new BorderLayout(4, 2));
+			row.setOpaque(false);
+			row.add(Controls.caption(usual), BorderLayout.NORTH);
+			row.add(field, BorderLayout.CENTER);
+			labelRows.add(spaced(row));
+		}
+		add(spaced(labelRows));
+	}
+
+	/** Saves a button's words from its field; empty puts back the usual words, and a label that can't be used is refused. */
+	private void relabel(String key, JTextField field)
+	{
+		String text = field.getText().trim();
+		String value = text.isEmpty() ? Theme.CLASSIC.get(key) : text;
+		String problem = Theme.problem(key, new JsonPrimitive(value));
+		if (problem != null)
+		{
+			say(problem);
+		}
+		else if (!value.equals(source().get(key)))
+		{
+			set(Collections.singletonList(key), value);
+		}
+		field.setText(source().get(key));
+	}
+
+	/** {@code json} with the labels the editor shows, so a new look keeps the player's words. */
+	private String keepLabels(String json)
+	{
+		JsonObject next = Theme.parse(json);
+		for (String key : Theme.LABELS)
+		{
+			next.addProperty(key, source().get(key));
+		}
+		return next.toString();
 	}
 
 	/** "cardEdge" as "Card edge". */

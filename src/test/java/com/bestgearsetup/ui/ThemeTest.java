@@ -278,6 +278,72 @@ public class ThemeTest
 		assertTrue(flagged, flagged.startsWith("Button text (1."));
 	}
 
+	@Test
+	public void labelsAreCheckedAndExportedWithTheirQuotesEscaped()
+	{
+		assertTrue(Theme.check("{\"searchLabel\": \" \"}").contains("Search again label must be"));
+		assertTrue(Theme.check("{\"searchLabel\": \"<html>Hi\"}").contains("without <"));
+		assertTrue("Each label has its own room", Theme.check("{\"wikiLabel\": \"Wiki pages\"}").contains("1 to 8"));
+		assertNull(Theme.check("{\"backLabel\": \"Back to the results\"}"));
+		Theme.setCustom("{\"searchLabel\": \"Go \\\"now\\\" \\\\ ok\"}");
+		String exported = Theme.export(Theme.CUSTOM);
+		assertNull(exported, Theme.check(exported));
+		Theme.setCustom(exported);
+		assertEquals("Go \"now\" \\ ok", Theme.CUSTOM.get("searchLabel"));
+		assertEquals("Built-in themes keep the usual words", "Search again", Theme.FORGED.get("searchLabel"));
+	}
+
+	@Test
+	public void labelledButtonsAndTheGuideTakeTheThemesWords() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() ->
+		{
+			javax.swing.JPanel panel = new javax.swing.JPanel();
+			JButton search = new JButton();
+			panel.add(search);
+			Controls.label(search, "searchLabel");
+			assertEquals("Search again", search.getText());
+			Theme.setCustom("{\"searchLabel\": \"Gear & go\"}");
+			Theme.use(Theme.CUSTOM);
+			Controls.restyle(panel);
+			assertEquals("Gear & go", search.getText());
+			assertEquals("Click <b>Gear &amp; go</b> or <b>Search</b>",
+				Sidebar.labelled("Click <b>Search again</b> or <b>Search</b>"));
+			Theme.setCustom("{\"rulesLabel\": \"Settings\", \"settingsLabel\": \"Options\"}");
+			assertEquals("Renamed once, not again", "<b>Settings</b> then <b>Options</b>",
+				Sidebar.labelled("<b>Rules</b> then <b>Settings</b>"));
+		});
+	}
+
+	@Test
+	public void aLabelFieldSavesTheWordsEmptyPutsBackTheUsualOnesAndStartFromKeepsThem() throws Exception
+	{
+		Map<String, Object> saved = new HashMap<>();
+		SwingUtilities.invokeAndWait(() ->
+		{
+			ThemeEditor editor = editor(saved, Theme.FORGED, "", Color.RED, new Theme[1]);
+			javax.swing.JTextField field = find(editor, javax.swing.JTextField.class,
+				f -> "Leave empty for Search again".equals(f.getToolTipText()));
+			assertEquals("Search again", field.getText());
+			field.setText("  Gear me  ");
+			field.postActionEvent();
+			assertEquals(Theme.CUSTOM, saved.get(Options.THEME_KEY));
+			assertEquals("Gear me", Theme.CUSTOM.get("searchLabel"));
+			assertEquals("forged", Theme.CUSTOM.get("primary"));
+			field.setText("<b>");
+			field.postActionEvent();
+			assertEquals("Refused, so the field shows the saved words", "Gear me", field.getText());
+			find(editor, JComboBox.class, c -> c.getItemCount() == Theme.values().length - 1).setSelectedItem(Theme.EDGE);
+			button(editor, "Start from").doClick();
+			assertEquals("edge", Theme.CUSTOM.get("primary"));
+			assertEquals("Gear me", Theme.CUSTOM.get("searchLabel"));
+			field.setText("");
+			field.postActionEvent();
+			assertEquals("Search again", Theme.CUSTOM.get("searchLabel"));
+			assertEquals("Search again", field.getText());
+		});
+	}
+
 	/** An editor whose settings live in {@code saved}, opened on {@code shown} with {@code custom} saved. */
 	private static ThemeEditor editor(Map<String, Object> saved, Theme shown, String custom, Color picked,
 		Theme[] previewed)

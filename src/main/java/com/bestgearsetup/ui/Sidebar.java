@@ -206,14 +206,8 @@ public class Sidebar extends PluginPanel
 		guide.add(guideNav, BorderLayout.SOUTH);
 		guideRow.setBorder(new EmptyBorder(0, 0, 6, 0));
 		guideRow.setVisible(false);
-		// Every step takes the tallest step's height, so Back and Next stay put while paging.
-		int tallest = 0;
-		for (int page = 0; page < GUIDE.size(); page++)
-		{
-			showGuidePage(page);
-			tallest = Math.max(tallest, guideText.getPreferredSize().height);
-		}
-		guideText.setPreferredSize(new Dimension(0, tallest));
+		showGuidePage(0);
+		sizeGuide();
 		guideText.setVerticalAlignment(SwingConstants.TOP);
 		add(guideRow, BorderLayout.NORTH);
 		cards.setBackground(ColorScheme.DARK_GRAY_COLOR);
@@ -357,6 +351,7 @@ public class Sidebar extends PluginPanel
 			}
 		});
 		Controls.wiki(wikiButton);
+		Controls.label(wikiButton, "wikiLabel");
 		targetRow.add(wikiButton, BorderLayout.EAST);
 		content.add(left(targetRow));
 		content.add(spacer(6));
@@ -419,6 +414,7 @@ public class Sidebar extends PluginPanel
 		});
 		budgetRow.add(budgetField, BorderLayout.CENTER);
 		Controls.secondary(useGpButton);
+		Controls.label(useGpButton, "gpLabel");
 		useGpButton.setMargin(new java.awt.Insets(1, 6, 1, 6));
 		useGpButton.setFocusable(false);
 		useGpButton.addActionListener(e ->
@@ -443,6 +439,7 @@ public class Sidebar extends PluginPanel
 		findButton.setToolTipText("Re-run with your current gear, levels and prices");
 		findButton.setFocusable(false);
 		Controls.primary(findButton);
+		Controls.label(findButton, "searchLabel");
 		findButton.addActionListener(e ->
 		{
 			if (modeBox.getSelectedItem() == SearchMode.BUDGET) { commitBudget(); }
@@ -454,6 +451,7 @@ public class Sidebar extends PluginPanel
 		});
 		clearSearchButton.setName("clearSearch");
 		Controls.secondary(clearSearchButton);
+		Controls.label(clearSearchButton, "clearLabel");
 		clearSearchButton.setFocusable(false);
 		clearSearchButton.setToolTipText("Clear target, results, highlights and bank layout");
 		clearSearchButton.addActionListener(e -> plugin.clearGearSearch());
@@ -470,6 +468,9 @@ public class Sidebar extends PluginPanel
 		cell.fill = GridBagConstraints.HORIZONTAL;
 		actions.setBackground(ColorScheme.DARK_GRAY_COLOR);
 		fightButton.setName("fightEditorButton");
+		Controls.label(fightButton, "assumptionsLabel");
+		Controls.label(gearButton, "rulesLabel");
+		Controls.label(settingsButton, "settingsLabel");
 		fightButton.addActionListener(e -> { editorOrigin = fightButton; openEditor("fight"); });
 		gearButton.setName("gearEditorButton");
 		gearButton.addActionListener(e -> { editorOrigin = gearButton; openEditor("gear"); });
@@ -603,9 +604,10 @@ public class Sidebar extends PluginPanel
 		JPanel editor = new JPanel(new BorderLayout(0, 6));
 		editor.setName(key + "Editor");
 		editor.setBackground(ColorScheme.DARK_GRAY_COLOR);
-		JButton back = new JButton("Back to results");
+		JButton back = new JButton();
 		back.setName(key + "Back");
 		Controls.secondary(back);
+		Controls.label(back, "backLabel");
 		back.setFont(Controls.plain(FontManager.getRunescapeFont()));
 		back.setHorizontalAlignment(SwingConstants.LEFT);
 		back.setIcon(new Controls.Chevron(Controls.Chevron.LEFT, "accent"));
@@ -697,12 +699,41 @@ public class Sidebar extends PluginPanel
 		return value == null ? null : value.getAsString();
 	}
 
+	/** Guide text with the panel's buttons named by the words the theme puts on them, in one pass so they can't chain. */
+	static String labelled(String text)
+	{
+		java.util.regex.Matcher bold = java.util.regex.Pattern.compile("<b>([^<]*)</b>").matcher(text);
+		StringBuffer out = new StringBuffer();
+		while (bold.find())
+		{
+			String usual = bold.group(1);
+			String words = Theme.LABELS.stream().filter(key -> Theme.CLASSIC.get(key).equals(usual)).findFirst()
+				.map(key -> Theme.text(key).replace("&", "&amp;")).orElse(usual);
+			bold.appendReplacement(out, java.util.regex.Matcher.quoteReplacement("<b>" + words + "</b>"));
+		}
+		return bold.appendTail(out).toString();
+	}
+
+	/** Gives the guide's text the tallest step's height, so Back and Next stay put while paging, whatever the labels. */
+	private void sizeGuide()
+	{
+		guideText.setPreferredSize(null);
+		int tallest = 0;
+		for (JsonElement step : GUIDE)
+		{
+			guideText.setText(html(labelled(step.getAsJsonObject().get("text").getAsString()), HTML_WIDTH - 14));
+			tallest = Math.max(tallest, guideText.getPreferredSize().height);
+		}
+		guideText.setPreferredSize(new Dimension(0, tallest));
+		guideText.setText(html(labelled(guideStep("text")), HTML_WIDTH - 14));
+	}
+
 	private void showGuidePage(int page)
 	{
 		guidePage = page;
 		guideTitle.setText(guideStep("title"));
 		guideCount.setText((page + 1) + " / " + GUIDE.size());
-		guideText.setText(html(guideStep("text"), HTML_WIDTH - 14));
+		guideText.setText(html(labelled(guideStep("text")), HTML_WIDTH - 14));
 		guideBack.setEnabled(page > 0);
 		guideNext.setText(page + 1 < GUIDE.size() ? "Next" : "Done");
 		guideTarget = guideRow.isVisible() ? guideStep("target") : null;
@@ -1099,6 +1130,7 @@ public class Sidebar extends PluginPanel
 	public void applyTheme()
 	{
 		Controls.restyle(this);
+		sizeGuide();
 		statusLabel.setForeground(statusError ? ERROR_COLOR : Theme.color("muted"));
 		refreshSupplies();
 		revalidate();
