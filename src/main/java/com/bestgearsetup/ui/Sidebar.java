@@ -384,7 +384,7 @@ public class Sidebar extends PluginPanel
 		noGeBox.setFont(FontManager.getRunescapeSmallFont());
 		noGeBox.setFocusable(false);
 		noGeBox.setAlignmentX(LEFT_ALIGNMENT);
-		noGeBox.setToolTipText("Buy only items that a shop stocks");
+		noGeBox.setToolTipText("Buy only what shops sell you, at your price");
 		noGeBox.addActionListener(e ->
 		{
 			if (!syncing)
@@ -1164,7 +1164,17 @@ public class Sidebar extends PluginPanel
 	{
 		budgetField.setEnabled(modeBox.getSelectedItem() == SearchMode.BUDGET);
 		budgetRow.setVisible(modeBox.getSelectedItem() == SearchMode.BUDGET);
-		noGeBox.setVisible(!((SearchMode) modeBox.getSelectedItem()).isHeldOnly());
+		updateNoGe();
+	}
+
+	/**
+	 * No GE shows only where the search buys and while Field Guide, which knows the shops this account can buy from
+	 * and at what price, is on and has answered.
+	 */
+	public void updateNoGe()
+	{
+		noGeBox.setVisible(plugin.hasShopAccess() && !((SearchMode) modeBox.getSelectedItem()).isHeldOnly());
+		noGeBox.revalidate();
 	}
 
 	/** Apply a changed persistent search filter without rerunning the equipment calculation. */

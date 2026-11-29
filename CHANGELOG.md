@@ -11,9 +11,11 @@ the Plugin Hub.
 
 - Field Guide: right-click a result item to look it up in Field Guide (shown while that plugin is on); Field Guide
   can open the best setup for a monster.
-- Add **No GE (shop items only)** under the gear source. Owned + budget then buys only items a shop stocks, at the
-  cheapest shop's coin price (items sold only for Tokkul, tickets or points cost no coins and say what they cost),
-  and Best in slot picks from shop items only. Owned gear works as before.
+- Add **No GE (shop items only)** under the gear source, shown while the Field Guide plugin is on. Field Guide says
+  what shops sell your account: only shops and items whose quest, skill and diary requirements you meet, at the
+  cheapest price you qualify for (Barrows gloves 104,000 with the Lumbridge & Draynor elite diary, else 130,000).
+  Owned + budget then buys only those items at that price (items sold only for Tokkul, tickets or points cost no
+  coins and say what they cost), and Best in slot picks from them only. Owned gear works as before.
 - **Use my GP** beside the budget sets it to your coins and platinum tokens (bank, inventory and other tracked
   storage; bank coins count once you've opened the bank).
 - The changelog gets an Unreleased section for branches, and each version says whether it is in progress or

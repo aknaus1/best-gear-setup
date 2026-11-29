@@ -9,6 +9,7 @@ import com.bestgearsetup.Options;
 import com.bestgearsetup.BestGearSetupPlugin;
 import com.bestgearsetup.OwnedItems;
 import com.bestgearsetup.calc.LockStatus;
+import com.bestgearsetup.calc.SearchMode;
 import com.bestgearsetup.calc.SlotLock;
 import com.bestgearsetup.data.GameData;
 import com.bestgearsetup.data.Monster;
@@ -132,6 +133,39 @@ public class PanelFeedbackTest
 			Sidebar.EditorButton settings = (Sidebar.EditorButton) named(panel, "settingsButton");
 			assertTrue(settings.getToolTipText(), settings.getToolTipText().endsWith("; 1 changed"));
 			assertEquals("Attack styles (1)", ((javax.swing.JButton) named(panel, "optionsToggle")).getText());
+		});
+	}
+
+	@Test
+	public void noGeShowsOnlyWhileFieldGuideAnswersAndTheSearchBuys() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() ->
+		{
+			boolean[] fieldGuide = {false};
+			BestGearSetupPlugin plugin = new BestGearSetupPlugin()
+			{
+				@Override public net.runelite.client.config.ConfigDescriptor getConfigDescriptor()
+				{
+					return com.bestgearsetup.ConfigItemsForTests.descriptor();
+				}
+				@Override public OwnedItems getOwnedItems() { return com.bestgearsetup.ConfigItemsForTests.emptyOwnedItems(); }
+				@Override public Map<Slot, SlotLock> getLocks() { return Collections.emptyMap(); }
+				@Override public Set<Integer> getExcluded() { return Collections.emptySet(); }
+				@Override public boolean hasShopAccess() { return fieldGuide[0]; }
+				@Override public void setConfig(String key, Object value) { }
+			};
+			Sidebar panel = new Sidebar(plugin, new Options()
+			{
+				@Override public SearchMode mode() { return SearchMode.BUDGET; }
+			}, null, null, null);
+			panel.syncFromConfig();
+			assertFalse("Without Field Guide there is no No GE", panel.noGeBox.isVisible());
+			fieldGuide[0] = true;
+			panel.updateNoGe();
+			assertTrue(panel.noGeBox.isVisible());
+			panel.modeBox.setSelectedItem(SearchMode.OWNED_ONLY);
+			panel.updateNoGe();
+			assertFalse("Held-only searches buy nothing", panel.noGeBox.isVisible());
 		});
 	}
 

@@ -9,6 +9,7 @@ import com.bestgearsetup.data.Combat;
 import com.bestgearsetup.data.GameData;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Monster;
+import com.bestgearsetup.data.SampleShops;
 import com.bestgearsetup.data.ShopStock;
 import com.bestgearsetup.data.Slot;
 import com.bestgearsetup.data.WikiGameData;
@@ -50,7 +51,7 @@ public class NoGeTest
 
 	private static Optimizer optimizer(SearchMode mode, boolean noGe, long budget, Set<Integer> owned)
 	{
-		ShopStock shops = noGe ? ShopStock.bundled() : null;
+		ShopStock shops = noGe ? SampleShops.get() : null;
 		OptimizerSettings settings = OptimizerSettings.builder().mode(mode).budget(budget).shopStock(shops)
 			.antifire(Antifire.SUPER).protectMagic(false).spellbooks(Collections.singleton("standard")).build();
 		// Prices as the plugin snapshots them: shop prices for stocked items, else a Grand Exchange quote.
@@ -80,7 +81,7 @@ public class NoGeTest
 	@Test
 	public void searchesWearOnlyStockedOrOwnedItems()
 	{
-		ShopStock shops = ShopStock.bundled();
+		ShopStock shops = SampleShops.get();
 		Set<Integer> owned = Collections.singleton(4151);
 		for (SearchMode mode : new SearchMode[]{SearchMode.UNLIMITED, SearchMode.BUDGET})
 		{
