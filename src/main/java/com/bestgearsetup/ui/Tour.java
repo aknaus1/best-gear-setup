@@ -7,6 +7,8 @@ import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.geom.Area;
 import java.awt.geom.RoundRectangle2D;
+import java.util.Arrays;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -32,6 +34,7 @@ public final class Tour extends JPanel
 	private final Container views;
 	private final Consumer<String> open;
 	private final Runnable seen;
+	private final BooleanSupplier searching;
 	private final JPanel callout = new JPanel(new BorderLayout(0, 4))
 	{
 		@Override
@@ -51,14 +54,22 @@ public final class Tour extends JPanel
 	private volatile String target;
 	/** The flashed controls' bounds on this pane, or null while none are in view. */
 	private Rectangle spot;
+	/** The step's controls, found again once one is gone: results are rebuilt by every search. */
+	private Component[] parts = {};
+	/** While the tour opens a view itself, which mustn't count as the player doing a step. */
+	private boolean moving;
 
-	/** Over {@code views}, whose cards {@code open} shows by key; {@code seen} runs when the tour is closed. */
-	Tour(Container views, Consumer<String> open, Runnable seen)
+	/**
+	 * Over {@code views}, whose cards {@code open} shows by key; {@code seen} runs when the tour is closed, and result
+	 * steps wait while {@code searching}.
+	 */
+	Tour(Container views, Consumer<String> open, Runnable seen, BooleanSupplier searching)
 	{
 		super(null);
 		this.views = views;
 		this.open = open;
 		this.seen = seen;
+		this.searching = searching;
 		setOpaque(false);
 		setVisible(false);
 		callout.setOpaque(false);
@@ -113,7 +124,7 @@ public final class Tour extends JPanel
 	/** The player did the current step's action: move on. */
 	void done(String action)
 	{
-		if (isVisible() && action.equals(field(page, "done")) && page + 1 < STEPS.size()) { go(page + 1, 1); }
+		if (isVisible() && !moving && action.equals(field(page, "done")) && page + 1 < STEPS.size()) { go(page + 1, 1); }
 	}
 
 	/** The flashed controls' names, or null while the tour is closed or the step points at nothing. */
@@ -145,7 +156,7 @@ public final class Tour extends JPanel
 			// The control may be in another view or a closed section: open them so the step can always be done.
 			Component card = first;
 			while (card.getParent() != views) { card = card.getParent(); }
-			if (!card.isVisible()) { open.accept(card.getName().replace("Editor", "").replace("Scroll", "")); }
+			if (!card.isVisible()) { openView(card.getName().replace("Editor", "").replace("Scroll", "")); }
 			if (first instanceof SidebarSection) { ((SidebarSection) first).setExpanded(true); }
 			JComponent shown = (JComponent) first;
 			SwingUtilities.invokeLater(() -> shown.scrollRectToVisible(new Rectangle(shown.getSize())));
@@ -153,24 +164,31 @@ public final class Tour extends JPanel
 		else if (isVisible())
 		{
 			// Nothing in the panel to point at: back to the results, which the in-game steps are about.
-			open.accept("results");
+			openView("results");
 		}
+		parts = new Component[]{null};
 		spot = spot();
 		relabel();
 		repaint();
 	}
 
-	/** Whether this target has the step's controls: a version list, results, the style tabs. */
+	private void openView(String key)
+	{
+		moving = true;
+		open.accept(key);
+		moving = false;
+	}
+
+	/** Whether this target has the step's controls (a version list, results, the style tabs) or a search will bring them. */
 	private boolean available(String names)
 	{
 		if (names == null || names.equals("bankButton")) { return true; }
 		Component c = Sidebar.named(views, names.split(" ")[0]);
-		if (c == null) { return false; }
-		for (Component up = c; up.getParent() != views; up = up.getParent())
+		for (Component up = c; up != null && up.getParent() != views; up = up.getParent())
 		{
 			if (!up.isVisible()) { return false; }
 		}
-		return c.getPreferredSize().height > 0;
+		return c != null && c.getPreferredSize().height > 0 || searching.getAsBoolean();
 	}
 
 	private static String field(int page, String name)
@@ -182,10 +200,14 @@ public final class Tour extends JPanel
 	/** Where the step's controls show on this pane, all in one box. */
 	private Rectangle spot()
 	{
-		Rectangle all = null;
-		for (String name : target == null ? new String[0] : target.split(" "))
+		if (Arrays.stream(parts).anyMatch(c -> c == null || !c.isShowing()))
 		{
-			Component c = Sidebar.named(views, name);
+			parts = target == null ? new Component[0]
+				: Arrays.stream(target.split(" ")).map(name -> Sidebar.named(views, name)).toArray(Component[]::new);
+		}
+		Rectangle all = null;
+		for (Component c : parts)
+		{
 			if (c instanceof JComponent && c.isShowing())
 			{
 				Rectangle r = SwingUtilities.convertRectangle(c, ((JComponent) c).getVisibleRect(), this);

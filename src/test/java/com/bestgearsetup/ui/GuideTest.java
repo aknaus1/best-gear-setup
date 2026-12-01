@@ -169,4 +169,22 @@ public class GuideTest
 			assertEquals("settingsButton", panel.guideTarget());
 		});
 	}
+
+	@Test
+	public void resultStepsWaitForARunningSearch() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() ->
+		{
+			Sidebar panel = panel(new ArrayList<>());
+			panel.showGuide(true);
+			while (!"mode".equals(panel.guideTarget())) { panel.tour.next.doClick(); }
+			com.bestgearsetup.data.Summary boss = new com.bestgearsetup.data.Summary();
+			boss.setName("Vorkath");
+			panel.showSearching(boss);
+			panel.tour.next.doClick();
+			assertEquals("the result is on its way, so its step shows", "results", panel.guideTarget());
+			panel.tour.next.doClick();
+			assertEquals("styleTabs", panel.guideTarget());
+		});
+	}
 }

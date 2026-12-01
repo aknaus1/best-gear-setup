@@ -130,7 +130,8 @@ public class Sidebar extends PluginPanel
 		Controls.badge(filterBadge);
 		filterBadge.setToolTipText("Bosses only; click to search all monsters");
 		filterBadge.addActionListener(e -> allButton.doClick());
-		tour = new Tour(cards, this::openEditor, () -> plugin.setConfig(Options.GUIDE_KEY, true));
+		tour = new Tour(cards, this::openEditor, () -> plugin.setConfig(Options.GUIDE_KEY, true),
+			progressRow::isVisible);
 		JButton help = new JButton("?");
 		help.setName("guideButton");
 		Controls.ghost(help);
