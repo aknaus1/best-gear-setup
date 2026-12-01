@@ -7,13 +7,12 @@ the Plugin Hub.
 
 ## Unreleased
 
+## 1.1.5 (in progress)
+
 - Slot swaps: click a slot in a result's equipment grid to see the nearest better and worse items it could hold
   (unowned and over-budget ones too, ranked by the setup's DPS with each swapped in), with their DPS change. Click
   one to try it on: the result recalculates with that item for this target only, marked **What-if** with an Undo back to
   the setup found; a new search clears it. Ownership, rules and settings are untouched.
-
-## 1.1.5 (in progress)
-
 - Searches in any other gear source (or Best in slot with No GE) then run a plain Best in slot search in the
   background, and each style tab shows its percentage of that style's Best in slot DPS in the corner when under 100
   (the hover text says it; with No GE on it is the Grand Exchange Best in slot). It never delays the results, stops
