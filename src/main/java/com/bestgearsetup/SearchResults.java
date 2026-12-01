@@ -48,6 +48,8 @@ public class SearchResults
 	Set<String> excludedPrayers;
 	/** The antifire assumed against this target's breath; NONE when it needs none or all are excluded. */
 	Antifire antifire;
+	/** The god items a God Wars Dungeon trip needs, carried unless worn; empty elsewhere or with the option off. */
+	List<GodWarsProtection.Need> godItems;
 
 	/** The target's overhead advice for a setup of this class without excluded prayers, or null when it has none. */
 	public Overheads.Advice overhead(Combat cls)

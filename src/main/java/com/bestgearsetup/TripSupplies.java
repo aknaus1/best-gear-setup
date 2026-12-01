@@ -121,8 +121,8 @@ public final class TripSupplies
 	/**
 	 * The supplies {@code kills} kills need: each boost's bottles, the {@code antifire} a dragon's breath needs
 	 * ({@link Antifire#NONE} when fire protection isn't required), prayer restores, a bottle of cure against a target
-	 * that poisons, then with {@code food} food in the free slots. Empty for raid targets, whose supplies come from
-	 * the raid.
+	 * that poisons, a God Wars trip's god items the setup doesn't wear ({@link GodWarsProtection}), then with
+	 * {@code food} food in the free slots. Empty for raid targets, whose supplies come from the raid.
 	 */
 	public static List<Supply> plan(Setup setup, SearchResults results, List<Potion> potions, int kills,
 		boolean food, IntPredicate owns, Antifire antifire)
@@ -149,6 +149,12 @@ public final class TripSupplies
 		Supply cure = cure(setup, results.getMonster());
 		if (cure != null)
 			out.add(cure);
+		for (GodWarsProtection.Need need : results.getGodItems())
+		{
+			Supply godItem = need.supply(setup);
+			if (godItem != null)
+				out.add(godItem);
+		}
 		if (food)
 			addFood(out, foodSlots(results.getMonster(), results.overhead(setup.getCombatClass()), setup, antifire, levels,
 				INVENTORY_SLOTS - usedSlots(setup, out)), owns, maxHit(results.getMonster()) >= COMBO_MAX_HIT);

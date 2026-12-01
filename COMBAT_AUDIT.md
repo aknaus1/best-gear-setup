@@ -369,6 +369,12 @@ changes a search's ranking.
   needs more than 28 slots is flagged *Doesn't fit one inventory*.
 - A monster whose Wiki infobox says it is poisonous (`poisonous` field; "venom" when it envenoms) adds one bottle
   of superantipoison or anti-venom+, none while a charged serpentine helm (or recolour) is worn. Immunity length and doses per trip are not modelled.
+- God Wars Dungeon targets (`GodWarsProtection`, `gwd-protection.json`) carry the god items the boss's Wiki Strategies page
+  recommends (Kree'arra's names none, so its row is the Eyrie's Armadyl and Zamorak followers; Nex's is the Zaros item for the
+  Ancient Prison's followers, not the outer dungeon's god items) unless the setup wears one or
+  carries one for its special. Candidates are the items the search could wear (`Optimizer.unusableReason`), owned
+  first then cheapest; the search's ranking never changes for them, a budget search doesn't charge them, and a god
+  with no usable item gets a note. The God Wars Dungeon page's fuller per-area follower table is not applied.
 
 ## Remaining adjustments and limits
 

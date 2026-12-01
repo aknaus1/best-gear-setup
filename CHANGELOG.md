@@ -7,6 +7,13 @@ the Plugin Hub.
 
 ## Unreleased
 
+- God Wars Dungeon: a trip to a general, its bodyguards or Nex wears or carries the god items the boss's Wiki
+  strategy page says to bring (Bandos and Zamorak for Graardor, Saradomin and Zamorak for Zilyana, Armadyl and
+  Zamorak for Kree'arra, Zamorak for K'ril, a Zaros item for Nex and her chamber's followers). A setup already wearing one, or carrying one for its special, is covered; otherwise the trip
+  carries the cheapest one you own (or can buy or wear in that search) with the supplies, shown in the bank layout
+  and highlights, and a note names any god no usable item covers. **God Wars god items** in Fight conditions turns it
+  off. The table is `gwd-protection.json`.
+
 ## 1.1.5 (in progress)
 
 - Field Guide: right-click a result item to look it up in Field Guide (shown while that plugin is on); Field Guide

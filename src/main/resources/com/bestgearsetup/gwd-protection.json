@@ -1,0 +1,37 @@
+{
+  "_about": "God Wars Dungeon protection. Every follower attacks unless one item devoted to its god is equipped; one item a god soothes all of that god's followers (Wiki: God Wars Dungeon, 'Protection'). 'areas' rows: the lower-case targets of one stronghold (its general and bodyguards) and the god items its Wiki Strategies page recommends bringing, the stronghold's own god first: General Graardor 'A Bandos and a Zamorak item should be brought'; Commander Zilyana 'one Saradomin and one Zamorak item being strongly recommended'; K'ril Tsutsaroth 'A Zamorak item if not equipped'; Kree'arra names none ('Any necessary god items', worn 'prior to entering an area plagued with a god or gods' followers'), so its row is Armadyl's Eyrie's followers, Armadyl and Zamorak (God Wars Dungeon page); Nex's row is the Zaros item for the Ancient Prison's followers (Nex Strategies page, 'Transportation': 'Having a Zaros related item equipped will make the spiritual fighters and Blood Reavers inside the prison unaggressive'); the outer dungeon's god items on the way to the Frozen Door aren't planned. Game-mode versions (Deadman, PvM Arena) have no walk. 'items': each god's equipment from the Wiki's table, as patterns over the bundled catalogue names ('*' is any text); only items the catalogue holds. The ancient mace is Bandos' and the ancient wyvern shield no god's, so Zaros lists no bare 'ancient *'; the staff of light is both Saradomin's and Zamorak's.",
+  "areas": [
+    {"targets": ["general graardor", "sergeant strongstack", "sergeant steelwill", "sergeant grimspike"], "gods": ["bandos", "zamorak"]},
+    {"targets": ["commander zilyana", "starlight", "growler", "bree"], "gods": ["saradomin", "zamorak"]},
+    {"targets": ["kree'arra (normal)", "wingman skree", "flockleader geerin", "flight kilisa"], "gods": ["armadyl", "zamorak"]},
+    {"targets": ["k'ril tsutsaroth", "balfrug kreeyath", "tstanon karlak", "zakl'n gritch"], "gods": ["zamorak"]},
+    {"targets": ["nex", "fumus", "umbra", "cruor", "glacies", "blood reaver (nex's chamber)"], "gods": ["zaros"]}
+  ],
+  "items": {
+    "saradomin": ["saradomin godsword", "saradomin sword", "saradomin's blessed sword", "staff of light", "saradomin staff",
+      "saradomin crozier", "saradomin mjolnir", "sunspear", "holy scythe of vitur*", "holy ghrazi rapier*", "holy sanguinesti staff*",
+      "holy book", "saradomin kiteshield", "saradomin d'hide *", "rondache",
+      "saradomin coif", "saradomin mitre", "saradomin full helm", "saradomin halo", "justiciar *",
+      "saradomin cape", "saradomin cloak", "saradomin max cape", "imbued saradomin *",
+      "saradomin robe *", "saradomin platebody", "monk's robe*", "saradomin chaps", "saradomin platelegs", "saradomin plateskirt",
+      "holy wraps", "saradomin bracers", "saradomin d'hide boots", "holy sandals", "holy moleys", "devout boots",
+      "holy blessing", "holy symbol", "saradomin stole"],
+    "zamorak": ["zamorak godsword", "zamorakian spear", "zamorakian hasta", "zamorak staff", "zamorak crozier", "zamorak mjolnir",
+      "staff of the dead", "toxic staff of the dead", "staff of light", "staff of balance", "dragon hunter lance",
+      "thammaron's sceptre*", "accursed sceptre*", "viggora's chainmace*", "ursine chainmace*", "inquisitor's *",
+      "unholy book", "zamorak kiteshield", "zamorak d'hide *",
+      "zamorak coif", "zamorak mitre", "zamorak full helm", "zamorak halo", "elder chaos *", "oathplate *", "dagon'hai *",
+      "elite black *", "dark squall *",
+      "zamorak cape", "zamorak cloak", "zamorak max cape", "imbued zamorak *",
+      "zamorak robe *", "zamorak monk *", "zamorak platebody", "zamorak chaps", "zamorak platelegs", "zamorak plateskirt",
+      "zamorak bracers", "unholy blessing", "unholy symbol", "zamorak stole"],
+    "bandos": ["bandos *", "ancient mace", "book of war", "guardian boots", "echo boots", "war blessing"],
+    "armadyl": ["armadyl *", "corrupted armadyl godsword", "craw's bow*", "webweaver bow*", "book of law", "honourable blessing"],
+    "zaros": ["ancient godsword", "ancient staff", "*ancient sceptre", "ancient crozier", "venator bow", "zaryte *",
+      "book of darkness", "ancient kiteshield", "ancient d'hide *",
+      "ancient coif", "ancient full helm", "ancient mitre", "ancient halo", "ancient ceremonial *", "imbued ancient *",
+      "torva *", "virtus *", "* of darkness",
+      "ancient cloak", "ancient platebody", "ancient robe *", "ancient platelegs", "ancient chaps", "ancient plateskirt",
+      "ancient bracers", "ancient blessing", "ancient stole"]
+  }
+}

@@ -32,7 +32,7 @@ class FightOptionsPanel extends JPanel
 		// Each row's control is built as its one-level section is filled.
 		settingRows = new SettingRows(plugin, config, items, SPINNER_COLUMNS, this::updateVisibility);
 		SidebarSection conditions = accordion.create("fightConditions", "Fight conditions");
-		addRows(conditions, "activeEncounter", "taskMode", "currentHitpoints", "aoe", "aoeTargets", "wilderness",
+		addRows(conditions, "activeEncounter", "taskMode", "currentHitpoints", "aoe", "aoeTargets", "godItems", "wilderness",
 			"limitWildernessRisk", "maxExpensiveItems", "expensiveItemThreshold", "forinthrySurge", "soulreaperStacks");
 		wildernessTip = control("wilderness").getToolTipText();
 		conditions.setExpanded(true);
@@ -93,6 +93,7 @@ class FightOptionsPanel extends JPanel
 		settingRows.row("miningLevel").setVisible(raid == RaidScaling.Raid.COX && target.getName().contains("guardian"));
 		settingRows.row("killsPerTrip").setVisible(raid == RaidScaling.Raid.NONE && !TripSupplies.oneRun(target));
 		settingRows.row("aoeTargets").setVisible(selected("aoe"));
+		settingRows.row("godItems").setVisible(!GodWarsProtection.gods(target).isEmpty());
 		settingRows.row("limitWildernessRisk").setVisible(selected("wilderness"));
 		boolean riskLimited = selected("wilderness") && selected("limitWildernessRisk");
 		settingRows.row("maxExpensiveItems").setVisible(riskLimited);
