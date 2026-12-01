@@ -34,11 +34,13 @@ public final class ConfigSettings
 		add("membersItems", Options::membersItems);
 		add("ammoCount", Options::ammoCount);
 		add("killsPerTrip", Options::killsPerTrip);
+		add("godItems", Options::godItems);
 		add("currentHitpoints", Options::currentHitpoints);
 		add("wilderness", Options::wilderness);
 		add("limitWildernessRisk", Options::limitWildernessRisk);
 		add("maxExpensiveItems", Options::maxExpensiveItems);
 		add("expensiveItemThreshold", Options::expensiveItemThreshold);
+		add("maxTotalRisk", Options::maxTotalRisk);
 		add("charge", Options::charge);
 		add("sunfireRunes", Options::sunfireRunes);
 		add("kandarinDiary", Options::kandarinDiary);

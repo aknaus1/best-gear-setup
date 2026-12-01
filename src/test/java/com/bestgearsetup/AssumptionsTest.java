@@ -141,11 +141,13 @@ public class AssumptionsTest
 		GETTERS.put("membersItems", Options::membersItems);
 		GETTERS.put("ammoCount", Options::ammoCount);
 		GETTERS.put("killsPerTrip", Options::killsPerTrip);
+		GETTERS.put("godItems", Options::godItems);
 		GETTERS.put("currentHitpoints", Options::currentHitpoints);
 		GETTERS.put("wilderness", Options::wilderness);
 		GETTERS.put("limitWildernessRisk", Options::limitWildernessRisk);
 		GETTERS.put("maxExpensiveItems", Options::maxExpensiveItems);
 		GETTERS.put("expensiveItemThreshold", Options::expensiveItemThreshold);
+		GETTERS.put("maxTotalRisk", Options::maxTotalRisk);
 		GETTERS.put("charge", Options::charge);
 		GETTERS.put("sunfireRunes", Options::sunfireRunes);
 		GETTERS.put("kandarinDiary", Options::kandarinDiary);

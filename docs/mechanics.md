@@ -5,27 +5,31 @@ This page covers what the plugin assumes and what it enforces. For installation 
 
 ## Items, ownership and prices
 
-- **Owned items**: the plugin remembers your bank (once you've opened it), inventory and worn equipment,
-  per account. Anything you own costs nothing in a setup. Bank placeholders don't count as owned.
+- **Owned items**: the plugin remembers your bank (once you've opened it), inventory, worn equipment, looting
+  bag (once you've checked or opened it) and POH costume room (once you've opened any of its storage: one
+  opening shows the whole room), per account. Anything you own costs nothing in a setup. Bank placeholders
+  don't count as owned. The looting bag is only updated when the game shows its contents, so items added to a
+  closed bag count once you next check it.
 - **Other storage**: with [Dude, Where's My Stuff?](https://runelite.net/plugin-hub/show/dude-wheres-my-stuff)
-  (DWMS) enabled, the gear it has recorded counts as owned too: STASH units, POH storage (the costume room's
-  boxes, armour case, magic wardrobe, cape rack, toy box and treasure chests, and the spice rack), active
-  deathbanks and death piles, group storage, bags and sailing storage. DWMS's own copies of the bank,
-  inventory and equipment are skipped, since those are read directly, as are log storage, pets, mounted POH
-  displays, coin counters and minigame points. Visit a storage once so DWMS has its contents; these are DWMS's
-  records, so a storage's retrieval rules or a deathbank's fee still apply. Hovering an item in a result lists
-  where it is ("Bank", "POH: Toy Box", "STASH: ..."), and **Search details** says whether DWMS is connected.
+  (DWMS) enabled, the gear it has recorded counts as owned too: STASH units, the POH spice rack, active
+  deathbanks and death piles, group storage, bags and sailing storage, and the costume room and looting bag
+  until you've opened them yourself. DWMS's own copies of the bank, inventory and equipment are skipped, since
+  those are read directly, as are its copies of the costume room and looting bag once the plugin has seen
+  them, log storage, pets, mounted POH displays, coin counters and minigame points. Visit a storage once so
+  DWMS has its contents; these are DWMS's records, so a storage's retrieval rules or a deathbank's fee still
+  apply. Hovering an item in a result lists where it is ("Bank", "POH: Costume room", "STASH: ..."), and
+  **Search details** says whether DWMS is connected.
   The plugin asks DWMS through its [plugin-message interface](https://github.com/Thource/dude-wheres-my-stuff/blob/2f636ab8f75400219b6e35dd0412b42f510e528a/src/main/java/dev/thource/runelite/dudewheresmystuff/DudeWheresMyStuffPlugin.java)
-  (version 1), with no dependency on that plugin: after the bank, inventory or equipment changes (storing or
-  retrieving an item moves it through the inventory) and otherwise about every 30 seconds. Each reply replaces
+  (version 1), with no dependency on that plugin: after a container read here changes (storing or retrieving
+  an item moves it through the inventory) and otherwise about every 30 seconds. Each reply replaces
   the whole set, so emptied storage drops out; no reply clears it. Logging out clears it (another account may
   log in), a world hop keeps it. *Inventory + equipped only* ignores other storage.
 - **Moving items**: a deposit, withdrawal or equip arrives as one container update per side, sometimes on
-  different game ticks, so in between the item looks lost or doubled. The bank, inventory and worn equipment
-  (and DWMS's reply, when it was asked) are added up every tick, and a new total is only used once the next
-  tick sees the same total. Moving gear therefore doesn't search again, even when its two updates land on
-  consecutive ticks, and a real gain or loss updates the results one game tick (0.6 seconds) later than it
-  otherwise would.
+  different game ticks, so in between the item looks lost or doubled. The bank, inventory, worn equipment,
+  looting bag and costume room (and DWMS's reply, when it was asked) are added up every tick, and a new total
+  is only used once the next tick sees the same total. Moving gear therefore doesn't search again, even when
+  its two updates land on consecutive ticks, and a real gain or loss updates the results one game tick (0.6
+  seconds) later than it otherwise would.
 - Decorated equipment also counts as its base item, including Twisted ancestral. Ornament kits that can be
   removed and traded are tracked separately and included in the price of getting the item. Owning only the
   base item or only the kit doesn't give you a paid upgrade for free.
@@ -270,7 +274,7 @@ follows the raid you're in.
   used (over the budget, levels too low, members items off...), the slot is left empty, its padlock turns red
   and the reason is shown above the results.
 - **Extra owned items** in **Rules**: search for any item and mark it as owned. This is for things the bank scan can't
-  see (the POH costume room, items on another account...).
+  see (items on another account, or a STASH unit without DWMS...).
 
 ## Plugin settings
 
@@ -482,6 +486,23 @@ in Wyrmscraig, so their boots are a note rather than a requirement. Wall beasts 
 start the fight, and insulated boots (killerwatts), slayer gloves (fever spiders) and witchwood icons (cave
 horrors) are recommended rather than required, so none of these limit the setup.
 
+### God Wars Dungeon protection
+
+Every follower in the God Wars Dungeon attacks unless you wear one item devoted to its god, and one item a god
+calms all of that god's followers. A search for a general, one of its bodyguards or Nex lists the god items the boss's
+Wiki strategy page says to bring (`gwd-protection.json`): Bandos and Zamorak for General Graardor, Saradomin and
+Zamorak for Commander Zilyana, Zamorak for K'ril Tsutsaroth, and for Kree'arra, whose page only says "any necessary
+god items", the Eyrie's own followers, Armadyl and Zamorak. Nex, her mages and the blood reavers need a Zaros item, which calms the
+Ancient Prison's followers (Nex strategy page); the outer dungeon's god items on the way to the Frozen Door aren't
+planned, and the main dungeon's other followers (the God Wars Dungeon page's per-area table) are not covered. The gear search never trades DPS for them: a setup wearing one of the god's items, or carrying one as
+its spec weapon or off-hand, is covered, and for every other god the trip carries one, taking an inventory slot
+from the food like a bottle, with the alternatives shown in the bank layout. The carried item is the cheapest one
+you own, else the cheapest the search could wear (owned-only modes carry only owned items; a budget search doesn't
+charge it to the budget). Each god's items follow the Wiki's table, so the ancient mace counts for Bandos and the
+staff of light for both Saradomin and Zamorak. When no usable item of a god exists, a note says so instead. **God
+Wars god items** in Fight conditions (shown for these targets) turns it off. Deadman and PvM Arena versions have
+no walk and get nothing.
+
 ### Sources and prayers
 
 The AoE and dragonfire rules follow [Scythe of vitur](https://oldschool.runescape.wiki/w/Scythe_of_vitur),
@@ -489,8 +510,14 @@ The AoE and dragonfire rules follow [Scythe of vitur](https://oldschool.runescap
 [Venator bow](https://oldschool.runescape.wiki/w/Venator_bow),
 [chinchompa fuses](https://oldschool.runescape.wiki/w/Chinchompa_(weapon)),
 [black chinchompas](https://oldschool.runescape.wiki/w/Black_chinchompa),
-[Ancient Magicks](https://oldschool.runescape.wiki/w/Ancient_Magicks) and
-[dragonfire protection](https://oldschool.runescape.wiki/w/Dragonfire).
+[Ancient Magicks](https://oldschool.runescape.wiki/w/Ancient_Magicks),
+[dragonfire protection](https://oldschool.runescape.wiki/w/Dragonfire) and, for god items, the strategy pages of
+[General Graardor](https://oldschool.runescape.wiki/w/General_Graardor/Strategies),
+[Commander Zilyana](https://oldschool.runescape.wiki/w/Commander_Zilyana/Strategies),
+[Kree'arra](https://oldschool.runescape.wiki/w/Kree%27arra/Strategies),
+[K'ril Tsutsaroth](https://oldschool.runescape.wiki/w/K%27ril_Tsutsaroth/Strategies) and
+[Nex](https://oldschool.runescape.wiki/w/Nex/Strategies), with the
+[God Wars Dungeon](https://oldschool.runescape.wiki/w/God_Wars_Dungeon) page's god item table.
 Offensive prayers are checked against RuneLite's actual prayer list. Piety keeps its real 20% accuracy and 23% strength boosts.
 
 ## Calculation

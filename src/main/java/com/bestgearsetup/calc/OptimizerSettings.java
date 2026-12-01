@@ -23,6 +23,8 @@ public class OptimizerSettings
 	/** An item at or above this acquisition value plus PvP repair fee is expensive; unknown values count too. */
 	@Builder.Default
 	long expensiveItemThreshold = 1_000_000;
+	/** Most GP the items beyond the kept {@link #maxExpensiveItems} may lose together on death; 0 is no cap. */
+	long maxTotalRisk;
 	/** Lower-case spellbook names the player may autocast from: standard, ancient, arceuus. */
 	Set<String> spellbooks;
 	/** Blocked and forced spells to apply when selecting autocast spells. */

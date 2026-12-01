@@ -113,6 +113,18 @@ public class KillSpecialsTest
 	}
 
 	@Test
+	public void totalRiskCapCountsTheCarriedSpecWeapon()
+	{
+		// Nothing is expensive at 100m; the 40m claws carried for the spec are lost on death unless they are kept.
+		OptimizerSettings.OptimizerSettingsBuilder wilderness = unlimited().killSpecials(true).wildernessRiskLimited(true)
+			.expensiveItemThreshold(100_000_000).maxExpensiveItems(0);
+		assertNull(withWeapon(run(wilderness.maxTotalRisk(10_000_000), CombatModifiers.NONE), sword).getSpecial());
+		assertEquals(claws, withWeapon(run(wilderness.maxTotalRisk(50_000_000), CombatModifiers.NONE), sword).getSpecial().getWeapon());
+		assertEquals(claws, withWeapon(run(wilderness.maxExpensiveItems(1).maxTotalRisk(1), CombatModifiers.NONE), sword)
+			.getSpecial().getWeapon());
+	}
+
+	@Test
 	public void aWornPieceDoingNothingLeavesRoomForTheSpecWeapon()
 	{
 		// An owned stab amulet changes nothing for the slash sword but is expensive: once it comes off, the claws carried

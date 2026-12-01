@@ -1382,6 +1382,10 @@ public class BestGearSetupPlugin extends Plugin
 			boolean fireProtected = checker.isFireProtectionRequired() || checker.isFireShieldRequired();
 			List<String> notes = describeSearch(baseMonster, scaled, monster, specials, ctx, settings, raid, config,
 				fireProtected);
+			// The god items a God Wars trip wears or carries, from the items this search could wear.
+			List<GodWarsProtection.Need> godItems = config.godItems() ? GodWarsProtection.needs(data, monster,
+				checker::unusableReason, owned::contains, item -> price(quotes, item)) : Collections.emptyList();
+			addNote(notes, GodWarsProtection.note(godItems));
 			notes.addAll(detectedNotes);
 			if (prayerUnlocks == null)
 			{
@@ -1414,7 +1418,7 @@ public class BestGearSetupPlugin extends Plugin
 				rememberedLevels, warnings,
 				Thrall.eligibleType(monster) == null ? null : ctx.getThrall(), raidScaling(baseMonster, raid, liveRaid.raidDetected),
 				scaled.getDefenceLevel(), levels.getMagic(), ctx.getMagic(), levels, PrayerUnlocks.excluded(config.excludedPrayers()),
-				fireProtected && DragonfireProtection.takesPotion(monster) ? settings.getAntifire() : Antifire.NONE);
+				fireProtected && DragonfireProtection.takesPotion(monster) ? settings.getAntifire() : Antifire.NONE, godItems);
 			// Loads the overhead notes here rather than on the Swing thread when the first result is shown.
 			Overheads.recommend(monster, Combat.MELEE);
 			onPanel(generation, p -> p.showResults(found));
@@ -1701,6 +1705,7 @@ public class BestGearSetupPlugin extends Plugin
 			.wildernessRiskLimited(config.wilderness() && config.limitWildernessRisk())
 			.maxExpensiveItems(Math.max(0, Math.min(11, config.maxExpensiveItems())))
 			.expensiveItemThreshold(Math.max(0, Budget.parse(config.expensiveItemThreshold())))
+			.maxTotalRisk(Math.max(0, Budget.parse(config.maxTotalRisk())))
 			.spellbooks(new HashSet<>(Arrays.asList("standard", "ancient", "arceuus")))
 			.spellFilter(SpellFilter.parse(config.blockedSpells(), config.forcedSpells()))
 			.styles(styles)
@@ -1827,7 +1832,12 @@ public class BestGearSetupPlugin extends Plugin
 		if (settings.isWildernessRiskLimited())
 		{
 			notes.add("Wilderness limit: at most " + settings.getMaxExpensiveItems() + " equipped or spec items worth "
-				+ Budget.format(settings.getExpensiveItemThreshold()) + " GP or more each.");
+				+ Budget.format(settings.getExpensiveItemThreshold()) + " GP or more each" + (settings.getMaxTotalRisk() > 0
+				? ", and at most " + Budget.format(settings.getMaxTotalRisk()) + " GP lost on death with the rest." : "."));
+			if (Budget.parse(config.maxTotalRisk()) < 0)
+			{
+				notes.add(0, "Invalid max total risk: no total limit applies. Enter an amount such as 5m, or 0 for none, in Fight.");
+			}
 			if (Budget.parse(config.expensiveItemThreshold()) < 0)
 			{
 				notes.add(0, "Invalid expensive-item threshold: using 0 GP, so every equipped item counts as expensive. Enter an amount such as 500k or 1m in Fight.");

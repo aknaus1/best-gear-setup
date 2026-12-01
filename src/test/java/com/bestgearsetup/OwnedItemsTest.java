@@ -3,15 +3,20 @@ package com.bestgearsetup;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import com.bestgearsetup.calc.SearchMode;
 import com.google.gson.Gson;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.runelite.api.Item;
@@ -307,5 +312,100 @@ public class OwnedItemsTest
 		assertTrue(owned.snapshot(SearchMode.INVENTORY_ONLY).contains(mace));
 		assertFalse(owned.snapshot(SearchMode.INVENTORY_ONLY).contains(plateskirt));
 		assertTrue(owned.bank.isEmpty());
+	}
+
+	@Test
+	public void lootingBagAndCostumeRoomCountAsOwnedAndSurviveARestart()
+	{
+		int whip = ItemID.ABYSSAL_WHIP;
+		int helm = 24419;
+		ConfigManager config = savingConfig();
+		OwnedItems owned = new OwnedItems(config, itemsWithPlaceholders(new HashMap<>()));
+		owned.load();
+		assertTrue(owned.getStoredLocations().isEmpty());
+
+		assertTrue(owned.onContainerChanged(InventoryID.LOOTING_BAG, holding(new Item(whip, 1))));
+		// The costume room may arrive flagged as another player's container, as Dude, Where's My Stuff? also handles.
+		assertTrue(owned.onContainerChanged(InventoryID.POH_COSTUMES | 0x8000, holding(new Item(helm, 1), new Item(-1, 0))));
+		owned.settle();
+		owned.settle();
+		assertTrue(owned.owns(whip));
+		assertTrue(owned.owns(helm));
+		assertEquals(Collections.singleton("Looting bag"), owned.locations(whip, Collections.emptyList()));
+		assertEquals(Collections.singleton("POH: Costume room"), owned.locations(helm, Collections.emptyList()));
+		assertEquals(2, owned.count());
+		// Neither is carried: an Inventory + equipped only search can't use them.
+		assertFalse(owned.snapshot(SearchMode.INVENTORY_ONLY).contains(whip));
+		assertFalse(owned.snapshot(SearchMode.INVENTORY_ONLY).contains(helm));
+
+		// The helm is taken out of the costume room and the room is seen empty.
+		assertTrue(owned.onContainerChanged(InventoryID.POH_COSTUMES, holding()));
+		assertFalse(owned.onContainerChanged(InventoryID.POH_COSTUMES, holding()));
+		owned.settle();
+		owned.settle();
+		assertFalse(owned.owns(helm));
+
+		// After a restart both are remembered: the bag's contents, and the room as seen (empty), not unknown.
+		OwnedItems restarted = new OwnedItems(config, itemsWithPlaceholders(new HashMap<>()));
+		restarted.load();
+		assertTrue(restarted.owns(whip));
+		assertEquals(Long.valueOf(1), restarted.quantitySnapshot().get(whip));
+		assertFalse(restarted.owns(helm));
+		assertTrue(restarted.storage.containsKey(InventoryID.POH_COSTUMES));
+		assertEquals(1, restarted.getStoredLocations().size());
+		// The room is remembered as seen empty, so seeing it empty again changes nothing.
+		assertFalse(restarted.onContainerChanged(InventoryID.POH_COSTUMES, holding()));
+	}
+
+	@Test
+	public void storageSeenHereReplacesDudeWheresMyStuffsCopyOfIt()
+	{
+		int whip = ItemID.ABYSSAL_WHIP;
+		int helm = 24419;
+		int spice = 2007;
+		int stashed = 10366;
+		OwnedItems owned = new OwnedItems(mock(ConfigManager.class), itemsWithPlaceholders(new HashMap<>()));
+		owned.setStoredLocations(Arrays.asList(
+			new StoredLocation("carryable", "Looting Bag", Collections.singletonMap(whip, 1L)),
+			new StoredLocation("poh", "Armour Case", Collections.singletonMap(helm, 1L)),
+			new StoredLocation("poh", "Spice Rack", Collections.singletonMap(spice, 4L)),
+			new StoredLocation("stash", "Falador Party Room", Collections.singletonMap(stashed, 1L))), true);
+		owned.rebuild();
+		// Not yet seen here: DWMS's copies are all that is known, so they count.
+		assertEquals(4, owned.getStoredLocations().size());
+		assertTrue(owned.owns(whip));
+		assertTrue(owned.owns(helm));
+
+		owned.onContainerChanged(InventoryID.LOOTING_BAG, holding(new Item(whip, 1)));
+		owned.onContainerChanged(InventoryID.POH_COSTUMES, holding(new Item(helm, 1)));
+		owned.rebuild();
+		// The same storage is counted once, from the copy read here.
+		assertEquals(Long.valueOf(1), owned.quantitySnapshot().get(whip));
+		assertEquals(Long.valueOf(1), owned.quantitySnapshot().get(helm));
+		assertEquals(Collections.singleton("Looting bag"), owned.locations(whip, Collections.emptyList()));
+		assertEquals(Collections.singleton("POH: Costume room"), owned.locations(helm, Collections.emptyList()));
+		List<String> names = new ArrayList<>();
+		owned.getStoredLocations().forEach(location -> names.add(location.displayName()));
+		// The spice rack isn't in the costume room's container, and STASH units aren't read here.
+		assertEquals(Arrays.asList("Looting bag", "POH: Costume room", "POH: Spice Rack", "STASH: Falador Party Room"), names);
+		assertEquals(Long.valueOf(4), owned.quantitySnapshot().get(spice));
+		assertEquals(4, owned.count());
+
+		// An emptied bag seen here outranks DWMS's older copy holding the whip.
+		owned.onContainerChanged(InventoryID.LOOTING_BAG, holding());
+		owned.rebuild();
+		assertFalse(owned.owns(whip));
+		assertEquals(3, owned.getStoredLocations().size());
+	}
+
+	/** A ConfigManager whose profile settings are kept in memory, like a saved RuneScape profile. */
+	private static ConfigManager savingConfig()
+	{
+		Map<String, String> saved = new HashMap<>();
+		ConfigManager config = mock(ConfigManager.class);
+		doAnswer(call -> saved.put(call.getArgument(1), String.valueOf((Object) call.getArgument(2))))
+			.when(config).setRSProfileConfiguration(anyString(), anyString(), any());
+		when(config.getRSProfileConfiguration(anyString(), anyString())).thenAnswer(call -> saved.get(call.<String>getArgument(1)));
+		return config;
 	}
 }
