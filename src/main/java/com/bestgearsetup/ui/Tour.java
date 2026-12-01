@@ -78,10 +78,13 @@ public final class Tour extends JPanel
 		callout.addMouseListener(new MouseAdapter() {});
 		title.setFont(FontManager.getRunescapeBoldFont());
 		title.setForeground(Color.WHITE);
-		JButton close = new JButton("×");
+		JButton close = new JButton(new Controls.Chevron(Controls.Chevron.CLOSE, (Color) null));
 		close.setName("guideClose");
 		Controls.ghost(close);
+		close.setMargin(new Insets(4, 5, 4, 5));
+		close.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		close.setToolTipText("End the tour");
+		close.getAccessibleContext().setAccessibleName("End the tour");
 		close.addActionListener(e -> setShown(false));
 		JPanel head = new JPanel(new BorderLayout());
 		head.setOpaque(false);
@@ -90,7 +93,11 @@ public final class Tour extends JPanel
 		callout.add(head, BorderLayout.NORTH);
 		Sidebar.setSmall(text, Color.WHITE);
 		callout.add(text, BorderLayout.CENTER);
-		back.addActionListener(e -> go(page - 1, -1));
+		back.addActionListener(e ->
+		{
+			if (page > 0) { go(page - 1, -1); }
+			else { setShown(false); }
+		});
 		next.addActionListener(e ->
 		{
 			if (page + 1 < STEPS.size()) { go(page + 1, 1); }
@@ -147,7 +154,8 @@ public final class Tour extends JPanel
 		while (to > 0 && to < STEPS.size() - 1 && !available(field(to, "target"))) { to += step; }
 		page = to;
 		count.setText((page + 1) + " / " + STEPS.size());
-		back.setEnabled(page > 0);
+		// The first step offers a way out to anyone who doesn't want a tour; later ones step back.
+		back.setText(page > 0 ? "Back" : "Skip tour");
 		next.setText(page + 1 < STEPS.size() ? "Next" : "Done");
 		target = isVisible() ? field(page, "target") : null;
 		Component first = target == null ? null : Sidebar.named(views, target.split(" ")[0]);

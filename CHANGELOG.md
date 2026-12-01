@@ -7,6 +7,9 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Getting started tour: the first step offers **Skip tour**, the close button is a clearer ×, and Esc ends the tour
+  while the sidebar has the keyboard.
+
 ## 1.1.5 (in progress)
 
 - Getting started tour: now an overlay instead of a card at the top. It dims the panel around the control each step
