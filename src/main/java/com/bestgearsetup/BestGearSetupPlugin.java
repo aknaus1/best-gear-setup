@@ -155,10 +155,11 @@ public class BestGearSetupPlugin extends Plugin
 	 * Each style tab's setups by {@link SearchInputs}: repeating a search, toggling a style or rerunning after a
 	 * presentation change reuses the tabs whose inputs are unchanged. An entry is its key's small parts and at most
 	 * a few setups of catalogue items, a few KB; the large parts (prices, owned gear) are one copy per content (see
-	 * {@link SearchInputs#SHARED}). 64 tabs is about ten searches of every style: normally under a megabyte, and
-	 * only if every entry were searched under different Grand Exchange prices would each pin its own price map.
+	 * {@link SearchInputs#SHARED}). 128 tabs is about ten searches of every style with their Best in slot
+	 * comparisons: normally a megabyte or two, and only if every entry were searched under different Grand Exchange
+	 * prices would each pin its own price map.
 	 */
-	final SearchCache<SearchInputs, List<Setup>> tabCache = new SearchCache<>(64);
+	final SearchCache<SearchInputs, List<Setup>> tabCache = new SearchCache<>(128);
 	/** Last levels written to the profile; client thread only. */
 	private String lastRememberedLevels;
 	/** Ownership the latest search was computed with; null when no results depend on it. */
@@ -1154,7 +1155,7 @@ public class BestGearSetupPlugin extends Plugin
 			{ detectedNotes.add("Antifire: none owned, so an antifire potion is assumed against dragonfire."); }
 			Options settled = Assumptions.capture(assumptions, Collections.singletonMap("antifire", antifire));
 			search = executor.submit(() -> runSearch(data, summary, levels, rememberedLevels, prayerUnlocks,
-				eliteDiary, karuulmDungeon, mining, quotes, owned, quantities, generation, settled, liveRaid, detectedNotes, epoch));
+				eliteDiary, karuulmDungeon, mining, quotes, owned, quantities, generation, settled, liveRaid, detectedNotes, epoch, false));
 		});
 	}
 
@@ -1276,9 +1277,14 @@ public class BestGearSetupPlugin extends Plugin
 			PrayerUnlocks.CONFIG_KEY));
 	}
 
+	/**
+	 * @param comparison whether this is the Best in slot search the shown results are compared with: its tabs go to
+	 * the style tabs' percentages, and a failure is only logged, as the shown results stay valid
+	 */
 	void runSearch(GameData data, Summary summary, PlayerLevels knownLevels, boolean rememberedLevels,
 		Set<String> prayerUnlocks, Boolean kourendElite, boolean karuulmDungeon, int mining, Map<Integer, Long> quotes, Set<Integer> owned,
-		Map<Integer, Long> quantities, int generation, Options config, LiveRaid liveRaid, List<String> detectedNotes, long epoch)
+		Map<Integer, Long> quantities, int generation, Options config, LiveRaid liveRaid, List<String> detectedNotes, long epoch,
+		boolean comparison)
 	{
 		try
 		{
@@ -1364,6 +1370,11 @@ public class BestGearSetupPlugin extends Plugin
 			{
 				return;
 			}
+			if (comparison)
+			{
+				onPanel(generation, p -> p.showBestInSlot(byType));
+				return;
+			}
 			// Also asked whether fire protection could be met, so the note, warning and antifire agree with the search.
 			Optimizer checker = new Optimizer(data, ctx, settings, owned::contains, id -> quantities.getOrDefault(id, 0L),
 				item -> price(quotes, item));
@@ -1407,11 +1418,24 @@ public class BestGearSetupPlugin extends Plugin
 			// Loads the overhead notes here rather than on the Swing thread when the first result is shown.
 			Overheads.recommend(monster, Combat.MELEE);
 			onPanel(generation, p -> p.showResults(found));
+			if (!byType.isEmpty() && (settings.getMode() != SearchMode.UNLIMITED || settings.getShopStock() != null))
+			{
+				// Then, on the same task, so it never delays these results and a newer search cancels it: the plain
+				// Best in slot search the style tabs compare with. Ownership only breaks ties there, so it is
+				// searched without any, and its cached tabs survive gear changes.
+				runSearch(data, summary, knownLevels, rememberedLevels, prayerUnlocks, kourendElite, karuulmDungeon, mining,
+					quotes, Collections.emptySet(), Collections.emptyMap(), generation, bestInSlot(config), liveRaid,
+					detectedNotes, epoch, true);
+			}
 		}
 		catch (IOException | RuntimeException | Error e)
 		{
 			// Errors (e.g. assertion failures) would otherwise vanish inside the executor's Future.
 			log.warn("Best setup search failed", e);
+			if (comparison)
+			{
+				return;
+			}
 			if (generation == searchGeneration.get())
 			{
 				searchFailed = true;
@@ -1423,6 +1447,16 @@ public class BestGearSetupPlugin extends Plugin
 				p.showError("Search failed: " + e.getMessage());
 			});
 		}
+	}
+
+	/** A search's settings in plain Best in slot mode: No GE is ignored, and the antifire is bought. */
+	static Options bestInSlot(Options config)
+	{
+		Map<String, Object> plain = new HashMap<>();
+		plain.put(Options.MODE_KEY, SearchMode.UNLIMITED);
+		plain.put(Options.NO_GE_KEY, false);
+		plain.put("antifire", BoostAccess.antifire(SearchMode.UNLIMITED, Collections.emptySet(), excluded(config)));
+		return Assumptions.capture(config, plain);
 	}
 
 	/**

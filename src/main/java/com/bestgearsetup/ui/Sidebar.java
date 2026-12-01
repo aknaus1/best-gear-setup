@@ -982,6 +982,13 @@ public class Sidebar extends PluginPanel
 			resultView.refreshSupplies();
 	}
 
+	/** The shown results' Best in slot comparison: each style's setups in a plain Best in slot search. */
+	public void showBestInSlot(Map<Style.Type, List<Setup>> best)
+	{
+		if (resultView != null)
+			resultView.compareWith(best, noGeBox.isVisible() && noGeBox.isSelected());
+	}
+
 	/** Replace the previous results; the new best setup takes over the bank layout in place. */
 	public void showResults(SearchResults found)
 	{
