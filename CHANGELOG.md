@@ -9,6 +9,11 @@ the Plugin Hub.
 
 ## 1.1.5 (in progress)
 
+- Searches in any other gear source (or Best in slot with No GE) then run a plain Best in slot search in the
+  background, and each style tab shows its percentage of that style's Best in slot DPS in the corner when under 100
+  (the hover text says it; with No GE on it is the Grand Exchange Best in slot). It never delays the results, stops
+  when a newer search starts, and is cached without ownership, so gear changes don't redo it. The tab cache holds
+  128 style tabs (was 64) to fit both.
 - God Wars Dungeon: a trip to a general, its bodyguards or Nex wears or carries the god items the boss's Wiki
   strategy page says to bring (Bandos and Zamorak for Graardor, Saradomin and Zamorak for Zilyana, Armadyl and
   Zamorak for Kree'arra, Zamorak for K'ril, a Zaros item for Nex and her chamber's followers). A setup already wearing one, or carrying one for its special, is covered; otherwise the trip
