@@ -76,9 +76,12 @@ public class GuideTest
 				assertNotNull(entry.get("title"));
 				assertNotNull(entry.get("text"));
 				// The bank's button is in game and the style tabs come with results; everything else is built with the panel.
-				if (entry.has("target") && !Set.of("bankButton", "styleTabs").contains(entry.get("target").getAsString()))
+				for (String name : entry.has("target") ? entry.get("target").getAsString().split(" ") : new String[0])
 				{
-					assertNotNull("outlined control " + entry.get("target"), Sidebar.named(panel, entry.get("target").getAsString()));
+					if (!Set.of("bankButton", "styleTabs").contains(name))
+					{
+						assertNotNull("flashed control " + name, Sidebar.named(panel, name));
+					}
 				}
 				if (entry.has("done"))
 				{
@@ -95,28 +98,28 @@ public class GuideTest
 		SwingUtilities.invokeAndWait(() ->
 		{
 			Sidebar panel = panel(writes);
-			assertFalse("hidden unless the plugin opens it", panel.guideRow.isVisible());
+			assertFalse("hidden unless the plugin opens it", panel.tour.isVisible());
 			assertNull(panel.guideTarget());
 			panel.showGuide(false);
 			panel.guideDone("target");
 			assertTrue("closing or acting on a hidden guide writes nothing", writes.isEmpty());
 
 			panel.showGuide(true);
-			assertTrue(panel.guideRow.isVisible());
-			assertFalse(panel.guideBack.isEnabled());
-			// With no data loaded and no results, every step still shows.
+			assertTrue(panel.tour.isVisible());
+			assertFalse(panel.tour.back.isEnabled());
+			// With no data loaded and no results, only the version, result and style tab steps are passed over.
 			int steps = 1;
-			while (panel.guideNext.getText().equals("Next"))
+			while (panel.tour.next.getText().equals("Next"))
 			{
-				panel.guideNext.doClick();
+				panel.tour.next.doClick();
 				steps++;
 			}
-			assertTrue("walks through the panel in detail", steps >= 20);
-			assertTrue(panel.guideBack.isEnabled());
+			assertTrue("walks through the whole panel", steps >= 20);
+			assertTrue(panel.tour.back.isEnabled());
 			assertTrue(writes.isEmpty());
 
-			panel.guideNext.doClick();
-			assertFalse(panel.guideRow.isVisible());
+			panel.tour.next.doClick();
+			assertFalse(panel.tour.isVisible());
 			assertNull("no outline once closed", panel.guideTarget());
 			assertEquals(Collections.singletonList(Options.GUIDE_KEY + "=true"), writes);
 		});
@@ -130,22 +133,58 @@ public class GuideTest
 			Sidebar panel = panel(new ArrayList<>());
 			panel.showGuide(true);
 			assertNull("the welcome outlines nothing", panel.guideTarget());
-			while (!"search".equals(panel.guideTarget())) { panel.guideNext.doClick(); }
+			while (!"search suggestions".equals(panel.guideTarget())) { panel.tour.next.doClick(); }
 			panel.guideDone("bank");
-			assertEquals("another step's action is ignored", "search", panel.guideTarget());
+			assertEquals("another step's action is ignored", "search suggestions", panel.guideTarget());
 			panel.guideDone("target");
-			assertEquals("picking a target moves on", "version", panel.guideTarget());
-			while (!"settingsButton".equals(panel.guideTarget())) { panel.guideNext.doClick(); }
+			assertEquals("picking a target moves on, past the version list it has none of", "mode", panel.guideTarget());
+			while (!"settingsButton".equals(panel.guideTarget())) { panel.tour.next.doClick(); }
 			((javax.swing.JButton) Sidebar.named(panel, "settingsButton")).doClick();
 			assertEquals("opening Settings moves on to a section inside it", "optionsSection", panel.guideTarget());
-			while (!"settingsBack".equals(panel.guideTarget())) { panel.guideNext.doClick(); }
+			while (!"settingsBack".equals(panel.guideTarget())) { panel.tour.next.doClick(); }
 			((javax.swing.JButton) Sidebar.named(panel, "settingsBack")).doClick();
 			assertEquals("going back moves on", "fightEditorButton", panel.guideTarget());
-			while (!"bankButton".equals(panel.guideTarget())) { panel.guideNext.doClick(); }
+			while (!"bankButton".equals(panel.guideTarget())) { panel.tour.next.doClick(); }
 			panel.guideDone("target");
 			assertEquals("bankButton", panel.guideTarget());
 			panel.guideDone("bank");
 			assertFalse("opening the gear layout moves on", "bankButton".equals(panel.guideTarget()));
+		});
+	}
+
+	@Test
+	public void opensTheViewAndSectionAStepPointsAt() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() ->
+		{
+			Sidebar panel = panel(new ArrayList<>());
+			panel.showGuide(true);
+			while (!"settingsButton".equals(panel.guideTarget())) { panel.tour.next.doClick(); }
+			panel.tour.next.doClick();
+			assertEquals("optionsSection", panel.guideTarget());
+			assertTrue("Next without clicking Settings opens it", Sidebar.named(panel, "settingsEditor").isVisible());
+			assertTrue("and the section the step is about", Sidebar.named(panel, "optionsContent").isVisible());
+			panel.tour.back.doClick();
+			assertTrue("Back returns to the results", Sidebar.named(panel, "resultsScroll").isVisible());
+			assertEquals("settingsButton", panel.guideTarget());
+		});
+	}
+
+	@Test
+	public void resultStepsWaitForARunningSearch() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() ->
+		{
+			Sidebar panel = panel(new ArrayList<>());
+			panel.showGuide(true);
+			while (!"mode".equals(panel.guideTarget())) { panel.tour.next.doClick(); }
+			com.bestgearsetup.data.Summary boss = new com.bestgearsetup.data.Summary();
+			boss.setName("Vorkath");
+			panel.showSearching(boss);
+			panel.tour.next.doClick();
+			assertEquals("the result is on its way, so its step shows", "results", panel.guideTarget());
+			panel.tour.next.doClick();
+			assertEquals("styleTabs", panel.guideTarget());
 		});
 	}
 }

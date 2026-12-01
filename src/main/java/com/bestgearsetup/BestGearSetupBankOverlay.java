@@ -1,6 +1,6 @@
 package com.bestgearsetup;
 
-import com.bestgearsetup.ui.Theme;
+import com.bestgearsetup.ui.Tour;
 import java.awt.*;
 import java.util.Set;
 import javax.inject.Inject;
@@ -30,7 +30,7 @@ class BestGearSetupBankOverlay extends WidgetItemOverlay
 		showOnBank();
 	}
 
-	/** Also outlines the bank button while the Getting started guide points at it. */
+	/** Also flashes the bank button while the Getting started tour points at it. */
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
@@ -38,9 +38,7 @@ class BestGearSetupBankOverlay extends WidgetItemOverlay
 		Rectangle button = plugin.guideBankButton();
 		if (button != null)
 		{
-			graphics.setColor(Theme.color("accent"));
-			graphics.setStroke(new BasicStroke(2));
-			graphics.drawRect(button.x, button.y, button.width, button.height);
+			Tour.flash(graphics, button);
 		}
 		return size;
 	}
