@@ -7,12 +7,11 @@ the Plugin Hub.
 
 ## Unreleased
 
+## 1.1.5 (in progress)
+
 - Getting started tour: now an overlay instead of a card at the top. It dims the panel around the control each step
   is about, flashes it, and points a callout at it that follows it as you scroll. Next opens the view and section a
   step is in, steps for controls this monster doesn't have are passed over, and every step is a line or two.
-
-## 1.1.5 (in progress)
-
 - Field Guide: right-click a result item to look it up in Field Guide (shown while that plugin is on); Field Guide
   can open the best setup for a monster.
 - Add **No GE (shop items only)** under the gear source, shown while the Field Guide plugin is on. Field Guide says
