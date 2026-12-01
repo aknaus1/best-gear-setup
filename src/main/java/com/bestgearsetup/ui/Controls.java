@@ -1234,12 +1234,13 @@ final class Controls
 		}
 	}
 
-	/** A small chevron, drawn because the RuneScape font has no arrow glyphs. */
+	/** A small chevron or close cross, drawn because the RuneScape font has no arrow glyphs and a thin ×. */
 	static final class Chevron implements Icon
 	{
 		static final int LEFT = 0;
 		static final int RIGHT = 1;
 		static final int DOWN = 2;
+		static final int CLOSE = 3;
 
 		private final int direction;
 		/** Null draws in the component's foreground, so the icon follows hover colours. */
@@ -1276,6 +1277,11 @@ final class Controls
 					break;
 				case RIGHT:
 					g2.drawPolyline(new int[]{3, 7, 3}, new int[]{1, 5, 9}, 3);
+					break;
+				case CLOSE:
+					g2.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+					g2.drawLine(1, 1, 9, 9);
+					g2.drawLine(9, 1, 1, 9);
 					break;
 				default:
 					g2.drawPolyline(new int[]{1, 5, 9}, new int[]{3, 7, 3}, 3);
