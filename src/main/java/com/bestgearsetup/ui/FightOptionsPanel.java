@@ -33,7 +33,7 @@ class FightOptionsPanel extends JPanel
 		settingRows = new SettingRows(plugin, config, items, SPINNER_COLUMNS, this::updateVisibility);
 		SidebarSection conditions = accordion.create("fightConditions", "Fight conditions");
 		addRows(conditions, "activeEncounter", "taskMode", "currentHitpoints", "aoe", "aoeTargets", "wilderness",
-			"limitWildernessRisk", "maxExpensiveItems", "expensiveItemThreshold", "forinthrySurge", "soulreaperStacks");
+			"limitWildernessRisk", "maxExpensiveItems", "expensiveItemThreshold", "maxTotalRisk", "forinthrySurge", "soulreaperStacks");
 		wildernessTip = control("wilderness").getToolTipText();
 		conditions.setExpanded(true);
 		add(Sidebar.left(conditions));
@@ -97,6 +97,7 @@ class FightOptionsPanel extends JPanel
 		boolean riskLimited = selected("wilderness") && selected("limitWildernessRisk");
 		settingRows.row("maxExpensiveItems").setVisible(riskLimited);
 		settingRows.row("expensiveItemThreshold").setVisible(riskLimited);
+		settingRows.row("maxTotalRisk").setVisible(riskLimited);
 		settingRows.row("forinthrySurge").setVisible(target.getName().contains("revenant") && selected("wilderness"));
 		settingRows.row("specTomeOfWater").setVisible(selected("specVulnerability"));
 		accordion.summarise(settingRows);

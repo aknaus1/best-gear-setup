@@ -87,6 +87,8 @@ public class OptimizerOracleTest
 	private static final long[] PRICES = {
 		0, 500, 12_000, 99_999, 100_000, 100_001, 900_000, 4_000_000, ItemCosts.UNKNOWN,
 	};
+	/** Total caps on what dying loses, around the prices below the 100k expensive threshold. */
+	private static final long[] TOTAL_CAPS = {500, 12_500, 120_000};
 	private static final int[] DEGRADED = {29047, 29043, 29045, 29035, 29031, 29033};
 
 	private static GameData catalogue;
@@ -270,7 +272,7 @@ public class OptimizerOracleTest
 		{
 			return tab + " vs " + monster + " " + settings.getMode() + (settings.getMode() == SearchMode.BUDGET
 				? " " + settings.getBudget() : "") + (settings.isWildernessRiskLimited()
-				? " cap " + settings.getMaxExpensiveItems() : "") + " calc " + settings.getCalcMode()
+				? " cap " + settings.getMaxExpensiveItems() + " total " + settings.getMaxTotalRisk() : "") + " calc " + settings.getCalcMode()
 				+ (settings.getLocks().isEmpty() ? "" : " locks " + settings.getLocks().keySet())
 				+ (settings.getExcluded().isEmpty() ? "" : " excl " + settings.getExcluded())
 				+ (settings.getSpellFilter().isEmpty() ? "" : " spells " + settings.getSpellFilter())
@@ -410,6 +412,12 @@ public class OptimizerOracleTest
 		{
 			s.wildernessRiskLimited(true).maxExpensiveItems(r.nextInt(6) == 0 ? 0 : 1 + r.nextInt(4))
 				.expensiveItemThreshold(100_000);
+			// Drawn apart so the earlier banks stay as they were.
+			Random capRandom = new Random(seed * 53L + 11);
+			if (capRandom.nextBoolean())
+			{
+				s.maxTotalRisk(TOTAL_CAPS[capRandom.nextInt(TOTAL_CAPS.length)]);
+			}
 		}
 		int calc = r.nextInt(8);
 		s.calcMode(calc == 0 ? CalcMode.MAX_HIT : calc == 1 ? CalcMode.ACCURACY : CalcMode.DPS);
@@ -782,7 +790,39 @@ public class OptimizerOracleTest
 			{
 				return "expensive " + expensive;
 			}
+			if (overTotalCap(l))
+			{
+				return "lost on death " + lost(l);
+			}
 			return null;
+		}
+
+		/** Value plus repair fee of each different item past the most valuable ones kept on death. */
+		long lost(Outfit l)
+		{
+			List<Long> values = new ArrayList<>();
+			Set<Integer> seen = new HashSet<>();
+			for (Slot slot : Slot.values())
+			{
+				Gear item = l.get(slot);
+				if (item != null && seen.add(item.getId()))
+				{
+					long price = c.price(item);
+					values.add(price < 0 ? Long.MAX_VALUE : price + ItemCosts.pvpRepairCost(item));
+				}
+			}
+			values.sort(Collections.reverseOrder());
+			long lost = 0;
+			for (long v : values.subList(Math.min(values.size(), s.getMaxExpensiveItems()), values.size()))
+			{
+				lost = v == Long.MAX_VALUE || lost == Long.MAX_VALUE ? Long.MAX_VALUE : lost + v;
+			}
+			return lost;
+		}
+
+		boolean overTotalCap(Outfit l)
+		{
+			return s.isWildernessRiskLimited() && s.getMaxTotalRisk() > 0 && lost(l) > s.getMaxTotalRisk();
 		}
 
 		List<Option> options(Gear weapon)
@@ -947,6 +987,10 @@ public class OptimizerOracleTest
 			}
 			if (index == slots.size())
 			{
+				if (overTotalCap(l))
+				{
+					return;
+				}
 				for (Option o : options)
 				{
 					l.setStyle(o.getStyle());

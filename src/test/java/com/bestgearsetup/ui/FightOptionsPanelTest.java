@@ -45,6 +45,7 @@ public class FightOptionsPanelTest
 			assertFalse(control(panel, "limitWildernessRiskRow").isVisible());
 			assertFalse(control(panel, "maxExpensiveItemsRow").isVisible());
 			assertFalse(control(panel, "expensiveItemThresholdRow").isVisible());
+			assertFalse(control(panel, "maxTotalRiskRow").isVisible());
 			assertTrue(writes.isEmpty());
 			((JCheckBox) control(panel, "wilderness")).doClick();
 			assertTrue(control(panel, "limitWildernessRiskRow").isVisible());
@@ -52,7 +53,13 @@ public class FightOptionsPanelTest
 			((JCheckBox) control(panel, "limitWildernessRisk")).doClick();
 			assertTrue(control(panel, "maxExpensiveItemsRow").isVisible());
 			assertTrue(control(panel, "expensiveItemThresholdRow").isVisible());
+			assertTrue(control(panel, "maxTotalRiskRow").isVisible());
 			assertEquals(3, ((JSpinner) control(panel, "maxExpensiveItems")).getValue());
+			JTextField totalRisk = (JTextField) control(panel, "maxTotalRisk");
+			assertEquals("0", totalRisk.getText());
+			totalRisk.setText("5m");
+			totalRisk.postActionEvent();
+			assertEquals("5m", writes.get("maxTotalRisk"));
 			JTextField threshold = (JTextField) control(panel, "expensiveItemThreshold");
 			assertEquals("1m", threshold.getText());
 			((JSpinner) control(panel, "maxExpensiveItems")).setValue(0);
@@ -64,6 +71,7 @@ public class FightOptionsPanelTest
 			assertFalse(control(panel, "limitWildernessRiskRow").isVisible());
 			assertFalse(control(panel, "maxExpensiveItemsRow").isVisible());
 			assertFalse(control(panel, "expensiveItemThresholdRow").isVisible());
+			assertFalse(control(panel, "maxTotalRiskRow").isVisible());
 			assertEquals("500k", threshold.getText());
 		});
 	}

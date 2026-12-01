@@ -146,6 +146,7 @@ public class AssumptionsTest
 		GETTERS.put("limitWildernessRisk", Options::limitWildernessRisk);
 		GETTERS.put("maxExpensiveItems", Options::maxExpensiveItems);
 		GETTERS.put("expensiveItemThreshold", Options::expensiveItemThreshold);
+		GETTERS.put("maxTotalRisk", Options::maxTotalRisk);
 		GETTERS.put("charge", Options::charge);
 		GETTERS.put("sunfireRunes", Options::sunfireRunes);
 		GETTERS.put("kandarinDiary", Options::kandarinDiary);

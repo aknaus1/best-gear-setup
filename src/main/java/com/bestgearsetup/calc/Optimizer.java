@@ -82,7 +82,7 @@ public class Optimizer
 	private final IntPredicate owned;
 	private final IntToLongFunction ownedQuantity;
 	private final ToLongFunction<Gear> priceFn;
-	private final Map<Integer, Boolean> expensiveItems = new HashMap<>();
+	private final Map<Integer, Long> riskValues = new HashMap<>();
 	// Ownership is fixed for one search but queried in the innermost cost loops; Gear's Lombok
 	// equals/hashCode cover every stat, so these caches key on identity.
 	private final Map<Gear, List<Integer>> ownershipVariants = new IdentityHashMap<>();
@@ -342,12 +342,6 @@ public class Optimizer
 	private static boolean better(double score, long cost, double bestScore, long bestCost)
 	{
 		return score > bestScore + EPS || Math.abs(score - bestScore) <= EPS && cost < bestCost;
-	}
-
-	private int overCap(Outfit l)
-	{
-		return settings.isWildernessRiskLimited()
-			? Math.max(0, expensiveItemCount(l) - Math.max(0, settings.getMaxExpensiveItems())) : 0;
 	}
 
 	/**
@@ -822,7 +816,7 @@ public class Optimizer
 				plainSlots.add(slot);
 				pools.put(slot, items);
 			}
-			if (!withinBudget(cost(l)) || overCap(l) > 0)
+			if (!withinBudget(cost(l)) || !withinWildernessRisk(l))
 				return;
 			// Each option's bound: every searched slot holding the highest of each total among its items (as one of its
 			// effect items, when they are).
@@ -895,13 +889,17 @@ public class Optimizer
 		return bound;
 	}
 
-	/** A partial loadout over the plain slots: its totals, cost and expensive items, and the item it last added. */
+	/**
+	 * A partial loadout over the plain slots: its totals, cost, the items it keeps on death (every expensive one among
+	 * them) and the risk value it loses, and the item it last added.
+	 */
 	@RequiredArgsConstructor
 	private static final class Partial
 	{
 		final double[] totals;
 		final long cost;
 		final int expensive;
+		final long lost;
 		/** The class's other bonuses ({@link #spare}), breaking ties towards gear the specials may use. */
 		final double spare;
 		final Slot slot;
@@ -914,10 +912,10 @@ public class Optimizer
 				l.set(p.slot, p.item);
 		}
 
-		/** At least these totals, at no more expensive items (and no more cost when costed). */
+		/** At least these totals, keeping and losing no more on death (and at no more cost when costed). */
 		boolean covers(Partial other, boolean costed)
 		{
-			if (costed && cost > other.cost || expensive > other.expensive)
+			if (costed && cost > other.cost || expensive > other.expensive || lost > other.lost)
 				return false;
 			for (int k = 0; k < totals.length; k++)
 			{
@@ -949,9 +947,9 @@ public class Optimizer
 	}
 
 	/**
-	 * The plain loadouts around {@code l}'s fixed gear within the budget and expensive cap that no other matches in
-	 * every total at no more expensive items (and, under a budget, no more cost). Given a {@code floor}, cost counts
-	 * too, but only loadouts that can still reach it with {@code l}'s option are kept.
+	 * The plain loadouts around {@code l}'s fixed gear within the budget and Wilderness limits that no other matches in
+	 * every total keeping and losing no more on death (and, under a budget, at no more cost). Given a {@code floor},
+	 * cost counts too, but only loadouts that can still reach it with {@code l}'s option are kept.
 	 */
 	private List<Partial> loadouts(Outfit l, List<Slot> plainSlots, Map<Slot, List<Gear>> pools, int[] totals,
 		double floor)
@@ -974,14 +972,29 @@ public class Optimizer
 			if (totals[k] > ABOVE)
 				start[k] = bonus[(totals[k] - ABOVE) / 10] - bonus[(totals[k] - ABOVE) % 10];
 		}
-		List<Partial> partials = Collections.singletonList(new Partial(start, cost(l),
-			settings.isWildernessRiskLimited() ? expensiveItemCount(l) : 0, 0, null, null, null));
+		// Under a total cap, the fixed gear's most valuable items are kept on death, in any number the allowance leaves.
+		long cap = settings.isWildernessRiskLimited() ? Math.max(0, settings.getMaxTotalRisk()) : 0;
+		long[] values = riskValues(l);
+		int expensive = settings.isWildernessRiskLimited() ? expensiveItemCount(l) : 0;
+		List<Partial> partials = new ArrayList<>();
+		int keepable = cap > 0 ? Math.min(values.length, settings.getMaxExpensiveItems()) : expensive;
+		for (int kept = expensive; kept <= Math.max(expensive, keepable); kept++)
+		{
+			long lost = cap > 0 ? Arrays.stream(values, kept, values.length).sum() : 0;
+			if (lost <= cap)
+				partials.add(new Partial(start, cost(l), kept, lost, 0, null, null, null));
+		}
 		// The least and most the slots still to fill can add to each lead: one sure to end above or below zero is
 		// clamped, so loadouts differing only in a settled lead compare equal.
 		double[][] low = new double[plainSlots.size() + 1][totals.length];
 		double[][] high = new double[plainSlots.size() + 1][totals.length];
+		// Likewise the most the slots still to fill can lose: a loadout sure to stay within the cap loses "nothing".
+		long[] losable = new long[plainSlots.size() + 1];
 		for (int i = plainSlots.size() - 1; i >= 0; i--)
 		{
+			for (Gear item : pools.get(plainSlots.get(i)))
+				losable[i] = Math.max(losable[i], cap > 0 && item != null && !expensive(item) ? riskValue(item) : 0);
+			losable[i] += losable[i + 1];
 			for (int k = 0; k < totals.length; k++)
 			{
 				double least = Double.POSITIVE_INFINITY;
@@ -1005,8 +1018,7 @@ public class Optimizer
 				for (Gear item : pools.get(slot))
 				{
 					long c = p.cost + itemCost(item);
-					int e = p.expensive + (settings.isWildernessRiskLimited() && expensive(item) ? 1 : 0);
-					if (!withinBudget(c) || settings.isWildernessRiskLimited() && e > Math.max(0, settings.getMaxExpensiveItems()))
+					if (!withinBudget(c))
 						continue;
 					double[] t = p.totals.clone();
 					for (int k = 0; k < totals.length; k++)
@@ -1017,7 +1029,17 @@ public class Optimizer
 						else if (totals[k] > ABOVE && t[k] + high[filled][k] <= -1)
 							t[k] = -1 - high[filled][k];
 					}
-					grown.add(new Partial(t, c, e, p.spare + spare(item), slot, item, p));
+					// The item is kept on death, as an expensive one must be, or under a total cap lost with the rest: both
+					// are tried.
+					boolean risky = settings.isWildernessRiskLimited() && expensive(item);
+					long value = cap > 0 && item != null && !risky ? riskValue(item) : 0;
+					for (int keep = risky ? 1 : 0; keep <= (risky || value > 0 ? 1 : 0); keep++)
+					{
+						long lost = p.lost + (keep == 0 ? value : 0);
+						lost = lost + losable[filled] <= cap ? 0 : lost;
+						if (p.expensive + keep <= Math.max(0, settings.getMaxExpensiveItems()) && lost <= cap)
+							grown.add(new Partial(t, c, p.expensive + keep, lost, p.spare + spare(item), slot, item, p));
+					}
 				}
 			}
 			if (bounded)
@@ -1826,8 +1848,8 @@ public class Optimizer
 
 	/**
 	 * Items that neither another item nor the empty slot dominates: at least as high in every damage stat, no
-	 * dearer, and not expensive under the cap where the other isn't. Swapping a dominated item for its dominator
-	 * never lowers the score, raises the cost or breaks the cap, so no optimum is lost. A union of single-stat
+	 * dearer, and no riskier under the Wilderness limits ({@link #risk}). Swapping a dominated item for its dominator
+	 * never lowers the score, raises the cost or breaks a limit, so no optimum is lost. A union of single-stat
 	 * fronts is not enough: +1 attack and +1 strength can beat both +3 attack and +3 strength when +1 strength
 	 * already reaches the same max hit.
 	 */
@@ -1836,7 +1858,7 @@ public class Optimizer
 		int n = pool.size();
 		double[][] values = new double[n][stats.size()];
 		long[] costs = new long[n];
-		boolean[] risky = new boolean[n];
+		long[] risks = new long[n];
 		for (int i = 0; i < n; i++)
 		{
 			Gear item = pool.get(i);
@@ -1845,7 +1867,7 @@ public class Optimizer
 				values[i][k] = stats.get(k).applyAsDouble(item);
 			}
 			costs[i] = itemCost(item);
-			risky[i] = settings.isWildernessRiskLimited() && expensive(item);
+			risks[i] = risk(item);
 		}
 		List<Gear> out = new ArrayList<>();
 		for (int i = 0; i < n; i++)
@@ -1858,7 +1880,7 @@ public class Optimizer
 			}
 			for (int j = 0; j < n && !dominated; j++)
 			{
-				dominated = j != i && dominates(pool, values, costs, risky, j, i);
+				dominated = j != i && dominates(pool, values, costs, risks, j, i);
 			}
 			if (!dominated)
 			{
@@ -1959,13 +1981,13 @@ public class Optimizer
 		return !name.contains("max cape");
 	}
 
-	private boolean dominates(List<Gear> pool, double[][] values, long[] costs, boolean[] risky, int j, int i)
+	private boolean dominates(List<Gear> pool, double[][] values, long[] costs, long[] risks, int j, int i)
 	{
-		if (costs[j] > costs[i] || risky[j] && !risky[i])
+		if (costs[j] > costs[i] || risks[j] > risks[i])
 		{
 			return false;
 		}
-		boolean strict = costs[j] < costs[i] || risky[i] && !risky[j];
+		boolean strict = costs[j] < costs[i] || risks[j] < risks[i];
 		for (int k = 0; k < values[i].length; k++)
 		{
 			if (values[j][k] < values[i][k] - EPS)
@@ -1991,7 +2013,7 @@ public class Optimizer
 		for (Gear other : pool)
 		{
 			if (other != item && noWorseBonuses(other, item) && noWorseBonuses(item, other)
-				&& itemCost(other) == itemCost(item) && expensive(other) == expensive(item)
+				&& itemCost(other) == itemCost(item) && risk(other) == risk(item)
 				&& isSpecial(other) == isSpecial(item) && preferredDuplicate(other, item))
 			{
 				return true;
@@ -2067,7 +2089,9 @@ public class Optimizer
 			{
 				continue;
 			}
-			if (settings.isWildernessRiskLimited() && settings.getMaxExpensiveItems() <= 0 && expensive(w))
+			Outfit alone = new Outfit();
+			alone.set(Slot.WEAPON, w);
+			if (!withinWildernessRisk(alone))
 			{
 				continue;
 			}
@@ -2142,13 +2166,11 @@ public class Optimizer
 		// An unknown price is never assumed free: a priced copy wins over an unpriced one.
 		long costA = unpriced(a) ? Long.MAX_VALUE : itemCost(a);
 		long costB = unpriced(b) ? Long.MAX_VALUE : itemCost(b);
-		boolean riskyA = settings.isWildernessRiskLimited() && expensive(a);
-		boolean riskyB = settings.isWildernessRiskLimited() && expensive(b);
-		if (costA > costB || riskyA && !riskyB)
+		if (costA > costB || risk(a) > risk(b))
 		{
 			return false;
 		}
-		if (costA < costB || riskyB && !riskyA)
+		if (costA < costB || risk(a) < risk(b))
 		{
 			return true;
 		}
@@ -2788,48 +2810,71 @@ public class Optimizer
 
 	private boolean expensive(Gear item)
 	{
-		if (item == null)
-		{
-			return false;
-		}
-		Boolean known = expensiveItems.get(item.getId());
-		if (known == null)
+		return item != null && riskValue(item) >= Math.max(0, settings.getExpensiveItemThreshold());
+	}
+
+	/** What dying with the item loses: its acquisition value plus PvP repair fee, the most for an unknown value. */
+	private long riskValue(Gear item)
+	{
+		return riskValues.computeIfAbsent(item.getId(), id ->
 		{
 			long value = price(item);
 			// A broken untradeable costs its repair fee to use again, on top of anything it drops to the killer.
-			known = !ItemCosts.isKnown(value)
-				|| value + ItemCosts.pvpRepairCost(item) >= Math.max(0, settings.getExpensiveItemThreshold());
-			expensiveItems.put(item.getId(), known);
-		}
-		return known;
+			return ItemCosts.isKnown(value) ? value + ItemCosts.pvpRepairCost(item) : Long.MAX_VALUE;
+		});
 	}
 
-	private boolean withinWildernessRisk(Outfit loadout)
+	/** How an item weighs against the Wilderness limits: its risk value under a total cap, else whether it's expensive. */
+	private long risk(Gear item)
 	{
-		return !settings.isWildernessRiskLimited()
-			|| expensiveItemCount(loadout) <= Math.max(0, settings.getMaxExpensiveItems());
+		if (!settings.isWildernessRiskLimited())
+			return 0;
+		return settings.getMaxTotalRisk() > 0 ? riskValue(item) : expensive(item) ? 1 : 0;
+	}
+
+	/** The risk values of the different items worn across the loadouts, highest first. */
+	private long[] riskValues(Outfit... loadouts)
+	{
+		Map<Integer, Long> values = new HashMap<>();
+		for (Outfit l : loadouts)
+		{
+			for (Slot slot : SLOTS)
+			{
+				Gear item = l.get(slot);
+				if (item != null)
+					values.put(item.getId(), riskValue(item));
+			}
+		}
+		return values.values().stream().mapToLong(v -> -v).sorted().map(v -> -v).toArray();
+	}
+
+	/** GP lost dying with the loadouts carried together: every item's risk value but the most valuable ones kept. */
+	long lostOnDeath(Outfit... loadouts)
+	{
+		long[] values = riskValues(loadouts);
+		long lost = 0;
+		for (int i = Math.max(0, settings.getMaxExpensiveItems()); i < values.length; i++)
+		{
+			if (values[i] == Long.MAX_VALUE)
+				return Long.MAX_VALUE;
+			lost += values[i];
+		}
+		return lost;
 	}
 
 	/**
-	 * A spec loadout is carried into the Wilderness with the worn setup, so their expensive items count together:
-	 * the spec weapon, and an off-hand or ammunition held only for the spec, are risked like the worn gear.
+	 * Whether the loadouts carried together keep within the Wilderness limits: a spec weapon, and an off-hand or
+	 * ammunition held only for the spec, are risked like the worn gear. Only the items kept on death may be expensive,
+	 * and the rest may lose at most the total cap.
 	 */
-	private boolean withinWildernessRisk(Outfit worn, Outfit held)
+	private boolean withinWildernessRisk(Outfit... loadouts)
 	{
 		if (!settings.isWildernessRiskLimited())
-		{
 			return true;
-		}
-		Set<Integer> risked = new HashSet<>();
-		for (Slot slot : SLOTS)
-		{
-			for (Gear item : new Gear[]{worn.get(slot), held.get(slot)})
-			{
-				if (expensive(item))
-					risked.add(item.getId());
-			}
-		}
-		return risked.size() <= Math.max(0, settings.getMaxExpensiveItems());
+		long[] values = riskValues(loadouts);
+		int kept = Math.max(0, settings.getMaxExpensiveItems());
+		return values.length <= kept || values[kept] < Math.max(0, settings.getExpensiveItemThreshold())
+			&& (settings.getMaxTotalRisk() <= 0 || lostOnDeath(loadouts) <= settings.getMaxTotalRisk());
 	}
 
 	static boolean classAllowed(Monster m, Combat c)
