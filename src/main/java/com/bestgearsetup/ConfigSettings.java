@@ -34,6 +34,7 @@ public final class ConfigSettings
 		add("membersItems", Options::membersItems);
 		add("ammoCount", Options::ammoCount);
 		add("killsPerTrip", Options::killsPerTrip);
+		add("godItems", Options::godItems);
 		add("currentHitpoints", Options::currentHitpoints);
 		add("wilderness", Options::wilderness);
 		add("limitWildernessRisk", Options::limitWildernessRisk);

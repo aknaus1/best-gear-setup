@@ -241,6 +241,13 @@ public interface Options extends Config
 		return value("killsPerTrip", 1);
 	}
 
+	@ConfigItem(keyName = "godItems", name = "God Wars god items", hidden = true,
+		description = "Wear or carry one item of each god passed")
+	default boolean godItems()
+	{
+		return value("godItems", true);
+	}
+
 	@ConfigItem(keyName = "currentHitpoints", name = "Your HP (0 = full)", hidden = true,
 		description = "HP for Dharok and ruby bolts; 0 is full")
 	@Range(max = 99)

@@ -9,6 +9,12 @@ the Plugin Hub.
 
 ## 1.1.5 (in progress)
 
+- God Wars Dungeon: a trip to a general, its bodyguards or Nex wears or carries the god items the boss's Wiki
+  strategy page says to bring (Bandos and Zamorak for Graardor, Saradomin and Zamorak for Zilyana, Armadyl and
+  Zamorak for Kree'arra, Zamorak for K'ril, a Zaros item for Nex and her chamber's followers). A setup already wearing one, or carrying one for its special, is covered; otherwise the trip
+  carries the cheapest one you own (or can buy or wear in that search) with the supplies, shown in the bank layout
+  and highlights, and a note names any god no usable item covers. **God Wars god items** in Fight conditions turns it
+  off. The table is `gwd-protection.json`.
 - Add **Max total risk (GP)** beside the Wilderness expensive-item rows: the most a Wilderness setup and its spec
   items may lose on death, counting value plus repair fee of every item but the *Expensive items allowed* most
   valuable (the items you keep on death). 0, the default, is off. The search trades strong items for cheaper ones

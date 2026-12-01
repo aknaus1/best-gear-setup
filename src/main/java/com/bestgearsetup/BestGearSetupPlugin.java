@@ -1371,6 +1371,10 @@ public class BestGearSetupPlugin extends Plugin
 			boolean fireProtected = checker.isFireProtectionRequired() || checker.isFireShieldRequired();
 			List<String> notes = describeSearch(baseMonster, scaled, monster, specials, ctx, settings, raid, config,
 				fireProtected);
+			// The god items a God Wars trip wears or carries, from the items this search could wear.
+			List<GodWarsProtection.Need> godItems = config.godItems() ? GodWarsProtection.needs(data, monster,
+				checker::unusableReason, owned::contains, item -> price(quotes, item)) : Collections.emptyList();
+			addNote(notes, GodWarsProtection.note(godItems));
 			notes.addAll(detectedNotes);
 			if (prayerUnlocks == null)
 			{
@@ -1403,7 +1407,7 @@ public class BestGearSetupPlugin extends Plugin
 				rememberedLevels, warnings,
 				Thrall.eligibleType(monster) == null ? null : ctx.getThrall(), raidScaling(baseMonster, raid, liveRaid.raidDetected),
 				scaled.getDefenceLevel(), levels.getMagic(), ctx.getMagic(), levels, PrayerUnlocks.excluded(config.excludedPrayers()),
-				fireProtected && DragonfireProtection.takesPotion(monster) ? settings.getAntifire() : Antifire.NONE);
+				fireProtected && DragonfireProtection.takesPotion(monster) ? settings.getAntifire() : Antifire.NONE, godItems);
 			// Loads the overhead notes here rather than on the Swing thread when the first result is shown.
 			Overheads.recommend(monster, Combat.MELEE);
 			onPanel(generation, p -> p.showResults(found));
