@@ -87,6 +87,10 @@ class ResultView extends JPanel
 	/** Told the style tab the player clicks, so the panel can reopen it on the next recalculation. */
 	private final Consumer<Style.Type> onPick;
 	private List<TripSupplies.Supply> supplies = Collections.emptyList();
+	/** Each style's setups in the plain Best in slot search the tabs compare with; empty until it is done. */
+	private Map<Style.Type, List<Setup>> bestInSlot = Collections.emptyMap();
+	/** No GE is on, which that search ignores. */
+	private boolean noGe;
 
 	/** @param kept the style tab to open on when these results have one; otherwise the best style */
 	ResultView(SearchResults results, BestGearSetupPlugin plugin, ItemManager itemManager, SpriteCache sprites,
@@ -204,20 +208,41 @@ class ResultView extends JPanel
 		tabs.repaint();
 	}
 
+	/** Shows on each style tab how its best setup compares with that style's Best in slot setup. */
+	void compareWith(Map<Style.Type, List<Setup>> best, boolean noGe)
+	{
+		bestInSlot = best;
+		this.noGe = noGe;
+		rebuildTabs();
+		Controls.restyle(tabs);
+	}
+
+	/** {@code dps} as a whole percentage of {@code best}, at most 100; -1 when there is no best to compare with. */
+	static int percentOf(double dps, double best)
+	{
+		return best > 0 ? (int) Math.min(100, Math.round(100 * dps / best)) : -1;
+	}
+
 	private static String typeName(Style.Type type)
 	{
 		return GameData.titleCase(type.name().toLowerCase(Locale.ROOT));
 	}
 
-	/** Attack-style tab: the style's icon on a dark square, orange when selected. */
+	/**
+	 * Attack-style tab: the style's icon on a dark square, orange when selected, with its percentage of Best in slot
+	 * DPS in the corner (like a stack size) when under 100.
+	 */
 	private final class StyleTab extends JComponent
 	{
 		private final BufferedImage icon;
 		private final boolean active;
+		private final int percent;
 
 		StyleTab(Style.Type type, Setup best, boolean active)
 		{
 			this.active = active;
+			List<Setup> top = bestInSlot.get(type);
+			percent = top == null ? -1 : percentOf(best.getDps().getDps(), top.get(0).getDps().getDps());
 			Integer itemId = TAB_ITEM_ICONS.get(type);
 			if (itemId != null)
 			{
@@ -231,8 +256,11 @@ class ResultView extends JPanel
 			}
 			setPreferredSize(new Dimension(TAB_SIZE, TAB_SIZE));
 			setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-			setToolTipText(String.format(Locale.ROOT, "%s: %.2f DPS with %s", typeName(type), best.getDps().getDps(),
-				GameData.titleCase(best.getLoadout().getWeapon().getName())));
+			// The comparison's search ignores No GE, so with it on the tip says it is Grand Exchange Best in slot.
+			setToolTipText(percent < 0 ? String.format(Locale.ROOT, "%s: %.2f DPS with %s", typeName(type), best.getDps().getDps(),
+				GameData.titleCase(best.getLoadout().getWeapon().getName()))
+				: String.format(Locale.ROOT, "%s: %.2f DPS, %d%% of %sBest in slot", typeName(type),
+				best.getDps().getDps(), percent, noGe ? "GE " : ""));
 			addMouseListener(new MouseAdapter()
 			{
 				@Override
@@ -260,6 +288,16 @@ class ResultView extends JPanel
 				int h = (int) Math.round(icon.getHeight() * scale);
 				g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 				g2.drawImage(icon, (getWidth() - w) / 2, (getHeight() - h) / 2, w, h, null);
+			}
+			if (percent >= 0 && percent < 100)
+			{
+				String text = percent + "%";
+				g2.setFont(FontManager.getRunescapeSmallFont());
+				int x = getWidth() - g2.getFontMetrics().stringWidth(text) - 2;
+				g2.setColor(Color.BLACK);
+				g2.drawString(text, x + 1, getHeight() - 1);
+				g2.setColor(YELLOW);
+				g2.drawString(text, x, getHeight() - 2);
 			}
 			g2.dispose();
 		}

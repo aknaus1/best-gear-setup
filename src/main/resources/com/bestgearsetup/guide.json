@@ -21,7 +21,7 @@
     {"title": "Lock items", "target": "locksSection", "text": "Always use an item in a slot, or keep the slot empty."},
     {"title": "Exclude items", "target": "exclusionsSection", "text": "Never use an item, like gear you've lent out."},
     {"title": "Prayers and spells", "target": "excludedPrayersSection", "text": "Click any prayer you can't or won't use."},
-    {"title": "Hidden gear", "target": "extraOwnedItemsSection", "text": "Add gear your bank can't see, like POH costume room items."},
+    {"title": "Hidden gear", "target": "extraOwnedItemsSection", "text": "Add gear the plugin can't see, like gear on another account."},
     {"title": "Back", "target": "gearBack", "done": "results", "text": "Click <b>Back to results</b>."},
     {"title": "Lay out your bank", "target": "bankButton", "done": "bank", "text": "In your bank, click the flashing crossed-swords button. Your bank shows just this setup."},
     {"title": "Search again", "target": "findButton", "text": "New gear or levels? Click <b>Search again</b>."},

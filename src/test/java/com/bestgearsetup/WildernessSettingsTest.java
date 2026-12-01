@@ -24,6 +24,7 @@ public class WildernessSettingsTest
 			@Override public boolean limitWildernessRisk() { return true; }
 			@Override public int maxExpensiveItems() { return 0; }
 			@Override public String expensiveItemThreshold() { return "500k"; }
+			@Override public String maxTotalRisk() { return "2.5m"; }
 		};
 		assertFalse(settings(planning).isWildernessRiskLimited());
 		// Live fight detection overrides only the location; saved risk choices still apply.
@@ -32,6 +33,7 @@ public class WildernessSettingsTest
 		assertTrue(result.isWildernessRiskLimited());
 		assertEquals(0, result.getMaxExpensiveItems());
 		assertEquals(500_000, result.getExpensiveItemThreshold());
+		assertEquals(2_500_000, result.getMaxTotalRisk());
 		assertFalse(planning.wilderness());
 		assertFalse(settings(new Options() { @Override public boolean wilderness() { return true; } })
 			.isWildernessRiskLimited());
@@ -45,8 +47,10 @@ public class WildernessSettingsTest
 			@Override public boolean wilderness() { return true; }
 			@Override public boolean limitWildernessRisk() { return true; }
 			@Override public String expensiveItemThreshold() { return "bad value"; }
+			@Override public String maxTotalRisk() { return "lots"; }
 		});
 		assertTrue(result.isWildernessRiskLimited());
 		assertEquals(0, result.getExpensiveItemThreshold());
+		assertEquals("An unreadable total cap is off, with a note saying so", 0, result.getMaxTotalRisk());
 	}
 }

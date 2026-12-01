@@ -49,6 +49,8 @@ public class SearchResults
 	Set<String> excludedPrayers;
 	/** The antifire assumed against this target's breath; NONE when it needs none or all are excluded. */
 	Antifire antifire;
+	/** The god items a God Wars Dungeon trip needs, carried unless worn; empty elsewhere or with the option off. */
+	List<GodWarsProtection.Need> godItems;
 	/** A style tab's optimiser, as searched, for what-if swaps of its setups (search thread only); null when none. */
 	Function<Style.Type, Optimizer> recalculators;
 

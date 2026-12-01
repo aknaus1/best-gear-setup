@@ -3,7 +3,7 @@ package com.bestgearsetup;
 import java.util.*;
 import lombok.Value;
 
-/** A snapshot supplied by Dude, Where's My Stuff?, kept separate from live carried containers. */
+/** Other storage: a snapshot from Dude, Where's My Stuff?, or the looting bag or costume room as last seen. */
 @Value
 public class StoredLocation
 {

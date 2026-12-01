@@ -402,6 +402,39 @@ public class ResultViewTest
 		});
 	}
 
+	/** Each style tab gives its share of that style's Best in slot DPS once the comparison is in; none without one. */
+	@Test
+	public void styleTabsShowTheirPercentageOfBestInSlot() throws Exception
+	{
+		assertEquals(82, ResultView.percentOf(4.1, 5));
+		assertEquals("never over 100", 100, ResultView.percentOf(6, 5));
+		assertEquals("no Best in slot setup", -1, ResultView.percentOf(3, 0));
+		com.bestgearsetup.BestGearSetupPlugin plugin = org.mockito.Mockito.mock(com.bestgearsetup.BestGearSetupPlugin.class);
+		org.mockito.Mockito.when(plugin.getOwnedItems()).thenReturn(org.mockito.Mockito.mock(com.bestgearsetup.OwnedItems.class));
+		net.runelite.client.game.ItemManager images = org.mockito.Mockito.mock(net.runelite.client.game.ItemManager.class);
+		org.mockito.Mockito.when(images.getImage(org.mockito.ArgumentMatchers.anyInt()))
+			.thenReturn(org.mockito.Mockito.mock(net.runelite.client.util.AsyncBufferedImage.class));
+		SwingUtilities.invokeAndWait(() ->
+		{
+			ResultView view = new ResultView(styles(), plugin, images, null, null, 0, null, style -> { });
+			assertEquals("Crush: 5.00 DPS with Mace", tabTip(view, "Crush:"));
+			Map<Style.Type, List<Setup>> best = new EnumMap<>(Style.Type.class);
+			best.put(Style.Type.CRUSH, Collections.singletonList(styleSetup("maul", 8)));
+			view.compareWith(best, false);
+			assertEquals("Crush: 5.00 DPS, 63% of Best in slot", tabTip(view, "Crush:"));
+			assertEquals("Stab: 3.00 DPS with Spear", tabTip(view, "Stab:"));
+			view.compareWith(best, true);
+			assertEquals("Crush: 5.00 DPS, 63% of GE Best in slot", tabTip(view, "Crush:"));
+		});
+	}
+
+	private static String tabTip(ResultView view, String style)
+	{
+		return all(view).stream().filter(c -> c instanceof javax.swing.JComponent)
+			.map(c -> ((javax.swing.JComponent) c).getToolTipText())
+			.filter(tip -> tip != null && tip.startsWith(style)).findFirst().get();
+	}
+
 	/** Crush beats stab; each call builds new setups. */
 	private static SearchResults styles()
 	{

@@ -212,6 +212,81 @@ public class WildernessRiskTest
 		assertEquals(0, optimizer.expensiveItemCount(result.getLoadout()));
 	}
 
+	/** Owned gear below the expensive threshold, so only the total cap on what dying loses tells the items apart. */
+	private Optimizer totalCapOptimizer(int kept, long cap, Gear... items)
+	{
+		CombatContext context = new CombatContext(monster(1, 0), PlayerLevels.maxed(), false,
+			99, 99, 99, 99, null, false);
+		OptimizerSettings limit = settings().maxExpensiveItems(kept).expensiveItemThreshold(1_000_000).maxTotalRisk(cap)
+			.build();
+		return com.bestgearsetup.calc.Optimizers.of(gameData(Arrays.asList(items), Collections.emptyList()), context,
+			limit, id -> true, Gear::getPrice);
+	}
+
+	@Test
+	public void lostOnDeathSkipsTheMostValuableKeptItemsAndCountsSpecItemsOnce()
+	{
+		expensiveHelm.setPrice(900);
+		ring.setPrice(800);
+		boots.setPrice(100);
+		Outfit worn = new Outfit();
+		worn.set(Slot.WEAPON, sword);
+		worn.set(Slot.HEAD, expensiveHelm);
+		worn.set(Slot.RING, ring);
+		assertEquals(810, totalCapOptimizer(1, 0, sword).lostOnDeath(worn));
+		assertEquals(1_710, totalCapOptimizer(0, 0, sword).lostOnDeath(worn));
+		assertEquals(0, totalCapOptimizer(3, 0, sword).lostOnDeath(worn));
+		Outfit held = new Outfit();
+		held.set(Slot.WEAPON, sword);
+		held.set(Slot.FEET, boots);
+		assertEquals("The shared weapon is risked once", 910, totalCapOptimizer(1, 0, sword).lostOnDeath(worn, held));
+		Gear fireCape = item(6570, "fire cape", Slot.CAPE);
+		fireCape.setPrice(0);
+		worn.set(Slot.CAPE, fireCape);
+		assertEquals("The fire cape's 150k repair fee makes it the kept item", 1_710,
+			totalCapOptimizer(1, 0, sword).lostOnDeath(worn));
+		ring.setPrice(ItemCosts.UNKNOWN);
+		assertEquals("An unknown value is kept first", 150_910, totalCapOptimizer(1, 0, sword).lostOnDeath(worn));
+		assertEquals(Long.MAX_VALUE, totalCapOptimizer(0, 0, sword).lostOnDeath(worn));
+	}
+
+	@Test
+	public void totalCapTradesStrongItemsForCheaperOnes()
+	{
+		expensiveHelm.setPrice(900);
+		ring.setPrice(800);
+		cheapHelm.setPrice(100);
+		Gear[] items = {sword, cheapHelm, expensiveHelm, ring};
+		Setup uncapped = best(totalCapOptimizer(1, 0, items));
+		assertEquals(expensiveHelm, uncapped.getLoadout().get(Slot.HEAD));
+		assertEquals(ring, uncapped.getLoadout().get(Slot.RING));
+		// The ring is kept; the cheaper helm and the sword lose 110 together, where the stronger helm would lose 910.
+		Optimizer optimizer = totalCapOptimizer(1, 200, items);
+		Setup result = best(optimizer);
+		assertEquals(cheapHelm, result.getLoadout().get(Slot.HEAD));
+		assertEquals(ring, result.getLoadout().get(Slot.RING));
+		assertEquals(110, optimizer.lostOnDeath(result.getLoadout()));
+		// Under 100 only one item beside the sword fits: the ring, kept, beats either helm.
+		optimizer = totalCapOptimizer(1, 100, items);
+		result = best(optimizer);
+		assertNull(result.getLoadout().get(Slot.HEAD));
+		assertEquals(ring, result.getLoadout().get(Slot.RING));
+		for (Setup setup : optimizer.optimize(Combat.MELEE, () -> false, done -> { }))
+		{
+			assertTrue(optimizer.lostOnDeath(setup.getLoadout()) <= 100);
+		}
+	}
+
+	@Test
+	public void totalCapWithNothingKeptRejectsADearWeapon()
+	{
+		assertTrue(totalCapOptimizer(0, 5, sword, cheapHelm).optimize(Combat.MELEE, () -> false, done -> { }).isEmpty());
+		cheapHelm.setPrice(100);
+		Setup result = best(totalCapOptimizer(0, 10, sword, cheapHelm));
+		assertEquals(sword, result.getLoadout().getWeapon());
+		assertNull(result.getLoadout().get(Slot.HEAD));
+	}
+
 	@Test
 	public void ammunitionCountsPerEquippedItemAndLoadedAmmoIsExcluded()
 	{

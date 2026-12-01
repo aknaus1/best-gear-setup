@@ -10,7 +10,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import com.bestgearsetup.calc.Antifire;
 import com.bestgearsetup.calc.PlayerLevels;
+import com.bestgearsetup.calc.SearchMode;
 import com.bestgearsetup.calc.Setup;
 import com.bestgearsetup.calc.Style;
 import com.bestgearsetup.data.GameData;
@@ -238,7 +240,10 @@ public class SearchInputsTest
 			key(uncounted, Collections.singleton(ARROW), Collections.singletonMap(ARROW, 5000L)));
 	}
 
-	/** The plugin's search: repeated inputs return the same tab lists without searching; changed ones search again. */
+	/**
+	 * The plugin's search: repeated inputs return the same tab lists without searching; changed ones search again.
+	 * Each search is followed by its Best in slot comparison, whose tabs are cached the same way.
+	 */
 	@Test
 	public void repeatedSearchReusesTabsAndChangedInputsSearchAgain() throws Exception
 	{
@@ -269,12 +274,12 @@ public class SearchInputsTest
 		settings.put("styleMagic", false);
 		settings.put("styleAtlatl", false);
 		search(plugin, target, settings);
-		assertEquals("stab, slash, crush and ranged", 4, searched[0]);
+		assertEquals("stab, slash, crush and ranged, then each in Best in slot", 8, searched[0]);
 		List<List<Setup>> firstTabs = new ArrayList<>(returned);
 		assertFalse(firstTabs.get(3).isEmpty());
 		returned.clear();
 		search(plugin, target, settings);
-		assertEquals("nothing searched again", 4, searched[0]);
+		assertEquals("nothing searched again", 8, searched[0]);
 		for (int i = 0; i < firstTabs.size(); i++)
 		{
 			assertSame(firstTabs.get(i), returned.get(i));
@@ -285,20 +290,45 @@ public class SearchInputsTest
 		settings.put("styleCrush", false);
 		returned.clear();
 		search(plugin, target, settings);
-		assertEquals(4, searched[0]);
+		assertEquals(8, searched[0]);
 		assertSame(firstTabs.get(3), returned.get(0));
+		assertSame(firstTabs.get(7), returned.get(1));
 		// A setting the optimiser reads searches again.
 		settings.put("currentHitpoints", 50);
 		search(plugin, target, settings);
-		assertEquals(5, searched[0]);
+		assertEquals(10, searched[0]);
 		// Clearing (a data reload, account change or shutdown) drops every tab.
 		plugin.tabCache.clear();
 		settings.remove("currentHitpoints");
 		search(plugin, target, settings);
-		assertEquals(6, searched[0]);
+		assertEquals(12, searched[0]);
+		// A Best in slot search is compared with nothing; it keeps ownership, so it doesn't reuse the comparison's tab.
+		settings.put("mode", SearchMode.UNLIMITED);
+		search(plugin, target, settings);
+		assertEquals(13, searched[0]);
 		SwingUtilities.invokeAndWait(() -> { });
-		verify(plugin.panel, times(5)).showResults(any());
+		verify(plugin.panel, times(6)).showResults(any());
+		verify(plugin.panel, times(5)).showBestInSlot(any());
 		verify(plugin.panel, never()).showError(any());
+	}
+
+	/** The Best in slot comparison has one key for every gear source, No GE or not: Best in slot's, without ownership. */
+	@Test
+	public void bestInSlotComparisonKeyIgnoresGearSourceAndNoGe()
+	{
+		Map<String, Object> budget = new HashMap<>();
+		budget.put("noGe", true);
+		Options compared = BestGearSetupPlugin.bestInSlot(config(budget));
+		assertEquals(SearchMode.UNLIMITED, compared.mode());
+		assertFalse(compared.noGe());
+		SearchInputs key = key(compared, Collections.emptySet(), Collections.emptyMap());
+		Options owned = config(Collections.singletonMap("mode", SearchMode.OWNED_ONLY));
+		assertEquals(key, key(BestGearSetupPlugin.bestInSlot(owned), Collections.emptySet(), Collections.emptyMap()));
+		Map<String, Object> plain = new HashMap<>();
+		plain.put("mode", SearchMode.UNLIMITED);
+		plain.put("antifire", Antifire.SUPER);
+		assertEquals(key, key(config(plain), Collections.emptySet(), Collections.emptyMap()));
+		assertNotEquals("the searched gear source", key, key(config(budget), Collections.emptySet(), Collections.emptyMap()));
 	}
 
 	/** A cancelled optimiser can return part of a list, so its tab is never remembered; a reused tab is done at once. */
@@ -324,6 +354,6 @@ public class SearchInputsTest
 	{
 		plugin.runSearch(data, target, null, false, null, null, false, 99, prices, Collections.singleton(WHIP),
 			Collections.emptyMap(), plugin.searchGeneration.get(), config(settings), new LiveRaid(), new ArrayList<>(),
-			plugin.tabCache.epoch());
+			plugin.tabCache.epoch(), false);
 	}
 }

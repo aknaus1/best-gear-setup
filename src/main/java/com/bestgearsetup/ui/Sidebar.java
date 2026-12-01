@@ -866,6 +866,13 @@ public class Sidebar extends PluginPanel
 			resultView.refreshSupplies();
 	}
 
+	/** The shown results' Best in slot comparison: each style's setups in a plain Best in slot search. */
+	public void showBestInSlot(Map<Style.Type, List<Setup>> best)
+	{
+		if (resultView != null)
+			resultView.compareWith(best, noGeBox.isVisible() && noGeBox.isSelected());
+	}
+
 	/** Replace the previous results; the new best setup takes over the bank layout in place. */
 	public void showResults(SearchResults found)
 	{
@@ -984,7 +991,7 @@ public class Sidebar extends PluginPanel
 		return "Owned items: " + plugin.getOwnedItems().count() + " tracked from bank, inventory and equipment"
 			+ (locations == 0 ? "" : " and " + locations + " other storage locations")
 			+ (manual == 0 ? "" : " + " + manual + " marked by hand") + "."
-			+ (plugin.getOwnedItems().isStorageConnected() ? " Other storage supplied by Dude, Where's My Stuff?" : "");
+			+ (plugin.getOwnedItems().isStorageConnected() ? " Includes storage from Dude, Where's My Stuff?" : "");
 	}
 
 	/** Owned items or their recorded storage locations changed. */
