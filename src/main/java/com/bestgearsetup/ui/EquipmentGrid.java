@@ -4,12 +4,13 @@ import com.bestgearsetup.*;
 import com.bestgearsetup.calc.*;
 import com.bestgearsetup.data.*;
 import java.awt.*;
+import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.util.*;
 import java.util.List;
-import javax.swing.JComponent;
-import javax.swing.JPanel;
+import java.util.function.Consumer;
+import javax.swing.*;
 import net.runelite.api.gameval.SpriteID;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.util.AsyncBufferedImage;
@@ -27,7 +28,7 @@ import net.runelite.client.util.AsyncBufferedImage;
  * (red when the lock could not be applied, with the locked item shown faded), and a corner marker shows
  * whether the item is owned (green), to buy (yellow) or untradeable (orange). A tick in the top-right corner
  * marks items currently worn, so a missing piece stands out; it is read when painted and follows the worn
- * equipment live.
+ * equipment live. A left click picks the slot for its what-if swaps; the slot whose swaps are open has an accent frame.
  */
 class EquipmentGrid extends JPanel
 {
@@ -41,7 +42,7 @@ class EquipmentGrid extends JPanel
 	private static final Color BUY = new Color(0xFF, 0xD2, 0x4D);
 	private static final Color UNTRADEABLE = new Color(0xFF, 0x9F, 0x40);
 	private static final Color WORN = new Color(0x7C, 0xF0, 0x7C);
-	private static final String TIP_FOOTER = "<i>Right-click for options</i>";
+	private static final String TIP_FOOTER = "<i>Click: swaps; right-click: options</i>";
 	/** Same-stats variants named in a tooltip before the rest are only counted. */
 	private static final int MAX_SAME_STATS_NAMES = 1;
 
@@ -53,9 +54,13 @@ class EquipmentGrid extends JPanel
 		Slot.HANDS, Slot.FEET, Slot.RING,
 	};
 
-	/** @param locks how each locked slot affected the search that found this setup */
+	/**
+	 * @param locks  how each locked slot affected the search that found this setup
+	 * @param open   the slot whose swaps are shown, or null
+	 * @param onPick told the slot the player left-clicks
+	 */
 	EquipmentGrid(Setup result, Map<Slot, LockStatus> locks, BestGearSetupPlugin plugin, ItemManager itemManager,
-		SpriteCache sprites, int ammoCount)
+		SpriteCache sprites, int ammoCount, Slot open, Consumer<Slot> onPick)
 	{
 		super(new GridLayout(5, 3, 6, 4));
 		setOpaque(false);
@@ -78,8 +83,18 @@ class EquipmentGrid extends JPanel
 				item = l.getLoadedAmmo();
 				darts = true;
 			}
-			add(new SlotBox(slot, item, darts, filled.contains(slot), locks.get(slot), plugin, itemManager, sprites,
-				ammoCount));
+			SlotBox box = new SlotBox(slot, item, darts, filled.contains(slot), locks.get(slot), plugin, itemManager, sprites,
+				ammoCount, slot == open);
+			box.addMouseListener(new MouseAdapter()
+			{
+				@Override
+				public void mouseClicked(MouseEvent e)
+				{
+					if (SwingUtilities.isLeftMouseButton(e))
+						onPick.accept(slot);
+				}
+			});
+			add(box);
 		}
 		setMaximumSize(getPreferredSize());
 	}
@@ -128,11 +143,13 @@ class EquipmentGrid extends JPanel
 		private final BestGearSetupPlugin plugin;
 		/** False for blowpipe darts, which are loaded rather than worn. */
 		private final boolean wearable;
+		/** Whether the slot's swaps are open under the grid. */
+		private final boolean open;
 		/** The item tooltip's lines, most important first; the location and worn status are added when it is shown. */
 		private List<String> itemTip;
 
 		SlotBox(Slot slot, Gear item, boolean darts, boolean filled, LockStatus lock, BestGearSetupPlugin plugin,
-			ItemManager itemManager, SpriteCache sprites, int ammoCount)
+			ItemManager itemManager, SpriteCache sprites, int ammoCount, boolean open)
 		{
 			this.slot = slot;
 			this.item = item;
@@ -141,7 +158,9 @@ class EquipmentGrid extends JPanel
 			this.sprites = sprites;
 			this.plugin = plugin;
 			this.wearable = item != null && !darts;
+			this.open = open;
 			setPreferredSize(new Dimension(SLOT_SIZE, SLOT_SIZE));
+			setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 			boolean locked = lock != null;
 			Gear lockedItem = locked ? lock.getItem() : null;
 
@@ -381,6 +400,12 @@ class EquipmentGrid extends JPanel
 				g2.setStroke(new BasicStroke(1.75f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 				g2.setColor(WORN);
 				g2.drawPolyline(xs, ys, 3);
+			}
+			if (open)
+			{
+				g2.setColor(Theme.color("accent"));
+				g2.setStroke(new BasicStroke(2f));
+				g2.drawRoundRect(1, 1, w - 3, h - 3, 8, 8);
 			}
 			if (lock != null)
 			{

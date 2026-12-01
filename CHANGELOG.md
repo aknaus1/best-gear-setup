@@ -7,6 +7,11 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Slot swaps: click a slot in a result's equipment grid to see the nearest better and worse items it could hold
+  (unowned and over-budget ones too, ranked by the setup's DPS with each swapped in), with their DPS change. Click
+  one to try it on: the result recalculates with that item for this target only, marked **What-if** with an Undo back to
+  the setup found; a new search clears it. Ownership, rules and settings are untouched.
+
 ## 1.1.5 (in progress)
 
 - Field Guide: right-click a result item to look it up in Field Guide (shown while that plugin is on); Field Guide

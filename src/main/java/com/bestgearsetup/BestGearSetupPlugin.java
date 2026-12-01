@@ -1337,15 +1337,16 @@ public class BestGearSetupPlugin extends Plugin
 			SearchInputs inputs = SearchInputs.of(data, summary.getName(), levels, boosted, prayerUnlocks, eliteDiary,
 				karuulmDungeon, mining, liveRaid.maxCombat, quotes, owned, quantities, config);
 			List<List<Setup>> tabs = new ArrayList<>();
+			Function<Style.Type, Optimizer> optimizer = type -> new Optimizer(data, ctx,
+				settings.toBuilder().styles(EnumSet.of(type)).build(), owned::contains, id -> quantities.getOrDefault(id, 0L),
+				item -> price(quotes, item));
 			for (int i = 0; i < types.size() && !cancelled.getAsBoolean(); i++)
 			{
 				int tab = i;
 				Style.Type type = types.get(i);
-				OptimizerSettings typeSettings = settings.toBuilder().styles(EnumSet.of(type)).build();
 				DoubleConsumer done = fraction -> progress.update(tab, fraction);
-				tabs.add(searchTab(inputs.tab(type), epoch, cancelled, done, () -> new Optimizer(data, ctx, typeSettings,
-					owned::contains, id -> quantities.getOrDefault(id, 0L), item -> price(quotes, item))
-					.optimize(classOf(type), cancelled, done)));
+				tabs.add(searchTab(inputs.tab(type), epoch, cancelled, done,
+					() -> optimizer.apply(type).optimize(classOf(type), cancelled, done)));
 			}
 			if (cancelled.getAsBoolean())
 			{
@@ -1398,12 +1399,15 @@ public class BestGearSetupPlugin extends Plugin
 				addNote(warnings, spellNote != null ? spellNote : staffBoundNote(settings.getSpellFilter(), castable,
 					byType.getOrDefault(Style.Type.MAGIC, Collections.emptyList())));
 			}
+			Map<Style.Type, Optimizer> recalculators = new EnumMap<>(Style.Type.class);
 			SearchResults found = new SearchResults(monster, ctx.getTargetHitpoints(), byType, notes, ctx.getPrayers(),
 				potionsUsed(data, levels, monster, boosts), assumedLevels, locks, markOfDarkness(settings),
 				rememberedLevels, warnings,
 				Thrall.eligibleType(monster) == null ? null : ctx.getThrall(), raidScaling(baseMonster, raid, liveRaid.raidDetected),
 				scaled.getDefenceLevel(), levels.getMagic(), ctx.getMagic(), levels, PrayerUnlocks.excluded(config.excludedPrayers()),
-				fireProtected && DragonfireProtection.takesPotion(monster) ? settings.getAntifire() : Antifire.NONE);
+				fireProtected && DragonfireProtection.takesPotion(monster) ? settings.getAntifire() : Antifire.NONE,
+				// One per tab, built on first use by the search thread; the what-if swaps of each tab share it.
+				type -> recalculators.computeIfAbsent(type, optimizer));
 			// Loads the overhead notes here rather than on the Swing thread when the first result is shown.
 			Overheads.recommend(monster, Combat.MELEE);
 			onPanel(generation, p -> p.showResults(found));
@@ -1446,6 +1450,26 @@ public class BestGearSetupPlugin extends Plugin
 			tabCache.put(key, found, epoch);
 		}
 		return found;
+	}
+
+	/** Runs calculator work for the shown results on the search thread, after any search in progress. */
+	public void offThread(Runnable work)
+	{
+		if (executor != null)
+		{
+			executor.submit(() ->
+			{
+				try
+				{
+					work.run();
+				}
+				catch (RuntimeException | Error e)
+				{
+					// Would otherwise vanish inside the executor's Future.
+					log.warn("Recalculation failed", e);
+				}
+			});
+		}
 	}
 
 	/** Clear the bank highlights, or publish a setup without its boosts. */

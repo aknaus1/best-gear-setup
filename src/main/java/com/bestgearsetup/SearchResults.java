@@ -5,6 +5,7 @@ import com.bestgearsetup.data.*;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import lombok.Value;
 
 /**
@@ -48,6 +49,8 @@ public class SearchResults
 	Set<String> excludedPrayers;
 	/** The antifire assumed against this target's breath; NONE when it needs none or all are excluded. */
 	Antifire antifire;
+	/** A style tab's optimiser, as searched, for what-if swaps of its setups (search thread only); null when none. */
+	Function<Style.Type, Optimizer> recalculators;
 
 	/** The target's overhead advice for a setup of this class without excluded prayers, or null when it has none. */
 	public Overheads.Advice overhead(Combat cls)

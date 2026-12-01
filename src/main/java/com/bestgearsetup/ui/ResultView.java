@@ -25,7 +25,8 @@ import net.runelite.client.util.AsyncBufferedImage;
 /**
  * Search result: one tab per attack type (showing that style's best weapon), the worn
  * equipment grid, a stats box, the special attack used during the kill, a cost box ("total - owned = to buy"), the attack style with the
- * prayers and potions used, and the other setups found for the selected tab.
+ * prayers and potions used, and the other setups found for the selected tab. Clicking a slot in the grid opens its
+ * what-if swaps under it; clicking one shows the setup with that item instead, recalculated, until Undo.
  */
 class ResultView extends JPanel
 {
@@ -56,6 +57,8 @@ class ResultView extends JPanel
 	}
 
 	private static final int TAB_SIZE = 32;
+	/** Swaps shown around the item worn: the nearest better and worse ones. */
+	private static final int SWAPS = 4;
 	/** CSS width of the wrapped max-hit line; Swing scales CSS px by 1.3, so this fills the stats box. */
 	private static final int STAT_WRAP_WIDTH = 155;
 	/** The overhead icon's hover text floats over the game, so it can be wider than the panel. */
@@ -73,7 +76,14 @@ class ResultView extends JPanel
 	private final JPanel body = new JPanel();
 
 	private Style.Type selectedType;
+	/** The setup shown: the one found, or it with what-if swaps tried on. */
 	private Setup selected;
+	/** The setup as the search found it, which Undo returns to. */
+	private Setup searched;
+	/** The slot whose swaps are open under the grid, or null. */
+	private Slot swapSlot;
+	/** The swaps worked out for that slot on the shown setup; null while they are being calculated. */
+	private List<Setup> swaps;
 	/** Told the style tab the player clicks, so the panel can reopen it on the next recalculation. */
 	private final Consumer<Style.Type> onPick;
 	private List<TripSupplies.Supply> supplies = Collections.emptyList();
@@ -114,22 +124,71 @@ class ResultView extends JPanel
 	void refreshSupplies()
 	{
 		if (selected != null)
-			select(selectedType, selected);
+			select(selectedType, searched);
 	}
 
+	/** Shows a setup the search found and gives it to the bank; any what-if swap is dropped. */
 	private void select(Style.Type type, Setup setup)
 	{
 		selectedType = type;
-		selected = setup;
+		searched = setup;
+		swapSlot = null;
+		rebuildTabs();
+		show(setup);
 		List<Potion> potions = potionsFor(setup);
-		supplies = plugin.tripSupplies(setup, results, potions);
 		// The bank shows only the boosts the trip withdraws, as the Supplies line lists them.
 		if (results.getMonster() != null)
 			potions.removeIf(p -> !TripSupplies.takes(p, results.getMonster()));
 		plugin.setBankHighlightedSetup(setup, potions, supplies);
-		rebuildTabs();
+	}
+
+	/** Shows the setup, found or with a what-if tried on (the bank keeps the found one). */
+	private void show(Setup setup)
+	{
+		selected = setup;
+		supplies = plugin.tripSupplies(setup, results, potionsFor(setup));
 		rebuildBody();
 		Controls.restyle(this);
+	}
+
+	/** Opens the slot's swaps under the grid, or closes them when they are open. */
+	private void pickSlot(Slot slot)
+	{
+		swapSlot = slot == swapSlot ? null : slot;
+		loadSwaps();
+		rebuildBody();
+	}
+
+	/** Tries a swap on, or Undo's searched setup: the whole result follows, and the open swaps are worked out around it. */
+	private void tryOn(Setup setup)
+	{
+		selected = setup;
+		loadSwaps();
+		show(setup);
+	}
+
+	/** Works out the open slot's swaps for the shown setup on the search thread; the body shows them when they arrive. */
+	private void loadSwaps()
+	{
+		Setup shown = selected;
+		Slot slot = swapSlot;
+		Style.Type type = selectedType;
+		swaps = results.getRecalculators() == null ? Collections.emptyList() : null;
+		if (slot == null || swaps != null)
+			return;
+		plugin.offThread(() ->
+		{
+			List<Setup> found = results.getRecalculators().apply(type).swaps(shown, slot, SWAPS);
+			SwingUtilities.invokeLater(() ->
+			{
+				// A later click or try-on has asked for others.
+				if (selected == shown && swapSlot == slot)
+				{
+					swaps = found;
+					rebuildBody();
+				}
+			});
+		});
 	}
 
 	// ------------------------------------------------------------ tabs
@@ -220,7 +279,12 @@ class ResultView extends JPanel
 		Dps d = selected.getDps();
 
 		body.add(spacer(6));
-		body.add(centred(new EquipmentGrid(selected, locksBySlot(), plugin, itemManager, sprites, ammoCount)));
+		if (selected != searched)
+			body.add(Sidebar.left(whatIfRow()));
+		body.add(centred(new EquipmentGrid(selected, locksBySlot(), plugin, itemManager, sprites, ammoCount, swapSlot,
+			this::pickSlot)));
+		if (swapSlot != null)
+			addSwaps();
 		body.add(spacer(6));
 		body.add(Sidebar.left(styleRow(l)));
 		body.add(spacer(6));
@@ -244,18 +308,107 @@ class ResultView extends JPanel
 		List<Setup> others = results.getByType().getOrDefault(selectedType, Collections.emptyList());
 		if (others.size() > 1)
 		{
-			JLabel header = new JLabel(typeName(selectedType) + " setups");
-			header.setFont(FontManager.getRunescapeBoldFont());
-			header.setForeground(Theme.color("accent"));
-			header.setBorder(new EmptyBorder(8, 0, 2, 0));
-			body.add(Sidebar.left(header));
+			body.add(heading(typeName(selectedType) + " setups"));
 			for (Setup r : others)
 			{
-				body.add(Sidebar.left(alternativeRow(r, r == selected)));
+				body.add(Sidebar.left(alternativeRow(r, r == searched)));
 			}
 		}
 		body.revalidate();
 		body.repaint();
+	}
+
+	private static JPanel heading(String text)
+	{
+		JLabel header = new JLabel(text);
+		header.setFont(FontManager.getRunescapeBoldFont());
+		header.setForeground(Theme.color("accent"));
+		header.setBorder(new EmptyBorder(8, 0, 2, 0));
+		return Sidebar.left(header);
+	}
+
+	/** "What-if: +0.42 DPS" against the found setup, naming the swaps on hover, with Undo back to it. */
+	private JPanel whatIfRow()
+	{
+		JPanel row = new JPanel(new BorderLayout(6, 0));
+		row.setBackground(ColorScheme.DARK_GRAY_COLOR);
+		row.setBorder(new EmptyBorder(0, 0, 4, 0));
+		JLabel label = new JLabel("What-if: " + signed(selected.getDps().getDps() - searched.getDps().getDps()) + " DPS");
+		label.setName("whatIf");
+		Sidebar.setSmall(label, Theme.color("accent"));
+		List<String> changes = new ArrayList<>();
+		Outfit was = searched.getLoadout();
+		Outfit now = selected.getLoadout();
+		for (Slot slot : Slot.values())
+		{
+			if (was.get(slot) != now.get(slot))
+				changes.add(itemName(was.get(slot)) + " to " + itemName(now.get(slot)));
+		}
+		if (was.getLoadedAmmo() != now.getLoadedAmmo())
+			changes.add(itemName(was.getLoadedAmmo()) + " to " + itemName(now.getLoadedAmmo()));
+		label.setToolTipText(Sidebar.html(String.join("<br>", changes), TIP_WRAP_WIDTH));
+		row.add(label, BorderLayout.CENTER);
+		JLabel undo = new JLabel("Undo");
+		undo.setName("whatIfUndo");
+		Sidebar.setSmall(undo, Color.WHITE);
+		undo.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+		undo.setToolTipText("Back to the setup the search found");
+		undo.addMouseListener(new MouseAdapter()
+		{
+			@Override
+			public void mouseClicked(MouseEvent e)
+			{
+				tryOn(searched);
+			}
+		});
+		row.add(undo, BorderLayout.EAST);
+		return row;
+	}
+
+	/** The open slot's swaps under the grid: better items above the one worn, worse below, each a what-if to click. */
+	private void addSwaps()
+	{
+		Outfit l = selected.getLoadout();
+		Gear worn = swapItem(l);
+		body.add(heading(swapSlot.getDisplayName() + " swaps"));
+		if (swaps == null)
+		{
+			JLabel working = new JLabel("Working out swaps...");
+			Sidebar.setSmall(working, ColorScheme.LIGHT_GRAY_COLOR);
+			body.add(Sidebar.left(working));
+			return;
+		}
+		boolean wornShown = false;
+		for (Setup swap : swaps)
+		{
+			double delta = swap.getDps().getDps() - selected.getDps().getDps();
+			if (!wornShown && delta < 0)
+			{
+				body.add(pickRow(worn, "current", true, null, null));
+				wornShown = true;
+			}
+			Gear item = swapItem(swap.getLoadout());
+			body.add(pickRow(item, signed(delta) + " dps<br>" + costNote(swap), false,
+				fmt(swap.getDps().getDps(), 2) + " DPS with " + itemName(item) + " instead", () -> tryOn(swap)));
+		}
+		if (!wornShown)
+			body.add(pickRow(worn, swaps.isEmpty() ? "no other item<br>changes the result" : "current", true, null, null));
+	}
+
+	/** The item the open slot shows: a blowpipe's darts in the ammo slot. */
+	private Gear swapItem(Outfit l)
+	{
+		return swapSlot == Slot.AMMO && l.getLoadedAmmo() != null ? l.getLoadedAmmo() : l.get(swapSlot);
+	}
+
+	private static String itemName(Gear item)
+	{
+		return item == null ? "empty" : GameData.titleCase(item.getName());
+	}
+
+	private static String signed(double delta)
+	{
+		return (delta < 0 ? "-" : "+") + fmt(Math.abs(delta), 2);
 	}
 
 	private Map<Slot, LockStatus> locksBySlot()
@@ -735,6 +888,29 @@ class ResultView extends JPanel
 
 	private JPanel alternativeRow(Setup r, boolean current)
 	{
+		SpecialPlan plan = r.getSpecial();
+		return pickRow(r.getLoadout().getWeapon(), fmt(r.getDps().getDps(), 2) + " dps<br>" + costNote(r), current,
+			plan == null ? "Show this setup" : "Show setup; specs with " + GameData.titleCase(plan.getWeapon().getName()),
+			() -> select(selectedType, r));
+	}
+
+	/** "owned" in green, or the GP to buy in yellow ("+?" with unpriced items, "+ shop" with other currencies). */
+	private String costNote(Setup r)
+	{
+		// No GE: items bought with other currencies cost 0 coins, so the row isn't "owned" while it buys them.
+		boolean elsewhere = !otherCurrencyCosts(r.getLoadout(), r.getSpecial()).isEmpty();
+		return r.getBuyCost() == 0 && r.getUnpricedItems() == 0 && !elsewhere
+			? "<font color='" + Controls.hex(Theme.color("owned")) + "'>owned</font>"
+			: "<font color='#FFD24D'>" + Budget.format(r.getBuyCost()) + (r.getUnpricedItems() > 0 ? "+?" : "")
+			+ (elsewhere ? " + shop" : "") + "</font>";
+	}
+
+	/**
+	 * A row of the item's icon and name with a right-aligned two-line note, highlighted when {@code current}; hovering
+	 * shows the tip and a click runs {@code onClick} when given.
+	 */
+	private JPanel pickRow(Gear item, String note, boolean current, String tip, Runnable onClick)
+	{
 		JPanel row = new JPanel(new BorderLayout(4, 0));
 		Color bg = Theme.color(current ? "rowCurrent" : "rowFill");
 		row.setBackground(bg);
@@ -742,45 +918,39 @@ class ResultView extends JPanel
 		row.setBorder(current ? BorderFactory.createCompoundBorder(
 			BorderFactory.createMatteBorder(0, 2, 0, 0, Theme.color("accent")), new EmptyBorder(1, 0, 1, 4))
 			: new EmptyBorder(1, 2, 1, 4));
-		Gear weapon = r.getLoadout().getWeapon();
-		row.add(itemIcon(weapon.getId(), 36, null), BorderLayout.WEST);
-		JLabel name = new JLabel(GameData.titleCase(weapon.getName()));
+		if (item != null)
+			row.add(itemIcon(item.getId(), 36, null), BorderLayout.WEST);
+		JLabel name = new JLabel(itemName(item));
 		Sidebar.setSmall(name, Color.WHITE);
 		row.add(name, BorderLayout.CENTER);
-		// No GE: items bought with other currencies cost 0 coins, so the row isn't "owned" while it buys them.
-		boolean elsewhere = !otherCurrencyCosts(r.getLoadout(), r.getSpecial()).isEmpty();
-		JLabel right = new JLabel("<html><div style='text-align:right'>" + fmt(r.getDps().getDps(), 2) + " dps<br>"
-			+ (r.getBuyCost() == 0 && r.getUnpricedItems() == 0 && !elsewhere
-			? "<font color='" + Controls.hex(Theme.color("owned")) + "'>owned</font>"
-			: "<font color='#FFD24D'>" + Budget.format(r.getBuyCost()) + (r.getUnpricedItems() > 0 ? "+?" : "")
-			+ (elsewhere ? " + shop" : "") + "</font>")
-			+ "</div></html>");
+		JLabel right = new JLabel("<html><div style='text-align:right'>" + note + "</div></html>");
 		Sidebar.setSmall(right, ColorScheme.LIGHT_GRAY_COLOR);
 		row.add(right, BorderLayout.EAST);
-		row.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		SpecialPlan plan = r.getSpecial();
-		row.setToolTipText(plan == null ? "Show this setup" : "Show setup; specs with "
-			+ GameData.titleCase(plan.getWeapon().getName()));
-		row.addMouseListener(new MouseAdapter()
+		row.setToolTipText(tip);
+		if (onClick != null)
 		{
-			@Override
-			public void mouseClicked(MouseEvent e)
+			row.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+			row.addMouseListener(new MouseAdapter()
 			{
-				select(selectedType, r);
-			}
+				@Override
+				public void mouseClicked(MouseEvent e)
+				{
+					onClick.run();
+				}
 
-			@Override
-			public void mouseEntered(MouseEvent e)
-			{
-				row.setBackground(ColorScheme.DARK_GRAY_HOVER_COLOR);
-			}
+				@Override
+				public void mouseEntered(MouseEvent e)
+				{
+					row.setBackground(ColorScheme.DARK_GRAY_HOVER_COLOR);
+				}
 
-			@Override
-			public void mouseExited(MouseEvent e)
-			{
-				row.setBackground(bg);
-			}
-		});
+				@Override
+				public void mouseExited(MouseEvent e)
+				{
+					row.setBackground(bg);
+				}
+			});
+		}
 		JPanel wrap = Sidebar.left(row);
 		wrap.setBorder(new EmptyBorder(1, 0, 1, 0));
 		return wrap;
