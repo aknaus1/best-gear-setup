@@ -271,7 +271,7 @@ public interface Options extends Config
 	}
 
 	@ConfigItem(keyName = "maxExpensiveItems", name = "Expensive items allowed", hidden = true,
-		description = "Expensive items allowed in a Wilderness setup")
+		description = "Items kept on death; only these may be expensive")
 	@Range(max = 11)
 	default int maxExpensiveItems()
 	{
@@ -283,6 +283,13 @@ public interface Options extends Config
 	default String expensiveItemThreshold()
 	{
 		return value("expensiveItemThreshold", "1m");
+	}
+
+	@ConfigItem(keyName = "maxTotalRisk", name = "Max total risk (GP)", hidden = true,
+		description = "GP lost beyond the kept items; 0 is off")
+	default String maxTotalRisk()
+	{
+		return value("maxTotalRisk", "0");
 	}
 
 	@ConfigItem(keyName = "charge", name = "Assume Charge",

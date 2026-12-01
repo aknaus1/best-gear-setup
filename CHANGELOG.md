@@ -16,6 +16,15 @@ the Plugin Hub.
 
 ## 1.1.5 (in progress)
 
+- Add **Max total risk (GP)** beside the Wilderness expensive-item rows: the most a Wilderness setup and its spec
+  items may lose on death, counting value plus repair fee of every item but the *Expensive items allowed* most
+  valuable (the items you keep on death). 0, the default, is off. The search trades strong items for cheaper ones
+  to fit it, and the result notes show the cap. *Expensive items allowed* now says it means items kept on death.
+- Owned items include the looting bag and the POH costume room (armour case, magic wardrobe, cape rack, toy box,
+  treasure chests and fancy dress box) without Dude, Where's My Stuff?: each is remembered per profile once you've
+  checked the bag or opened the room's storage, and updates as items go in or out. DWMS's copies of them are
+  skipped once seen, so nothing counts twice; Search details counts them as other storage locations. The Extra
+  owned items hint and tour step no longer point at the costume room.
 - Getting started tour: the first step offers **Skip tour**, the close button is a clearer ×, and Esc ends the tour
   while the sidebar has the keyboard.
 - Getting started tour: now an overlay instead of a card at the top. It dims the panel around the control each step

@@ -5,27 +5,31 @@ This page covers what the plugin assumes and what it enforces. For installation 
 
 ## Items, ownership and prices
 
-- **Owned items**: the plugin remembers your bank (once you've opened it), inventory and worn equipment,
-  per account. Anything you own costs nothing in a setup. Bank placeholders don't count as owned.
+- **Owned items**: the plugin remembers your bank (once you've opened it), inventory, worn equipment, looting
+  bag (once you've checked or opened it) and POH costume room (once you've opened any of its storage: one
+  opening shows the whole room), per account. Anything you own costs nothing in a setup. Bank placeholders
+  don't count as owned. The looting bag is only updated when the game shows its contents, so items added to a
+  closed bag count once you next check it.
 - **Other storage**: with [Dude, Where's My Stuff?](https://runelite.net/plugin-hub/show/dude-wheres-my-stuff)
-  (DWMS) enabled, the gear it has recorded counts as owned too: STASH units, POH storage (the costume room's
-  boxes, armour case, magic wardrobe, cape rack, toy box and treasure chests, and the spice rack), active
-  deathbanks and death piles, group storage, bags and sailing storage. DWMS's own copies of the bank,
-  inventory and equipment are skipped, since those are read directly, as are log storage, pets, mounted POH
-  displays, coin counters and minigame points. Visit a storage once so DWMS has its contents; these are DWMS's
-  records, so a storage's retrieval rules or a deathbank's fee still apply. Hovering an item in a result lists
-  where it is ("Bank", "POH: Toy Box", "STASH: ..."), and **Search details** says whether DWMS is connected.
+  (DWMS) enabled, the gear it has recorded counts as owned too: STASH units, the POH spice rack, active
+  deathbanks and death piles, group storage, bags and sailing storage, and the costume room and looting bag
+  until you've opened them yourself. DWMS's own copies of the bank, inventory and equipment are skipped, since
+  those are read directly, as are its copies of the costume room and looting bag once the plugin has seen
+  them, log storage, pets, mounted POH displays, coin counters and minigame points. Visit a storage once so
+  DWMS has its contents; these are DWMS's records, so a storage's retrieval rules or a deathbank's fee still
+  apply. Hovering an item in a result lists where it is ("Bank", "POH: Costume room", "STASH: ..."), and
+  **Search details** says whether DWMS is connected.
   The plugin asks DWMS through its [plugin-message interface](https://github.com/Thource/dude-wheres-my-stuff/blob/2f636ab8f75400219b6e35dd0412b42f510e528a/src/main/java/dev/thource/runelite/dudewheresmystuff/DudeWheresMyStuffPlugin.java)
-  (version 1), with no dependency on that plugin: after the bank, inventory or equipment changes (storing or
-  retrieving an item moves it through the inventory) and otherwise about every 30 seconds. Each reply replaces
+  (version 1), with no dependency on that plugin: after a container read here changes (storing or retrieving
+  an item moves it through the inventory) and otherwise about every 30 seconds. Each reply replaces
   the whole set, so emptied storage drops out; no reply clears it. Logging out clears it (another account may
   log in), a world hop keeps it. *Inventory + equipped only* ignores other storage.
 - **Moving items**: a deposit, withdrawal or equip arrives as one container update per side, sometimes on
-  different game ticks, so in between the item looks lost or doubled. The bank, inventory and worn equipment
-  (and DWMS's reply, when it was asked) are added up every tick, and a new total is only used once the next
-  tick sees the same total. Moving gear therefore doesn't search again, even when its two updates land on
-  consecutive ticks, and a real gain or loss updates the results one game tick (0.6 seconds) later than it
-  otherwise would.
+  different game ticks, so in between the item looks lost or doubled. The bank, inventory, worn equipment,
+  looting bag and costume room (and DWMS's reply, when it was asked) are added up every tick, and a new total
+  is only used once the next tick sees the same total. Moving gear therefore doesn't search again, even when
+  its two updates land on consecutive ticks, and a real gain or loss updates the results one game tick (0.6
+  seconds) later than it otherwise would.
 - Decorated equipment also counts as its base item, including Twisted ancestral. Ornament kits that can be
   removed and traded are tracked separately and included in the price of getting the item. Owning only the
   base item or only the kit doesn't give you a paid upgrade for free.
@@ -270,7 +274,7 @@ follows the raid you're in.
   used (over the budget, levels too low, members items off...), the slot is left empty, its padlock turns red
   and the reason is shown above the results.
 - **Extra owned items** in **Rules**: search for any item and mark it as owned. This is for things the bank scan can't
-  see (the POH costume room, items on another account...).
+  see (items on another account, or a STASH unit without DWMS...).
 
 ## Plugin settings
 

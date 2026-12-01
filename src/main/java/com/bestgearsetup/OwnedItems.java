@@ -16,11 +16,12 @@ import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.ItemVariationMapping;
 
 /**
- * Tracks which items the player owns across bank, inventory, worn equipment and, with Dude, Where's My Stuff?,
- * other recorded storage, with stack sizes so ammunition can be priced by the shortfall. The native containers
- * are persisted per RuneScape profile so the bank is remembered after it has been opened once; DWMS supplies its
- * own remembered storage each session. Inventory + equipped only searches see just the carried containers: no
- * bank, other storage or items marked owned by hand.
+ * Tracks which items the player owns across bank, inventory, worn equipment, looting bag, POH costume room and,
+ * with Dude, Where's My Stuff?, other recorded storage, with stack sizes so ammunition can be priced by the
+ * shortfall. The native containers are persisted per RuneScape profile so the bank, looting bag and costume room
+ * are remembered after each has been opened once; DWMS supplies its own remembered storage each session.
+ * Inventory + equipped only searches see just the carried containers: no bank, other storage or items marked
+ * owned by hand.
  *
  * <p>A deposit, withdrawal or equip arrives as one container event per side, so between them a moved item looks
  * lost or doubled. Container events therefore only update the per-location maps; the combined ownership that
@@ -34,6 +35,9 @@ public class OwnedItems
 	private static final String INVENTORY_KEY = "ownedInventory";
 	private static final String WORN_KEY = "ownedWorn";
 	private static final String MANUAL_KEY = "ownedManual";
+	/** The containers read here and the profile keys they are saved under. */
+	private static final Map<Integer, String> KEYS = Map.of(InventoryID.BANK, BANK_KEY, InventoryID.INV, INVENTORY_KEY,
+		InventoryID.WORN, WORN_KEY, InventoryID.LOOTING_BAG, "ownedLootingBag", InventoryID.POH_COSTUMES, "ownedCostumeRoom");
 	/** The quantity assumed for an item marked owned by hand: enough of any requested stack. */
 	public static final long UNLIMITED = Long.MAX_VALUE;
 
@@ -44,6 +48,11 @@ public class OwnedItems
 	volatile Map<Integer, Long> bank = Collections.emptyMap();
 	volatile Map<Integer, Long> inventory = Collections.emptyMap();
 	volatile Map<Integer, Long> worn = Collections.emptyMap();
+	/**
+	 * The looting bag and the POH costume room (every costume room storage shares one container), by container id.
+	 * One not seen yet on this profile is absent rather than empty, so DWMS's copy of it still counts.
+	 */
+	volatile Map<Integer, Map<Integer, Long>> storage = Collections.emptyMap();
 	/**
 	 * Canonical ids equipped right now: set from the live worn container and cleared on logout. Unlike
 	 * {@link #worn} it is never persisted, so remembered equipment doesn't show as equipped while logged out.
@@ -75,7 +84,6 @@ public class OwnedItems
 	private volatile boolean moved;
 	private volatile boolean unsettled;
 	/** Storage recorded by Dude, Where's My Stuff?, replaced whole on each of its replies. */
-	@Getter
 	private volatile List<StoredLocation> storedLocations = Collections.emptyList();
 	/** Whether Dude, Where's My Stuff? answered the last storage request. */
 	@Getter
@@ -100,6 +108,16 @@ public class OwnedItems
 		inventory = readQuantities(INVENTORY_KEY);
 		worn = readQuantities(WORN_KEY);
 		manual = read(MANUAL_KEY);
+		Map<Integer, Map<Integer, Long>> seen = new HashMap<>();
+		for (int id : new int[]{InventoryID.LOOTING_BAG, InventoryID.POH_COSTUMES})
+		{
+			String saved = configManager.getRSProfileConfiguration(Options.GROUP, KEYS.get(id));
+			if (saved != null)
+			{
+				seen.put(id, parseQuantities(saved));
+			}
+		}
+		storage = seen;
 		bankKnown = configManager.getRSProfileConfiguration(Options.GROUP, BANK_KEY) != null;
 		rebuild();
 	}
@@ -110,20 +128,13 @@ public class OwnedItems
 	 */
 	public boolean onContainerChanged(int containerId, ItemContainer container)
 	{
-		String key;
-		if (containerId == InventoryID.BANK)
+		// Like Dude, Where's My Stuff?, take the costume room with or without the flag of another player's container.
+		if ((containerId & 0x7FFF) == InventoryID.POH_COSTUMES)
 		{
-			key = BANK_KEY;
+			containerId = InventoryID.POH_COSTUMES;
 		}
-		else if (containerId == InventoryID.INV)
-		{
-			key = INVENTORY_KEY;
-		}
-		else if (containerId == InventoryID.WORN)
-		{
-			key = WORN_KEY;
-		}
-		else
+		String key = KEYS.get(containerId);
+		if (key == null)
 		{
 			return false;
 		}
@@ -142,8 +153,11 @@ public class OwnedItems
 			equipped = Collections.unmodifiableSet(new HashSet<>(ids.keySet()));
 		}
 
-		Map<Integer, Long> previous = containerId == InventoryID.BANK ? bank : containerId == InventoryID.INV ? inventory : worn;
-		boolean itemsChanged = !ids.keySet().equals(previous.keySet()) || (containerId == InventoryID.BANK && !bankKnown);
+		Map<Integer, Long> previous = containerId == InventoryID.BANK ? bank : containerId == InventoryID.INV ? inventory
+			: containerId == InventoryID.WORN ? worn : storage.get(containerId);
+		// The first sight of the bank, looting bag or costume room counts as a change even when it is empty.
+		boolean itemsChanged = previous == null || !ids.keySet().equals(previous.keySet())
+			|| (containerId == InventoryID.BANK && !bankKnown);
 		if (!itemsChanged && ids.equals(previous))
 		{
 			return false;
@@ -157,9 +171,15 @@ public class OwnedItems
 		{
 			inventory = ids;
 		}
-		else
+		else if (containerId == InventoryID.WORN)
 		{
 			worn = ids;
+		}
+		else
+		{
+			Map<Integer, Map<Integer, Long>> next = new HashMap<>(storage);
+			next.put(containerId, ids);
+			storage = next;
 		}
 		configManager.setRSProfileConfiguration(Options.GROUP, key, serialize(ids));
 		moved = true;
@@ -274,13 +294,13 @@ public class OwnedItems
 		return isBankKnown() || count() > 0;
 	}
 
-	/** Distinct items seen in the bank, inventory, worn equipment and recorded storage, excluding manual entries. */
+	/** Distinct items seen in the bank, inventory, worn equipment and other storage, excluding manual entries. */
 	public int count()
 	{
 		Set<Integer> all = new HashSet<>(bank.keySet());
 		all.addAll(inventory.keySet());
 		all.addAll(worn.keySet());
-		for (StoredLocation location : storedLocations)
+		for (StoredLocation location : getStoredLocations())
 		{
 			all.addAll(location.getItems().keySet());
 		}
@@ -304,6 +324,34 @@ public class OwnedItems
 		return true;
 	}
 
+	/**
+	 * Other storage: the looting bag and costume room as last seen here, then DWMS's records without its copies of
+	 * those two once they have been seen here (all its POH storage but the spice rack is the costume room's).
+	 */
+	public List<StoredLocation> getStoredLocations()
+	{
+		Map<Integer, Map<Integer, Long>> seen = storage;
+		List<StoredLocation> all = new ArrayList<>();
+		if (!seen.getOrDefault(InventoryID.LOOTING_BAG, Collections.emptyMap()).isEmpty())
+		{
+			all.add(new StoredLocation("carryable", "Looting bag", seen.get(InventoryID.LOOTING_BAG)));
+		}
+		if (!seen.getOrDefault(InventoryID.POH_COSTUMES, Collections.emptyMap()).isEmpty())
+		{
+			all.add(new StoredLocation("poh", "Costume room", seen.get(InventoryID.POH_COSTUMES)));
+		}
+		for (StoredLocation location : storedLocations)
+		{
+			boolean costumes = "poh".equals(location.getCategory()) && !"Spice Rack".equals(location.getName());
+			if (!seen.containsKey(costumes ? InventoryID.POH_COSTUMES
+				: "Looting Bag".equals(location.getName()) ? InventoryID.LOOTING_BAG : -1))
+			{
+				all.add(location);
+			}
+		}
+		return all;
+	}
+
 	/** Where the item or one of its reviewed ownership equivalents is, for tooltips: "Bank", "POH: Toy Box"... */
 	public Set<String> locations(int itemId, Collection<Integer> variants)
 	{
@@ -322,7 +370,7 @@ public class OwnedItems
 		{
 			names.add("Bank");
 		}
-		for (StoredLocation location : storedLocations)
+		for (StoredLocation location : getStoredLocations())
 		{
 			if (!Collections.disjoint(ids, location.getItems().keySet()))
 			{
@@ -339,7 +387,7 @@ public class OwnedItems
 	private List<Map<Integer, Long>> allContainers()
 	{
 		List<Map<Integer, Long>> containers = new ArrayList<>(Arrays.asList(bank, inventory, worn));
-		for (StoredLocation location : storedLocations)
+		for (StoredLocation location : getStoredLocations())
 		{
 			containers.add(location.getItems());
 		}

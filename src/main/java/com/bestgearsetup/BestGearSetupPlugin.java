@@ -1671,6 +1671,7 @@ public class BestGearSetupPlugin extends Plugin
 			.wildernessRiskLimited(config.wilderness() && config.limitWildernessRisk())
 			.maxExpensiveItems(Math.max(0, Math.min(11, config.maxExpensiveItems())))
 			.expensiveItemThreshold(Math.max(0, Budget.parse(config.expensiveItemThreshold())))
+			.maxTotalRisk(Math.max(0, Budget.parse(config.maxTotalRisk())))
 			.spellbooks(new HashSet<>(Arrays.asList("standard", "ancient", "arceuus")))
 			.spellFilter(SpellFilter.parse(config.blockedSpells(), config.forcedSpells()))
 			.styles(styles)
@@ -1797,7 +1798,12 @@ public class BestGearSetupPlugin extends Plugin
 		if (settings.isWildernessRiskLimited())
 		{
 			notes.add("Wilderness limit: at most " + settings.getMaxExpensiveItems() + " equipped or spec items worth "
-				+ Budget.format(settings.getExpensiveItemThreshold()) + " GP or more each.");
+				+ Budget.format(settings.getExpensiveItemThreshold()) + " GP or more each" + (settings.getMaxTotalRisk() > 0
+				? ", and at most " + Budget.format(settings.getMaxTotalRisk()) + " GP lost on death with the rest." : "."));
+			if (Budget.parse(config.maxTotalRisk()) < 0)
+			{
+				notes.add(0, "Invalid max total risk: no total limit applies. Enter an amount such as 5m, or 0 for none, in Fight.");
+			}
 			if (Budget.parse(config.expensiveItemThreshold()) < 0)
 			{
 				notes.add(0, "Invalid expensive-item threshold: using 0 GP, so every equipped item counts as expensive. Enter an amount such as 500k or 1m in Fight.");
