@@ -3,8 +3,6 @@ package com.bestgearsetup.ui;
 import com.bestgearsetup.*;
 import com.bestgearsetup.calc.*;
 import com.bestgearsetup.data.*;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -14,7 +12,6 @@ import java.util.List;
 import java.util.stream.Collectors;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import javax.swing.plaf.LayerUI;
 import net.runelite.client.config.ConfigDescriptor;
 import net.runelite.client.game.*;
 import net.runelite.client.ui.*;
@@ -30,15 +27,9 @@ public class Sidebar extends PluginPanel
 	Style.Type pickedStyle;
 	private static final int MAX_SUGGESTIONS = 10;
 	/** CSS width for wrapped labels; the RuneScape font renders wider than Swing's CSS px estimate. */
-	private static final int HTML_WIDTH = 160;
+	static final int HTML_WIDTH = 160;
 	private static final String WIKI_URL = "https://oldschool.runescape.wiki/";
 	private static final Color ERROR_COLOR = new Color(0xFF6B6B);
-	/**
-	 * The Getting started guide's steps: title, HTML text, the name of the control to outline (or bankButton for the
-	 * bank's button) and the action that moves it on by itself: target, bank, or opening a view (fight, gear, settings,
-	 * results).
-	 */
-	private static final JsonArray GUIDE = Names.load("/com/bestgearsetup/guide.json").getAsJsonArray("steps");
 
 	private final BestGearSetupPlugin plugin;
 	private final Options config;
@@ -78,27 +69,10 @@ public class Sidebar extends PluginPanel
 	/** Holds the bar with its top gap; hidden whenever no search is running. */
 	private final JPanel progressRow = left(progressBar);
 	private final JLabel ownedLabel = new JLabel();
-	/** The views (results and the editors), under the guide so a step can open any of them. */
+	/** The views (results and the editors), under the tour so a step can open any of them. */
 	private final JPanel cards = new JPanel(views);
-	/** The Getting started guide: a card above the views, painted like a result box with the theme's card edge. */
-	private final JPanel guide = new JPanel(new BorderLayout(0, 4))
-	{
-		@Override
-		protected void paintComponent(Graphics g)
-		{
-			Controls.paintFrame(g, getWidth(), getHeight(), Theme.color("boxFill"), Theme.color("cardEdge"));
-		}
-	};
-	final JPanel guideRow = left(guide);
-	private final JLabel guideTitle = new JLabel();
-	private final JLabel guideText = new JLabel();
-	private final JLabel guideCount = new JLabel();
-	final JButton guideBack = new JButton("Back");
-	final JButton guideNext = new JButton();
-	private int guidePage;
-	/** The current step's control name while the guide shows; read on the client thread for the bank button. */
-	private volatile String guideTarget;
-	private Component guideComponent;
+	/** The Getting started tour, over the views. */
+	final Tour tour;
 	final JPanel resultsPanel = new JPanel();
 	private final ConstraintsPanel constraints;
 	private final FightOptionsPanel fightOptions;
@@ -156,11 +130,13 @@ public class Sidebar extends PluginPanel
 		Controls.badge(filterBadge);
 		filterBadge.setToolTipText("Bosses only; click to search all monsters");
 		filterBadge.addActionListener(e -> allButton.doClick());
+		tour = new Tour(cards, this::openEditor, () -> plugin.setConfig(Options.GUIDE_KEY, true),
+			progressRow::isVisible);
 		JButton help = new JButton("?");
 		help.setName("guideButton");
 		Controls.ghost(help);
 		help.setToolTipText("Getting started guide");
-		help.addActionListener(e -> showGuide(!guideRow.isVisible()));
+		help.addActionListener(e -> showGuide(!tour.isVisible()));
 		JPanel badges = new JPanel(new BorderLayout(4, 0));
 		badges.setOpaque(false);
 		badges.add(filterBadge, BorderLayout.CENTER);
@@ -169,74 +145,26 @@ public class Sidebar extends PluginPanel
 		content.add(left(titleRow));
 		content.add(spacer(6));
 
-		guide.setName("guide");
-		guide.setOpaque(false);
-		guide.setBorder(new EmptyBorder(4, 7, 5, 7));
-		guideTitle.setFont(FontManager.getRunescapeBoldFont());
-		guideTitle.setForeground(Color.WHITE);
-		JButton close = new JButton("Close");
-		close.setName("guideClose");
-		Controls.ghost(close);
-		close.addActionListener(e -> showGuide(false));
-		JPanel guideHead = new JPanel(new BorderLayout());
-		guideHead.setOpaque(false);
-		guideHead.add(guideTitle, BorderLayout.CENTER);
-		guideHead.add(close, BorderLayout.EAST);
-		guide.add(guideHead, BorderLayout.NORTH);
-		setSmall(guideText, Color.WHITE);
-		guide.add(guideText, BorderLayout.CENTER);
-		guideBack.addActionListener(e -> showGuidePage(guidePage - 1));
-		guideNext.addActionListener(e ->
-		{
-			if (guidePage + 1 < GUIDE.size()) { showGuidePage(guidePage + 1); }
-			else { showGuide(false); }
-		});
-		JPanel guideNav = new JPanel(new BorderLayout(4, 0));
-		guideNav.setOpaque(false);
-		for (JButton button : new JButton[]{guideBack, guideNext})
-		{
-			Controls.secondary(button);
-			button.setFocusable(false);
-		}
-		guideNav.add(guideBack, BorderLayout.WEST);
-		setSmall(guideCount, ColorScheme.LIGHT_GRAY_COLOR);
-		guideCount.setHorizontalAlignment(SwingConstants.CENTER);
-		guideNav.add(guideCount, BorderLayout.CENTER);
-		guideNav.add(guideNext, BorderLayout.EAST);
-		guide.add(guideNav, BorderLayout.SOUTH);
-		guideRow.setBorder(new EmptyBorder(0, 0, 6, 0));
-		guideRow.setVisible(false);
-		showGuidePage(0);
-		sizeGuide();
-		guideText.setVerticalAlignment(SwingConstants.TOP);
-		add(guideRow, BorderLayout.NORTH);
 		cards.setBackground(ColorScheme.DARK_GRAY_COLOR);
-		// The layer paints the outline over the views, so it stays on top while an outlined button animates.
-		add(new JLayer<>(cards, new LayerUI<JPanel>()
+		// Esc ends the tour while the sidebar has the keyboard, and is left to the game otherwise or once it's closed.
+		getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke("ESCAPE"), "endTour");
+		getActionMap().put("endTour", new AbstractAction()
 		{
 			@Override
-			public void paint(Graphics g, JComponent c)
+			public boolean isEnabled()
 			{
-				super.paint(g, c);
-				// Results are rebuilt by every search, so find the control again once it's gone.
-				if (guideTarget != null && (guideComponent == null || !guideComponent.isShowing()))
-				{
-					guideComponent = named(cards, guideTarget);
-				}
-				if (guideComponent instanceof JComponent && guideComponent.isShowing())
-				{
-					Rectangle r = SwingUtilities.convertRectangle(guideComponent, ((JComponent) guideComponent).getVisibleRect(), c);
-					if (!r.isEmpty())
-					{
-						Graphics2D g2 = (Graphics2D) g.create();
-						g2.setColor(Theme.color("accent"));
-						g2.setStroke(new BasicStroke(2));
-						g2.drawRect(r.x + 1, r.y + 1, r.width - 2, r.height - 2);
-						g2.dispose();
-					}
-				}
+				return tour.isVisible();
 			}
-		}), BorderLayout.CENTER);
+
+			@Override
+			public void actionPerformed(java.awt.event.ActionEvent e)
+			{
+				showGuide(false);
+			}
+		});
+		JLayer<JPanel> layer = new JLayer<>(cards);
+		layer.setGlassPane(tour);
+		add(layer, BorderLayout.CENTER);
 
 		ButtonGroup filterGroup = new ButtonGroup();
 		for (JToggleButton button : new JToggleButton[]{bossesButton, allButton})
@@ -269,6 +197,7 @@ public class Sidebar extends PluginPanel
 		});
 		content.add(left(searchField));
 
+		suggestions.setName("suggestions");
 		suggestions.setLayout(new BoxLayout(suggestions, BoxLayout.Y_AXIS));
 		suggestions.setBackground(ColorScheme.DARKER_GRAY_COLOR);
 		content.add(left(suggestions));
@@ -668,35 +597,22 @@ public class Sidebar extends PluginPanel
 		constraints.startLockSearch(slot);
 	}
 
-	/** Open the Getting started guide at its first step, or close it; closing it marks it seen, so it never opens itself again. */
+	/** Start the Getting started tour, or end it; ending it marks it seen, so it never starts itself again. */
 	public void showGuide(boolean show)
 	{
-		if (!show && guideRow.isVisible()) { plugin.setConfig(Options.GUIDE_KEY, true); }
-		guideRow.setVisible(show);
-		showGuidePage(0);
-		revalidate();
-		repaint();
+		tour.setShown(show);
 	}
 
 	/** The player did the current step's action (picked a target, opened the bank layout or a view): move on. */
 	public void guideDone(String action)
 	{
-		if (guideRow.isVisible() && action.equals(guideStep("done")) && guidePage + 1 < GUIDE.size())
-		{
-			showGuidePage(guidePage + 1);
-		}
+		tour.done(action);
 	}
 
-	/** The control the guide outlines, or null while it's closed. */
+	/** The controls the tour flashes, or null while it's closed. */
 	public String guideTarget()
 	{
-		return guideTarget;
-	}
-
-	private String guideStep(String field)
-	{
-		JsonElement value = GUIDE.get(guidePage).getAsJsonObject().get(field);
-		return value == null ? null : value.getAsString();
+		return tour.target();
 	}
 
 	/** Guide text with the panel's buttons named by the words the theme puts on them, in one pass so they can't chain. */
@@ -712,38 +628,6 @@ public class Sidebar extends PluginPanel
 			bold.appendReplacement(out, java.util.regex.Matcher.quoteReplacement("<b>" + words + "</b>"));
 		}
 		return bold.appendTail(out).toString();
-	}
-
-	/** Gives the guide's text the tallest step's height, so Back and Next stay put while paging, whatever the labels. */
-	private void sizeGuide()
-	{
-		guideText.setPreferredSize(null);
-		int tallest = 0;
-		for (JsonElement step : GUIDE)
-		{
-			guideText.setText(html(labelled(step.getAsJsonObject().get("text").getAsString()), HTML_WIDTH - 14));
-			tallest = Math.max(tallest, guideText.getPreferredSize().height);
-		}
-		guideText.setPreferredSize(new Dimension(0, tallest));
-		guideText.setText(html(labelled(guideStep("text")), HTML_WIDTH - 14));
-	}
-
-	private void showGuidePage(int page)
-	{
-		guidePage = page;
-		guideTitle.setText(guideStep("title"));
-		guideCount.setText((page + 1) + " / " + GUIDE.size());
-		guideText.setText(html(labelled(guideStep("text")), HTML_WIDTH - 14));
-		guideBack.setEnabled(page > 0);
-		guideNext.setText(page + 1 < GUIDE.size() ? "Next" : "Done");
-		guideTarget = guideRow.isVisible() ? guideStep("target") : null;
-		guideComponent = guideTarget == null ? null : named(cards, guideTarget);
-		if (guideComponent instanceof JComponent)
-		{
-			JComponent target = (JComponent) guideComponent;
-			SwingUtilities.invokeLater(() -> target.scrollRectToVisible(new Rectangle(target.getSize())));
-		}
-		cards.repaint();
 	}
 
 	/** The first component under {@code root} with this name. */
@@ -1137,7 +1021,7 @@ public class Sidebar extends PluginPanel
 	public void applyTheme()
 	{
 		Controls.restyle(this);
-		sizeGuide();
+		tour.relabel();
 		statusLabel.setForeground(statusError ? ERROR_COLOR : Theme.color("muted"));
 		refreshSupplies();
 		revalidate();
