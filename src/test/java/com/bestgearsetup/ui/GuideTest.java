@@ -106,7 +106,7 @@ public class GuideTest
 
 			panel.showGuide(true);
 			assertTrue(panel.tour.isVisible());
-			assertFalse(panel.tour.back.isEnabled());
+			assertEquals("the first step offers a way out", "Skip tour", panel.tour.back.getText());
 			// With no data loaded and no results, only the version, result and style tab steps are passed over.
 			int steps = 1;
 			while (panel.tour.next.getText().equals("Next"))
@@ -115,7 +115,7 @@ public class GuideTest
 				steps++;
 			}
 			assertTrue("walks through the whole panel", steps >= 20);
-			assertTrue(panel.tour.back.isEnabled());
+			assertEquals("Back", panel.tour.back.getText());
 			assertTrue(writes.isEmpty());
 
 			panel.tour.next.doClick();
@@ -185,6 +185,30 @@ public class GuideTest
 			assertEquals("the result is on its way, so its step shows", "results", panel.guideTarget());
 			panel.tour.next.doClick();
 			assertEquals("styleTabs", panel.guideTarget());
+		});
+	}
+
+	@Test
+	public void skipTourAndEscEndIt() throws Exception
+	{
+		List<String> writes = new ArrayList<>();
+		SwingUtilities.invokeAndWait(() ->
+		{
+			Sidebar panel = panel(writes);
+			javax.swing.Action esc = panel.getActionMap().get("endTour");
+			assertFalse("Esc is left alone while the tour is closed", esc.isEnabled());
+			panel.showGuide(true);
+			panel.tour.back.doClick();
+			assertFalse("Skip tour ends it", panel.tour.isVisible());
+			assertEquals(Collections.singletonList(Options.GUIDE_KEY + "=true"), writes);
+
+			panel.showGuide(true);
+			panel.tour.next.doClick();
+			panel.tour.back.doClick();
+			assertTrue("Back on a later step steps back", panel.tour.isVisible());
+			assertTrue(esc.isEnabled());
+			esc.actionPerformed(null);
+			assertFalse("Esc ends it", panel.tour.isVisible());
 		});
 	}
 }

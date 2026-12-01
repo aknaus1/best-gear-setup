@@ -146,6 +146,22 @@ public class Sidebar extends PluginPanel
 		content.add(spacer(6));
 
 		cards.setBackground(ColorScheme.DARK_GRAY_COLOR);
+		// Esc ends the tour while the sidebar has the keyboard, and is left to the game otherwise or once it's closed.
+		getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke("ESCAPE"), "endTour");
+		getActionMap().put("endTour", new AbstractAction()
+		{
+			@Override
+			public boolean isEnabled()
+			{
+				return tour.isVisible();
+			}
+
+			@Override
+			public void actionPerformed(java.awt.event.ActionEvent e)
+			{
+				showGuide(false);
+			}
+		});
 		JLayer<JPanel> layer = new JLayer<>(cards);
 		layer.setGlassPane(tour);
 		add(layer, BorderLayout.CENTER);
