@@ -39,6 +39,7 @@ public final class ConfigSettings
 		add("limitWildernessRisk", Options::limitWildernessRisk);
 		add("maxExpensiveItems", Options::maxExpensiveItems);
 		add("expensiveItemThreshold", Options::expensiveItemThreshold);
+		add("maxTotalRisk", Options::maxTotalRisk);
 		add("charge", Options::charge);
 		add("sunfireRunes", Options::sunfireRunes);
 		add("kandarinDiary", Options::kandarinDiary);

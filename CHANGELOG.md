@@ -7,6 +7,10 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Add **Max total risk (GP)** beside the Wilderness expensive-item rows: the most a Wilderness setup and its spec
+  items may lose on death, counting value plus repair fee of every item but the *Expensive items allowed* most
+  valuable (the items you keep on death). 0, the default, is off. The search trades strong items for cheaper ones
+  to fit it, and the result notes show the cap. *Expensive items allowed* now says it means items kept on death.
 ## 1.1.5 (in progress)
 
 - Field Guide: right-click a result item to look it up in Field Guide (shown while that plugin is on); Field Guide
