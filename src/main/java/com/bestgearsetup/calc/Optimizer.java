@@ -304,6 +304,123 @@ public class Optimizer
 		return result(cls, worn, kept.getDps(), kept.getFilledSlots(), kept.getSpecial());
 	}
 
+	// ------------------------------------------------------------ what-if swaps
+
+	/**
+	 * What-if swaps for a found setup: up to {@code count} items {@code slot} could hold instead (a blowpipe's darts in
+	 * the ammo slot), each as the setup with it swapped in, its figure recalculated and its specials planned again, best
+	 * first. The nearest above and below the item worn are chosen, half each while both sides have enough, ranked by
+	 * the ordinary attacks. Items the search couldn't own or afford are offered too; excluded items, requirements,
+	 * two-handed weapons, ammunition and the encounter's protection rules still apply, as does the Wilderness risk
+	 * limit. Items that change nothing, and copies as good as a cheaper one, are left out. A weapon swap keeps the
+	 * worn ammunition when it fits, else takes the best the search could use, and attacks with its best allowed style.
+	 */
+	public List<Setup> swaps(Setup setup, Slot slot, int count)
+	{
+		Combat cls = setup.getCombatClass();
+		bind(cls);
+		Outfit worn = setup.getLoadout();
+		double current = metric(calculate(worn));
+		List<Found> above = new ArrayList<>();
+		List<Found> below = new ArrayList<>();
+		for (Gear item : swapCandidates(worn, slot, cls))
+		{
+			Outfit l = item == worn.get(slot) || item == worn.getLoadedAmmo() ? null : swapped(worn, slot, item, cls);
+			double score = l == null ? 0 : metric(calculate(l));
+			if (score > 0 && Math.abs(score - current) > EPS)
+				(score > current ? above : below).add(new Found(l, score, cost(l)));
+		}
+		above.sort(Comparator.comparingDouble(Found::getScore).thenComparingLong(Found::getCost));
+		below.sort(Comparator.comparingDouble((Found f) -> -f.getScore()).thenComparingLong(Found::getCost));
+		distinctScores(above);
+		distinctScores(below);
+		int fromAbove = Math.min(above.size(), Math.max(count / 2, count - below.size()));
+		List<Found> chosen = new ArrayList<>(above.subList(0, fromAbove));
+		chosen.addAll(below.subList(0, Math.min(below.size(), count - fromAbove)));
+		List<Setup> out = new ArrayList<>();
+		for (Found f : chosen)
+			out.add(swapped(setup, f.getLoadout(), cls, slot));
+		out.sort(Comparator.comparingDouble((Setup r) -> -metric(r.getDps())));
+		return out;
+	}
+
+	/** The per-class state {@link #optimize} sets, for recalculations outside a search. */
+	private void bind(Combat cls)
+	{
+		if (boundClass != cls)
+		{
+			boundClass = cls;
+			specShields = candidates(cls).getOrDefault(Slot.SHIELD, Collections.emptyList());
+		}
+	}
+
+	/** Wearable items for the slot, whatever the budget or ownership: none for the shield beside a two-handed weapon. */
+	private List<Gear> swapCandidates(Outfit worn, Slot slot, Combat cls)
+	{
+		Gear weapon = worn.getWeapon();
+		List<Gear> out = new ArrayList<>();
+		if (slot != Slot.SHIELD || !weapon.isTwoHanded())
+		{
+			for (Gear item : data.getItems(slot))
+			{
+				boolean fits = slot == Slot.WEAPON ? supports(item, cls) : slot != Slot.AMMO || ammoFits(weapon, item);
+				if (fits && equipmentAllowed(item) && meetsRequirements(item))
+					out.add(item);
+			}
+		}
+		return withoutCosmeticCopies(out);
+	}
+
+	/** Whether the weapon can fire the ammunition, or wear it in the ammo slot when it fires nothing (a blessing). */
+	private static boolean ammoFits(Gear weapon, Gear ammo)
+	{
+		return ammo != null && (firesAmmoSlot(weapon) || loadsAmmo(weapon) ? weapon.getAmmunition().contains(ammo.getCombatId())
+			: !isAmmunition(ammo));
+	}
+
+	/** A copy of the worn setup with the item in the slot, attacking its best way; null when a weapon can't fire. */
+	private Outfit swapped(Outfit worn, Slot slot, Gear item, Combat cls)
+	{
+		if (slot != Slot.WEAPON)
+		{
+			Outfit l = worn.copy();
+			if (slot == Slot.AMMO && loadsAmmo(l.getWeapon()))
+				l.setLoadedAmmo(item);
+			else
+				l.set(slot, item);
+			return l;
+		}
+		Outfit l = specLoadout(worn, item);
+		if (l != null && firesAmmoSlot(item) && !ammoFits(item, worn.get(Slot.AMMO)))
+		{
+			List<Gear> ammo = compatibleAmmo(item, true);
+			l.set(Slot.AMMO, ammo.isEmpty() ? null : ammo.get(0));
+			l = ammo.isEmpty() ? null : l;
+		}
+		return l == null || bestOption(l, options(item, cls)) <= 0 ? null : l;
+	}
+
+	/** The found setup with the swapped-in gear: the slot is no longer filled for defence, and its specials are planned again. */
+	private Setup swapped(Setup setup, Outfit l, Combat cls, Slot slot)
+	{
+		Dps dps = calculate(l);
+		Set<Slot> filled = EnumSet.noneOf(Slot.class);
+		filled.addAll(setup.getFilledSlots());
+		filled.remove(slot);
+		Specced specced = plansSpecials() ? special(l, cls, dps, cost(l), regen(l)) : null;
+		return result(cls, l, specced == null ? dps : specced.getResult(), filled, specced == null ? null : specced.getPlan());
+	}
+
+	/** Keeps the first of each run of equal scores: the cheapest, as the list is sorted by score then cost. */
+	private static void distinctScores(List<Found> ranked)
+	{
+		for (int i = ranked.size() - 1; i > 0; i--)
+		{
+			if (Math.abs(ranked.get(i).getScore() - ranked.get(i - 1).getScore()) <= EPS)
+				ranked.remove(i);
+		}
+	}
+
 	/** Counts finished steps against a total that may only shrink, so the reported fraction never falls. */
 	private static final class Steps
 	{
@@ -1266,12 +1383,11 @@ public class Optimizer
 	 */
 	private Specced special(Outfit worn, Combat cls, Dps ordinary, long wornCost)
 	{
-		if (!settings.isKillSpecials() || ctx.getModifiers().isSpecialAttack())
+		if (!plansSpecials())
 		{
 			return null;
 		}
-		double regen = SpecialRotation.REGEN_PER_SECOND * (lightbearer(worn) ? 2 : 1);
-		Specced best = special(worn, cls, ordinary, wornCost, regen);
+		Specced best = special(worn, cls, ordinary, wornCost, regen(worn));
 		Outfit lit = withLightbearer(worn);
 		if (lit != null)
 		{
@@ -1287,6 +1403,18 @@ public class Optimizer
 			}
 		}
 		return best;
+	}
+
+	/** Whether the kill mixes in specials: not when they are off, nor in a search of the specials alone. */
+	private boolean plansSpecials()
+	{
+		return settings.isKillSpecials() && !ctx.getModifiers().isSpecialAttack();
+	}
+
+	/** Special energy regained per second in the setup: lightbearer doubles it. */
+	private static double regen(Outfit l)
+	{
+		return SpecialRotation.REGEN_PER_SECOND * (lightbearer(l) ? 2 : 1);
 	}
 
 	private static boolean lightbearer(Outfit l)

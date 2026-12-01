@@ -5,6 +5,7 @@ import com.bestgearsetup.data.*;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import lombok.Value;
 
 /**
@@ -50,6 +51,8 @@ public class SearchResults
 	Antifire antifire;
 	/** The god items a God Wars Dungeon trip needs, carried unless worn; empty elsewhere or with the option off. */
 	List<GodWarsProtection.Need> godItems;
+	/** A style tab's optimiser, as searched, for what-if swaps of its setups (search thread only); null when none. */
+	Function<Style.Type, Optimizer> recalculators;
 
 	/** The target's overhead advice for a setup of this class without excluded prayers, or null when it has none. */
 	public Overheads.Advice overhead(Combat cls)
