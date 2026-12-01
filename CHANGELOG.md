@@ -9,6 +9,11 @@ the Plugin Hub.
 
 ## 1.1.5 (in progress)
 
+- Owned items include the looting bag and the POH costume room (armour case, magic wardrobe, cape rack, toy box,
+  treasure chests and fancy dress box) without Dude, Where's My Stuff?: each is remembered per profile once you've
+  checked the bag or opened the room's storage, and updates as items go in or out. DWMS's copies of them are
+  skipped once seen, so nothing counts twice; Search details counts them as other storage locations. The Extra
+  owned items hint and tour step no longer point at the costume room.
 - Getting started tour: the first step offers **Skip tour**, the close button is a clearer ×, and Esc ends the tour
   while the sidebar has the keyboard.
 - Getting started tour: now an overlay instead of a card at the top. It dims the panel around the control each step

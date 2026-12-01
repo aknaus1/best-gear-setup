@@ -108,7 +108,7 @@ class ConstraintsPanel extends JPanel
 			() -> suggestSpells(blockedSpells, plugin.getSpellFilter().getBlocked(), SpellRule.BLOCK));
 
 		owned = new RuleCard(accordion, "extraOwnedItems", "Extra owned items",
-			"For items the bank scan can't see, e.g. the POH costume room.", "Mark an item as owned");
+			"For items the plugin can't see, e.g. on another account.", "Mark an item as owned");
 		owned.addSearch("owned", "Search items you own...", "Find an item to mark as owned", this::suggestOwned);
 
 		JLabel more = new JLabel(Sidebar.html("Persistent preferences (equipment, styles, experience and fill slots) are in "
