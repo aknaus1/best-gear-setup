@@ -7,11 +7,10 @@ the Plugin Hub.
 
 ## Unreleased
 
-- Getting started tour: the first step offers **Skip tour**, the close button is a clearer ×, and Esc ends the tour
-  while the sidebar has the keyboard.
-
 ## 1.1.5 (in progress)
 
+- Getting started tour: the first step offers **Skip tour**, the close button is a clearer ×, and Esc ends the tour
+  while the sidebar has the keyboard.
 - Getting started tour: now an overlay instead of a card at the top. It dims the panel around the control each step
   is about, flashes it, and points a callout at it that follows it as you scroll. Next opens the view and section a
   step is in, steps for controls this monster doesn't have are passed over, and every step is a line or two.
