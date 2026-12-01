@@ -7,6 +7,12 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Owned items include the looting bag and the POH costume room (armour case, magic wardrobe, cape rack, toy box,
+  treasure chests and fancy dress box) without Dude, Where's My Stuff?: each is remembered per profile once you've
+  checked the bag or opened the room's storage, and updates as items go in or out. DWMS's copies of them are
+  skipped once seen, so nothing counts twice; Search details counts them as other storage locations. The Extra
+  owned items hint and tour step no longer point at the costume room.
+
 ## 1.1.5 (in progress)
 
 - Field Guide: right-click a result item to look it up in Field Guide (shown while that plugin is on); Field Guide

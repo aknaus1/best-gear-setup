@@ -30,9 +30,10 @@ excluded or marked as owned too), or a prayer, spell or potion to exclude it, or
   only with it), and powered staves and salamanders can still compete.
 - **Runes per kill** estimate attack and support rune use, including runes supplied by your staff or tome,
   rune-saving weapons, special attacks and your thrall tier.
-- **Knows your account:** owned items, levels, prayers, Slayer task and diaries, remembered per profile. With
+- **Knows your account:** owned items (bank, inventory, equipment, looting bag and POH costume room), levels,
+  prayers, Slayer task and diaries, remembered per profile. With
   [Dude, Where's My Stuff?](https://runelite.net/plugin-hub/show/dude-wheres-my-stuff) enabled, gear in your STASH
-  units, POH, deathbanks and other storage it tracks counts too.
+  units, deathbanks and other storage it tracks counts too.
 - **Potions, prayers, thralls and special attacks** are all counted, with the best spec weapon suggested and
   the overhead protection prayer to use, with advice from the Wiki's strategy pages.
 - **Trip supplies** for your Kills per trip: combat time, prayer use, boost and prayer restore bottles, an

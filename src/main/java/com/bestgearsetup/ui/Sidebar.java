@@ -1100,7 +1100,7 @@ public class Sidebar extends PluginPanel
 		return "Owned items: " + plugin.getOwnedItems().count() + " tracked from bank, inventory and equipment"
 			+ (locations == 0 ? "" : " and " + locations + " other storage locations")
 			+ (manual == 0 ? "" : " + " + manual + " marked by hand") + "."
-			+ (plugin.getOwnedItems().isStorageConnected() ? " Other storage supplied by Dude, Where's My Stuff?" : "");
+			+ (plugin.getOwnedItems().isStorageConnected() ? " Includes storage from Dude, Where's My Stuff?" : "");
 	}
 
 	/** Owned items or their recorded storage locations changed. */
