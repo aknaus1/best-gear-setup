@@ -7,6 +7,8 @@ the Plugin Hub.
 
 ## Unreleased
 
+## 1.1.5 (in progress)
+
 - Best in slot comparison cache: a new budget no longer redoes it (Best in slot never reads the budget, so its tab
   key leaves it out, in Best in slot mode too), and with No GE on it is priced at the Grand Exchange instead of with
   the shop prices, so it shares one cache with No GE off and matches its "GE Best in slot" hover text.
@@ -27,9 +29,6 @@ the Plugin Hub.
 - Search details keep only this search's own details (its target, inputs and limits). Gone: the owned-items count,
   the pre-fight preparation and Ava's device rule explanations (the Dude, Where's My Stuff? connection line went with the count), and "attacks that can't reach are excluded", "ranked
   by total DPS" and "eating and movement downtime are not simulated" from the distance, AoE and fire protection notes.
-
-## 1.1.5 (in progress)
-
 - Slot swaps: click a slot in a result's equipment grid to see the nearest better and worse items it could hold
   (unowned and over-budget ones too, ranked by the setup's DPS with each swapped in), with their DPS change. Click
   one to try it on: the result recalculates with that item for this target only, marked **What-if** with an Undo back to
