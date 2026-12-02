@@ -7,6 +7,10 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Best in slot comparison cache: a new budget no longer redoes it (Best in slot never reads the budget, so its tab
+  key leaves it out, in Best in slot mode too), and with No GE on it is priced at the Grand Exchange instead of with
+  the shop prices, so it shares one cache with No GE off and matches its "GE Best in slot" hover text.
+
 ## 1.1.5 (in progress)
 
 - Slot swaps: click a slot in a result's equipment grid to see the nearest better and worse items it could hold

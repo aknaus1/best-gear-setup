@@ -1143,6 +1143,8 @@ public class BestGearSetupPlugin extends Plugin
 			// ItemManager prices must be read on the client thread; snapshot them for the search and UI.
 			ShopStock shops = shopStock(assumptions);
 			Map<Integer, Long> quotes = snapshotPrices(data, shops);
+			// The Best in slot comparison ignores No GE, so it is priced at the Grand Exchange like any other.
+			Map<Integer, Long> geQuotes = shops == null ? quotes : snapshotPrices(data, null);
 			prices = quotes;
 			shopPrices = shops;
 			// Ownership is fixed for the whole search; later gear changes invalidate the results instead.
@@ -1166,7 +1168,7 @@ public class BestGearSetupPlugin extends Plugin
 			{ detectedNotes.add("Antifire: none owned, so an antifire potion is assumed against dragonfire."); }
 			Options settled = Assumptions.capture(assumptions, Collections.singletonMap("antifire", antifire));
 			search = executor.submit(() -> runSearch(data, summary, levels, rememberedLevels, prayerUnlocks,
-				eliteDiary, karuulmDungeon, mining, quotes, owned, quantities, generation, settled, liveRaid, detectedNotes, epoch, false));
+				eliteDiary, karuulmDungeon, mining, quotes, geQuotes, owned, quantities, generation, settled, liveRaid, detectedNotes, epoch, false));
 		});
 	}
 
@@ -1291,9 +1293,11 @@ public class BestGearSetupPlugin extends Plugin
 	/**
 	 * @param comparison whether this is the Best in slot search the shown results are compared with: its tabs go to
 	 * the style tabs' percentages, and a failure is only logged, as the shown results stay valid
+	 * @param geQuotes the Grand Exchange prices that comparison searches with; {@code quotes} without No GE's shop prices
 	 */
 	void runSearch(GameData data, Summary summary, PlayerLevels knownLevels, boolean rememberedLevels,
-		Set<String> prayerUnlocks, Boolean kourendElite, boolean karuulmDungeon, int mining, Map<Integer, Long> quotes, Set<Integer> owned,
+		Set<String> prayerUnlocks, Boolean kourendElite, boolean karuulmDungeon, int mining, Map<Integer, Long> quotes,
+		Map<Integer, Long> geQuotes, Set<Integer> owned,
 		Map<Integer, Long> quantities, int generation, Options config, LiveRaid liveRaid, List<String> detectedNotes, long epoch,
 		boolean comparison)
 	{
@@ -1443,7 +1447,7 @@ public class BestGearSetupPlugin extends Plugin
 				// Best in slot search the style tabs compare with. Ownership only breaks ties there, so it is
 				// searched without any, and its cached tabs survive gear changes.
 				runSearch(data, summary, knownLevels, rememberedLevels, prayerUnlocks, kourendElite, karuulmDungeon, mining,
-					quotes, Collections.emptySet(), Collections.emptyMap(), generation, bestInSlot(config), liveRaid,
+					geQuotes, geQuotes, Collections.emptySet(), Collections.emptyMap(), generation, bestInSlot(config), liveRaid,
 					detectedNotes, epoch, true);
 			}
 		}
