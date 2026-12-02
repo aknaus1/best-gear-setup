@@ -152,8 +152,7 @@ public final class DragonfireProtection
 		{
 			return base + "Requires antifire + fire shield; quest boss chip damage and special attacks may remain.";
 		}
-		return base + (metal(monster) ? "Metal dragons and drakes ignore Protect from Magic. " : "")
-			+ (n.contains("brutal") ? "Brutal dragons also have a separate magic attack. " : "")
-			+ "Protection constrains gear; eating and movement downtime are not simulated.";
+		return (base + (metal(monster) ? "Metal dragons and drakes ignore Protect from Magic. " : "")
+			+ (n.contains("brutal") ? "Brutal dragons also have a separate magic attack." : "")).trim();
 	}
 }

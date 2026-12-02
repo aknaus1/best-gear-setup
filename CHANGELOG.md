@@ -9,6 +9,27 @@ the Plugin Hub.
 
 ## 1.1.5 (in progress)
 
+- Best in slot comparison cache: a new budget no longer redoes it (Best in slot never reads the budget, so its tab
+  key leaves it out, in Best in slot mode too), and with No GE on it is priced at the Grand Exchange instead of with
+  the shop prices, so it shares one cache with No GE off and matches its "GE Best in slot" hover text.
+- **Hold to see Best in slot** under the style tabs, once the comparison is in: while held, the result shows that
+  style's Best in slot setup (its grid, stats and costs, labelled with its DPS); releasing it goes back to the setup
+  shown before, a what-if included. The bank layout and highlights keep the found setup.
+- Archive Guardian prayer advice from the Fractured Archive strategy page, replacing the generated "Melee only" rows:
+  flying, Protect from Missiles against its ranged rocks at the tank (which also hit players on the tank's side and
+  the opposite side), then Protect from Magic against the enraged hyper beam, split between players in its line;
+  grounded, none needed, as it doesn't attack you.
+- Prayer advice for the rest of the Fractured Archive (Dreadnoth, Moia, Xarth, the Dagon'hai
+  and Ocellus had none; the Smorks had a generated fallback): the Smorks, Missiles or Magic after seeing which is
+  coming; Dreadnoth, Melee for his slam with a flick to Missiles for the ranged attack he sends out on landing; Moia,
+  Missiles with a flick to Magic after a ranged hit when she throws one, her undead binders melee within 2 tiles; Xarth, Magic
+  in the pillar phase (burning), then Missiles for the tank and Melee in melee distance; the Dagon'hai, Magic, with
+  Missiles in reaction to the elder's ranged rock throw;
+  Ocellus, Magic or Missiles to match blue or orange in phase 1, none in phase 2, Melee in phase 3 and any of the
+  three, reacting to each attack, in its final phase.
+- Search details keep only this search's own details (its target, inputs and limits). Gone: the owned-items count,
+  the pre-fight preparation and Ava's device rule explanations (the Dude, Where's My Stuff? connection line went with the count), and "attacks that can't reach are excluded", "ranked
+  by total DPS" and "eating and movement downtime are not simulated" from the distance, AoE and fire protection notes.
 - Slot swaps: click a slot in a result's equipment grid to see the nearest better and worse items it could hold
   (unowned and over-budget ones too, ranked by the setup's DPS with each swapped in), with their DPS change. Click
   one to try it on: the result recalculates with that item for this target only, marked **What-if** with an Undo back to

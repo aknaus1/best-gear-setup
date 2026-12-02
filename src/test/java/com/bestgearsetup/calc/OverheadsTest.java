@@ -54,6 +54,49 @@ public class OverheadsTest
 		assertNull(Overheads.recommend(named("bronze dragon (catacombs of kourend)"), Combat.MAGIC).getPrayer());
 	}
 
+	/** Flying it throws ranged rocks at the tank, then enraged fires a magic beam; grounded it doesn't attack you. */
+	@Test
+	public void archiveGuardianRangedThenMagicFlyingAndNoneGrounded()
+	{
+		for (Combat cls : Combat.values())
+		{
+			Advice flying = Overheads.recommend(named("archive guardian (flying)"), cls);
+			assertEquals(Arrays.asList(Overhead.MISSILES, Overhead.MAGIC), flying.getSwitches());
+			assertTrue(flying.getNote().contains("tank"));
+			Advice grounded = Overheads.recommend(named("archive guardian (grounded)"), cls);
+			assertNull(grounded.getPrayer());
+			assertEquals("None needed", grounded.summary());
+			// Food planning reads that prefix as a target that can never hurt you.
+			assertFalse(grounded.getNote().startsWith("It doesn't attack"));
+		}
+	}
+
+	/** The Fractured Archive's bosses follow its strategy page, form by form. */
+	@Test
+	public void fracturedArchiveBossesPrayAsTheirFightsNeed()
+	{
+		assertEquals(Arrays.asList(Overhead.MISSILES, Overhead.MAGIC),
+			Overheads.recommend(named("the smorks"), Combat.RANGED).getSwitches());
+		assertEquals(Arrays.asList(Overhead.MELEE, Overhead.MISSILES),
+			Overheads.recommend(named("dreadnoth the jellied"), Combat.RANGED).getSwitches());
+		assertEquals(Arrays.asList(Overhead.MISSILES, Overhead.MAGIC), Overheads.recommend(named("moia"), Combat.MAGIC).getSwitches());
+		assertEquals(Overhead.MAGIC, Overheads.recommend(named("xarth"), Combat.RANGED).getPrayer());
+		assertEquals(Arrays.asList(Overhead.MAGIC, Overhead.MELEE, Overhead.MISSILES),
+			Overheads.recommend(named("xarth"), Combat.MELEE).getSwitches());
+		assertEquals(Arrays.asList(Overhead.MAGIC, Overhead.MISSILES),
+			Overheads.recommend(named("dagon'hai elder"), Combat.MELEE).getSwitches());
+		for (String monk : new String[]{"dagon'hai monk (staff)", "dagon'hai monk (book)"})
+		{
+			Advice advice = Overheads.recommend(named(monk), Combat.MELEE);
+			assertEquals(monk, Overhead.MAGIC, advice.getPrayer());
+			assertFalse(monk, advice.isSwitching());
+		}
+		assertEquals(Arrays.asList(Overhead.MAGIC, Overhead.MISSILES),
+			Overheads.recommend(named("ocellus (phase 1)"), Combat.RANGED).getSwitches());
+		assertEquals("None needed", Overheads.recommend(named("ocellus (phase 2)"), Combat.RANGED).summary());
+		assertEquals(Overhead.MELEE, Overheads.recommend(named("ocellus (phase 3)"), Combat.RANGED).getPrayer());
+	}
+
 	@Test
 	public void targetsWithoutAnOverheadAndSwitchingFights()
 	{

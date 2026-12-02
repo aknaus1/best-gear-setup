@@ -312,6 +312,44 @@ public class SearchInputsTest
 		verify(plugin.panel, never()).showError(any());
 	}
 
+	/** Best in slot reads no budget, so a new budget searches its own tabs again but reuses the comparison's. */
+	@Test
+	public void budgetChangeReusesBestInSlotComparison() throws Exception
+	{
+		int[] searched = {0};
+		BestGearSetupPlugin plugin = new BestGearSetupPlugin()
+		{
+			@Override
+			List<Setup> searchTab(SearchInputs key, long epoch, BooleanSupplier cancelled, DoubleConsumer progress,
+				Supplier<List<Setup>> search)
+			{
+				return super.searchTab(key, epoch, cancelled, progress, () ->
+				{
+					searched[0]++;
+					return search.get();
+				});
+			}
+		};
+		plugin.api = new GameDataLoader(RuneLiteAPI.GSON);
+		plugin.config = new Options() { };
+		plugin.panel = mock(Sidebar.class);
+		Summary target = data.matchNpc(8061, "Vorkath", 732);
+		Map<String, Object> settings = new HashMap<>();
+		for (String style : Arrays.asList("styleStab", "styleSlash", "styleCrush", "styleMagic", "styleAtlatl"))
+		{
+			settings.put(style, false);
+		}
+		settings.put("mode", SearchMode.BUDGET);
+		settings.put("budget", "10m");
+		search(plugin, target, settings);
+		assertEquals("ranged, then ranged in Best in slot", 2, searched[0]);
+		settings.put("budget", "50m");
+		search(plugin, target, settings);
+		assertEquals("only the budget search's own tab", 3, searched[0]);
+		assertEquals(key(BestGearSetupPlugin.bestInSlot(config("budget", "10m")), Collections.emptySet(), Collections.emptyMap()),
+			key(BestGearSetupPlugin.bestInSlot(config("budget", "50m")), Collections.emptySet(), Collections.emptyMap()));
+	}
+
 	/** The Best in slot comparison has one key for every gear source, No GE or not: Best in slot's, without ownership. */
 	@Test
 	public void bestInSlotComparisonKeyIgnoresGearSourceAndNoGe()
@@ -352,7 +390,7 @@ public class SearchInputsTest
 
 	private static void search(BestGearSetupPlugin plugin, Summary target, Map<String, Object> settings)
 	{
-		plugin.runSearch(data, target, null, false, null, null, false, 99, prices, Collections.singleton(WHIP),
+		plugin.runSearch(data, target, null, false, null, null, false, 99, prices, prices, Collections.singleton(WHIP),
 			Collections.emptyMap(), plugin.searchGeneration.get(), config(settings), new LiveRaid(), new ArrayList<>(),
 			plugin.tabCache.epoch(), false);
 	}

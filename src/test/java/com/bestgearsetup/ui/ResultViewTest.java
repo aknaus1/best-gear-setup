@@ -428,6 +428,48 @@ public class ResultViewTest
 		});
 	}
 
+	/** Holding the button shows the style's Best in slot setup; releasing it shows the found one again. The bank keeps it. */
+	@Test
+	public void holdingTheButtonShowsBestInSlotUntilReleased() throws Exception
+	{
+		com.bestgearsetup.BestGearSetupPlugin plugin = org.mockito.Mockito.mock(com.bestgearsetup.BestGearSetupPlugin.class);
+		org.mockito.Mockito.when(plugin.getOwnedItems()).thenReturn(org.mockito.Mockito.mock(com.bestgearsetup.OwnedItems.class));
+		net.runelite.client.game.ItemManager images = org.mockito.Mockito.mock(net.runelite.client.game.ItemManager.class);
+		org.mockito.Mockito.when(images.getImage(org.mockito.ArgumentMatchers.anyInt()))
+			.thenReturn(org.mockito.Mockito.mock(net.runelite.client.util.AsyncBufferedImage.class));
+		SwingUtilities.invokeAndWait(() ->
+		{
+			SearchResults results = styles();
+			ResultView view = new ResultView(results, plugin, images, null, null, 0, null, style -> { });
+			javax.swing.JButton button = (javax.swing.JButton) all(view).stream()
+				.filter(c -> "showBestInSlot".equals(c.getName())).findFirst().get();
+			assertTrue("no comparison yet", !button.isVisible());
+			Setup found = best(results, Style.Type.CRUSH);
+			assertEquals(found, highlighted(plugin));
+			Map<Style.Type, List<Setup>> best = new EnumMap<>(Style.Type.class);
+			best.put(Style.Type.CRUSH, Collections.singletonList(styleSetup("maul", 8)));
+			view.compareWith(best, true);
+			assertTrue(button.isVisible());
+			assertEquals("Hold to see GE Best in slot", button.getText());
+			press(button);
+			assertEquals("GE Best in slot: 8.00 DPS", ((JLabel) all(view).stream()
+				.filter(c -> "peekLabel".equals(c.getName())).findFirst().get()).getText());
+			assertTrue(shownDps(view).contains("DPS: 8.00"));
+			for (java.awt.event.MouseListener l : button.getMouseListeners())
+				l.mouseReleased(new java.awt.event.MouseEvent(button, java.awt.event.MouseEvent.MOUSE_RELEASED, 0, 0, 1, 1, 1, false));
+			assertTrue(shownDps(view).contains("DPS: 5.00"));
+			assertTrue("the label goes", all(view).stream().noneMatch(c -> "peekLabel".equals(c.getName())));
+			org.mockito.Mockito.verify(plugin, org.mockito.Mockito.never())
+				.setBankHighlightedSetup(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+		});
+	}
+
+	private static String shownDps(ResultView view)
+	{
+		return all(view).stream().filter(c -> c instanceof JLabel && ((JLabel) c).getText() != null
+			&& ((JLabel) c).getText().contains("DPS: ")).map(c -> ((JLabel) c).getText()).findFirst().get();
+	}
+
 	private static String tabTip(ResultView view, String style)
 	{
 		return all(view).stream().filter(c -> c instanceof javax.swing.JComponent)

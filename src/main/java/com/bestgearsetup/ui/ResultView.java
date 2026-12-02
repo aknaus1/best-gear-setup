@@ -91,6 +91,10 @@ class ResultView extends JPanel
 	private Map<Style.Type, List<Setup>> bestInSlot = Collections.emptyMap();
 	/** No GE is on, which that search ignores. */
 	private boolean noGe;
+	/** Held down, shows the selected style's Best in slot setup in place of the shown one. */
+	private final JButton peekButton = new JButton();
+	/** While the button is held, the setup to show again on release (found or tried on); null otherwise. */
+	private Setup peekReturn;
 
 	/** @param kept the style tab to open on when these results have one; otherwise the best style */
 	ResultView(SearchResults results, BestGearSetupPlugin plugin, ItemManager itemManager, SpriteCache sprites,
@@ -109,6 +113,40 @@ class ResultView extends JPanel
 		tabs.setName("styleTabs");
 		tabs.setBackground(ColorScheme.DARK_GRAY_COLOR);
 		add(centred(tabs));
+		// Outside the rebuilt tabs and body, so the button that was pressed is still there to get the release.
+		peekButton.setName("showBestInSlot");
+		peekButton.setFocusable(false);
+		peekButton.setVisible(false);
+		Controls.ghost(peekButton);
+		peekButton.addMouseListener(new MouseAdapter()
+		{
+			@Override
+			public void mousePressed(MouseEvent e)
+			{
+				List<Setup> top = bestInSlot.get(selectedType);
+				if (top != null && peekReturn == null)
+				{
+					peekReturn = selected;
+					// show, not select: the bank keeps the found setup.
+					show(top.get(0));
+				}
+			}
+
+			@Override
+			public void mouseReleased(MouseEvent e)
+			{
+				if (peekReturn != null)
+				{
+					Setup back = peekReturn;
+					peekReturn = null;
+					show(back);
+					// Swaps that arrived during the peek were dropped as another setup's.
+					if (swapSlot != null && swaps == null)
+						loadSwaps();
+				}
+			}
+		});
+		add(centred(peekButton));
 		body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
 		body.setBackground(ColorScheme.DARK_GRAY_COLOR);
 		add(Sidebar.left(body));
@@ -204,6 +242,8 @@ class ResultView extends JPanel
 		{
 			tabs.add(new StyleTab(type, results.getByType().get(type).get(0), type == selectedType));
 		}
+		peekButton.setText("Hold to see " + bestName());
+		peekButton.setVisible(bestInSlot.containsKey(selectedType));
 		tabs.revalidate();
 		tabs.repaint();
 	}
@@ -215,6 +255,12 @@ class ResultView extends JPanel
 		this.noGe = noGe;
 		rebuildTabs();
 		Controls.restyle(tabs);
+	}
+
+	/** The comparison's name: it ignores No GE, so with No GE on it is the Grand Exchange Best in slot. */
+	private String bestName()
+	{
+		return (noGe ? "GE " : "") + "Best in slot";
 	}
 
 	/** {@code dps} as a whole percentage of {@code best}, at most 100; -1 when there is no best to compare with. */
@@ -259,8 +305,8 @@ class ResultView extends JPanel
 			// The comparison's search ignores No GE, so with it on the tip says it is Grand Exchange Best in slot.
 			setToolTipText(percent < 0 ? String.format(Locale.ROOT, "%s: %.2f DPS with %s", typeName(type), best.getDps().getDps(),
 				GameData.titleCase(best.getLoadout().getWeapon().getName()))
-				: String.format(Locale.ROOT, "%s: %.2f DPS, %d%% of %sBest in slot", typeName(type),
-				best.getDps().getDps(), percent, noGe ? "GE " : ""));
+				: String.format(Locale.ROOT, "%s: %.2f DPS, %d%% of %s", typeName(type),
+				best.getDps().getDps(), percent, bestName()));
 			addMouseListener(new MouseAdapter()
 			{
 				@Override
@@ -317,11 +363,20 @@ class ResultView extends JPanel
 		Dps d = selected.getDps();
 
 		body.add(spacer(6));
-		if (selected != searched)
+		// The open swaps belong to the setup shown before the peek, so they wait for the release.
+		Slot open = peekReturn == null ? swapSlot : null;
+		if (peekReturn != null)
+		{
+			JLabel peek = new JLabel(bestName() + ": " + fmt(d.getDps(), 2) + " DPS");
+			peek.setName("peekLabel");
+			Sidebar.setSmall(peek, Theme.color("accent"));
+			body.add(Sidebar.left(peek));
+		}
+		else if (selected != searched)
 			body.add(Sidebar.left(whatIfRow()));
-		body.add(centred(new EquipmentGrid(selected, locksBySlot(), plugin, itemManager, sprites, ammoCount, swapSlot,
+		body.add(centred(new EquipmentGrid(selected, locksBySlot(), plugin, itemManager, sprites, ammoCount, open,
 			this::pickSlot)));
-		if (swapSlot != null)
+		if (open != null)
 			addSwaps();
 		body.add(spacer(6));
 		body.add(Sidebar.left(styleRow(l)));

@@ -1,6 +1,7 @@
 package com.bestgearsetup;
 
 import com.bestgearsetup.calc.PlayerLevels;
+import com.bestgearsetup.calc.SearchMode;
 import com.bestgearsetup.calc.Style;
 import com.bestgearsetup.data.GameData;
 import java.util.*;
@@ -68,6 +69,11 @@ final class SearchInputs
 		for (String name : UNSEARCHED)
 		{
 			settings[ConfigSettings.index(name)] = null;
+		}
+		// Best in slot never reads the budget, so a new budget reuses its tabs (and the comparison's).
+		if (config.mode() == SearchMode.UNLIMITED)
+		{
+			settings[ConfigSettings.index(Options.BUDGET_KEY)] = null;
 		}
 		return new SearchInputs(target, levels, Arrays.stream(boosted).boxed().collect(Collectors.toList()),
 			unlocks == null ? null : new HashSet<>(unlocks), eliteDiary, karuulm, mining, maxCombat,

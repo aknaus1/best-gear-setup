@@ -949,12 +949,8 @@ public class Sidebar extends PluginPanel
 				style -> pickedStyle = style);
 			resultsPanel.add(left(resultView));
 		}
-		List<String> detailLines = new ArrayList<>();
-		if (plugin.getOwnedItems().isBankKnown())
-		{
-			detailLines.add(ownedSummary());
-		}
-		detailLines.addAll(found.getNotes());
+		// This search's own details; how the plugin works belongs to the guide and hover text.
+		List<String> detailLines = found.getNotes();
 		if (!detailLines.isEmpty())
 		{
 			JPanel details = new JPanel(new BorderLayout());
@@ -993,16 +989,6 @@ public class Sidebar extends PluginPanel
 		return found.getRaidScaling() == null ? line : escape(found.getRaidScaling()) + "<br>" + line;
 	}
 
-	private String ownedSummary()
-	{
-		int manual = plugin.getOwnedItems().getManual().size();
-		int locations = plugin.getOwnedItems().getStoredLocations().size();
-		return "Owned items: " + plugin.getOwnedItems().count() + " tracked from bank, inventory and equipment"
-			+ (locations == 0 ? "" : " and " + locations + " other storage locations")
-			+ (manual == 0 ? "" : " + " + manual + " marked by hand") + "."
-			+ (plugin.getOwnedItems().isStorageConnected() ? " Includes storage from Dude, Where's My Stuff?" : "");
-	}
-
 	/** Owned items or their recorded storage locations changed. */
 	public void onManualOwnedChanged()
 	{
@@ -1012,7 +998,7 @@ public class Sidebar extends PluginPanel
 
 	public void updateOwnedStatus()
 	{
-		// The tracked count is listed under Search details; only the missing bank needs a standing prompt.
+		// Only the missing bank needs a standing prompt.
 		boolean known = plugin.getOwnedItems().isBankKnown();
 		ownedLabel.setText(known ? "" : html(plugin.getOwnedItems().isStorageConnected()
 			? "Other storage connected. Open your bank once to include bank items."
