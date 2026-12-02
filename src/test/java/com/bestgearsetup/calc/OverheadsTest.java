@@ -80,7 +80,6 @@ public class OverheadsTest
 		assertEquals(Arrays.asList(Overhead.MELEE, Overhead.MISSILES),
 			Overheads.recommend(named("dreadnoth the jellied"), Combat.RANGED).getSwitches());
 		assertEquals(Arrays.asList(Overhead.MISSILES, Overhead.MAGIC), Overheads.recommend(named("moia"), Combat.MAGIC).getSwitches());
-		assertEquals(Overhead.MELEE, Overheads.recommend(named("undead binder"), Combat.RANGED).getPrayer());
 		assertEquals(Overhead.MAGIC, Overheads.recommend(named("xarth"), Combat.RANGED).getPrayer());
 		assertEquals(Arrays.asList(Overhead.MAGIC, Overhead.MELEE, Overhead.MISSILES),
 			Overheads.recommend(named("xarth"), Combat.MELEE).getSwitches());

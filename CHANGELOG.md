@@ -17,15 +17,15 @@ the Plugin Hub.
   flying, Protect from Missiles against its ranged rocks at the tank (which also hit players on the tank's side and
   the opposite side), then Protect from Magic against the enraged hyper beam, split between players in its line;
   grounded, none needed, as it doesn't attack you.
-- Prayer advice for the rest of the Fractured Archive (Dreadnoth, Moia and her undead binders, Xarth, the Dagon'hai
+- Prayer advice for the rest of the Fractured Archive (Dreadnoth, Moia, Xarth, the Dagon'hai
   and Ocellus had none; the Smorks had a generated fallback): the Smorks, Missiles or Magic after seeing which is
   coming; Dreadnoth, Melee for his slam with a flick to Missiles for the ranged attack he sends out on landing; Moia,
-  Missiles with a flick to Magic after a ranged hit when she throws one, binders melee within 2 tiles; Xarth, Magic
+  Missiles with a flick to Magic after a ranged hit when she throws one, her undead binders melee within 2 tiles; Xarth, Magic
   in the pillar phase (burning), then Missiles for the tank and Melee in melee distance; the Dagon'hai, Magic;
   Ocellus, Magic or Missiles to match blue or red in phase 1, none in phase 2, Melee in phase 3 and any of the
   three, reacting to each attack, in its final phase.
 - Search details keep only this search's own details (its target, inputs and limits). Gone: the owned-items count,
-  the pre-fight preparation and Ava's device rule explanations, and "attacks that can't reach are excluded", "ranked
+  the pre-fight preparation and Ava's device rule explanations (the Dude, Where's My Stuff? connection line went with the count), and "attacks that can't reach are excluded", "ranked
   by total DPS" and "eating and movement downtime are not simulated" from the distance, AoE and fire protection notes.
 
 ## 1.1.5 (in progress)

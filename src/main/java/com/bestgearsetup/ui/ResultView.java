@@ -140,6 +140,9 @@ class ResultView extends JPanel
 					Setup back = peekReturn;
 					peekReturn = null;
 					show(back);
+					// Swaps that arrived during the peek were dropped as another setup's.
+					if (swapSlot != null && swaps == null)
+						loadSwaps();
 				}
 			}
 		});

@@ -17,8 +17,7 @@ This page covers what the plugin assumes and what it enforces. For installation 
   those are read directly, as are its copies of the costume room and looting bag once the plugin has seen
   them, log storage, pets, mounted POH displays, coin counters and minigame points. Visit a storage once so
   DWMS has its contents; these are DWMS's records, so a storage's retrieval rules or a deathbank's fee still
-  apply. Hovering an item in a result lists where it is ("Bank", "POH: Costume room", "STASH: ..."), and
-  **Search details** says whether DWMS is connected.
+  apply. Hovering an item in a result lists where it is ("Bank", "POH: Costume room", "STASH: ...").
   The plugin asks DWMS through its [plugin-message interface](https://github.com/Thource/dude-wheres-my-stuff/blob/2f636ab8f75400219b6e35dd0412b42f510e528a/src/main/java/dev/thource/runelite/dudewheresmystuff/DudeWheresMyStuffPlugin.java)
   (version 1), with no dependency on that plugin: after a container read here changes (storing or retrieving
   an item moves it through the inventory) and otherwise about every 30 seconds. Each reply replaces
