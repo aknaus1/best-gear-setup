@@ -17,6 +17,9 @@ the Plugin Hub.
   flying, Protect from Missiles against its ranged rocks at the tank (which also hit players on the tank's side and
   the opposite side), then Protect from Magic against the enraged hyper beam, split between players in its line;
   grounded, none needed, as it doesn't attack you.
+- Search details keep only this search's own details (its target, inputs and limits). Gone: the owned-items count,
+  the pre-fight preparation and Ava's device rule explanations, and "attacks that can't reach are excluded", "ranked
+  by total DPS" and "eating and movement downtime are not simulated" from the distance, AoE and fire protection notes.
 
 ## 1.1.5 (in progress)
 

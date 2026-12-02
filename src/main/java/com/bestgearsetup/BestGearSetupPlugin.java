@@ -1396,7 +1396,7 @@ public class BestGearSetupPlugin extends Plugin
 				item -> price(quotes, item));
 			// A fire shield without an antifire meets the requirement too, so it gets the note and no warning.
 			boolean fireProtected = checker.isFireProtectionRequired() || checker.isFireShieldRequired();
-			List<String> notes = describeSearch(baseMonster, scaled, monster, specials, ctx, settings, raid, config,
+			List<String> notes = describeSearch(baseMonster, scaled, monster, ctx, settings, raid, config,
 				fireProtected);
 			// The god items a God Wars trip wears or carries, from the items this search could wear.
 			List<GodWarsProtection.Need> godItems = config.godItems() ? GodWarsProtection.needs(data, monster,
@@ -1859,15 +1859,12 @@ public class BestGearSetupPlugin extends Plugin
 	}
 
 	private List<String> describeSearch(Monster unscaled, Monster base, Monster drained,
-		SpecialAttacks specials, CombatContext ctx, OptimizerSettings settings, RaidScaling.Settings raid, Options config,
+		CombatContext ctx, OptimizerSettings settings, RaidScaling.Settings raid, Options config,
 		boolean fireProtected)
 	{
-		// Only what changed this result or needs the player's attention; the header shows party scaling and Defence.
+		// Only this search's own details (its target, inputs and limits), never how the plugin works in general; the
+		// header shows party scaling and Defence.
 		List<String> notes = new ArrayList<>();
-		if (specials.isAny() && config.killSpecials())
-		{
-			notes.add("Pre-fight preparation is applied before the specs planned into each kill; clear it if it describes the same specs.");
-		}
 		if (settings.isWildernessRiskLimited())
 		{
 			notes.add("Wilderness limit: at most " + settings.getMaxExpensiveItems() + " equipped or spec items worth "
@@ -1881,12 +1878,6 @@ public class BestGearSetupPlugin extends Plugin
 			{
 				notes.add(0, "Invalid expensive-item threshold: using 0 GP, so every equipped item counts as expensive. Enter an amount such as 500k or 1m in Fight.");
 			}
-		}
-		if (settings.isRequireAtlatlAmmoRecovery() && (settings.getStyles().contains(Style.Type.RANGED)
-			|| settings.getStyles().contains(Style.Type.ATLATL)))
-		{
-			notes.add("Ranged attacks firing ammo an Ava's device recovers require an Ava's device, an assembler cape or "
-				+ "Dizana's quiver when one is available to this search; special-attack switches are exempt.");
 		}
 		addNote(notes, statusNote(base));
 		addNote(notes, RaidScaling.describe(unscaled, base, raid));
@@ -1906,7 +1897,7 @@ public class BestGearSetupPlugin extends Plugin
 		}
 		if (ctx.getAoeTargets() > 1)
 		{
-			notes.add("AoE: " + ctx.getAoeTargets() + " grouped enemies; ranked by total DPS.");
+			notes.add("AoE: " + ctx.getAoeTargets() + " grouped enemies.");
 		}
 		if (fireProtected)
 		{
@@ -1916,7 +1907,7 @@ public class BestGearSetupPlugin extends Plugin
 		int distance = AttackReach.distance(base, settings.getTargetDistance());
 		if (distance > 1)
 		{
-			notes.add("Fighting distance: " + distance + " tiles; attacks that can't reach are excluded.");
+			notes.add("Fighting distance: " + distance + " tiles.");
 		}
 		addNote(notes, AttackReach.restrictionNote(base));
 		Thrall.Type thrallType = Thrall.eligibleType(base);
