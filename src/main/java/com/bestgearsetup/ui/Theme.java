@@ -4,6 +4,7 @@ import com.bestgearsetup.data.Names;
 import com.google.gson.*;
 import java.awt.Color;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -51,11 +52,13 @@ public enum Theme
 	/** Longer than any real theme, short enough that a pasted mistake can't fill the config. */
 	private static final int MAX_JSON = 20_000;
 
-	private static Theme current = CLASSIC;
+	/** Volatile, as is each theme's state: the bank overlay reads colours on the client thread. */
+	private static volatile Theme current = CLASSIC;
 
 	private final String displayName;
-	private final Map<String, Color> colors = new HashMap<>();
-	private JsonObject data;
+	/** Colours read so far; replaced, not cleared, after its data, so a reader on another thread never caches a stale one. */
+	private volatile Map<String, Color> colors = new ConcurrentHashMap<>();
+	private volatile JsonObject data;
 
 	static Theme current()
 	{
@@ -84,7 +87,7 @@ public enum Theme
 			}
 		}
 		CUSTOM.data = clean;
-		CUSTOM.colors.clear();
+		CUSTOM.colors = new ConcurrentHashMap<>();
 	}
 
 	/**
@@ -141,8 +144,9 @@ public enum Theme
 
 	public static Color color(String key)
 	{
-		return current.colors.computeIfAbsent(key,
-			k -> new Color(Integer.parseInt(current.value(k).getAsString().substring(1), 16)));
+		Theme theme = current;
+		return theme.colors.computeIfAbsent(key,
+			k -> new Color(Integer.parseInt(theme.value(k).getAsString().substring(1), 16)));
 	}
 
 	JsonObject data()

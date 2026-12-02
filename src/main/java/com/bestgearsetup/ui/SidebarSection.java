@@ -71,10 +71,13 @@ class SidebarSection extends JPanel
 		return content;
 	}
 
-	/** Show how many options or rules in this card are changed from their defaults. */
-	void setSummary(int count)
+	/** Show how many rules this card lists; the card is marked until these rules, not just their count, are seen. */
+	void setSummary(Collection<?> rules)
 	{
-		setSummary(count, String.valueOf(count));
+		List<String> sorted = new ArrayList<>();
+		rules.forEach(rule -> sorted.add(String.valueOf(rule)));
+		Collections.sort(sorted);
+		setSummary(rules.size(), Integer.toString(sorted.hashCode(), 36));
 	}
 
 	/** Show the count, and mark the card until {@code state} has been seen. */

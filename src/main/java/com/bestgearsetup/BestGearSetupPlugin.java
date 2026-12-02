@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.util.*;
 import java.util.List;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.*;
 import java.util.stream.Collectors;
@@ -193,6 +194,8 @@ public class BestGearSetupPlugin extends Plugin
 	private int engagedTick;
 	/** Bumped when following stops or a search is cleared, so a queued selection is dropped. */
 	private final AtomicInteger activeSequence = new AtomicInteger();
+	/** A theme change is queued for the panel; the theme and Custom theme keys saved together re-theme it once. */
+	private final AtomicBoolean themeQueued = new AtomicBoolean();
 	/** Whether the latest search failed, whether it read a live NPC (its task location), and its live raid scaling. */
 	volatile boolean searchFailed;
 	volatile boolean searchedLive;
@@ -232,7 +235,7 @@ public class BestGearSetupPlugin extends Plugin
 		Theme.use(config.theme());
 		panel = new Sidebar(this, config, itemManager, spriteManager, skillIconManager);
 		panel.showGuide(!"true".equals(configManager.getConfiguration(Options.GROUP, Options.GUIDE_KEY)));
-		panel.setSeenChanges(configManager.getConfiguration(Options.GROUP, Options.SEEN_KEY));
+		panel.reloadSeenChanges();
 		BufferedImage icon = Sidebar.createNavIcon();
 		navButton = NavigationButton.builder()
 			.tooltip("Best Gear Setup")
@@ -856,15 +859,23 @@ public class BestGearSetupPlugin extends Plugin
 		});
 	}
 
-	/** Switching RuneLite profile can change the theme without a config change event for it. */
+	/** Switching RuneLite profile can change the theme and the seen changes without a config change event for them. */
 	@Subscribe
 	public void onProfileChanged(ProfileChanged event)
 	{
+		// First, so re-theming the open editor marks cards seen against this profile's state, not the last one's.
+		onPanel(Sidebar::reloadSeenChanges);
 		applyTheme();
 	}
 
 	private void applyTheme()
 	{
+		if (!themeQueued.compareAndSet(false, true))
+		{
+			return;
+		}
+		// Cleared even without a panel, so a theme changed while it's closed still applies later.
+		SwingUtilities.invokeLater(() -> themeQueued.set(false));
 		onPanel(p ->
 		{
 			Theme.setCustom(config.customTheme());
@@ -2437,5 +2448,11 @@ public class BestGearSetupPlugin extends Plugin
 	public void setConfig(String key, Object value)
 	{
 		configManager.setConfiguration(Options.GROUP, key, value);
+	}
+
+	/** The editor card changes last seen in this RuneLite profile, as saved under {@link Options#SEEN_KEY}. */
+	public String seenChanges()
+	{
+		return configManager == null ? null : configManager.getConfiguration(Options.GROUP, Options.SEEN_KEY);
 	}
 }

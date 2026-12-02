@@ -459,9 +459,16 @@ public class Sidebar extends PluginPanel
 		return Arrays.asList(fightOptions.accordion, constraints.accordion, settingsPanel.accordion);
 	}
 
+	/** Load the seen changes saved in the current RuneLite profile: on startup, a profile switch and a new target. */
+	public void reloadSeenChanges()
+	{
+		setSeenChanges(plugin.seenChanges());
+	}
+
 	/** Restore which changes each editor card last showed, as saved under {@link Options#SEEN_KEY}. */
 	public void setSeenChanges(String saved)
 	{
+		seen.clear();
 		for (String entry : saved == null ? new String[0] : saved.split(","))
 		{
 			String[] parts = entry.split(":", 2);
@@ -726,6 +733,7 @@ public class Sidebar extends PluginPanel
 		wikiButton.setEnabled(false);
 		findButton.setEnabled(false);
 		fightOptions.setTarget(null);
+		reloadSeenChanges();
 		clearResults("Search for a monster, or right-click one in game and pick Best setup.");
 		revalidate();
 		repaint();
@@ -746,6 +754,7 @@ public class Sidebar extends PluginPanel
 		wikiButton.setEnabled(true);
 		wikiButton.setToolTipText("Wiki page: " + monster.getDisplayName());
 		fightOptions.setTarget(monster);
+		reloadSeenChanges();
 		suggestions.removeAll();
 		Controls.outlineList(suggestions);
 		suggestions.revalidate();
