@@ -7,6 +7,8 @@ the Plugin Hub.
 
 ## Unreleased
 
+## 1.1.5 (in progress)
+
 - Max total risk and the expensive-item limit value items at the Grand Exchange with No GE on too, so items bought for
   Tokkul or points no longer count as worth nothing on death.
 - Slot swaps: ranked and labelled by DPS whatever the search aims for (a Max hit search listed higher-max-hit items as
@@ -21,9 +23,6 @@ the Plugin Hub.
 - Themes: Export says so when another program has the clipboard; the editors' Back buttons keep their font and result
   warnings follow a theme change; the ribbon's capitals ignore the system locale; importing JSON whose only theme key
   is a "_comment" is refused instead of resetting Custom.
-
-## 1.1.5 (in progress)
-
 - Best in slot comparison cache: a new budget no longer redoes it (Best in slot never reads the budget, so its tab
   key leaves it out, in Best in slot mode too), and with No GE on it is priced at the Grand Exchange instead of with
   the shop prices, so it shares one cache with No GE off and matches its "GE Best in slot" hover text.
