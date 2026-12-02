@@ -10,6 +10,9 @@ the Plugin Hub.
 - Best in slot comparison cache: a new budget no longer redoes it (Best in slot never reads the budget, so its tab
   key leaves it out, in Best in slot mode too), and with No GE on it is priced at the Grand Exchange instead of with
   the shop prices, so it shares one cache with No GE off and matches its "GE Best in slot" hover text.
+- **Hold to see Best in slot** under the style tabs, once the comparison is in: while held, the result shows that
+  style's Best in slot setup (its grid, stats and costs, labelled with its DPS); releasing it goes back to the setup
+  shown before, a what-if included. The bank layout and highlights keep the found setup.
 
 ## 1.1.5 (in progress)
 
