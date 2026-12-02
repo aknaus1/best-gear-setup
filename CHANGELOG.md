@@ -23,8 +23,9 @@ the Plugin Hub.
   and Ocellus had none; the Smorks had a generated fallback): the Smorks, Missiles or Magic after seeing which is
   coming; Dreadnoth, Melee for his slam with a flick to Missiles for the ranged attack he sends out on landing; Moia,
   Missiles with a flick to Magic after a ranged hit when she throws one, her undead binders melee within 2 tiles; Xarth, Magic
-  in the pillar phase (burning), then Missiles for the tank and Melee in melee distance; the Dagon'hai, Magic;
-  Ocellus, Magic or Missiles to match blue or red in phase 1, none in phase 2, Melee in phase 3 and any of the
+  in the pillar phase (burning), then Missiles for the tank and Melee in melee distance; the Dagon'hai, Magic, with
+  Missiles in reaction to the elder's ranged rock throw;
+  Ocellus, Magic or Missiles to match blue or orange in phase 1, none in phase 2, Melee in phase 3 and any of the
   three, reacting to each attack, in its final phase.
 - Search details keep only this search's own details (its target, inputs and limits). Gone: the owned-items count,
   the pre-fight preparation and Ava's device rule explanations (the Dude, Where's My Stuff? connection line went with the count), and "attacks that can't reach are excluded", "ranked

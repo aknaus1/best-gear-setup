@@ -83,7 +83,9 @@ public class OverheadsTest
 		assertEquals(Overhead.MAGIC, Overheads.recommend(named("xarth"), Combat.RANGED).getPrayer());
 		assertEquals(Arrays.asList(Overhead.MAGIC, Overhead.MELEE, Overhead.MISSILES),
 			Overheads.recommend(named("xarth"), Combat.MELEE).getSwitches());
-		for (String monk : new String[]{"dagon'hai elder", "dagon'hai monk (staff)", "dagon'hai monk (book)"})
+		assertEquals(Arrays.asList(Overhead.MAGIC, Overhead.MISSILES),
+			Overheads.recommend(named("dagon'hai elder"), Combat.MELEE).getSwitches());
+		for (String monk : new String[]{"dagon'hai monk (staff)", "dagon'hai monk (book)"})
 		{
 			Advice advice = Overheads.recommend(named(monk), Combat.MELEE);
 			assertEquals(monk, Overhead.MAGIC, advice.getPrayer());
