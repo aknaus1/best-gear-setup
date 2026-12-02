@@ -71,6 +71,31 @@ public class OverheadsTest
 		}
 	}
 
+	/** The Fractured Archive's bosses follow its strategy page, form by form. */
+	@Test
+	public void fracturedArchiveBossesPrayAsTheirFightsNeed()
+	{
+		assertEquals(Arrays.asList(Overhead.MISSILES, Overhead.MAGIC),
+			Overheads.recommend(named("the smorks"), Combat.RANGED).getSwitches());
+		assertEquals(Arrays.asList(Overhead.MELEE, Overhead.MISSILES),
+			Overheads.recommend(named("dreadnoth the jellied"), Combat.RANGED).getSwitches());
+		assertEquals(Arrays.asList(Overhead.MISSILES, Overhead.MAGIC), Overheads.recommend(named("moia"), Combat.MAGIC).getSwitches());
+		assertEquals(Overhead.MELEE, Overheads.recommend(named("undead binder"), Combat.RANGED).getPrayer());
+		assertEquals(Overhead.MAGIC, Overheads.recommend(named("xarth"), Combat.RANGED).getPrayer());
+		assertEquals(Arrays.asList(Overhead.MAGIC, Overhead.MELEE, Overhead.MISSILES),
+			Overheads.recommend(named("xarth"), Combat.MELEE).getSwitches());
+		for (String monk : new String[]{"dagon'hai elder", "dagon'hai monk (staff)", "dagon'hai monk (book)"})
+		{
+			Advice advice = Overheads.recommend(named(monk), Combat.MELEE);
+			assertEquals(monk, Overhead.MAGIC, advice.getPrayer());
+			assertFalse(monk, advice.isSwitching());
+		}
+		assertEquals(Arrays.asList(Overhead.MAGIC, Overhead.MISSILES),
+			Overheads.recommend(named("ocellus (phase 1)"), Combat.RANGED).getSwitches());
+		assertEquals("None needed", Overheads.recommend(named("ocellus (phase 2)"), Combat.RANGED).summary());
+		assertEquals(Overhead.MELEE, Overheads.recommend(named("ocellus (phase 3)"), Combat.RANGED).getPrayer());
+	}
+
 	@Test
 	public void targetsWithoutAnOverheadAndSwitchingFights()
 	{
