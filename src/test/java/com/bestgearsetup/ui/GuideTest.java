@@ -245,4 +245,21 @@ public class GuideTest
 			assertNull("back on Open your bank", with.guideTarget());
 		});
 	}
+
+	@Test
+	public void theFieldGuideStepShowsOnlyWhileFieldGuideIsOff() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() ->
+		{
+			for (boolean on : new boolean[]{false, true})
+			{
+				Sidebar panel = on ? panel(new ArrayList<>(), "Field Guide") : panel(new ArrayList<>());
+				panel.showGuide(true);
+				while (!"findButton".equals(panel.guideTarget())) { panel.tour.next.doClick(); }
+				panel.tour.next.doClick();
+				assertEquals(on ? "guideButton" : null, panel.guideTarget());
+				assertFalse("no link while Field Guide isn't on the Plugin Hub", panel.tour.link.isVisible());
+			}
+		});
+	}
 }
