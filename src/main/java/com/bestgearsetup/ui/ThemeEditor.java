@@ -409,7 +409,16 @@ class ThemeEditor extends JPanel
 
 	private void exportTheme()
 	{
-		Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(exported()), null);
+		try
+		{
+			Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(exported()), null);
+		}
+		catch (IllegalStateException e)
+		{
+			// Another program has the clipboard open.
+			say("The clipboard is busy: try Export again");
+			return;
+		}
 		say("Copied " + source());
 	}
 

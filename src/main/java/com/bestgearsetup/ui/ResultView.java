@@ -59,6 +59,8 @@ class ResultView extends JPanel
 	private static final int TAB_SIZE = 32;
 	/** Swaps shown around the item worn: the nearest better and worse ones. */
 	private static final int SWAPS = 4;
+	/** The swaps when working them out failed. */
+	private static final List<Setup> UNAVAILABLE = Collections.unmodifiableList(new ArrayList<>());
 	/** CSS width of the wrapped max-hit line; Swing scales CSS px by 1.3, so this fills the stats box. */
 	private static final int STAT_WRAP_WIDTH = 155;
 	/** The overhead icon's hover text floats over the game, so it can be wider than the panel. */
@@ -124,9 +126,11 @@ class ResultView extends JPanel
 			public void mousePressed(MouseEvent e)
 			{
 				List<Setup> top = bestInSlot.get(selectedType);
-				if (top != null && peekReturn == null)
+				if (top != null)
 				{
-					peekReturn = selected;
+					// Already set if a release went missing (focus lost while held): it still returns there.
+					if (peekReturn == null)
+						peekReturn = selected;
 					// show, not select: the bank keeps the found setup.
 					show(top.get(0));
 				}
@@ -162,11 +166,19 @@ class ResultView extends JPanel
 		}
 	}
 
-	/** Recomputes the shown setup's trip supplies after a supply-only setting changed; the setups stay. */
+	/** Recomputes the trip supplies after a supply-only setting changed; the setups, a what-if and open swaps stay. */
 	void refreshSupplies()
 	{
-		if (selected != null)
-			select(selectedType, searched);
+		if (selected == null)
+			return;
+		Setup shown = peekReturn == null ? selected : peekReturn;
+		Slot open = swapSlot;
+		List<Setup> worked = swaps;
+		select(selectedType, searched);
+		swapSlot = open;
+		// Still theirs, or still arriving for them: the supplies don't change the swaps.
+		swaps = worked;
+		show(shown);
 	}
 
 	/** Shows a setup the search found and gives it to the bank; any what-if swap is dropped. */
@@ -175,6 +187,7 @@ class ResultView extends JPanel
 		selectedType = type;
 		searched = setup;
 		swapSlot = null;
+		peekReturn = null;
 		rebuildTabs();
 		show(setup);
 		List<Potion> potions = potionsFor(setup);
@@ -220,16 +233,28 @@ class ResultView extends JPanel
 			return;
 		plugin.offThread(() ->
 		{
-			List<Setup> found = results.getRecalculators().apply(type).swaps(shown, slot, SWAPS);
-			SwingUtilities.invokeLater(() ->
+			List<Setup> found = UNAVAILABLE;
+			try
 			{
-				// A later click or try-on has asked for others.
-				if (selected == shown && swapSlot == slot)
-				{
-					swaps = found;
-					rebuildBody();
-				}
-			});
+				found = results.getRecalculators().apply(type).swaps(shown, slot, SWAPS);
+			}
+			finally
+			{
+				showSwaps(shown, slot, found);
+			}
+		}, () -> showSwaps(shown, slot, UNAVAILABLE));
+	}
+
+	/** Shows swaps worked out for a slot, or {@link #UNAVAILABLE} when that failed, unless others were asked for since. */
+	private void showSwaps(Setup shown, Slot slot, List<Setup> found)
+	{
+		SwingUtilities.invokeLater(() ->
+		{
+			if (selected == shown && swapSlot == slot)
+			{
+				swaps = found;
+				rebuildBody();
+			}
 		});
 	}
 
@@ -464,9 +489,9 @@ class ResultView extends JPanel
 		Outfit l = selected.getLoadout();
 		Gear worn = swapItem(l);
 		body.add(heading(swapSlot.getDisplayName() + " swaps"));
-		if (swaps == null)
+		if (swaps == null || swaps == UNAVAILABLE)
 		{
-			JLabel working = new JLabel("Working out swaps...");
+			JLabel working = new JLabel(swaps == null ? "Working out swaps..." : "Swaps unavailable");
 			Sidebar.setSmall(working, ColorScheme.LIGHT_GRAY_COLOR);
 			body.add(Sidebar.left(working));
 			return;

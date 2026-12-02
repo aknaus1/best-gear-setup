@@ -129,12 +129,14 @@ public final class GodWarsProtection
 
 		/**
 		 * The item a setup not covering this god carries, with up to {@link TripSupplies#ALTERNATIVES} others the bank may
-		 * show in its place; null when covered or none can.
+		 * show in its place; null when none can or it is covered, by the setup or an item {@code carried} for an earlier
+		 * god (a staff of light is both Saradomin's and Zamorak's). The item carried is added to {@code carried}.
 		 */
-		public TripSupplies.Supply supply(Setup setup)
+		public TripSupplies.Supply supply(Setup setup, List<Gear> carried)
 		{
-			if (items.isEmpty() || covered(setup))
+			if (items.isEmpty() || covered(setup) || carried.stream().anyMatch(this::isItem))
 				return null;
+			carried.add(items.get(0));
 			List<Integer> ids = new ArrayList<>();
 			for (Gear item : items.subList(0, Math.min(items.size(), 1 + TripSupplies.ALTERNATIVES)))
 				ids.add(item.getId());

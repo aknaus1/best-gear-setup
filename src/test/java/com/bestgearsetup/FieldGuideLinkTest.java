@@ -4,7 +4,9 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -31,6 +33,7 @@ import javax.swing.event.PopupMenuEvent;
 import javax.swing.event.PopupMenuListener;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.eventbus.EventBus;
+import net.runelite.client.events.PluginChanged;
 import net.runelite.client.events.PluginMessage;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
@@ -219,6 +222,10 @@ public class FieldGuideLinkTest
 		assertEquals("fieldguide", request.getNamespace());
 		assertEquals("shopAccess", request.getName());
 		assertEquals("bestgearsetup", request.getData().get("reply"));
+		// Started ourselves: asked once RuneLite has us listening for the answer, not on another plugin's start.
+		plugin.onPluginChanged(new PluginChanged(mock(Plugin.class), true));
+		plugin.onPluginChanged(new PluginChanged(plugin, true));
+		verify(bus, times(2)).post(any(PluginMessage.class));
 
 		Map<String, Object> answer = new HashMap<>();
 		answer.put("version", 1);

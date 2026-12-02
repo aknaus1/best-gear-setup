@@ -6,6 +6,7 @@ import com.google.gson.*;
 import java.util.*;
 import java.util.function.*;
 import lombok.RequiredArgsConstructor;
+import lombok.Setter;
 import lombok.Value;
 import net.runelite.api.gameval.ItemID;
 import static com.bestgearsetup.calc.Weapons.*;
@@ -82,6 +83,12 @@ public class Optimizer
 	private final IntPredicate owned;
 	private final IntToLongFunction ownedQuantity;
 	private final ToLongFunction<Gear> priceFn;
+	/**
+	 * What losing an item on death costs, when not {@link #priceFn}: No GE buys at shop prices, but the killer gets
+	 * the item's Grand Exchange value.
+	 */
+	@Setter
+	private ToLongFunction<Gear> riskPriceFn;
 	private final Map<Integer, Long> riskValues = new HashMap<>();
 	// Ownership is fixed for one search but queried in the innermost cost loops; Gear's Lombok
 	// equals/hashCode cover every stat, so these caches key on identity.
@@ -309,8 +316,8 @@ public class Optimizer
 	/**
 	 * What-if swaps for a found setup: up to {@code count} items {@code slot} could hold instead (a blowpipe's darts in
 	 * the ammo slot), each as the setup with it swapped in, its figure recalculated and its specials planned again, best
-	 * first. The nearest above and below the item worn are chosen, half each while both sides have enough, ranked by
-	 * the ordinary attacks. Items the search couldn't own or afford are offered too; excluded items, requirements,
+	 * DPS first. The nearest above and below the item worn are chosen, half each while both sides have enough, ranked by
+	 * the ordinary attacks' DPS. Items the search couldn't own or afford are offered too; excluded items, requirements,
 	 * two-handed weapons, ammunition and the encounter's protection rules still apply, as does the Wilderness risk
 	 * limit. Items that change nothing, and copies as good as a cheaper one, are left out. A weapon swap keeps the
 	 * worn ammunition when it fits, else takes the best the search could use, and attacks with its best allowed style.
@@ -320,13 +327,13 @@ public class Optimizer
 		Combat cls = setup.getCombatClass();
 		bind(cls);
 		Outfit worn = setup.getLoadout();
-		double current = metric(calculate(worn));
+		double current = calculate(worn).getDps();
 		List<Found> above = new ArrayList<>();
 		List<Found> below = new ArrayList<>();
 		for (Gear item : swapCandidates(worn, slot, cls))
 		{
 			Outfit l = item == worn.get(slot) || item == worn.getLoadedAmmo() ? null : swapped(worn, slot, item, cls);
-			double score = l == null ? 0 : metric(calculate(l));
+			double score = l == null ? 0 : calculate(l).getDps();
 			if (score > 0 && Math.abs(score - current) > EPS)
 				(score > current ? above : below).add(new Found(l, score, cost(l)));
 		}
@@ -340,7 +347,7 @@ public class Optimizer
 		List<Setup> out = new ArrayList<>();
 		for (Found f : chosen)
 			out.add(swapped(setup, f.getLoadout(), cls, slot));
-		out.sort(Comparator.comparingDouble((Setup r) -> -metric(r.getDps())));
+		out.sort(Comparator.comparingDouble((Setup r) -> -r.getDps().getDps()));
 		return out;
 	}
 
@@ -400,14 +407,17 @@ public class Optimizer
 		return l == null || bestOption(l, options(item, cls)) <= 0 ? null : l;
 	}
 
-	/** The found setup with the swapped-in gear: the slot is no longer filled for defence, and its specials are planned again. */
+	/**
+	 * The found setup with the swapped-in gear: the slot is no longer filled for defence, and its specials are planned
+	 * again, bought on the found setup's spend so an unaffordable swap still keeps them.
+	 */
 	private Setup swapped(Setup setup, Outfit l, Combat cls, Slot slot)
 	{
 		Dps dps = calculate(l);
 		Set<Slot> filled = EnumSet.noneOf(Slot.class);
 		filled.addAll(setup.getFilledSlots());
 		filled.remove(slot);
-		Specced specced = plansSpecials() ? special(l, cls, dps, cost(l), regen(l)) : null;
+		Specced specced = plansSpecials() ? special(l, cls, dps, Math.min(cost(l), cost(setup.getLoadout())), regen(l)) : null;
 		return result(cls, l, specced == null ? dps : specced.getResult(), filled, specced == null ? null : specced.getPlan());
 	}
 
@@ -2946,7 +2956,7 @@ public class Optimizer
 	{
 		return riskValues.computeIfAbsent(item.getId(), id ->
 		{
-			long value = price(item);
+			long value = riskPriceFn == null ? price(item) : riskPriceFn.applyAsLong(item);
 			// A broken untradeable costs its repair fee to use again, on top of anything it drops to the killer.
 			return ItemCosts.isKnown(value) ? value + ItemCosts.pvpRepairCost(item) : Long.MAX_VALUE;
 		});

@@ -92,7 +92,7 @@ public enum Theme
 
 	/**
 	 * Why {@code json} can't be imported as a theme, or null if it can. Keys this version doesn't know are ignored,
-	 * but it must have one it knows, so other JSON can't pass for a theme.
+	 * but it must have one it knows (the comment only as Export writes it), so other JSON can't pass for a theme.
 	 */
 	static String check(String json)
 	{
@@ -100,7 +100,8 @@ public enum Theme
 		String problem = "That isn't a theme: paste the text Export copies.";
 		for (Map.Entry<String, JsonElement> entry : (parsed == null ? new JsonObject() : parsed).entrySet())
 		{
-			if (CLASSIC.data().has(entry.getKey()))
+			if (CLASSIC.data().has(entry.getKey())
+				&& (!entry.getKey().equals("_comment") || entry.getValue().toString().contains("Best Gear Setup theme")))
 			{
 				String wrong = problem(entry.getKey(), entry.getValue());
 				if (wrong != null)

@@ -1,6 +1,7 @@
 package com.bestgearsetup.ui;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -462,6 +463,70 @@ public class ResultViewTest
 			org.mockito.Mockito.verify(plugin, org.mockito.Mockito.never())
 				.setBankHighlightedSetup(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
 		});
+	}
+
+	/** A release that never arrives (focus lost while held) leaves nothing stuck: a tab click or a refresh ends the peek. */
+	@Test
+	public void aLostReleaseDoesNotLeaveBestInSlotShown() throws Exception
+	{
+		com.bestgearsetup.BestGearSetupPlugin plugin = org.mockito.Mockito.mock(com.bestgearsetup.BestGearSetupPlugin.class);
+		org.mockito.Mockito.when(plugin.getOwnedItems()).thenReturn(org.mockito.Mockito.mock(com.bestgearsetup.OwnedItems.class));
+		net.runelite.client.game.ItemManager images = org.mockito.Mockito.mock(net.runelite.client.game.ItemManager.class);
+		org.mockito.Mockito.when(images.getImage(org.mockito.ArgumentMatchers.anyInt()))
+			.thenReturn(org.mockito.Mockito.mock(net.runelite.client.util.AsyncBufferedImage.class));
+		SwingUtilities.invokeAndWait(() ->
+		{
+			ResultView view = new ResultView(styles(), plugin, images, null, null, 0, null, style -> { });
+			javax.swing.JButton button = (javax.swing.JButton) all(view).stream()
+				.filter(c -> "showBestInSlot".equals(c.getName())).findFirst().get();
+			Map<Style.Type, List<Setup>> best = new EnumMap<>(Style.Type.class);
+			best.put(Style.Type.CRUSH, Collections.singletonList(styleSetup("maul", 8)));
+			best.put(Style.Type.STAB, Collections.singletonList(styleSetup("lance", 7)));
+			view.compareWith(best, false);
+			press(button);
+			view.refreshSupplies();
+			assertTrue(shownDps(view).contains("DPS: 5.00"));
+			assertTrue(all(view).stream().noneMatch(c -> "peekLabel".equals(c.getName())));
+			press(button);
+			Component stab = all(view).stream().filter(c -> c instanceof javax.swing.JComponent
+				&& String.valueOf(((javax.swing.JComponent) c).getToolTipText()).startsWith("Stab:")).findFirst().get();
+			stab.dispatchEvent(new java.awt.event.MouseEvent(stab, java.awt.event.MouseEvent.MOUSE_CLICKED, 0, 0, 1, 1, 1, false));
+			assertTrue(shownDps(view).contains("DPS: 3.00"));
+			// The next hold peeks again, and its release returns to the tab now shown.
+			press(button);
+			assertTrue(shownDps(view).contains("DPS: 7.00"));
+			for (java.awt.event.MouseListener l : button.getMouseListeners())
+				l.mouseReleased(new java.awt.event.MouseEvent(button, java.awt.event.MouseEvent.MOUSE_RELEASED, 0, 0, 1, 1, 1, false));
+			assertTrue(shownDps(view).contains("DPS: 3.00"));
+		});
+	}
+
+	/** A supplies refresh (Kills per trip, Food fill, a theme change) keeps the open swaps. */
+	@Test
+	public void aSuppliesRefreshKeepsTheOpenSwaps() throws Exception
+	{
+		com.bestgearsetup.BestGearSetupPlugin plugin = org.mockito.Mockito.mock(com.bestgearsetup.BestGearSetupPlugin.class);
+		org.mockito.Mockito.when(plugin.getOwnedItems()).thenReturn(org.mockito.Mockito.mock(com.bestgearsetup.OwnedItems.class));
+		net.runelite.client.game.ItemManager images = org.mockito.Mockito.mock(net.runelite.client.game.ItemManager.class);
+		org.mockito.Mockito.when(images.getImage(org.mockito.ArgumentMatchers.anyInt()))
+			.thenReturn(org.mockito.Mockito.mock(net.runelite.client.util.AsyncBufferedImage.class));
+		SwingUtilities.invokeAndWait(() ->
+		{
+			ResultView view = new ResultView(styles(), plugin, images, null, null, 0, null, style -> { });
+			Component weapon = all(view).stream().filter(c -> c instanceof EquipmentGrid).map(c -> ((EquipmentGrid) c).getComponent(6))
+				.findFirst().get();
+			weapon.dispatchEvent(new java.awt.event.MouseEvent(weapon, java.awt.event.MouseEvent.MOUSE_CLICKED, 0,
+				java.awt.event.InputEvent.BUTTON1_DOWN_MASK, 1, 1, 1, false, java.awt.event.MouseEvent.BUTTON1));
+			assertTrue(hasText(view, "Weapon swaps"));
+			view.refreshSupplies();
+			assertTrue(hasText(view, "Weapon swaps"));
+			assertFalse(hasText(view, "Working out swaps"));
+		});
+	}
+
+	private static boolean hasText(ResultView view, String text)
+	{
+		return all(view).stream().anyMatch(c -> c instanceof JLabel && String.valueOf(((JLabel) c).getText()).contains(text));
 	}
 
 	private static String shownDps(ResultView view)
