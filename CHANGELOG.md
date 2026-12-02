@@ -7,13 +7,6 @@ the Plugin Hub.
 
 ## Unreleased
 
-- Seen change dots load the RuneLite profile's own seen state on a profile switch and a new target, not only at
-  startup.
-- A Rules card's dot comes back when its rules change, even at the same count (one excluded item swapped for
-  another).
-- Theme colours are safe to read from the bank overlay while the Custom theme is edited.
-- Saving or undoing in the Custom theme editor re-themes the panel once, not twice.
-
 ## 1.1.5 (in progress)
 
 - Slot swaps: click a slot in a result's equipment grid to see the nearest better and worse items it could hold
@@ -82,7 +75,7 @@ the Plugin Hub.
     **Change every use of a colour** recolours every part that shares the one you pick, **Undo** steps back
     through the session's changes, and text under 3:1 contrast with its fill is flagged. Until Custom is first
     saved the editor shows the panel's theme, which the first change starts from. Imports need at least one
-    theme key.
+    theme key. Saving or undoing re-themes the panel once, and the bank overlay reads colours safely meanwhile.
   - Themes colour the whole panel, its text and inputs, not just the buttons; Midnight has square corners and no
     textures.
 - The **Wiki** button is a banner like the game's own Wiki button, in every theme.
@@ -100,13 +93,14 @@ the Plugin Hub.
   is for catching up with new gear, levels and prices.
 - **Assumptions**, **Rules** and **Settings** show a dot in the theme's accent while they hold changes you haven't
   looked at yet. Each card with changes shows its own dot, which clears once you open that card in its editor; the
-  button's dot clears once every such card is seen. They stay cleared after a restart and come back only when a
-  card's changes differ from what it showed you last, e.g. a setting changed on RuneLite's config page. The hover
-  says how many options are changed from their defaults. Every card in those editors counts its changed options in
-  its heading, like the rule cards (Pre-fight preparation now also counts the tome and *Use active defence* turned
-  off). Options hidden for the target, or forced on by it, don't count. Rules now counts all its rules (prayers,
-  spells and owned items too), not only locks and exclusions, and no longer adds the count to its label. Highlight
-  and menu settings changed on RuneLite's config page now show in the panel too.
+  button's dot clears once every such card is seen. They stay cleared after a restart, are kept per RuneLite
+  profile, and come back only when a card's changes differ from what it showed you last, e.g. a setting changed on
+  RuneLite's config page or one rule swapped for another. The hover says how many options are changed from their
+  defaults. Every card in those editors counts its changed options in its heading, like the rule cards (Pre-fight
+  preparation now also counts the tome and *Use active defence* turned off). Options hidden for the target, or
+  forced on by it, don't count. Rules now counts all its rules (prayers, spells and owned items too), not only locks
+  and exclusions, and no longer adds the count to its label. Highlight and menu settings changed on RuneLite's
+  config page now show in the panel too.
 - **Button labels** in the Custom theme editor rename the panel's buttons (Search again, Clear search, Assumptions,
   Rules, Settings, Back to results, Wiki, Use my GP), each as long as its spot has room for (8 to 20 characters); an
   empty field puts back the usual words. The labels are saved, exported and imported with Custom, kept by Start
