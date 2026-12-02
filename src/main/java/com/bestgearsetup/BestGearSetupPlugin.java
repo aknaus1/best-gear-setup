@@ -2191,9 +2191,19 @@ public class BestGearSetupPlugin extends Plugin
 	/** Whether the Field Guide plugin is installed and on, checked each time a result item's menu opens. */
 	public boolean fieldGuideActive()
 	{
+		return pluginOn(FIELD_GUIDE);
+	}
+
+	/** Whether a plugin with this name is installed and on. */
+	public boolean pluginOn(String name)
+	{
+		if (pluginManager == null)
+		{
+			return false;
+		}
 		for (Plugin plugin : pluginManager.getPlugins())
 		{
-			if (FIELD_GUIDE.equals(plugin.getName()) && pluginManager.isPluginActive(plugin))
+			if (name.equals(plugin.getName()) && pluginManager.isPluginActive(plugin))
 			{
 				return true;
 			}

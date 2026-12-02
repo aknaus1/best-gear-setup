@@ -10,10 +10,12 @@ import java.awt.geom.RoundRectangle2D;
 import java.util.Arrays;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
+import net.runelite.client.util.LinkBrowser;
 
 /**
  * The Getting started tour, on the glass pane over the sidebar's views. It dims the panel around the step's controls,
@@ -23,8 +25,9 @@ import net.runelite.client.ui.FontManager;
 public final class Tour extends JPanel
 {
 	/**
-	 * The steps: title, HTML text, the names of the controls to flash (or bankButton for the bank's button) and the
-	 * action that moves the tour on by itself: target, bank, or opening a view (fight, gear, settings, results).
+	 * The steps: title, HTML text, the names of the controls to flash (or bankButton for the bank's button), the
+	 * action that moves the tour on by itself: target, bank, or opening a view (fight, gear, settings, results), and
+	 * for a step recommending another plugin, its name ("unless": passed over while it's on) and page ("link").
 	 */
 	private static final JsonArray STEPS = Names.load("/com/bestgearsetup/guide.json").getAsJsonArray("steps");
 	/** Room between a control and the callout, where its pointer goes. */
@@ -35,6 +38,7 @@ public final class Tour extends JPanel
 	private final Consumer<String> open;
 	private final Runnable seen;
 	private final BooleanSupplier searching;
+	private final Predicate<String> pluginOn;
 	private final JPanel callout = new JPanel(new BorderLayout(0, 4))
 	{
 		@Override
@@ -48,6 +52,8 @@ public final class Tour extends JPanel
 	private final JLabel count = new JLabel();
 	final JButton back = new JButton("Back");
 	final JButton next = new JButton();
+	/** Opens the recommended plugin's Plugin Hub page, on steps that have one. */
+	final JButton link = new JButton();
 	private final Timer timer = new Timer(40, e -> tick());
 	private int page;
 	/** The step's control names while the tour shows; read on the client thread for the bank button. */
@@ -60,16 +66,17 @@ public final class Tour extends JPanel
 	private boolean moving;
 
 	/**
-	 * Over {@code views}, whose cards {@code open} shows by key; {@code seen} runs when the tour is closed, and result
-	 * steps wait while {@code searching}.
+	 * Over {@code views}, whose cards {@code open} shows by key; {@code seen} runs when the tour is closed, result
+	 * steps wait while {@code searching}, and a plugin's step is passed over while {@code pluginOn}.
 	 */
-	Tour(Container views, Consumer<String> open, Runnable seen, BooleanSupplier searching)
+	Tour(Container views, Consumer<String> open, Runnable seen, BooleanSupplier searching, Predicate<String> pluginOn)
 	{
 		super(null);
 		this.views = views;
 		this.open = open;
 		this.seen = seen;
 		this.searching = searching;
+		this.pluginOn = pluginOn;
 		setOpaque(false);
 		setVisible(false);
 		callout.setOpaque(false);
@@ -92,7 +99,15 @@ public final class Tour extends JPanel
 		head.add(close, BorderLayout.EAST);
 		callout.add(head, BorderLayout.NORTH);
 		Sidebar.setSmall(text, Color.WHITE);
-		callout.add(text, BorderLayout.CENTER);
+		link.setName("guideLink");
+		Controls.ghost(link);
+		link.setHorizontalAlignment(SwingConstants.LEFT);
+		link.addActionListener(e -> LinkBrowser.browse(field(page, "link")));
+		JPanel body = new JPanel(new BorderLayout(0, 2));
+		body.setOpaque(false);
+		body.add(text, BorderLayout.CENTER);
+		body.add(link, BorderLayout.SOUTH);
+		callout.add(body, BorderLayout.CENTER);
 		back.addActionListener(e ->
 		{
 			if (page > 0) { go(page - 1, -1); }
@@ -112,7 +127,7 @@ public final class Tour extends JPanel
 		count.setHorizontalAlignment(SwingConstants.CENTER);
 		nav.add(count, BorderLayout.CENTER);
 		nav.add(next, BorderLayout.EAST);
-		for (JButton button : new JButton[]{back, next, close}) { button.setFocusable(false); }
+		for (JButton button : new JButton[]{back, next, close, link}) { button.setFocusable(false); }
 		callout.add(nav, BorderLayout.SOUTH);
 		add(callout);
 		go(0, 1);
@@ -145,13 +160,23 @@ public final class Tour extends JPanel
 	{
 		title.setText(field(page, "title"));
 		text.setText(Sidebar.html(Sidebar.labelled(field(page, "text")), Sidebar.HTML_WIDTH - 14));
+		String linkText = field(page, "linkText");
+		link.setText(linkText);
+		link.setVisible(linkText != null);
 		place();
 	}
 
-	/** Show step {@code to}, passing over steps whose controls this target doesn't have, in the direction of travel. */
+	/**
+	 * Show step {@code to}, passing over steps whose controls this target doesn't have, or that recommend a plugin
+	 * that's already on, in the direction of travel.
+	 */
 	private void go(int to, int step)
 	{
-		while (to > 0 && to < STEPS.size() - 1 && !available(field(to, "target"))) { to += step; }
+		while (to > 0 && to < STEPS.size() - 1
+			&& (!available(field(to, "target")) || field(to, "unless") != null && pluginOn.test(field(to, "unless"))))
+		{
+			to += step;
+		}
 		page = to;
 		count.setText((page + 1) + " / " + STEPS.size());
 		// The first step offers a way out to anyone who doesn't want a tour; later ones step back.
