@@ -33,6 +33,9 @@ the Plugin Hub.
   checked the bag or opened the room's storage, and updates as items go in or out. DWMS's copies of them are
   skipped once seen, so nothing counts twice; Search details counts them as other storage locations. The Extra
   owned items hint and tour step no longer point at the costume room.
+- Getting started tour: while **Dude, Where's My Stuff?** isn't on, a step after *Open your bank* recommends it, with a
+  button to its Plugin Hub page, so gear in other storage counts. Steps can now be passed over while a named plugin
+  is on.
 - Getting started tour: the first step offers **Skip tour**, the close button is a clearer ×, and Esc ends the tour
   while the sidebar has the keyboard.
 - Getting started tour: now an overlay instead of a card at the top. It dims the panel around the control each step

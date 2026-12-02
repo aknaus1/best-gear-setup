@@ -27,10 +27,16 @@ public class GuideTest
 	@org.junit.Before public void trackTips() { HoverTextLengthTest.trackTips(); }
 	@org.junit.After public void tipsAreShort() throws Exception { HoverTextLengthTest.assertTrackedTipsShort(); }
 
-	private static Sidebar panel(List<String> writes)
+	private static Sidebar panel(List<String> writes, String... pluginsOn)
 	{
 		BestGearSetupPlugin plugin = new BestGearSetupPlugin()
 		{
+			@Override
+			public boolean pluginOn(String name)
+			{
+				return java.util.Arrays.asList(pluginsOn).contains(name);
+			}
+
 			@Override
 			public void setConfig(String key, Object value)
 			{
@@ -209,6 +215,34 @@ public class GuideTest
 			assertTrue(esc.isEnabled());
 			esc.actionPerformed(null);
 			assertFalse("Esc ends it", panel.tour.isVisible());
+		});
+	}
+
+	@Test
+	public void aPluginStepLinksToItsPageAndIsPassedOverWhileThePluginIsOn() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() ->
+		{
+			Sidebar without = panel(new ArrayList<>());
+			without.showGuide(true);
+			assertFalse("the welcome has no link", without.tour.link.isVisible());
+			without.tour.next.doClick();
+			without.tour.next.doClick();
+			assertTrue("without Dude, Where's My Stuff?, a step recommends it", without.tour.link.isVisible());
+			assertEquals("Get Dude, Where's My Stuff?", without.tour.link.getText());
+			without.tour.next.doClick();
+			assertFalse("the next step has no link", without.tour.link.isVisible());
+			assertEquals("search suggestions", without.guideTarget());
+
+			Sidebar with = panel(new ArrayList<>(), "Dude, Where's My Stuff?");
+			with.showGuide(true);
+			with.tour.next.doClick();
+			with.tour.next.doClick();
+			assertEquals("with it on, the step is passed over", "search suggestions", with.guideTarget());
+			assertFalse(with.tour.link.isVisible());
+			with.tour.back.doClick();
+			assertFalse("going back passes over it too", with.tour.link.isVisible());
+			assertNull("back on Open your bank", with.guideTarget());
 		});
 	}
 }
