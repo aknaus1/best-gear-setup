@@ -13,6 +13,10 @@ the Plugin Hub.
 - **Hold to see Best in slot** under the style tabs, once the comparison is in: while held, the result shows that
   style's Best in slot setup (its grid, stats and costs, labelled with its DPS); releasing it goes back to the setup
   shown before, a what-if included. The bank layout and highlights keep the found setup.
+- Archive Guardian prayer advice from the Fractured Archive strategy page, replacing the generated "Melee only" rows:
+  flying, Protect from Missiles against its ranged rocks at the tank (which also hit players on the tank's side and
+  the opposite side), then Protect from Magic against the enraged hyper beam, split between players in its line;
+  grounded, none needed, as it doesn't attack you.
 
 ## 1.1.5 (in progress)
 

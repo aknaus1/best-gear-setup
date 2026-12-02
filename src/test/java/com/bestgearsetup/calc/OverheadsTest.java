@@ -54,6 +54,23 @@ public class OverheadsTest
 		assertNull(Overheads.recommend(named("bronze dragon (catacombs of kourend)"), Combat.MAGIC).getPrayer());
 	}
 
+	/** Flying it throws ranged rocks at the tank, then enraged fires a magic beam; grounded it doesn't attack you. */
+	@Test
+	public void archiveGuardianRangedThenMagicFlyingAndNoneGrounded()
+	{
+		for (Combat cls : Combat.values())
+		{
+			Advice flying = Overheads.recommend(named("archive guardian (flying)"), cls);
+			assertEquals(Arrays.asList(Overhead.MISSILES, Overhead.MAGIC), flying.getSwitches());
+			assertTrue(flying.getNote().contains("tank"));
+			Advice grounded = Overheads.recommend(named("archive guardian (grounded)"), cls);
+			assertNull(grounded.getPrayer());
+			assertEquals("None needed", grounded.summary());
+			// Food planning reads that prefix as a target that can never hurt you.
+			assertFalse(grounded.getNote().startsWith("It doesn't attack"));
+		}
+	}
+
 	@Test
 	public void targetsWithoutAnOverheadAndSwitchingFights()
 	{
