@@ -1,5 +1,5 @@
 {
-  "_comment": "The sidebar's Getting started tour, one step per entry, shown in order. People skim: a title of three words at most and one or two short sentences, 15 words at most, that say what to do. 'text' is HTML; use <b> only for the panel's own labels. 'target' names the sidebar controls to flash (their setName, space-separated, flashed as one box), or bankButton for the bank's title-bar button; leave it out for none. The tour opens the view and section a control is in, and passes over steps whose control this target doesn't have. 'done' moves the tour on when the player does it: target (picks a monster), bank (opens the gear layout), or opens a view: fight (Assumptions), gear (Rules), settings, or results (Back to results). A step recommending another plugin names it in 'unless', passed over while it's on, with its Plugin Hub page in 'link' and the button's words in 'linkText'. GuideTest checks every target resolves.",
+  "_comment": "The sidebar's Getting started tour, one step per entry, shown in order. People skim: a title of three words at most and one or two short sentences, 15 words at most, that say what to do. 'text' is HTML; use <b> only for the panel's own labels. 'target' names the sidebar controls to flash (their setName, space-separated, flashed as one box), or bankButton for the bank's title-bar button; leave it out for none. The tour opens the view and section a control is in, and passes over steps whose control this target doesn't have. 'done' moves the tour on when the player does it: target (picks a monster), bank (opens the gear layout), or opens a view: fight (Assumptions), gear (Rules), settings, or results (Back to results). A step recommending another plugin names it in 'unless', passed over while it's on, and may add a button to its Plugin Hub page: the page in 'link', the button's words in 'linkText'. Leave the link out for a plugin not yet on the Plugin Hub. GuideTest checks every target resolves.",
   "steps": [
     {"title": "Best Gear Setup", "text": "Find your best gear for any fight in a minute. Follow the flashing highlights."},
     {"title": "Open your bank", "text": "Open your bank once, so the plugin knows what gear you own."},
@@ -26,6 +26,7 @@
     {"title": "Back", "target": "gearBack", "done": "results", "text": "Click <b>Back to results</b>."},
     {"title": "Lay out your bank", "target": "bankButton", "done": "bank", "text": "In your bank, click the flashing crossed-swords button. Your bank shows just this setup."},
     {"title": "Search again", "target": "findButton", "text": "New gear or levels? Click <b>Search again</b>."},
+    {"title": "Field Guide", "unless": "Field Guide", "text": "Find Field Guide in RuneLite's Plugin Hub for No GE and item lookups."},
     {"title": "You're set!", "target": "guideButton", "text": "Click <b>?</b> any time to replay this tour."}
   ]
 }
