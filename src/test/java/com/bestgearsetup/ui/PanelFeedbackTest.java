@@ -185,6 +185,7 @@ public class PanelFeedbackTest
 				@Override public Map<Slot, SlotLock> getLocks() { return Collections.emptyMap(); }
 				@Override public Set<Integer> getExcluded() { return Collections.emptySet(); }
 				@Override public void setConfig(String key, Object value) { saved.put(key, value); }
+				@Override public String seenChanges() { return (String) saved.get(Options.SEEN_KEY); }
 			};
 			Options changed = new Options()
 			{
@@ -217,6 +218,15 @@ public class PanelFeedbackTest
 			assertTrue("A new change marks it again", ((Sidebar.EditorButton) named(later, "fightEditorButton")).marked);
 			assertFalse(((SidebarSection) named(later, "fightConditionsSection")).unseen());
 			assertTrue(((SidebarSection) named(later, "preparationSection")).unseen());
+
+			// A RuneLite profile that has seen nothing: its own seen state replaces the other profile's.
+			saved.remove(Options.SEEN_KEY);
+			next.reloadSeenChanges();
+			assertTrue("Another profile's seen state doesn't carry over",
+				((Sidebar.EditorButton) named(next, "fightEditorButton")).marked);
+			saved.put(Options.SEEN_KEY, seen);
+			next.reloadSeenChanges();
+			assertFalse(((Sidebar.EditorButton) named(next, "fightEditorButton")).marked);
 		});
 	}
 
