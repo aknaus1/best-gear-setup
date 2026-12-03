@@ -7,7 +7,7 @@ the Plugin Hub.
 
 ## Unreleased
 
-## 1.1.5 (in progress)
+## 1.1.5 (released 2026-12-02)
 
 - Code size cuts with no visible change (about -3.3k tokens, back under the Plugin Hub's 200k review cap): shared
   Swing and painting helpers, unreachable Wiki-ribbon paint code removed, the Rules and Assumptions card words in
