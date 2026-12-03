@@ -175,7 +175,8 @@ public final class Supplies
 		if (setup == null || monster == null || Scaling.raid(monster) != Scaling.Raid.NONE
 			|| StatusEffects.serpentineHelm(setup.getLoadout()))
 			return null;
-		List<Integer> antivenom = withExtended(doses(ItemID.ANTIVENOM_4));
+		// Anti-venom+, then extended anti-venom+.
+		List<Integer> antivenom = doses(ItemID.ANTIVENOM_4, ItemID.EXTENDED_ANTIVENOM_4);
 		Map<String, List<Integer>> bottles = new LinkedHashMap<>();
 		if ("venom".equals(monster.getPoisons()))
 		{
@@ -199,15 +200,6 @@ public final class Supplies
 			}
 		}
 		return name == null ? null : new Supply(name, ids, 1);
-	}
-
-	/** {@code ids}, then every dose of extended anti-venom+. */
-	private static List<Integer> withExtended(List<Integer> ids)
-	{
-		Set<Integer> out = new LinkedHashSet<>(ids);
-		out.addAll(Arrays.asList(ItemID.EXTENDED_ANTIVENOM_4, ItemID.EXTENDED_ANTIVENOM_3, ItemID.EXTENDED_ANTIVENOM_2,
-			ItemID.EXTENDED_ANTIVENOM_1));
-		return new ArrayList<>(out);
 	}
 
 	/** The highest max hit of the target's attacks besides dragonfire, which fire protection blocks; -1 without data. */
