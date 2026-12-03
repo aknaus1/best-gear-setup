@@ -43,8 +43,8 @@ public final class Supplies
 	/** Food packed in case of a mistake when protection blocks every attack, instead of filling the inventory. */
 	static final int EMERGENCY_FOOD = 3;
 	/** Attack styles a protection from melee blocks, magical and ranged melee included (Wiki). */
-	private static final Set<String> MELEE_STYLES = new HashSet<>(Arrays.asList("crush", "slash", "stab", "melee",
-		"magical melee", "ranged melee"));
+	private static final Set<String> MELEE_STYLES = Set.of("crush", "slash", "stab", "melee", "magical melee",
+		"ranged melee");
 	/** Most other owned foods the bank layout offers in the main food's place. */
 	static final int ALTERNATIVES = 3;
 

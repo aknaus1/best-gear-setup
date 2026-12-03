@@ -22,9 +22,9 @@ enum SpecWeapon
 	EYE_OF_AYAK("specAyakDamage", true, 120, 0, ItemID.EYE_OF_AYAK);
 
 	/** Tekton loses Defence even when a Bandos godsword special misses. */
-	private static final Set<Integer> TEKTON = new HashSet<>(Arrays.asList(NpcID.RAIDS_TEKTON_WAITING,
+	private static final Set<Integer> TEKTON = Set.of(NpcID.RAIDS_TEKTON_WAITING,
 		NpcID.RAIDS_TEKTON_WALKING_STANDARD, NpcID.RAIDS_TEKTON_FIGHTING_STANDARD, NpcID.RAIDS_TEKTON_HAMMERING,
-		NpcID.RAIDS_TEKTON_WALKING_ENRAGED, NpcID.RAIDS_TEKTON_FIGHTING_ENRAGED));
+		NpcID.RAIDS_TEKTON_WALKING_ENRAGED, NpcID.RAIDS_TEKTON_FIGHTING_ENRAGED);
 	private static final Map<Integer, SpecWeapon> BY_ITEM = new HashMap<>();
 	private static final Map<String, SpecWeapon> BY_NAME = new HashMap<>();
 
