@@ -78,10 +78,11 @@ public class Optimizer
 	private static final int MAGIC_STR = 8;
 	private static final int DEFENCE = 9;
 	private static final int ABOVE = 100;
-	/** Each total's bonus by code: the defences' sum for {@link #DEFENCE}. */
+	/** Each total's bonus by code: the defences' sum for {@link #DEFENCE}; after it, each defence and prayer for {@link #noWorseBonuses}. */
 	private static final List<ToDoubleFunction<Gear>> STATS = Arrays.asList(null, Gear::getStabBonus, Gear::getSlashBonus,
 		Gear::getCrushBonus, Gear::getRangedBonus, Gear::getMagicBonus, Gear::getMeleeStr, Gear::getRangedStr, Gear::getMagicStr,
-		i -> i.getStabDef() + i.getSlashDef() + i.getCrushDef() + i.getRangedDef());
+		i -> i.getStabDef() + i.getSlashDef() + i.getCrushDef() + i.getRangedDef(), Gear::getStabDef, Gear::getSlashDef,
+		Gear::getCrushDef, Gear::getRangedDef, Gear::getMagicDef, Gear::getPrayerBonus);
 	/** Sets a total's bonus on an imaginary item: the stab defence for {@link #DEFENCE}. */
 	private static final List<ObjDoubleConsumer<Gear>> SETTERS = Arrays.asList(null, (i, v) -> i.setStabBonus((int) v),
 		(i, v) -> i.setSlashBonus((int) v), (i, v) -> i.setCrushBonus((int) v), (i, v) -> i.setRangedBonus((int) v),
@@ -1556,8 +1557,7 @@ public class Optimizer
 					continue;
 				}
 				double score = metric(blend.getResult());
-				if (score > bestScore + EPS || best != null && Math.abs(score - bestScore) <= EPS
-					&& extra < best.getPlan().getExtraCost())
+				if (better(score, extra, bestScore, best == null ? Long.MIN_VALUE : best.getPlan().getExtraCost()))
 				{
 					Gear offhand = held.get(Slot.SHIELD) == worn.get(Slot.SHIELD) ? null : held.get(Slot.SHIELD);
 					Gear specAmmo = held.get(Slot.AMMO) == worn.get(Slot.AMMO) ? null : held.get(Slot.AMMO);
@@ -1639,8 +1639,7 @@ public class Optimizer
 				r = Calc.calculate(l, specCtx);
 				specResults.put(probe.copy(), r);
 			}
-			if (best == null || r.getPrimaryDps() > best.getResult().getPrimaryDps() + EPS
-				|| Math.abs(r.getPrimaryDps() - best.getResult().getPrimaryDps()) <= EPS && c < best.getCost())
+			if (best == null || better(r.getPrimaryDps(), c, best.getResult().getPrimaryDps(), best.getCost()))
 			{
 				best = new Held(l, r, c);
 			}
@@ -1734,7 +1733,7 @@ public class Optimizer
 			for (Gear cand : data.getItems(slot))
 			{
 				// A tie swap keeps every attack and strength bonus, so the specials hit no less either.
-				if (cand == orig || !usable(cand) || tie && !noWorseOffence(cand, orig))
+				if (cand == orig || !usable(cand) || tie && !noWorse(cand, orig, MAGIC_STR))
 				{
 					continue;
 				}
@@ -1777,10 +1776,10 @@ public class Optimizer
 		return cost < bCost;
 	}
 
-	/** Every attack and strength bonus of {@code a} at least {@code b}'s. */
-	private static boolean noWorseOffence(Gear a, Gear b)
+	/** Every bonus of {@code a} up to code {@code last} at least {@code b}'s ({@link #MAGIC_STR}: the attack and strength bonuses). */
+	private static boolean noWorse(Gear a, Gear b, int last)
 	{
-		for (int code = STAB; code <= MAGIC_STR; code++)
+		for (int code = STAB; code <= last; code++)
 		{
 			if (stat(code, a) < stat(code, b))
 				return false;
@@ -2130,8 +2129,7 @@ public class Optimizer
 		}
 		if (name.startsWith("efaritay's aid"))
 		{
-			return !fixedTarget || monster.hasAttribute("vampyre (t1)") || monster.hasAttribute("vampyre (t2)")
-				|| monster.hasAttribute("vampyre (t3)");
+			return !fixedTarget || vampyre(ctx);
 		}
 		if (Calc.isSlayerHelm(item))
 		{
@@ -2202,13 +2200,7 @@ public class Optimizer
 	/** Package-private: {@link CosmeticVariants#equivalent} compares the same bonuses. */
 	static boolean noWorseBonuses(Gear candidate, Gear current)
 	{
-		return candidate != null && current != null && noWorseOffence(candidate, current)
-			&& candidate.getStabDef() >= current.getStabDef()
-			&& candidate.getSlashDef() >= current.getSlashDef()
-			&& candidate.getCrushDef() >= current.getCrushDef()
-			&& candidate.getRangedDef() >= current.getRangedDef()
-			&& candidate.getMagicDef() >= current.getMagicDef()
-			&& candidate.getPrayerBonus() >= current.getPrayerBonus();
+		return candidate != null && current != null && noWorse(candidate, current, STATS.size() - 1);
 	}
 
 	private static boolean isSpecial(Gear item)
