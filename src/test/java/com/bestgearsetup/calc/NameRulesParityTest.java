@@ -202,4 +202,32 @@ public class NameRulesParityTest
 		same("Gear.isLeagueEquipment", items, i -> LegacyNameRules.leagueName(i.getName().toLowerCase(java.util.Locale.ROOT))
 			&& !i.isDmmEquipment(), Gear::isLeagueEquipment);
 	}
+
+	@Test
+	public void defenceFloors()
+	{
+		same("Rules.defenceFloor", monsters, NameRulesParityTest::legacyDefenceFloor, Rules::defenceFloor);
+	}
+
+	/** Rules.defenceFloor before its named floors and TFA bosses moved into name-lists.json. */
+	private static int legacyDefenceFloor(Monster m)
+	{
+		if (Mitigation.named(m, "vardorvis") || Mitigation.named(m, "verzik vitur"))
+		{
+			return m.getDefenceLevel();
+		}
+		String name = m.getLowerName();
+		int floor = name.startsWith("sotetseg") ? 100 : name.contains("nightmare") && !name.contains("totem") ? 120
+			: name.startsWith("akkha") && !name.contains("shadow") ? 70 : name.startsWith("ba-ba") ? 60
+			: name.startsWith("kephri") || name.startsWith("obelisk") && Rules.toa(m) ? 60
+			: name.startsWith("zebak") ? 50 : name.contains("warden") && name.contains("phase 3") ? 120
+			: Mitigation.named(m, "nex") ? 250 : Mitigation.named(m, "araxxor") ? 90
+			: Mitigation.named(m, "the hueycoatl") ? 120 : Mitigation.named(m, "yama") ? 145
+			: Mitigation.named(m, "doom of mokhaiotl") ? 60
+			: m.hasAttribute("the fractured archive") && (Mitigation.named(m, "archive guardian")
+			|| Mitigation.named(m, "bork") || Mitigation.named(m, "ezekiel") || Mitigation.named(m, "moia")
+			|| Mitigation.named(m, "xarth") || Mitigation.named(m, "ocellus") && Scaling.tfaScaled(m))
+			? m.getDefenceLevel() * 3 / 5 : 0;
+		return Math.min(m.getDefenceLevel(), Math.max(floor, m.getDefenceFloor()));
+	}
 }

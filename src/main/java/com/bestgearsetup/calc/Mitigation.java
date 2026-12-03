@@ -81,14 +81,19 @@ final class Mitigation
 	/** The NPC ids listed under this name in monster-ids.json, sorted for {@link #in}. */
 	static int[] ids(String key)
 	{
-		JsonArray list = IDS.getAsJsonArray(key);
-		int[] ids = new int[list.size()];
-		for (int i = 0; i < ids.length; i++)
-		{
-			ids[i] = list.get(i).getAsInt();
-		}
+		int[] ids = ints(IDS.getAsJsonArray(key));
 		Arrays.sort(ids);
 		return ids;
+	}
+
+	static int[] ints(JsonArray values)
+	{
+		int[] out = new int[values.size()];
+		for (int i = 0; i < out.length; i++)
+		{
+			out[i] = values.get(i).getAsInt();
+		}
+		return out;
 	}
 
 	static boolean in(int[] ids, Monster monster)

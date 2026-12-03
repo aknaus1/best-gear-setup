@@ -75,7 +75,9 @@ public final class Scaling
 				cox(m, s);
 				break;
 			case TOB:
-				m.setHitpoints(m.getHitpoints() * tobHitpointsPerMille(s.getPartySize()) / 1000);
+				// Theatre of Blood (Wiki "Theatre of Blood"): bosses have 75% of their hitpoints with three or fewer
+				// players, 87.5% with four and 100% with five.
+				m.setHitpoints(m.getHitpoints() * (s.getPartySize() >= 5 ? 1000 : s.getPartySize() == 4 ? 875 : 750) / 1000);
 				break;
 			case TOB_ENTRY:
 				m.setHitpoints(m.getHitpoints() * ENTRY_FORTIETHS[clamp(s.getPartySize(), 1, 5)] / 40);
@@ -90,15 +92,6 @@ public final class Scaling
 				break;
 		}
 		return m;
-	}
-
-	/**
-	 * Theatre of Blood (Wiki "Theatre of Blood"): bosses have 75% of their hitpoints with three or fewer
-	 * players, 87.5% with four and 100% with five.
-	 */
-	private static int tobHitpointsPerMille(int party)
-	{
-		return party >= 5 ? 1000 : party == 4 ? 875 : 750;
 	}
 
 	/** Entry mode hitpoints in fortieths for one to five players (game values; the Wiki gives no table). */
@@ -160,7 +153,8 @@ public final class Scaling
 		hp = hp * (100 + partyPercent) / 100;
 		if (hp > 100)
 		{
-			hp = roundToNearest(hp, hp > 300 ? 10 : 5);
+			int step = hp > 300 ? 10 : 5;
+			hp = (hp + step / 2) / step * step;
 		}
 		m.setHitpoints(hp);
 		// Kephri's overlord scarabs keep their HP scaling but not the defence-roll multiplier.
@@ -210,18 +204,6 @@ public final class Scaling
 	 * defence (Defence, plus Magic where it is defensive). A level of 1 never scales. Every step truncates.
 	 */
 
-	/** Party-scaled offence, as a percentage, by the number of extra party members. */
-	private static int coxOffencePercent(int extraMembers)
-	{
-		return 100 + 7 * isqrt(extraMembers) + extraMembers;
-	}
-
-	/** Party-scaled defence, as a percentage, by the number of extra party members. */
-	private static int coxDefencePercent(int extraMembers)
-	{
-		return 100 + isqrt(extraMembers) + extraMembers * 7 / 10;
-	}
-
 	private static void cox(Monster m, Settings s)
 	{
 		boolean magicDefends = coxMagicIsDefensive(m);
@@ -231,10 +213,50 @@ public final class Scaling
 		boolean guardian = guardian(m) || named(m, "guardian");
 		int hp = guardian ? 151 + clamp(s.getPartyAverageMining(), 1, 99) : m.getHitpoints();
 
-		int[] scaled = coxScaledAlone(m) ? coxSolo(offence, defence, hp, s) : coxParty(m, offence, defence, hp, s);
-		offence = scaled[0];
-		defence = scaled[1];
-		m.setHitpoints(scaled[2]);
+		int hpScale = clamp(s.getPartyMaxCombat(), 60, 126);
+		if (coxScaledAlone(m))
+		{
+			// Scavenger beasts and vespine soldiers scale with the party's levels only, not its size.
+			int levelScale = clamp(s.getPartyMaxHitpoints(), 55, 99);
+			if (s.isCoxChallengeMode())
+			{
+				levelScale = addPercent(levelScale, COX_CM_PERCENT);
+				hpScale = addPercent(hpScale, COX_CM_PERCENT);
+			}
+			offence = Math.max(1, offence * levelScale / 99);
+			defence = Math.max(1, defence * levelScale / 99);
+			hp = Math.max(5, hp * hpScale / 126);
+		}
+		else
+		{
+			// Everything else scales with the party's highest levels and its size. The highest Hitpoints level
+			// maps onto 55-99 for levels; the highest combat level (60-126) scales HP. Party-scaled offence and
+			// defence are percentages by the number of extra party members.
+			int party = clamp(s.getPartySize(), 1, 100);
+			int extra = party - 1;
+			int levelScale = clamp(55 + 44 * s.getPartyMaxHitpoints() / 99, 55, 99);
+
+			offence = (offence * levelScale / 99) * (100 + 7 * (int) Math.sqrt(extra) + extra) / 100;
+			defence = (defence * levelScale / 99) * (100 + (int) Math.sqrt(extra) + extra * 7 / 10) / 100;
+			hp = hp * hpScale / 126;
+			hp += hp * (party / 2);
+
+			if (s.isCoxChallengeMode())
+			{
+				// Challenge Mode: +50% to everything, except that Tekton's defence gains 20% (35% from four players)
+				// and the glowing crystal keeps its hitpoints and defence.
+				offence = addPercent(offence, COX_CM_PERCENT);
+				if (!crystal(m))
+				{
+					hp = addPercent(hp, COX_CM_PERCENT);
+					defence = addPercent(defence, tekton(m) ? party < 4 ? 20 : 35 : COX_CM_PERCENT);
+				}
+			}
+			offence = clamp(offence, 50, 5_000);
+			defence = clamp(defence, 50, 20_000);
+			hp = clamp(hp, 50, 30_000);
+		}
+		m.setHitpoints(hp);
 		m.setAttackLevel(m.getAttackLevel() == 1 ? 1 : offence);
 		m.setStrengthLevel(m.getStrengthLevel() == 1 ? 1 : offence);
 		m.setRangedLevel(m.getRangedLevel() == 1 ? 1 : offence);
@@ -248,57 +270,12 @@ public final class Scaling
 			int party = clamp(s.getPartySize(), 1, 100);
 			int members = Math.min(party - 1, 50) - 3 * (Math.min(party, 50) / 8);
 			m.setHitpoints(olmHand(m) ? 600 + 300 * members : 800 + 400 * members);
-			if (olmMageHand(m))
+			if (m.getLowerName().contains("mage hand") || !m.getLowerName().startsWith("great olm")
+				&& (m.getId() == 7550 || m.getId() == 7553))
 			{
 				m.setMagicLevel(m.getMagicLevel() / 2);
 			}
 		}
-	}
-
-	/** Scavenger beasts and vespine soldiers scale with the party's levels only, not its size. */
-	private static int[] coxSolo(int offence, int defence, int hp, Settings s)
-	{
-		int levelScale = clamp(s.getPartyMaxHitpoints(), 55, 99);
-		int hpScale = clamp(s.getPartyMaxCombat(), 60, 126);
-		if (s.isCoxChallengeMode())
-		{
-			levelScale = addPercent(levelScale, COX_CM_PERCENT);
-			hpScale = addPercent(hpScale, COX_CM_PERCENT);
-		}
-		return new int[]{
-			Math.max(1, offence * levelScale / 99),
-			Math.max(1, defence * levelScale / 99),
-			Math.max(5, hp * hpScale / 126),
-		};
-	}
-
-	/** Everything else scales with the party's highest levels and its size. */
-	private static int[] coxParty(Monster m, int offence, int defence, int hp, Settings s)
-	{
-		int party = clamp(s.getPartySize(), 1, 100);
-		int extra = party - 1;
-		// The highest Hitpoints level maps onto 55-99 for levels; the highest combat level (60-126) scales HP.
-		int levelScale = clamp(55 + 44 * s.getPartyMaxHitpoints() / 99, 55, 99);
-		int hpScale = clamp(s.getPartyMaxCombat(), 60, 126);
-
-		offence = (offence * levelScale / 99) * coxOffencePercent(extra) / 100;
-		defence = (defence * levelScale / 99) * coxDefencePercent(extra) / 100;
-		hp = hp * hpScale / 126;
-		hp += hp * (party / 2);
-
-		if (s.isCoxChallengeMode())
-		{
-			// Challenge Mode: +50% to everything, except that Tekton's defence gains 20% (35% from four players)
-			// and the glowing crystal keeps its hitpoints and defence.
-			boolean crystal = crystal(m);
-			offence = addPercent(offence, COX_CM_PERCENT);
-			if (!crystal)
-			{
-				hp = addPercent(hp, COX_CM_PERCENT);
-				defence = addPercent(defence, tekton(m) ? party < 4 ? 20 : 35 : COX_CM_PERCENT);
-			}
-		}
-		return new int[]{clamp(offence, 50, 5_000), clamp(defence, 50, 20_000), clamp(hp, 50, 30_000)};
 	}
 
 	/** The highest of the linked levels that are not 1, or 1 if all are. */
@@ -332,11 +309,6 @@ public final class Scaling
 			|| name.startsWith("scavenger beast") || name.startsWith("vespine soldier");
 	}
 
-	private static int isqrt(int value)
-	{
-		return (int) Math.sqrt(value);
-	}
-
 	private static boolean olm(Monster m)
 	{
 		int id = m.getId();
@@ -348,13 +320,6 @@ public final class Scaling
 		String name = m.getLowerName();
 		int id = m.getId();
 		return olm(m) && (name.contains("hand") || !name.startsWith("great olm") && id != 7551 && id != 7554);
-	}
-
-	private static boolean olmMageHand(Monster m)
-	{
-		String name = m.getLowerName();
-		int id = m.getId();
-		return name.contains("mage hand") || !name.startsWith("great olm") && (id == 7550 || id == 7553);
 	}
 
 	// ------------------------------------------------------------------ helpers
@@ -390,11 +355,6 @@ public final class Scaling
 				}
 				return null;
 		}
-	}
-
-	private static int roundToNearest(int value, int step)
-	{
-		return (value + step / 2) / step * step;
 	}
 
 	private static int addPercent(int value, int percent)
