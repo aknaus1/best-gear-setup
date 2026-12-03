@@ -88,18 +88,9 @@ class BankOverlay extends WidgetItemOverlay
 	@Override
 	public void renderItemOverlay(Graphics2D graphics, int itemId, WidgetItem widgetItem)
 	{
-		Set<Integer> ids = plugin.getBankHighlightIds();
-		if (!config.highlightBankGear() || bankView.isActive() || itemId <= 0 || widgetItem.getQuantity() <= 0
-			|| ids.isEmpty())
+		if (config.highlightBankGear() && !bankView.isActive())
 		{
-			return;
+			InventoryOverlay.outline(graphics, plugin, itemManager, itemId, widgetItem, config::bankHighlightColor);
 		}
-		if (!ids.contains(itemManager.canonicalize(itemId)))
-		{
-			return;
-		}
-		Rectangle bounds = widgetItem.getCanvasBounds();
-		graphics.drawImage(itemManager.getItemOutline(itemId, widgetItem.getQuantity(), config.bankHighlightColor()),
-			bounds.x, bounds.y, null);
 	}
 }
