@@ -11,6 +11,7 @@ import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.OwnershipRules;
 import com.bestgearsetup.data.Combat;
 import com.bestgearsetup.data.EquipmentRequirements;
+import com.bestgearsetup.data.EquipmentRequirementsTest;
 import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Slot;
@@ -112,7 +113,7 @@ public class EquipmentFiltersTest
 		Gear mask = item(8921, "black mask", Slot.HEAD);
 		mask.setMeleeStr(50);
 		// As in the bundled snapshot: 10 Defence, 20 Strength and 40 combat.
-		EquipmentRequirements.get().resolve(mask, id -> 0, id -> false).applyTo(mask);
+		EquipmentRequirementsTest.applyTo(EquipmentRequirements.get().resolve(mask, id -> 0, id -> false), mask);
 		Game data = TestData.gameData(Arrays.asList(sword, mask), Collections.emptyList());
 		Levels levels = new Levels(1, 20, 10, 1, 1, 1, 10, 1);
 		// Large boosts may change damage, but must not grant permission to equip the mask.
