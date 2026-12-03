@@ -17,7 +17,7 @@ import net.runelite.client.config.ConfigDescriptor;
 import net.runelite.client.game.*;
 import net.runelite.client.ui.*;
 import net.runelite.client.ui.components.IconTextField;
-import net.runelite.client.util.LinkBrowser;
+import net.runelite.client.util.*;
 import okhttp3.HttpUrl;
 import static com.bestgearsetup.ui.Controls.*;
 
@@ -1329,18 +1329,7 @@ public class Sidebar extends PluginPanel
 	/** A small crossed-swords icon for the sidebar. */
 	public static BufferedImage createNavIcon()
 	{
-		BufferedImage img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
-		Graphics2D g = img.createGraphics();
-		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-		g.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-		g.setColor(new Color(0xF78B00));
-		g.drawLine(3, 3, 12, 12);
-		g.drawLine(12, 3, 3, 12);
-		g.setColor(new Color(0xD8D8D8));
-		g.drawLine(2, 10, 5, 13);
-		g.drawLine(13, 10, 10, 13);
-		g.dispose();
-		return img;
+		return ImageUtil.loadImageResource(Sidebar.class, "/com/bestgearsetup/nav-icon.png");
 	}
 
 	static void setSmall(JLabel label, Color color)
