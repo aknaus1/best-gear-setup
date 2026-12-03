@@ -4,23 +4,19 @@ import com.bestgearsetup.*;
 import com.bestgearsetup.calc.*;
 import com.bestgearsetup.data.*;
 import java.awt.*;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
+import java.awt.event.*;
 import java.awt.image.BufferedImage;
 import java.util.*;
 import java.util.List;
-import java.util.function.Consumer;
-import java.util.function.Function;
+import java.util.function.*;
 import java.util.stream.Collectors;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import net.runelite.api.Skill;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.SpriteID;
-import net.runelite.client.game.ItemManager;
-import net.runelite.client.game.SkillIconManager;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.FontManager;
+import net.runelite.client.game.*;
+import net.runelite.client.ui.*;
 import net.runelite.client.ui.components.IconTextField;
 import net.runelite.client.util.AsyncBufferedImage;
 
@@ -35,7 +31,7 @@ class ResultView extends JPanel
 	/** Each result box has its own edge: blue statistics, orange special attack, green cost. */
 	/** Whether the statistics box shows more than its DPS line; closed until opened, then kept for the session. */
 	static boolean statsOpen;
-	private static final Color YELLOW = new Color(0xFF, 0xD2, 0x4D);
+	private static final Color YELLOW = new Color(0xFFD24D);
 
 	/** One named spell sprite per thrall type; the tooltip names the tier. */
 	private static final Map<Thrall.Type, Integer> THRALL_SPRITES = Map.of(
@@ -66,7 +62,7 @@ class ResultView extends JPanel
 	private final SearchResults results;
 	/** Result tabs, highest DPS first. */
 	private final List<Style.Type> tabOrder = new ArrayList<>();
-	private final JPanel tabs = new JPanel(new GridLayout(0, 5, 2, 2));
+	private final JPanel tabs = Sidebar.darkPanel(new GridLayout(0, 5, 2, 2));
 	private final JPanel body = new JPanel();
 
 	private Style.Type selectedType;
@@ -91,7 +87,7 @@ class ResultView extends JPanel
 	private Setup peekSetup;
 	private Setup peekFor;
 	/** Held down, shows the selected style's Best in slot setup in place of the shown one. */
-	private final JButton peekButton = new JButton();
+	private final JButton peekButton = new JButton("BiS");
 	/** While the button is held, the setup to show again on release (found or tried on); null otherwise. */
 	private Setup peekReturn;
 	/** Searches the open slot's items by name; kept across rebuilds, and only the list under it is redrawn as it changes. */
@@ -112,12 +108,10 @@ class ResultView extends JPanel
 		Sidebar.column(this);
 
 		tabs.setName("styleTabs");
-		tabs.setBackground(ColorScheme.DARK_GRAY_COLOR);
 		add(centred(tabs));
 		// Beside the helmet in each rebuilt grid: the one button is moved into the new grid, so it still gets the release.
 		peekButton.setName("showBestInSlot");
 		peekButton.setFocusable(false);
-		peekButton.setText("BiS");
 		peekButton.setMargin(new Insets(0, 0, 0, 0));
 		peekButton.setPreferredSize(new Dimension(EquipmentGrid.SLOT_SIZE - 6, 24));
 		// A themed button, painted and animated like the panel's others, and pressed in while held.
@@ -722,14 +716,14 @@ class ResultView extends JPanel
 		head.setIconTextGap(6);
 		Runnable show = () ->
 		{
-			head.setIcon(new Controls.Chevron(statsOpen ? Controls.Chevron.DOWN : Controls.Chevron.RIGHT, (Color) null));
+			head.setIcon(Controls.Chevron.fold(statsOpen));
 			for (int i = 1; i < box.getComponentCount(); i++)
 				box.getComponent(i).setVisible(statsOpen);
 			box.revalidate();
 			box.repaint();
 		};
 		show.run();
-		MouseAdapter toggle = new MouseAdapter()
+		head.addMouseListener(new MouseAdapter()
 		{
 			@Override
 			public void mousePressed(MouseEvent e)
@@ -737,8 +731,7 @@ class ResultView extends JPanel
 				statsOpen = !statsOpen;
 				show.run();
 			}
-		};
-		head.addMouseListener(toggle);
+		});
 	}
 
 	/** A thin rule above the component at {@code index}, starting a new group of lines; nothing when none was added. */
@@ -760,15 +753,9 @@ class ResultView extends JPanel
 
 	private static String runeEntries(Map<Integer, Double> counts, boolean sunfire)
 	{
-		List<String> entries = new ArrayList<>();
-		for (Map.Entry<Integer, Double> entry : counts.entrySet())
-		{
-			String amount = entry.getValue() < 0.05 ? "<0.1" : fmt(entry.getValue(), 1);
-			String name = sunfire && entry.getKey() == ItemID.FIRERUNE ? "fire/sunfire"
-				: RuneUse.runeName(entry.getKey());
-			entries.add(amount + " " + name);
-		}
-		return String.join(", ", entries);
+		return counts.entrySet().stream().map(entry -> (entry.getValue() < 0.05 ? "<0.1" : fmt(entry.getValue(), 1)) + " "
+			+ (sunfire && entry.getKey() == ItemID.FIRERUNE ? "fire/sunfire" : RuneUse.runeName(entry.getKey())))
+			.collect(Collectors.joining(", "));
 	}
 
 	/** The special attack mixed into the kill: its weapon, energy, uses per kill and one spec's stats. */
@@ -813,14 +800,14 @@ class ResultView extends JPanel
 			items.add(l.get(slot));
 		}
 		items.add(l.getLoadedAmmo());
-		if (special != null && special.getWeapon() != l.getWeapon())
-		{
-			// The spec weapon (and a spec blowpipe's darts) are carried in the inventory.
-			items.add(special.getWeapon());
-			items.add(special.getLoadedAmmo());
-		}
 		if (special != null)
 		{
+			if (special.getWeapon() != l.getWeapon())
+			{
+				// The spec weapon (and a spec blowpipe's darts) are carried in the inventory.
+				items.add(special.getWeapon());
+				items.add(special.getLoadedAmmo());
+			}
 			items.add(special.getOffhand());
 			items.add(special.getAmmo());
 		}
@@ -830,16 +817,8 @@ class ResultView extends JPanel
 	/** No GE: what unowned items cost in shop currencies other than coins, e.g. "78,000 Tokkul". */
 	private List<String> otherCurrencyCosts(Outfit l, SpecialPlan special)
 	{
-		List<String> costs = new ArrayList<>();
-		for (Gear item : pricedItems(l, special))
-		{
-			String currency = item == null ? null : plugin.shopCurrency(item);
-			if (currency != null && !plugin.owns(item))
-			{
-				costs.add(currency);
-			}
-		}
-		return costs;
+		return pricedItems(l, special).stream().filter(item -> item != null && !plugin.owns(item)).map(item -> plugin.shopCurrency(item))
+			.filter(Objects::nonNull).collect(Collectors.toList());
 	}
 
 	JPanel costBox(Outfit l, SpecialPlan special)
@@ -1122,27 +1101,8 @@ class ResultView extends JPanel
 		row.setToolTipText(tip);
 		if (onClick != null)
 		{
-			Sidebar.hand(row);
-			row.addMouseListener(new MouseAdapter()
-			{
-				@Override
-				public void mouseClicked(MouseEvent e)
-				{
-					onClick.run();
-				}
-
-				@Override
-				public void mouseEntered(MouseEvent e)
-				{
-					row.setBackground(ColorScheme.DARK_GRAY_HOVER_COLOR);
-				}
-
-				@Override
-				public void mouseExited(MouseEvent e)
-				{
-					row.setBackground(bg);
-				}
-			});
+			Sidebar.onClick(row, onClick);
+			Sidebar.hover(row, () -> ColorScheme.DARK_GRAY_HOVER_COLOR, () -> bg);
 		}
 		JPanel wrap = Sidebar.left(row);
 		wrap.setBorder(new EmptyBorder(1, 0, 1, 0));

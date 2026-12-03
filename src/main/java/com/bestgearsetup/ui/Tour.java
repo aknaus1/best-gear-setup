@@ -1,21 +1,16 @@
 package com.bestgearsetup.ui;
 
 import com.bestgearsetup.data.Names;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
+import com.google.gson.*;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
-import java.awt.geom.Area;
-import java.awt.geom.RoundRectangle2D;
+import java.awt.geom.*;
 import java.util.Arrays;
 import java.util.Objects;
-import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
-import java.util.function.Predicate;
+import java.util.function.*;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.FontManager;
+import net.runelite.client.ui.*;
 import net.runelite.client.util.LinkBrowser;
 
 /**
@@ -86,7 +81,7 @@ public final class Tour extends JPanel
 		callout.addMouseListener(new MouseAdapter() {});
 		title.setFont(FontManager.getRunescapeBoldFont());
 		title.setForeground(Color.WHITE);
-		JButton close = new JButton(new Controls.Chevron(Controls.Chevron.CLOSE, (Color) null));
+		JButton close = new JButton(new Controls.Chevron(Controls.Chevron.CLOSE, null));
 		close.setName("guideClose");
 		Controls.ghost(close);
 		close.setMargin(new Insets(4, 5, 4, 5));

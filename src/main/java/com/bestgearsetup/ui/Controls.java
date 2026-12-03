@@ -1,8 +1,7 @@
 package com.bestgearsetup.ui;
 
 import java.awt.*;
-import java.awt.event.FocusAdapter;
-import java.awt.event.FocusEvent;
+import java.awt.event.*;
 import java.awt.geom.*;
 import java.awt.image.BufferedImage;
 import java.util.*;
@@ -10,16 +9,12 @@ import java.util.List;
 import java.util.function.IntBinaryOperator;
 import javax.swing.*;
 import javax.swing.Timer;
-import javax.swing.border.AbstractBorder;
-import javax.swing.border.EmptyBorder;
-import javax.swing.event.ChangeListener;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
+import javax.swing.border.*;
+import javax.swing.event.*;
 import javax.swing.plaf.basic.BasicButtonUI;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.FontManager;
-import net.runelite.client.ui.components.ColorJButton;
-import net.runelite.client.ui.components.IconTextField;
+import lombok.RequiredArgsConstructor;
+import net.runelite.client.ui.*;
+import net.runelite.client.ui.components.*;
 
 /**
  * Shared look for the sidebar's inputs and buttons. RuneLite's look and feel is FlatLaf, so most styling is
@@ -1222,6 +1217,7 @@ final class Controls
 	}
 
 	/** A small chevron or close cross, drawn because the RuneScape font has no arrow glyphs and a thin ×. */
+	@RequiredArgsConstructor
 	static final class Chevron implements Icon
 	{
 		static final int LEFT = 0;
@@ -1230,23 +1226,13 @@ final class Controls
 		static final int CLOSE = 3;
 
 		private final int direction;
-		/** Null draws in the component's foreground, so the icon follows hover colours. */
-		private final Color color;
-		/** A theme colour read at each paint instead, so the icon follows a theme change. */
+		/** A theme colour read at each paint, so the icon follows a theme change; null draws in the component's foreground, so the icon follows hover colours. */
 		private final String themeKey;
 
-		Chevron(int direction, Color color)
+		/** A disclosure chevron in the component's foreground: down while open, right while closed. */
+		static Chevron fold(boolean open)
 		{
-			this.direction = direction;
-			this.color = color;
-			themeKey = null;
-		}
-
-		Chevron(int direction, String themeKey)
-		{
-			this.direction = direction;
-			color = null;
-			this.themeKey = themeKey;
+			return new Chevron(open ? DOWN : RIGHT, null);
 		}
 
 		@Override
@@ -1255,7 +1241,7 @@ final class Controls
 			Graphics2D g2 = (Graphics2D) g.create();
 			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 			g2.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-			g2.setColor(themeKey != null ? Theme.color(themeKey) : color == null ? c.getForeground() : color);
+			g2.setColor(themeKey != null ? Theme.color(themeKey) : c.getForeground());
 			g2.translate(x, y);
 			switch (direction)
 			{

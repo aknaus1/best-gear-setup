@@ -1,8 +1,7 @@
 package com.bestgearsetup.ui;
 
 import com.bestgearsetup.*;
-import com.bestgearsetup.calc.Scaling;
-import com.bestgearsetup.calc.WildernessTargets;
+import com.bestgearsetup.calc.*;
 import com.bestgearsetup.data.*;
 import com.google.gson.*;
 import java.util.Collection;
@@ -80,8 +79,9 @@ class FightOptionsPanel extends JPanel
 		Scaling.Raid raid = Scaling.raid(target);
 		boolean raids = raid != Scaling.Raid.NONE;
 		String toa = raid == Scaling.Raid.TOA ? null : "Only for Tombs of Amascut";
-		dim("autoRaid", raids ? null : "Only for raids");
-		dim("raidPartySize", raids ? null : "Only for raids");
+		String raidOnly = raids ? null : "Only for raids";
+		dim("autoRaid", raidOnly);
+		dim("raidPartySize", raidOnly);
 		dim("toaRaidLevel", toa);
 		dim("toaPathLevel", toa != null ? toa : Scaling.toaPath(target) ? null : "Only for the Tombs of Amascut path bosses");
 		dim("coxChallengeMode", raid == Scaling.Raid.COX ? null : "Only for Chambers of Xeric");

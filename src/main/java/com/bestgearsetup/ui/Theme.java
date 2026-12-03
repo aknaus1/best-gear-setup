@@ -188,9 +188,15 @@ public enum Theme
 		{
 			return null;
 		}
-		List<String> names = new ArrayList<>();
-		allowed.forEach(choice -> names.add(choice.getAsString()));
-		return key + " must be one of " + String.join(", ", names);
+		return key + " must be one of " + String.join(", ", strings(allowed));
+	}
+
+	/** The array's strings, in order. */
+	static List<String> strings(JsonArray array)
+	{
+		List<String> strings = new ArrayList<>();
+		array.forEach(value -> strings.add(value.getAsString()));
+		return strings;
 	}
 
 	static JsonObject parse(String json)

@@ -4,8 +4,7 @@ import java.awt.*;
 import java.util.*;
 import java.util.List;
 import javax.swing.*;
-import javax.swing.border.AbstractBorder;
-import javax.swing.border.EmptyBorder;
+import javax.swing.border.*;
 import net.runelite.client.ui.FontManager;
 
 /** Related controls, drawn as a raised card with a collapsible header that shows a chevron. */
@@ -52,8 +51,7 @@ class SidebarSection extends JPanel
 		toggle.addActionListener(e -> setExpanded(!content.isVisible()));
 		add(toggle, BorderLayout.NORTH);
 		content.setName(key + "Content");
-		content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
-		content.setOpaque(false);
+		Sidebar.clearColumn(content);
 		content.setBorder(new EmptyBorder(2, 6, 8, 6));
 		add(content, BorderLayout.CENTER);
 		setExpanded(false);
