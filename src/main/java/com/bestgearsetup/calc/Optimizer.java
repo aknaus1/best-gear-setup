@@ -428,32 +428,55 @@ public class Optimizer
 	}
 
 	/**
-	 * {@code best} wearing {@code shown}'s item in every slot where that keeps its rates and calc-mode figure, so it
-	 * differs from the shown setup only where its own gear raises them; null when no slot changes. The weapon stays
-	 * best's, as does the ammunition unless both wield the same weapon.
+	 * {@code best} wearing what the player has wherever that keeps its rates and calc-mode figure, so it differs from
+	 * the shown setup only where its own gear raises them; null when no slot changes. Each slot whose item {@code owns}
+	 * rejects tries {@code shown}'s item, then the owned items in {@link #tieOrder}. The weapon only changes for an
+	 * owned version of it ({@link CosmeticVariants#equivalent}), and the ammunition only when both wield the same weapon.
 	 */
-	public Setup keepingTies(Setup best, Setup shown)
+	public Setup keepingTies(Setup best, Setup shown, Predicate<Gear> owns)
 	{
 		Combat cls = best.getCombatClass();
 		bind(cls);
 		Outfit l = best.getLoadout().copy();
 		Outfit mine = shown.getLoadout();
 		Dps target = calculate(l);
+		List<ToDoubleFunction<Gear>> order = tieOrder();
 		boolean changed = false;
 		for (Slot slot : SLOTS)
 		{
 			Gear theirs = l.get(slot);
 			Gear item = mine.get(slot);
-			if (slot == Slot.WEAPON || theirs == item || slot == Slot.AMMO && l.getWeapon() != mine.getWeapon()
+			if (theirs != null && owns.test(theirs) || slot == Slot.AMMO && l.getWeapon() != mine.getWeapon()
 				|| slot == Slot.SHIELD && l.getWeapon().isTwoHanded())
 				continue;
-			l.set(slot, item);
-			if (differs(target, calculate(l)) || !protectedSetup(l) || !withinWildernessRisk(l))
+			List<Gear> held = new ArrayList<>();
+			for (Gear g : data.getItems(slot))
+			{
+				if (g != theirs && owns.test(g) && equipmentAllowed(g) && meetsRequirements(g)
+					&& (slot != Slot.WEAPON || CosmeticVariants.equivalent(g, theirs)))
+					held.add(g);
+			}
+			held.sort((a, b) -> ahead(order, a, 0, b, 0) ? -1 : ahead(order, b, 0, a, 0) ? 1 : 0);
+			if (slot != Slot.WEAPON && item != theirs)
+				held.add(0, item);
+			for (Gear g : held)
+			{
+				l.set(slot, g);
+				if (!differs(target, calculate(l)) && protectedSetup(l) && withinWildernessRisk(l))
+				{
+					changed = true;
+					break;
+				}
 				l.set(slot, theirs);
-			else
-				changed = true;
+			}
 		}
 		return changed ? swapped(best, l, cls, null) : null;
+	}
+
+	/** Whether the player owns the item or an equivalent of it, as this search counts ownership. */
+	public boolean owns(Gear item)
+	{
+		return isOwned(item);
 	}
 
 	/** The per-class state {@link #optimize} sets, for recalculations outside a search. */

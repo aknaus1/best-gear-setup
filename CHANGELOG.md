@@ -16,7 +16,8 @@ the Plugin Hub.
   the same DPS included. A swap search now matches any item for the slot, whatever its combat style, and lists up
   to 10. Ties go to prayer, then defence, then price; copies tied in all of those show only the cheapest.
 - Holding BiS keeps your shown item in every slot where the Best in slot item gives the same DPS, so only the
-  slots that raise it change.
+  slots that raise it change. Where your shown item doesn't tie, an item you own that does is shown instead,
+  including an owned version of the Best in slot item.
 
 ## 1.1.5 (released 2026-12-02)
 

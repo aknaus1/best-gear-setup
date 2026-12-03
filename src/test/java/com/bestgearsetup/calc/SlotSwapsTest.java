@@ -135,7 +135,15 @@ public class SlotSwapsTest
 		prayerAmulet.setSlashBonus(5);
 		prayerAmulet.setPrayerBonus(2);
 		prayerAmulet.setPrice(50_000_000);
-		Gear[] items = {sword, boughtHelm, bestHelm, ownedAmulet, prayerAmulet};
+		Gear prayerRing = item(602, "prayer ring", Slot.RING);
+		prayerRing.setSlashBonus(3);
+		prayerRing.setPrayerBonus(1);
+		prayerRing.setPrice(30_000_000);
+		Gear ownedRing = item(603, "owned ring (or)", Slot.RING);
+		ownedRing.setSlashBonus(3);
+		ownedRing.setPrice(40_000_000);
+		owned.add(ownedRing.getId());
+		Gear[] items = {sword, boughtHelm, bestHelm, ownedAmulet, prayerAmulet, prayerRing, ownedRing};
 		Setup shown = optimizer(Style.Type.SLASH, items).optimize(Combat.MELEE, () -> false, done -> { }).get(0);
 		Game data = TestData.gameData(Arrays.asList(items), Collections.emptyList());
 		Optimizer bis = Optimizers.of(data, ctx, Limits.builder().mode(SearchMode.UNLIMITED).styles(EnumSet.of(Style.Type.SLASH))
@@ -144,12 +152,18 @@ public class SlotSwapsTest
 		assertSame(ownedAmulet, shown.getLoadout().get(Slot.NECK));
 		assertSame(prayerAmulet, best.getLoadout().get(Slot.NECK));
 
-		// The amulets tie, so the peek keeps the shown one; the best helm raises the DPS, so it stays.
-		Setup peek = bis.keepingTies(best, shown);
+		assertSame(prayerRing, best.getLoadout().get(Slot.RING));
+
+		// The amulets tie, so the peek keeps the shown one; the owned ring ties the prayer ring, so it is worn too
+		// (owned, not shown); the best helm raises the DPS, so it stays.
+		Setup peek = bis.keepingTies(best, shown, g -> owned.contains(g.getId()));
 		assertSame(ownedAmulet, peek.getLoadout().get(Slot.NECK));
+		assertSame(ownedRing, peek.getLoadout().get(Slot.RING));
 		assertSame(bestHelm, peek.getLoadout().get(Slot.HEAD));
 		assertEquals(best.getDps().getDps(), peek.getDps().getDps(), 1e-9);
-		assertNull(bis.keepingTies(best, best));
+		// Showing Best in slot itself, the owned ring still replaces the unowned one; owning nothing changes nothing.
+		assertSame(ownedRing, bis.keepingTies(best, best, g -> owned.contains(g.getId())).getLoadout().get(Slot.RING));
+		assertNull(bis.keepingTies(best, best, g -> false));
 	}
 
 	/** A search lists the best matching items for the slot, whatever their style or DPS. */

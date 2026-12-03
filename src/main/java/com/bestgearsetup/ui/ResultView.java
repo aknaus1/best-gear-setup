@@ -87,7 +87,7 @@ class ResultView extends JPanel
 	private boolean noGe;
 	/** That search's calculators per style, or null; they work out {@link #peekSetup}. */
 	private Function<Style.Type, Optimizer> bestInSlotCalculators;
-	/** The Best in slot setup wearing {@link #peekFor}'s items where they tie it ({@link Optimizer#keepingTies}). */
+	/** The Best in slot setup wearing {@link #peekFor}'s or owned items where they tie it ({@link Optimizer#keepingTies}). */
 	private Setup peekSetup;
 	private Setup peekFor;
 	/** Held down, shows the selected style's Best in slot setup in place of the shown one. */
@@ -259,7 +259,8 @@ class ResultView extends JPanel
 
 	/**
 	 * Works out, on the search thread, what holding the button shows for the shown setup: Best in slot keeping the
-	 * shown items that do as well, so only the slots that raise the figure change. Plain Best in slot until it arrives.
+	 * shown or owned items that do as well, so only the slots that raise the figure change. Plain Best in slot until it
+	 * arrives.
 	 */
 	private void loadPeek()
 	{
@@ -272,7 +273,8 @@ class ResultView extends JPanel
 		peekSetup = null;
 		plugin.offThread(() ->
 		{
-			Setup kept = bestInSlotCalculators.apply(type).keepingTies(top.get(0), shown);
+			Optimizer mine = results.getRecalculators() == null ? null : results.getRecalculators().apply(type);
+			Setup kept = bestInSlotCalculators.apply(type).keepingTies(top.get(0), shown, g -> mine != null && mine.owns(g));
 			SwingUtilities.invokeLater(() ->
 			{
 				if (peekFor == shown)
