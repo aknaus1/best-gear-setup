@@ -149,9 +149,10 @@ public final class TripSupplies
 		Supply cure = cure(setup, results.getMonster());
 		if (cure != null)
 			out.add(cure);
+		List<Gear> godItems = new ArrayList<>();
 		for (GodWarsProtection.Need need : results.getGodItems())
 		{
-			Supply godItem = need.supply(setup);
+			Supply godItem = need.supply(setup, godItems);
 			if (godItem != null)
 				out.add(godItem);
 		}

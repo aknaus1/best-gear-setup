@@ -24,6 +24,7 @@ import com.bestgearsetup.data.WikiMonsters;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
@@ -174,9 +175,9 @@ public class GodWarsProtectionTest
 		loadout.set(Slot.WEAPON, null);
 		loadout.set(Slot.SHIELD, null);
 		assertTrue(needs.get(0).covered(setup));
-		assertNull(needs.get(0).supply(setup));
+		assertNull(needs.get(0).supply(setup, new ArrayList<>()));
 		assertFalse(needs.get(1).covered(setup));
-		TripSupplies.Supply zamorak = needs.get(1).supply(setup);
+		TripSupplies.Supply zamorak = needs.get(1).supply(setup, new ArrayList<>());
 		assertEquals(1, zamorak.getCount());
 		assertTrue(zamorak.getName(), zamorak.getName().endsWith("(Zamorak item)"));
 		assertEquals(1 + TripSupplies.ALTERNATIVES, zamorak.getIds().size());
@@ -188,6 +189,21 @@ public class GodWarsProtectionTest
 		Setup spec = setup(bare, new SpecialPlan(item("bandos godsword"), null, null, null, null, null, null, dps, dps, null, 2, 0, 0));
 		assertTrue(needs.get(0).covered(spec));
 		assertFalse(needs.get(1).covered(spec));
+	}
+
+	@Test
+	public void oneCarriedItemCoversEveryGodItBelongsTo()
+	{
+		Gear staff = item("staff of light");
+		List<GodWarsProtection.Need> needs = GodWarsProtection.needs(data, named("commander zilyana"), item -> null,
+			id -> id == staff.getId(), item -> 0);
+		Setup setup = setup(new Outfit(), null);
+		List<Gear> carried = new ArrayList<>();
+		TripSupplies.Supply saradomin = needs.get(0).supply(setup, carried);
+		assertEquals(staff.getId(), (int) saradomin.getIds().get(0));
+		// The staff of light is Zamorak's too, so nothing more is carried for him.
+		assertEquals("zamorak", needs.get(1).getGod());
+		assertNull(needs.get(1).supply(setup, carried));
 	}
 
 	@Test

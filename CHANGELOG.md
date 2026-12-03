@@ -9,6 +9,20 @@ the Plugin Hub.
 
 ## 1.1.5 (in progress)
 
+- Max total risk and the expensive-item limit value items at the Grand Exchange with No GE on too, so items bought for
+  Tokkul or points no longer count as worth nothing on death.
+- Slot swaps: ranked and labelled by DPS whatever the search aims for (a Max hit search listed higher-max-hit items as
+  better with a DPS loss); a swap the budget can't cover keeps the found setup's special attack; "Swaps unavailable"
+  instead of "Working out swaps..." forever when they fail; they no longer wait for the whole Best in slot comparison,
+  and are skipped once a newer search starts. Kills per trip, Food fill and theme changes keep a What-if and open swaps.
+- Hold to see Best in slot can't stick when the release is missed (focus lost while held): a tab click or a supplies
+  refresh ends it, and the next hold still returns to the shown setup.
+- God Wars: one carried item of two gods (a staff of light at Zilyana) covers both instead of being planned twice.
+- No GE: Field Guide is asked for shop access once the plugin is listening, so its answer can't be missed at startup;
+  a search uses the shop stock it was priced with throughout.
+- Themes: Export says so when another program has the clipboard; the editors' Back buttons keep their font and result
+  warnings follow a theme change; the ribbon's capitals ignore the system locale; importing JSON whose only theme key
+  is a "_comment" is refused instead of resetting Custom.
 - Best in slot comparison cache: a new budget no longer redoes it (Best in slot never reads the budget, so its tab
   key leaves it out, in Best in slot mode too), and with No GE on it is priced at the Grand Exchange instead of with
   the shop prices, so it shares one cache with No GE off and matches its "GE Best in slot" hover text.

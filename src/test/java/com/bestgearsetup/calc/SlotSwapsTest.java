@@ -112,6 +112,26 @@ public class SlotSwapsTest
 	}
 
 	@Test
+	public void swapsAreRankedByDpsUnderAnotherSearchAim()
+	{
+		Gear accurateHelm = item(208, "accurate helm", Slot.HEAD);
+		accurateHelm.setSlashBonus(300);
+		owned.add(accurateHelm.getId());
+		CombatContext tough = TestFactories.combatContext(monster(300, 300), PlayerLevels.maxed(), false, true, piety());
+		OptimizerSettings maxHit = OptimizerSettings.builder().mode(SearchMode.OWNED_ONLY).calcMode(CalcMode.MAX_HIT)
+			.styles(EnumSet.of(Style.Type.SLASH)).spellbooks(Collections.emptySet()).build();
+		Setup found = Optimizers.of(TestData.gameData(Arrays.asList(sword, weakHelm), Collections.emptyList()), tough, maxHit,
+			owned::contains, Gear::getPrice).optimize(Combat.MELEE, () -> false, done -> { }).get(0);
+		// The owned helm has the higher max hit, which the search aims for, but the accurate helm more DPS, which the
+		// swaps show and are ranked by.
+		List<Setup> swaps = Optimizers.of(TestData.gameData(Arrays.asList(sword, weakHelm, ownedHelm, accurateHelm),
+			Collections.emptyList()), tough, maxHit, owned::contains, Gear::getPrice).swaps(found, Slot.HEAD, 4);
+		assertEquals(Arrays.asList(accurateHelm, ownedHelm), items(swaps, Slot.HEAD));
+		assertTrue(swaps.get(0).getDps().getMaxHit() < swaps.get(1).getDps().getMaxHit());
+		assertTrue(swaps.get(1).getDps().getDps() > found.getDps().getDps());
+	}
+
+	@Test
 	public void swappedSetupsAreRecalculatedForTheirOutfit()
 	{
 		Setup found = optimizer(Style.Type.SLASH, sword, ownedHelm, boughtHelm, dearHelm)

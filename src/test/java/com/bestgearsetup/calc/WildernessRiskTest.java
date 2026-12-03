@@ -90,6 +90,19 @@ public class WildernessRiskTest
 	}
 
 	@Test
+	public void riskIsValuedAtItsOwnPricesWhereTheSearchBuysAtOthers()
+	{
+		// As No GE does: the helm and ring cost nothing to buy (e.g. Tokkul), but the killer gets their GE value.
+		CombatContext context = new CombatContext(monster(1, 0), PlayerLevels.maxed(), false, 99, 99, 99, 99, null, false);
+		Optimizer optimizer = com.bestgearsetup.calc.Optimizers.of(gameData(Arrays.asList(sword, cheapHelm, expensiveHelm, ring,
+			boots), Collections.emptyList()), context, settings().maxExpensiveItems(0).build(), id -> false, item -> 0);
+		optimizer.setRiskPriceFn(Gear::getPrice);
+		Setup result = best(optimizer);
+		assertEquals(cheapHelm, result.getLoadout().get(Slot.HEAD));
+		assertNull(result.getLoadout().get(Slot.RING));
+	}
+
+	@Test
 	public void zeroLimitAllowsOnlyCheapEquipment()
 	{
 		Optimizer optimizer = optimizer(settings().maxExpensiveItems(0).build(), false);
