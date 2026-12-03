@@ -63,9 +63,11 @@ public class OverheadsTest
 			Advice flying = Overheads.recommend(named("archive guardian (flying)"), cls);
 			assertEquals(Arrays.asList(Overhead.MISSILES, Overhead.MAGIC), flying.getSwitches());
 			assertTrue(flying.getNote().contains("tank"));
+			assertTrue(flying.getNote().contains("melee slam"));
 			Advice grounded = Overheads.recommend(named("archive guardian (grounded)"), cls);
 			assertNull(grounded.getPrayer());
 			assertEquals("None needed", grounded.summary());
+			assertTrue(grounded.getNote().contains("as it lands"));
 			// Food planning reads that prefix as a target that can never hurt you.
 			assertFalse(grounded.getNote().startsWith("It doesn't attack"));
 		}

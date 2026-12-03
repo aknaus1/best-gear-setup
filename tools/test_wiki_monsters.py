@@ -36,5 +36,20 @@ class PoisonsTest(unittest.TestCase):
         self.assertNotIn("poisons", unknown)
 
 
+class AttackOverridesTest(unittest.TestCase):
+    def test_archive_guardian_attacks_come_from_its_strategy_page(self):
+        guardian = row(page_name="Archive Guardian", attack_style="Crush", max_hit=["25", "99+ (Laser beam)"])
+        flying = wiki_monsters.records(dict(guardian, version_anchor="Flying"), set())[0]["attackStyles"]
+        self.assertEqual({"ranged": 50, "crush": 25, "magic": 99}, {s: a["max_hit"] for s, a in flying.items()})
+        self.assertEqual(2, flying["ranged"]["weighting"])
+        grounded = wiki_monsters.records(dict(guardian, version_anchor="Grounded"), set())[0]["attackStyles"]
+        self.assertEqual({"crush"}, set(grounded))
+        self.assertEqual(30, grounded["crush"]["max_hit"])
+
+    def test_other_monsters_keep_their_infobox_attacks(self):
+        styles = wiki_monsters.records(row(attack_style="Crush", max_hit="25"), set())[0]["attackStyles"]
+        self.assertEqual({"crush": {"max_hit": 25, "weighting": 1, "typeless": False}}, styles)
+
+
 if __name__ == "__main__":
     unittest.main()

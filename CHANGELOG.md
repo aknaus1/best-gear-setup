@@ -7,6 +7,11 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Archive Guardian attacks for the "Target's attacks" defence fill: flying, its ranged rocks at the tank (up to
+  50+, its main attack, weighted double), the melee slam when someone steps under it and the enraged magic hyper beam
+  (99+), where the Wiki infobox gave only crush; grounded, its landing slam (up to 30 beside it). Its prayer notes
+  mention both slams.
+
 ## 1.1.5 (in progress)
 
 - Best in slot comparison cache: a new budget no longer redoes it (Best in slot never reads the budget, so its tab

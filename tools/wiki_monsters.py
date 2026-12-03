@@ -55,6 +55,12 @@ FRACTURED_ARCHIVE_BOSSES = {"archive guardian", "ezekiel", "bork", "the smorks",
 FRACTURED_ARCHIVE = FRACTURED_ARCHIVE_BOSSES | {"jelly (dreadnoth)", "undead binder", "corpse (xarth)", "void rift",
                                                 "void augmenter", "void siphon", "animated sword",
                                                 "inert guardian (wall)"}
+# Attacks an infobox leaves out, from the encounter's strategy page: {(page, version): {style: (max hit, weighting)}}.
+# The Archive Guardian's infobox gives only crush 25. Flying, it mostly throws ranged rocks (up to 50+) at the tank,
+# slams whoever steps under it with melee and, enraged, fires a magic hyper beam (99+); grounded, its landing slam hits
+# up to 30 beside it.
+ATTACK_OVERRIDES = {("archive guardian", "flying"): {"ranged": (50, 2), "crush": (25, 1), "magic": (99, 1)},
+                    ("archive guardian", "grounded"): {"crush": (30, 1)}}
 GAUNTLET = re.compile(r"(crystalline|corrupted) (hunllef|bat|bear|dark beast|dragon|rat|scorpion|spider|unicorn|wolf)$")
 # (page name pattern, version pattern or None, tag), from the Wiki encounter pages.
 CLASS_TAGS = [
@@ -149,6 +155,13 @@ def attack_styles(row):
     return out
 
 
+def attacks(row):
+    override = ATTACK_OVERRIDES.get((row["page_name"].lower(), (row.get("version_anchor") or "").lower()))
+    if override is None:
+        return attack_styles(row)
+    return {style: {"max_hit": hit, "weighting": weight, "typeless": False} for style, (hit, weight) in override.items()}
+
+
 def tags(page, version, attributes, bosses):
     lower = page.lower()
     version_lower = (version or "").lower()
@@ -210,7 +223,7 @@ def build(row, ids, name, bosses, extra_tags=()):
         "immune_thrall": str(row.get("thrall_immune")).lower() == "immune",
         "boss": page in bosses or page.lower() in FRACTURED_ARCHIVE_BOSSES,
         "attributes": [{"name": t} for t in sorted(set(attributes))],
-        "attackStyles": attack_styles(row),
+        "attackStyles": attacks(row),
         # Bucket BOOLEAN fields are present (empty string) when true and absent when false.
         "default_version": row.get("default_version") is not None,
         # Only monsters that poison or envenom the player carry the field, keeping the snapshot small.
