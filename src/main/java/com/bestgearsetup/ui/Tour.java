@@ -101,16 +101,8 @@ public final class Tour extends JPanel
 		body.add(text, BorderLayout.CENTER);
 		body.add(link, BorderLayout.SOUTH);
 		callout.add(body, BorderLayout.CENTER);
-		back.addActionListener(e ->
-		{
-			if (page > 0) { go(page - 1, -1); }
-			else { setShown(false); }
-		});
-		next.addActionListener(e ->
-		{
-			if (page + 1 < STEPS.size()) { go(page + 1, 1); }
-			else { setShown(false); }
-		});
+		back.addActionListener(e -> move(-1));
+		next.addActionListener(e -> move(1));
 		Controls.secondary(back);
 		Controls.primary(next);
 		JPanel nav = Sidebar.clearPanel(new BorderLayout(4, 0));
@@ -132,6 +124,13 @@ public final class Tour extends JPanel
 		if (on) { timer.start(); }
 		else { timer.stop(); }
 		go(0, 1);
+	}
+
+	/** Back or Next: the step {@code by} away, or the end of the tour past either end. */
+	private void move(int by)
+	{
+		if (page + by >= 0 && page + by < STEPS.size()) { go(page + by, by); }
+		else { setShown(false); }
 	}
 
 	/** The player did the current step's action: move on. */

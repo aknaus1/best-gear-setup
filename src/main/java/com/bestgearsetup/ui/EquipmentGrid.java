@@ -35,7 +35,8 @@ class EquipmentGrid extends JPanel
 	static final int SLOT_SIZE = 44;
 	private static final Color TILE = new Color(0x3E3529);
 	private static final Color TILE_EDGE = new Color(0x5A4D3B);
-	private static final Color FILLED = new Color(0x3D6FC4);
+	/** #3D6FC4 at alpha 150. */
+	private static final Color FILLED = new Color(0x963D6FC4, true);
 	private static final Color LOCKED = new Color(0xFF981F);
 	private static final Color BLOCKED = new Color(0xFF4D4D);
 	private static final Color OWNED = new Color(0x6BD56B);
@@ -330,19 +331,19 @@ class EquipmentGrid extends JPanel
 			}
 			if (filled)
 			{
-				g2.setColor(new Color(FILLED.getRed(), FILLED.getGreen(), FILLED.getBlue(), 150));
+				g2.setColor(FILLED);
 				g2.fillRoundRect(2, 2, w - 4, h - 4, 8, 8);
 			}
 
 			if (icon != null)
 			{
-				g2.drawImage(icon, (w - icon.getWidth()) / 2, (h - icon.getHeight()) / 2, null);
+				center(g2, icon);
 			}
 			else if (ghost != null)
 			{
 				Graphics2D faded = (Graphics2D) g2.create();
 				faded.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.35f));
-				faded.drawImage(ghost, (w - ghost.getWidth()) / 2, (h - ghost.getHeight()) / 2, null);
+				center(faded, ghost);
 				faded.dispose();
 				g2.setColor(BLOCKED);
 				g2.setStroke(new BasicStroke(2f));
@@ -353,7 +354,7 @@ class EquipmentGrid extends JPanel
 				BufferedImage ph = sprites.get(placeholderSprite(slot), this::repaint);
 				if (ph != null)
 				{
-					g2.drawImage(ph, (w - ph.getWidth()) / 2, (h - ph.getHeight()) / 2, null);
+					center(g2, ph);
 				}
 			}
 
@@ -365,33 +366,42 @@ class EquipmentGrid extends JPanel
 			if (worn())
 			{
 				// Tick in the top-right corner, outlined so it reads over the item icon.
-				int[] xs = {w - 12, w - 9, w - 4};
-				int[] ys = {7, 10, 3};
-				g2.setStroke(new BasicStroke(3.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-				g2.setColor(Color.BLACK);
-				g2.drawPolyline(xs, ys, 3);
-				g2.setStroke(new BasicStroke(1.75f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-				g2.setColor(WORN);
-				g2.drawPolyline(xs, ys, 3);
+				tick(g2, 3.5f, Color.BLACK);
+				tick(g2, 1.75f, WORN);
 			}
 			if (open)
 			{
-				g2.setColor(Theme.color("accent"));
-				g2.setStroke(new BasicStroke(2f));
-				g2.drawRoundRect(1, 1, w - 3, h - 3, 8, 8);
+				frame(g2, Theme.color("accent"));
 			}
 			if (lock != null)
 			{
-				Color frame = lock.isBlocking() ? BLOCKED : LOCKED;
-				g2.setColor(frame);
-				g2.setStroke(new BasicStroke(2f));
-				g2.drawRoundRect(1, 1, w - 3, h - 3, 8, 8);
+				frame(g2, lock.isBlocking() ? BLOCKED : LOCKED);
 				// Padlock in the top-left corner.
 				g2.setStroke(new BasicStroke(1.5f));
 				g2.drawArc(5, 3, 6, 7, 0, 180);
 				g2.fillRect(4, 7, 8, 6);
 			}
 			g2.dispose();
+		}
+
+		private void center(Graphics2D g, BufferedImage image)
+		{
+			g.drawImage(image, (getWidth() - image.getWidth()) / 2, (getHeight() - image.getHeight()) / 2, null);
+		}
+
+		private void tick(Graphics2D g, float width, Color color)
+		{
+			int w = getWidth();
+			g.setStroke(new BasicStroke(width, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+			g.setColor(color);
+			g.drawPolyline(new int[]{w - 12, w - 9, w - 4}, new int[]{7, 10, 3}, 3);
+		}
+
+		private void frame(Graphics2D g, Color color)
+		{
+			g.setColor(color);
+			g.setStroke(new BasicStroke(2f));
+			g.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 8, 8);
 		}
 	}
 }

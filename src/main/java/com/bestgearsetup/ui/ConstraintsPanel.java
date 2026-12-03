@@ -69,9 +69,7 @@ class ConstraintsPanel extends JPanel
 		}
 		lockSlot.addActionListener(e -> locks.suggest());
 		Controls.field(lockSlot);
-		JPanel slotRow = transparent(lockSlot);
-		slotRow.setBorder(new EmptyBorder(0, 0, 4, 0));
-		locks.section.getContent().add(slotRow);
+		locks.section.getContent().add(spaced(lockSlot));
 		locks.addSearch(this::suggestLocks);
 
 		exclusions = new RuleCard("exclusions");
@@ -165,9 +163,14 @@ class ConstraintsPanel extends JPanel
 			case FILL:
 				return "Always fill";
 			default:
-				Gear item = data == null ? null : data.getItem(slot, lock.getItemId());
-				return item == null ? "Item " + lock.getItemId() : Game.titleCase(item.getName());
+				return name(data == null ? null : data.getItem(slot, lock.getItemId()), lock.getItemId());
 		}
+	}
+
+	/** The item's name, or its id while the game data doesn't have it. */
+	private static String name(Gear item, int id)
+	{
+		return item == null ? "Item " + id : Game.titleCase(item.getName());
 	}
 
 	private void rebuildExcluded(Game data)
@@ -264,7 +267,7 @@ class ConstraintsPanel extends JPanel
 		for (int id : manual)
 		{
 			Gear item = data == null ? null : data.findItem(id);
-			String name = item == null ? "Item " + id : Game.titleCase(item.getName());
+			String name = name(item, id);
 			owned.list.add(ruleRow(itemIcon(id), name, item == null ? null : item.getSlot().getDisplayName(),
 				"Unmark " + name, () -> plugin.setManualOwned(id, false)));
 		}
@@ -324,20 +327,17 @@ class ConstraintsPanel extends JPanel
 	private void suggestLocks()
 	{
 		Game data = plugin.getGameData();
-		if (data != null)
+		Slot only = selectedLockSlot();
+		Map<Slot, Lock> current = plugin.getLocks();
+		matches(locks, only, current.size(), item -> !isLockedTo(current.get(item.getSlot()), item)).forEach(item ->
 		{
-			Slot only = selectedLockSlot();
-			Map<Slot, Lock> current = plugin.getLocks();
-			matches(data, locks, only, current.size(), item -> !isLockedTo(current.get(item.getSlot()), item)).forEach(item ->
-			{
-				String name = Game.titleCase(item.getName());
-				String slotName = item.getSlot().getDisplayName();
-				Lock lock = current.get(item.getSlot());
-				// The button names the item and slot; the tooltip names the lock it would replace.
-				String tooltip = lock == null ? "Lock to " + name : "Replaces lock: " + lockLabel(data, item.getSlot(), lock);
-				itemButton(locks, item, only == null ? name + " (" + slotName + ")" : name, tooltip, () -> plugin.lockItem(item));
-			});
-		}
+			String name = Game.titleCase(item.getName());
+			String slotName = item.getSlot().getDisplayName();
+			Lock lock = current.get(item.getSlot());
+			// The button names the item and slot; the tooltip names the lock it would replace.
+			String tooltip = lock == null ? "Lock to " + name : "Replaces lock: " + lockLabel(data, item.getSlot(), lock);
+			itemButton(locks, item, only == null ? name + " (" + slotName + ")" : name, tooltip, () -> plugin.lockItem(item));
+		});
 	}
 
 	private static boolean isLockedTo(Lock lock, Gear item)
@@ -347,35 +347,31 @@ class ConstraintsPanel extends JPanel
 
 	private void suggestExclusions()
 	{
-		Game data = plugin.getGameData();
-		if (data != null)
+		Set<Integer> excluded = plugin.getExcluded();
+		matches(exclusions, null, excluded.size(), item -> !excluded.contains(item.getId())).forEach(item ->
 		{
-			Set<Integer> excluded = plugin.getExcluded();
-			matches(data, exclusions, null, excluded.size(), item -> !excluded.contains(item.getId())).forEach(item ->
-			{
-				String name = Game.titleCase(item.getName());
-				itemButton(exclusions, item, name + " (" + item.getSlot().getDisplayName() + ")", "Exclude " + name,
-					() -> plugin.setExcluded(item.getId(), true));
-			});
-		}
+			String name = Game.titleCase(item.getName());
+			itemButton(exclusions, item, name + " (" + item.getSlot().getDisplayName() + ")", "Exclude " + name,
+				() -> plugin.setExcluded(item.getId(), true));
+		});
 	}
 
 	private void suggestOwned()
 	{
-		Game data = plugin.getGameData();
-		if (data != null)
-		{
-			Set<Integer> manual = plugin.getOwnedItems().getManual();
-			matches(data, owned, null, manual.size(), item -> !manual.contains(item.getId())).forEach(item ->
-				itemButton(owned, item, Game.titleCase(item.getName()), "Mark as owned",
-					() -> plugin.setManualOwned(item.getId(), true)));
-		}
+		Set<Integer> manual = plugin.getOwnedItems().getManual();
+		matches(owned, null, manual.size(), item -> !manual.contains(item.getId())).forEach(item ->
+			itemButton(owned, item, Game.titleCase(item.getName()), "Mark as owned",
+				() -> plugin.setManualOwned(item.getId(), true)));
 	}
 
-	/** Items matching the card's search that {@code isNew} keeps; {@code taken} more are searched to make up for those it drops. */
-	private static Stream<Gear> matches(Game data, RuleCard card, Slot only, int taken, Predicate<Gear> isNew)
+	/**
+	 * Items matching the card's search that {@code isNew} keeps, none before the game data loads; {@code taken} more
+	 * are searched to make up for those it drops.
+	 */
+	private Stream<Gear> matches(RuleCard card, Slot only, int taken, Predicate<Gear> isNew)
 	{
-		return data.searchItems(card.search.getText(), MAX_SUGGESTIONS + taken, only).stream()
+		Game data = plugin.getGameData();
+		return data == null ? Stream.empty() : data.searchItems(card.search.getText(), MAX_SUGGESTIONS + taken, only).stream()
 			.filter(isNew)
 			.limit(MAX_SUGGESTIONS);
 	}
@@ -451,12 +447,10 @@ class ConstraintsPanel extends JPanel
 		row.add(icon, BorderLayout.WEST);
 
 		JPanel text = Sidebar.clearPanel(new GridLayout(0, 1));
-		JLabel title = Sidebar.small(name, Color.WHITE);
-		text.add(title);
+		text.add(Sidebar.small(name, Color.WHITE));
 		if (detail != null)
 		{
-			JLabel slot = Sidebar.small(detail, ColorScheme.LIGHT_GRAY_COLOR);
-			text.add(slot);
+			text.add(Sidebar.small(detail, ColorScheme.LIGHT_GRAY_COLOR));
 		}
 		text.setToolTipText(detail == null ? name : name + " (" + detail + ")");
 		row.add(text, BorderLayout.CENTER);
@@ -472,9 +466,7 @@ class ConstraintsPanel extends JPanel
 		remove.addActionListener(e -> onRemove.run());
 		row.add(remove, BorderLayout.EAST);
 
-		JPanel wrap = transparent(row);
-		wrap.setBorder(new EmptyBorder(0, 0, 4, 0));
-		return wrap;
+		return spaced(row);
 	}
 
 	private JLabel itemIcon(int itemId)
@@ -528,6 +520,14 @@ class ConstraintsPanel extends JPanel
 		JLabel label = Controls.caption(text);
 		label.setBorder(new EmptyBorder(4, 0, 2, 0));
 		return transparent(label);
+	}
+
+	/** {@link #transparent}, with a gap below. */
+	private static JPanel spaced(Component c)
+	{
+		JPanel p = transparent(c);
+		p.setBorder(new EmptyBorder(0, 0, 4, 0));
+		return p;
 	}
 
 	/** Lay a component out full width without painting over the card behind it. */

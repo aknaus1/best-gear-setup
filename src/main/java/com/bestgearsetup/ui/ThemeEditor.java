@@ -4,6 +4,7 @@ import com.bestgearsetup.*;
 import com.google.gson.*;
 import java.awt.*;
 import java.awt.datatransfer.*;
+import java.awt.event.ActionListener;
 import java.util.*;
 import java.util.List;
 import java.util.function.UnaryOperator;
@@ -42,7 +43,7 @@ class ThemeEditor extends JPanel
 	private final Set<String> open = new HashSet<>();
 	private final JLabel contrast = new JLabel();
 	private final JLabel status = new JLabel(" ");
-	private final JButton undo = new JButton("Undo");
+	private final JButton undo = button("Undo", "Go back to the theme before the last change", this::undo);
 	/** The theme and Custom as they were before each change, newest first. */
 	private final Deque<String[]> history = new ArrayDeque<>();
 	/** The theme and Custom the editor last saved; any others, such as another profile's, start the history again. */
@@ -57,9 +58,8 @@ class ThemeEditor extends JPanel
 		this.plugin = plugin;
 		this.config = config;
 		Sidebar.clearColumn(this);
-		JLabel intro = Controls.caption("<html><div style='width:170px'>Edits the Custom theme. Export copies it as "
-			+ "text to share; Import reads one from the clipboard.</div></html>");
-		add(spaced(intro));
+		add(spaced(Controls.caption(Sidebar.html("Edits the Custom theme. Export copies it as text to share; Import reads one "
+			+ "from the clipboard.", 170))));
 
 		for (Theme theme : Theme.values())
 		{
@@ -69,11 +69,9 @@ class ThemeEditor extends JPanel
 			}
 		}
 		Controls.field(base);
-		JButton start = new JButton("Start from");
+		JButton start = button("Start from", "Replace Custom with a copy of this theme",
+			() -> save(keepLabels(Theme.export((Theme) base.getSelectedItem())), "Started from " + base.getSelectedItem()));
 		Controls.secondary(start);
-		start.setToolTipText("Replace Custom with a copy of this theme");
-		start.addActionListener(e -> save(keepLabels(Theme.export((Theme) base.getSelectedItem())),
-			"Started from " + base.getSelectedItem()));
 		add(spaced(beside(base, start)));
 
 		for (Map.Entry<String, JsonElement> option : Theme.CHOICES.entrySet())
@@ -113,29 +111,18 @@ class ThemeEditor extends JPanel
 		addLabels();
 
 		JPanel actions = Sidebar.clearPanel(new GridLayout(2, 2, 4, 4));
-		JButton export = new JButton("Export");
-		JButton paste = new JButton("Import");
-		JButton reset = new JButton("Reset");
-		JButton surprise = new JButton("Surprise me");
-		export.setToolTipText("Copy the Custom theme to the clipboard");
-		paste.setToolTipText("Use a theme copied to the clipboard");
-		reset.setToolTipText("Make Custom the same as Classic");
-		surprise.setToolTipText("A random theme in new colours");
-		surprise.addActionListener(e -> surprise());
-		for (JButton action : new JButton[]{export, paste, surprise, reset})
+		for (JButton action : new JButton[]{button("Export", "Copy the Custom theme to the clipboard", this::exportTheme),
+			button("Import", "Use a theme copied to the clipboard", this::importTheme),
+			button("Surprise me", "A random theme in new colours", this::surprise),
+			button("Reset", "Make Custom the same as Classic", () -> save("", "Custom is Classic again"))})
 		{
 			Controls.secondary(action);
 			action.setMargin(new Insets(3, 0, 3, 0));
 			actions.add(action);
 		}
-		export.addActionListener(e -> exportTheme());
-		paste.addActionListener(e -> importTheme());
-		reset.addActionListener(e -> save("", "Custom is Classic again"));
 		add(spaced(actions));
 		Sidebar.setSmall(status, ColorScheme.LIGHT_GRAY_COLOR);
 		Controls.ghost(undo);
-		undo.setToolTipText("Go back to the theme before the last change");
-		undo.addActionListener(e -> undo());
 		add(spaced(beside(status, undo)));
 		refresh();
 	}
@@ -160,10 +147,7 @@ class ThemeEditor extends JPanel
 					say("The panel shows " + shownTheme + "; a change here switches it to Custom");
 				}
 			}
-			for (Map.Entry<String, JComboBox<String>> painter : painters.entrySet())
-			{
-				painter.getValue().setSelectedItem(from.get(painter.getKey()));
-			}
+			painters.forEach((key, choice) -> choice.setSelectedItem(from.get(key)));
 			// Each colour listed once, under the first group that uses it
 			Map<String, List<String>> keys = new LinkedHashMap<>();
 			Set<String> listed = new HashSet<>();
@@ -193,7 +177,7 @@ class ThemeEditor extends JPanel
 			});
 			String hard = hardToRead(from, keys.keySet());
 			Sidebar.setSmall(contrast, Theme.color("warning"));
-			contrast.setText("<html><div style='width:170px'>Hard to read: " + hard + "</div></html>");
+			contrast.setText(Sidebar.html("Hard to read: " + hard, 170));
 			contrast.setVisible(hard != null);
 			if (written != null && !written.equals(state()))
 			{
@@ -228,20 +212,15 @@ class ThemeEditor extends JPanel
 		groups.forEach((group, keys) ->
 		{
 			boolean shown = open.contains(group);
-			JButton heading = new JButton(names.has(group) ? names.get(group).getAsString() : label(group) + " painter");
-			Controls.ghost(heading);
-			heading.setIcon(Controls.Chevron.fold(shown));
-			heading.setIconTextGap(6);
-			heading.setToolTipText((shown ? "Hide" : "Show") + " these colours");
-			heading.addActionListener(e ->
-			{
-				if (!open.remove(group))
+			colours.add(spaced(heading(names.has(group) ? names.get(group).getAsString() : label(group) + " painter", shown,
+				(shown ? "Hide" : "Show") + " these colours", e ->
 				{
-					open.add(group);
-				}
-				refresh();
-			});
-			colours.add(spaced(heading));
+					if (!open.remove(group))
+					{
+						open.add(group);
+					}
+					refresh();
+				})));
 			if (shown)
 			{
 				keys.forEach(this::addColour);
@@ -441,8 +420,8 @@ class ThemeEditor extends JPanel
 			String value = Theme.LABELS.contains(key) ? source().get(key) : from.get(key);
 			if (value.startsWith("#") && !kept.contains(key))
 			{
-				float[] hsb = Color.RGBtoHSB(Integer.parseInt(value.substring(1, 3), 16),
-					Integer.parseInt(value.substring(3, 5), 16), Integer.parseInt(value.substring(5), 16), null);
+				Color color = Color.decode(value);
+				float[] hsb = Color.RGBtoHSB(color.getRed(), color.getGreen(), color.getBlue(), null);
 				value = Controls.hex(Color.getHSBColor((hsb[0] + turn) % 1, hsb[1], hsb[2]));
 			}
 			return value;
@@ -546,21 +525,14 @@ class ThemeEditor extends JPanel
 	/** The Button labels heading and, opened, a field for each label under the usual words it replaces. */
 	private void addLabels()
 	{
-		JButton heading = new JButton("Button labels");
-		Controls.ghost(heading);
-		heading.setIconTextGap(6);
-		heading.setToolTipText("Change the words on the panel's buttons");
 		Sidebar.clearColumn(labelRows);
-		Runnable chevron = () -> heading.setIcon(Controls.Chevron.fold(labelRows.isVisible()));
 		labelRows.setVisible(false);
-		chevron.run();
-		heading.addActionListener(e ->
+		add(spaced(heading("Button labels", false, "Change the words on the panel's buttons", e ->
 		{
 			labelRows.setVisible(!labelRows.isVisible());
-			chevron.run();
+			((JButton) e.getSource()).setIcon(Controls.Chevron.fold(labelRows.isVisible()));
 			revalidate();
-		});
-		add(spaced(heading));
+		})));
 		for (String key : Theme.LABELS)
 		{
 			String usual = Theme.CLASSIC.get(key);
@@ -612,13 +584,33 @@ class ThemeEditor extends JPanel
 	/** Shows a message under the buttons, wrapped beside Undo. */
 	private void say(String message)
 	{
-		status.setText(message == null ? " " : "<html><div style='width:130px'>" + message + "</div></html>");
+		status.setText(message == null ? " " : Sidebar.html(message, 130));
 	}
 
 	private static void show(ColorJButton swatch, String hex)
 	{
 		swatch.setColor(Color.decode(hex));
 		swatch.setText(hex.toUpperCase(Locale.ROOT));
+	}
+
+	private static JButton button(String text, String tip, Runnable action)
+	{
+		JButton button = new JButton(text);
+		button.setToolTipText(tip);
+		button.addActionListener(e -> action.run());
+		return button;
+	}
+
+	/** A heading with a chevron, open while {@code shown}, that shows or hides what it heads. */
+	private static JButton heading(String text, boolean shown, String tip, ActionListener toggle)
+	{
+		JButton heading = new JButton(text);
+		Controls.ghost(heading);
+		heading.setIcon(Controls.Chevron.fold(shown));
+		heading.setIconTextGap(6);
+		heading.setToolTipText(tip);
+		heading.addActionListener(toggle);
+		return heading;
 	}
 
 	/** {@code main} filling a row with {@code side} at its right. */
