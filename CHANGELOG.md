@@ -7,6 +7,8 @@ the Plugin Hub.
 
 ## Unreleased
 
+## 1.1.7 (in progress)
+
 - More code size cuts with no visible change (about -4.3k tokens, for room under the Plugin Hub's 200k review cap):
   encounter, restriction and Deadman item data as JSON, the nav icon and wood grain as images, single-use helpers
   written in place in the optimizer and calculator, and shared helpers in the side panel and theme painters.
