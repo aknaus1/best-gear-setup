@@ -150,10 +150,10 @@ public class TripSuppliesTest
 		nmz.setPercentageIncrease(15);
 		nmz.setAttributes(Collections.singletonList("nmz"));
 		List<Potion> potions = Collections.singletonList(nmz);
-		assertTrue(TripSupplies.plan(setup(5, 0), results(100, PIETY), potions, 1, false, id -> false, Antifire.NONE).isEmpty());
+		assertTrue(TripSupplies.plan(setup(5, 0), results(100, PIETY), potions, 1, false, id -> false, Antifire.NONE, id -> false).isEmpty());
 		SearchResults zone = results(100, PIETY);
 		zone.getMonster().setName("count draynor (nightmare zone)");
-		assertEquals("1 Super Ranging", TripSupplies.summary(TripSupplies.plan(setup(5, 0), zone, potions, 1, false, id -> false, Antifire.NONE)));
+		assertEquals("1 Super Ranging", TripSupplies.summary(TripSupplies.plan(setup(5, 0), zone, potions, 1, false, id -> false, Antifire.NONE, id -> false)));
 		// The bank layout and highlights use the same rule, so they show no bottle the Supplies line leaves out.
 		assertFalse(TripSupplies.takes(nmz, results(100, PIETY).getMonster()));
 		assertTrue(TripSupplies.takes(nmz, zone.getMonster()));
@@ -170,7 +170,7 @@ public class TripSuppliesTest
 		superCombat.setPercentageIncrease(15);
 		// 20 seconds a kill at a point a second: 10 kills drain 200, 101 beyond 99, 4 doses of prayer potion.
 		List<TripSupplies.Supply> supplies = TripSupplies.plan(setup(5, 0), results(100, PIETY),
-			Collections.singletonList(superCombat), 10, false, id -> false, Antifire.NONE);
+			Collections.singletonList(superCombat), 10, false, id -> false, Antifire.NONE, id -> false);
 		assertEquals("1 Super Combat Potion, 1 Prayer potion", TripSupplies.summary(supplies));
 	}
 
@@ -222,10 +222,10 @@ public class TripSuppliesTest
 		// A Jad trip plans restores for one kill however many kills per trip are set.
 		SearchResults jad = results(100, PIETY);
 		jad.getMonster().setName("tztok-jad");
-		assertEquals(TripSupplies.summary(TripSupplies.plan(setup(5, 0), jad, Collections.emptyList(), 1, false, id -> false, Antifire.NONE)),
-			TripSupplies.summary(TripSupplies.plan(setup(5, 0), jad, Collections.emptyList(), 50, false, id -> false, Antifire.NONE)));
-		assertFalse(TripSupplies.summary(TripSupplies.plan(setup(5, 0), vorkath, Collections.emptyList(), 1, false, id -> false, Antifire.NONE))
-			.equals(TripSupplies.summary(TripSupplies.plan(setup(5, 0), vorkath, Collections.emptyList(), 50, false, id -> false, Antifire.NONE))));
+		assertEquals(TripSupplies.summary(TripSupplies.plan(setup(5, 0), jad, Collections.emptyList(), 1, false, id -> false, Antifire.NONE, id -> false)),
+			TripSupplies.summary(TripSupplies.plan(setup(5, 0), jad, Collections.emptyList(), 50, false, id -> false, Antifire.NONE, id -> false)));
+		assertFalse(TripSupplies.summary(TripSupplies.plan(setup(5, 0), vorkath, Collections.emptyList(), 1, false, id -> false, Antifire.NONE, id -> false))
+			.equals(TripSupplies.summary(TripSupplies.plan(setup(5, 0), vorkath, Collections.emptyList(), 50, false, id -> false, Antifire.NONE, id -> false))));
 	}
 
 	@Test
@@ -233,7 +233,7 @@ public class TripSuppliesTest
 	{
 		// One restore bottle leaves 27 slots: sharks when no listed food is owned.
 		List<TripSupplies.Supply> supplies = TripSupplies.plan(setup(5, 0), results(100, PIETY),
-			Collections.emptyList(), 10, true, id -> false, Antifire.NONE);
+			Collections.emptyList(), 10, true, id -> false, Antifire.NONE, id -> false);
 		assertEquals("1 Prayer potion, 27 Shark", TripSupplies.summary(supplies));
 		// The best owned food leads, the next owned foods follow as its alternatives.
 		supplies = new ArrayList<>();
@@ -291,7 +291,7 @@ public class TripSuppliesTest
 			PIETY, Collections.emptyMap(), false, Collections.emptyList(), false, false, Collections.emptyList(), null, null,
 			0, 99, 99, PlayerLevels.builder().prayer(42).build(), Collections.emptySet(), Antifire.NONE, Collections.emptyList(), null, null);
 		assertTrue(TripSupplies.summary(TripSupplies.plan(setup(5, 0), lowPrayer, Collections.emptyList(), 1, true, owns,
-			Antifire.NONE)).contains("28 Shark"));
+			Antifire.NONE, id -> false)).contains("28 Shark"));
 	}
 
 	@Test
@@ -314,7 +314,7 @@ public class TripSuppliesTest
 		SearchResults results = target(name, boss, attacks);
 		Setup melee = setup(5, 0);
 		Setup setup = new Setup(cls, melee.getLoadout(), melee.getDps(), 0, 0, java.util.Collections.emptySet(), java.util.Collections.emptySet(), null, null);
-		return TripSupplies.plan(setup, results, Collections.emptyList(), 1, true, owns, antifire).stream()
+		return TripSupplies.plan(setup, results, Collections.emptyList(), 1, true, owns, antifire, id -> false).stream()
 			.anyMatch(s -> s.getName().equals("Shark") && s.getCount() > TripSupplies.EMERGENCY_FOOD);
 	}
 
@@ -342,7 +342,7 @@ public class TripSuppliesTest
 		SearchResults results = "dragonfire".equals(attack) ? target(name, boss, attack, maxHit, "slash", 5)
 			: target(name, boss, attack, maxHit);
 		return TripSupplies.summary(TripSupplies.plan(setup(5, 0), results, Collections.emptyList(), 1, true, owns,
-			Antifire.NONE));
+			Antifire.NONE, id -> false));
 	}
 
 	@Test
@@ -361,13 +361,13 @@ public class TripSuppliesTest
 		// A wyvern's icy breath ignores antifire.
 		SearchResults wyvern = results(100, PIETY);
 		wyvern.getMonster().setName("skeletal wyvern");
-		assertTrue(TripSupplies.plan(setup(5, 0), wyvern, Collections.emptyList(), 1, false, id -> false, Antifire.REGULAR)
+		assertTrue(TripSupplies.plan(setup(5, 0), wyvern, Collections.emptyList(), 1, false, id -> false, Antifire.REGULAR, id -> false)
 			.stream().noneMatch(s -> s.getName().contains("ntifire")));
 	}
 
 	private static TripSupplies.Supply antifire(int kills, Antifire potion)
 	{
-		return TripSupplies.plan(setup(5, 0), results(100, PIETY), Collections.emptyList(), kills, false, id -> false, potion)
+		return TripSupplies.plan(setup(5, 0), results(100, PIETY), Collections.emptyList(), kills, false, id -> false, potion, id -> false)
 			.stream().filter(s -> s.getName().contains("ntifire")).findFirst().orElse(null);
 	}
 
@@ -376,31 +376,39 @@ public class TripSuppliesTest
 	{
 		SearchResults venom = results(100, PIETY);
 		venom.getMonster().setPoisons("venom");
-		List<TripSupplies.Supply> supplies = TripSupplies.plan(setup(5, 0), venom, Collections.emptyList(), 1, false, id -> false, Antifire.NONE);
+		List<TripSupplies.Supply> supplies = TripSupplies.plan(setup(5, 0), venom, Collections.emptyList(), 1, false, id -> false, Antifire.NONE, id -> false);
 		assertEquals("Anti-venom+", supplies.get(supplies.size() - 1).getName());
 		assertEquals(ItemID.ANTIVENOM_4, (int) supplies.get(supplies.size() - 1).getIds().get(0));
 		SearchResults poison = results(100, PIETY);
 		poison.getMonster().setPoisons("poison");
-		supplies = TripSupplies.plan(setup(5, 0), poison, Collections.emptyList(), 1, false, id -> false, Antifire.NONE);
+		supplies = TripSupplies.plan(setup(5, 0), poison, Collections.emptyList(), 1, false, id -> false, Antifire.NONE, id -> false);
 		assertEquals("1 Superantipoison", TripSupplies.summary(supplies));
-		assertTrue(TripSupplies.plan(setup(5, 0), results(100, PIETY), Collections.emptyList(), 1, false, id -> false, Antifire.NONE).isEmpty());
+		assertTrue(TripSupplies.plan(setup(5, 0), results(100, PIETY), Collections.emptyList(), 1, false, id -> false, Antifire.NONE, id -> false).isEmpty());
 		// A serpentine helm makes the wearer immune to both.
 		Setup helmed = setup(5, 0);
 		Gear helm = new Gear();
 		helm.setName("Serpentine helm");
 		helm.setSlot(Slot.HEAD);
 		helmed.getLoadout().set(Slot.HEAD, helm);
-		assertTrue(TripSupplies.plan(helmed, venom, Collections.emptyList(), 1, false, id -> false, Antifire.NONE).isEmpty());
+		assertTrue(TripSupplies.plan(helmed, venom, Collections.emptyList(), 1, false, id -> false, Antifire.NONE, id -> false).isEmpty());
 		// The side panel shows the same bottle beside the boosts.
-		assertEquals("Anti-venom+", TripSupplies.cure(setup(5, 0), venom.getMonster()).getName());
+		assertEquals("Anti-venom+", TripSupplies.cure(setup(5, 0), venom.getMonster(), id -> false).getName());
 		// Extended anti-venom+ counts against both, after the bottle each names.
-		List<Integer> venomIds = TripSupplies.cure(setup(5, 0), venom.getMonster()).getIds();
+		List<Integer> venomIds = TripSupplies.cure(setup(5, 0), venom.getMonster(), id -> false).getIds();
 		assertTrue(venomIds.indexOf(ItemID.EXTENDED_ANTIVENOM_1) > venomIds.indexOf(ItemID.ANTIVENOM_1));
 		assertTrue(venomIds.indexOf(ItemID.EXTENDED_ANTIVENOM_4) < venomIds.indexOf(ItemID.ANTIVENOM4));
-		assertTrue(TripSupplies.cure(setup(5, 0), poison.getMonster()).getIds().contains(ItemID.EXTENDED_ANTIVENOM_2));
-		assertEquals("Superantipoison", TripSupplies.cure(setup(5, 0), poison.getMonster()).getName());
-		assertNull(TripSupplies.cure(helmed, venom.getMonster()));
-		assertNull(TripSupplies.cure(setup(5, 0), results(100, PIETY).getMonster()));
+		assertTrue(TripSupplies.cure(setup(5, 0), poison.getMonster(), id -> false).getIds().contains(ItemID.EXTENDED_ANTIVENOM_2));
+		assertEquals("Superantipoison", TripSupplies.cure(setup(5, 0), poison.getMonster(), id -> false).getName());
+		assertNull(TripSupplies.cure(helmed, venom.getMonster(), id -> false));
+		assertNull(TripSupplies.cure(setup(5, 0), results(100, PIETY).getMonster(), id -> false));
+		// Excluding a bottle brings the next one instead, and excluding them all brings none.
+		TripSupplies.Supply plain = TripSupplies.cure(setup(5, 0), venom.getMonster(), id -> id == ItemID.ANTIVENOM_4);
+		assertEquals("Anti-venom", plain.getName());
+		assertFalse(plain.getIds().contains(ItemID.ANTIVENOM_1));
+		assertEquals("Antidote++", TripSupplies.cure(setup(5, 0), poison.getMonster(),
+			id -> id == ItemID._4DOSE2ANTIPOISON).getName());
+		assertNull(TripSupplies.cure(setup(5, 0), venom.getMonster(),
+			id -> id == ItemID.ANTIVENOM_4 || id == ItemID.ANTIVENOM4));
 	}
 
 	private static Setup setup(double dps, int prayerBonus)
@@ -432,7 +440,7 @@ public class TripSuppliesTest
 			Collections.emptyList(), PIETY, Collections.emptyMap(), false, Collections.emptyList(), false, false,
 			Collections.emptyList(), null, null, 0, 99, 99, PlayerLevels.maxed(), Collections.singleton("protect from melee"), Antifire.NONE, Collections.emptyList(), null, null);
 		assertTrue(TripSupplies.summary(TripSupplies.plan(setup, unprotected, Collections.emptyList(), 1, true, owns,
-			Antifire.NONE)).contains("28 Shark"));
+			Antifire.NONE, id -> false)).contains("28 Shark"));
 	}
 
 	private static SearchResults results(int hp, Map<Combat, OffensivePrayer> prayers, PlayerLevels levels)

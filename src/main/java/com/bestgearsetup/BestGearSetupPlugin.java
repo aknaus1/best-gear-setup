@@ -1997,7 +1997,7 @@ public class BestGearSetupPlugin extends Plugin
 	public List<TripSupplies.Supply> tripSupplies(Setup setup, SearchResults results, List<Potion> potions)
 	{
 		return TripSupplies.plan(setup, results, potions, config.killsPerTrip(), config.fillFood(), ownedItems::owns,
-			results.getAntifire());
+			results.getAntifire(), getExcluded()::contains);
 	}
 
 	/** Updates one spell rule, moving it between the blocked and forced lists. */
