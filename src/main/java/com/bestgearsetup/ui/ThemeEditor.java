@@ -58,9 +58,8 @@ class ThemeEditor extends JPanel
 		this.plugin = plugin;
 		this.config = config;
 		Sidebar.clearColumn(this);
-		JLabel intro = Controls.caption("<html><div style='width:170px'>Edits the Custom theme. Export copies it as "
-			+ "text to share; Import reads one from the clipboard.</div></html>");
-		add(spaced(intro));
+		add(spaced(Controls.caption(Sidebar.html("Edits the Custom theme. Export copies it as text to share; Import reads one "
+			+ "from the clipboard.", 170))));
 
 		for (Theme theme : Theme.values())
 		{
@@ -148,10 +147,7 @@ class ThemeEditor extends JPanel
 					say("The panel shows " + shownTheme + "; a change here switches it to Custom");
 				}
 			}
-			for (Map.Entry<String, JComboBox<String>> painter : painters.entrySet())
-			{
-				painter.getValue().setSelectedItem(from.get(painter.getKey()));
-			}
+			painters.forEach((key, choice) -> choice.setSelectedItem(from.get(key)));
 			// Each colour listed once, under the first group that uses it
 			Map<String, List<String>> keys = new LinkedHashMap<>();
 			Set<String> listed = new HashSet<>();
@@ -181,7 +177,7 @@ class ThemeEditor extends JPanel
 			});
 			String hard = hardToRead(from, keys.keySet());
 			Sidebar.setSmall(contrast, Theme.color("warning"));
-			contrast.setText("<html><div style='width:170px'>Hard to read: " + hard + "</div></html>");
+			contrast.setText(Sidebar.html("Hard to read: " + hard, 170));
 			contrast.setVisible(hard != null);
 			if (written != null && !written.equals(state()))
 			{
@@ -424,8 +420,8 @@ class ThemeEditor extends JPanel
 			String value = Theme.LABELS.contains(key) ? source().get(key) : from.get(key);
 			if (value.startsWith("#") && !kept.contains(key))
 			{
-				float[] hsb = Color.RGBtoHSB(Integer.parseInt(value.substring(1, 3), 16),
-					Integer.parseInt(value.substring(3, 5), 16), Integer.parseInt(value.substring(5), 16), null);
+				Color color = Color.decode(value);
+				float[] hsb = Color.RGBtoHSB(color.getRed(), color.getGreen(), color.getBlue(), null);
 				value = Controls.hex(Color.getHSBColor((hsb[0] + turn) % 1, hsb[1], hsb[2]));
 			}
 			return value;
@@ -588,7 +584,7 @@ class ThemeEditor extends JPanel
 	/** Shows a message under the buttons, wrapped beside Undo. */
 	private void say(String message)
 	{
-		status.setText(message == null ? " " : "<html><div style='width:130px'>" + message + "</div></html>");
+		status.setText(message == null ? " " : Sidebar.html(message, 130));
 	}
 
 	private static void show(ColorJButton swatch, String hex)
