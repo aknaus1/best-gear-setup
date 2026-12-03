@@ -755,7 +755,7 @@ public class BestGearSetupPlugin extends Plugin
 			return;
 		}
 		SearchMode mode = searchMode;
-		Set<Integer> now = ownedItems.snapshot(mode);
+		Set<Integer> now = ownedItems.capture(mode).getIds();
 		if (before != now && gearOwnershipDiffers(before, now, gearIds))
 		{
 			searchOwned = now;
@@ -764,7 +764,7 @@ public class BestGearSetupPlugin extends Plugin
 		}
 		// Compare with the last observed supply, not the search's: unrelated container events (food, potions)
 		// must not keep pushing back the refresh of a stack that has already settled.
-		Map<Integer, Long> quantities = ownedItems.quantitySnapshot(mode);
+		Map<Integer, Long> quantities = ownedItems.capture(mode).getQuantities();
 		Map<Integer, Long> observed = observedQuantities;
 		if (supplyDiffers(observed != null ? observed : searchQuantities, quantities, consumableIds, searchAmmoCount))
 		{
@@ -788,7 +788,7 @@ public class BestGearSetupPlugin extends Plugin
 	/** Swing thread: the stack has settled; search again if it still differs from the one the results used. */
 	void refreshSupply()
 	{
-		Map<Integer, Long> now = ownedItems.quantitySnapshot(searchMode);
+		Map<Integer, Long> now = ownedItems.capture(searchMode).getQuantities();
 		if (searchOwned != null && supplyDiffers(searchQuantities, now, consumableIds, searchAmmoCount))
 		{
 			searchQuantities = now;

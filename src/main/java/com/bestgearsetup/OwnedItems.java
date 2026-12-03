@@ -246,18 +246,6 @@ public class OwnedItems
 		return owned.getQuantities();
 	}
 
-	/** {@link #snapshot()}, or only the carried items for an Inventory + equipped only search. */
-	public Set<Integer> snapshot(SearchMode mode)
-	{
-		return capture(mode).getIds();
-	}
-
-	/** {@link #quantitySnapshot()}, or only the carried stacks for an Inventory + equipped only search. */
-	public Map<Integer, Long> quantitySnapshot(SearchMode mode)
-	{
-		return capture(mode).getQuantities();
-	}
-
 	/** The published ownership a search of this mode uses: ids and stacks from the same moment. */
 	public Snapshot capture(SearchMode mode)
 	{

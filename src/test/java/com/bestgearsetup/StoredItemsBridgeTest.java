@@ -82,8 +82,8 @@ public class StoredItemsBridgeTest
 		assertEquals(Long.valueOf(100), owned.quantitySnapshot().get(9242));
 		assertEquals(7, owned.count());
 		assertEquals(5, owned.getStoredLocations().size());
-		assertFalse(owned.snapshot(SearchMode.INVENTORY_ONLY).contains(12926));
-		assertEquals(Map.of(9242, 40L, 11840, 1L), owned.quantitySnapshot(SearchMode.INVENTORY_ONLY));
+		assertFalse(owned.capture(SearchMode.INVENTORY_ONLY).getIds().contains(12926));
+		assertEquals(Map.of(9242, 40L, 11840, 1L), owned.capture(SearchMode.INVENTORY_ONLY).getQuantities());
 		assertEquals(Collections.singleton("POH: Magic Wardrobe"), owned.locations(21791, Collections.emptyList()));
 		assertEquals(Arrays.asList("Inventory", "Bolt Pouch"),
 			List.copyOf(owned.locations(9242, Collections.emptyList())));

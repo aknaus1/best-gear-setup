@@ -110,8 +110,8 @@ public class StoredItemsIntegrationTest
 	{
 		plugin.ownedItems.rebuild();
 		plugin.searchMode = mode;
-		plugin.searchOwned = plugin.ownedItems.snapshot(mode);
-		plugin.searchQuantities = plugin.ownedItems.quantitySnapshot(mode);
+		plugin.searchOwned = plugin.ownedItems.capture(mode).getIds();
+		plugin.searchQuantities = plugin.ownedItems.capture(mode).getQuantities();
 		plugin.lastSearched = new Summary();
 	}
 
@@ -172,6 +172,6 @@ public class StoredItemsIntegrationTest
 		storageData = List.of(storage("stash", "Test", item(4151, 1), item(9242, 1000)));
 		for (int i = 0; i < 5; i++) { tick(); }
 		assertEquals(0, searches.get());
-		assertFalse(plugin.ownedItems.snapshot(SearchMode.INVENTORY_ONLY).contains(4151));
+		assertFalse(plugin.ownedItems.capture(SearchMode.INVENTORY_ONLY).getIds().contains(4151));
 	}
 }
