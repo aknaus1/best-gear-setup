@@ -15,6 +15,7 @@ import javax.swing.plaf.basic.BasicButtonUI;
 import lombok.RequiredArgsConstructor;
 import net.runelite.client.ui.*;
 import net.runelite.client.ui.components.*;
+import net.runelite.client.util.ImageUtil;
 
 /**
  * Shared look for the sidebar's inputs and buttons. RuneLite's look and feel is FlatLaf, so most styling is
@@ -540,17 +541,13 @@ final class Controls
 		g.dispose();
 	}
 
-	private static BufferedImage woodGrain;
+	/** A tile of wood grain, dark streaks with paler rings, to lay over any wood colour. */
+	private static final BufferedImage WOOD_GRAIN = ImageUtil.loadImageResource(Controls.class, "/com/bestgearsetup/wood-grain.png");
 
-	/** Fills {@code w} by {@code h} with tiles of wood grain, dark streaks with paler rings, laid over any wood colour. */
+	/** Fills {@code w} by {@code h} with tiles of wood grain. */
 	private static void woodGrain(Graphics2D g, int w, int h)
 	{
-		woodGrain = texture(woodGrain, 96, 16, 0, (x, y) ->
-		{
-			double v = Math.sin((x + 5 * Math.sin(y * .7 + x * .065)) * .065 * Math.PI * 2 / 6 + y * 1.3);
-			return v > .55 ? (int) ((v - .55) / .45 * 70) << 24 : v < -.88 ? 0x10FFFFFF : 0;
-		});
-		g.setPaint(new TexturePaint(woodGrain, new Rectangle(0, 0, 96, 16)));
+		g.setPaint(new TexturePaint(WOOD_GRAIN, new Rectangle(0, 0, 96, 16)));
 		g.fillRect(0, 0, w, h);
 	}
 
