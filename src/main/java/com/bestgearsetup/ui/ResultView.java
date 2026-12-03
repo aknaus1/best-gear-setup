@@ -1192,11 +1192,6 @@ class ResultView extends JPanel
 
 	private static Component spacer(int h)
 	{
-		JPanel p = new JPanel();
-		p.setOpaque(false);
-		p.setPreferredSize(new Dimension(1, h));
-		p.setMaximumSize(new Dimension(Integer.MAX_VALUE, h));
-		p.setAlignmentX(LEFT_ALIGNMENT);
-		return p;
+		return strut(clearPanel(new FlowLayout()), h);
 	}
 }

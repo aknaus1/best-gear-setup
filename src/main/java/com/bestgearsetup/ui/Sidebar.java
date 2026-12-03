@@ -1272,7 +1272,12 @@ public class Sidebar extends PluginPanel
 
 	private static JPanel spacer(int height)
 	{
-		JPanel p = darkPanel(new FlowLayout());
+		return strut(darkPanel(new FlowLayout()), height);
+	}
+
+	/** Makes {@code p} a full-width gap {@code height} tall in a column. */
+	static JPanel strut(JPanel p, int height)
+	{
 		p.setPreferredSize(new Dimension(1, height));
 		p.setMaximumSize(new Dimension(Integer.MAX_VALUE, height));
 		p.setAlignmentX(LEFT_ALIGNMENT);
