@@ -105,43 +105,11 @@ public final class AttackReach
 	/** Explain the encounter rule alongside the calculated results. */
 	public static String restrictionNote(Monster monster)
 	{
-		if (isOlmHead(monster))
-		{
-			return "Olm head: melee requires a halberd; non-ranged damage is divided by 3. Assumes the final phase.";
-		}
-		if (Mitigation.olmPreferredClass(monster) != null)
-		{
-			return "Olm hand: off-style damage is divided by 3; hand immunity and healing phases are not simulated.";
-		}
-		if (isZuk(monster))
-		{
-			return "Zuk: melee excluded; Auto uses 9 tiles for shield corners. Line of sight is not checked.";
-		}
-		if (isAbyssalPortal(monster))
-		{
-			return "Abyssal portal: melee excluded; only weapons that reach 7 tiles can attack it.";
-		}
-		if (isVespula(monster))
-		{
-			return "Vespula: melee excluded; Auto assumes 7 tiles. Measure or set Distance if you fight closer.";
-		}
-		if (isKraken(monster))
-		{
-			return "Kraken: melee excluded; ranged hits are divided by 7 (minimum 1 for a positive hit).";
-		}
-		if (isMeleeBlocked(monster))
-		{
-			return "This target cannot be attacked with melee, including halberds.";
-		}
-		if (flying(monster))
-		{
-			return "Flying target: melee reach and equipment restrictions apply; aviansies require salamanders for melee.";
-		}
-		if (named(monster, "zebak") || monster.getId() == 11730)
-		{
-			return "Zebak: ordinary melee at 1 tile; halberds at 2 tiles; melee excluded farther away.";
-		}
-		return Mitigation.encounterNote(monster);
+		String key = isOlmHead(monster) ? "olm head" : Mitigation.olmPreferredClass(monster) != null ? "olm hand"
+			: isZuk(monster) ? "zuk" : isAbyssalPortal(monster) ? "abyssal portal" : isVespula(monster) ? "vespula"
+			: isKraken(monster) ? "kraken" : isMeleeBlocked(monster) ? "melee blocked" : flying(monster) ? "flying"
+			: named(monster, "zebak") || monster.getId() == 11730 ? "zebak" : null;
+		return key == null ? Mitigation.encounterNote(monster) : Mitigation.note(key);
 	}
 
 	/** Whether this weapon style can attack from the selected distance in this encounter. */

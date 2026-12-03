@@ -9,6 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 final class Mitigation
 {
 	private static final JsonObject IDS = Names.load("/com/bestgearsetup/monster-ids.json");
+	private static final JsonObject NOTES = Names.load("/com/bestgearsetup/encounter-notes.json");
 	private static final int[] TOTEMS = ids("nightmare totems");
 	private static final int[] VERZIK_P1 = ids("verzik phase 1");
 	private static final Names.NameList DEMONBANE_MELEE = Names.list("demonbane melee weapons");
@@ -340,56 +341,19 @@ final class Mitigation
 
 	static String encounterNote(Monster monster)
 	{
-		if (zulrah(monster))
-		{
-			return "Zulrah: hits above 50 reroll to 45-50; the reroll is included in expected DPS.";
-		}
-		if (seren(monster))
-		{
-			return "Seren: each hit is limited by a random 22-24 cap.";
-		}
-		if (verzikP1(monster))
-		{
-			return "Verzik P1: random per-hit caps of 0-10 for melee and 0-3 otherwise; Dawnbringer bypasses them.";
-		}
-		if (tekton(monster))
-		{
-			return "Tekton: ranged immune; Magic damage divided by 5 with positive hits kept at 1.";
-		}
-		if (crystal(monster))
-		{
-			return "Vasa crystal: ranged immune; Magic damage divided by 3.";
-		}
-		if (iceDemon(monster))
-		{
-			return "Ice Demon: damage divided by 3 except fire spells and demonbane attacks.";
-		}
-		if (tormented(monster))
-		{
-			return unshielded(monster) ? "Tormented Demon: unshielded target; no fire-shield reduction."
-				: "Tormented Demon: fire shield reduces damage by 20%; demonbane and abyssal attacks bypass it.";
-		}
-		if (corp(monster))
-		{
-			return "Corp: half damage except Magic and qualifying stab weapons.";
-		}
-		if (guardian(monster))
-		{
-			return "CoX guardian: only melee attacks with a pickaxe can deal damage.";
-		}
-		if (Rules.voidFlare(monster))
-		{
-			return "Void flare: magic and standard ranged hits are always maximum.";
-		}
-		if (monster.hasAttribute("leafy"))
-		{
-			return "Requires leaf-bladed melee, broad ammunition, or Magic Dart.";
-		}
-		if (monster.hasAttribute("vampyre (t2)") || monster.hasAttribute("vampyre (t3)"))
-		{
-			return "Vampyre weapon requirements apply; tier 2 silver hits cap at 10, or half damage with Efaritay's aid.";
-		}
-		return null;
+		return note(zulrah(monster) ? "zulrah" : seren(monster) ? "seren" : verzikP1(monster) ? "verzik p1"
+			: tekton(monster) ? "tekton" : crystal(monster) ? "vasa crystal" : iceDemon(monster) ? "ice demon"
+			: tormented(monster) ? unshielded(monster) ? "tormented demon unshielded" : "tormented demon"
+			: corp(monster) ? "corp" : guardian(monster) ? "cox guardian" : Rules.voidFlare(monster) ? "void flare"
+			: monster.hasAttribute("leafy") ? "leafy"
+			: monster.hasAttribute("vampyre (t2)") || monster.hasAttribute("vampyre (t3)") ? "vampyre" : null);
+	}
+
+	/** The encounter-notes.json note under this key (a Phase name or an encounter), or null without one. */
+	static String note(String key)
+	{
+		JsonElement note = key == null ? null : NOTES.get(key);
+		return note == null ? null : note.getAsString();
 	}
 
 	/**
