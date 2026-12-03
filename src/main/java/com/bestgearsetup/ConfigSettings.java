@@ -5,114 +5,116 @@ import java.util.function.Function;
 
 /**
  * Every setting's getter, in one table shared by search snapshots ({@link Assumptions}) and both settings
- * editors. Bindings are method references, so a renamed or removed getter fails to compile; AssumptionsTest
- * fails until a new config item is added here.
+ * editors. Bindings are method references, so a renamed or removed getter fails to compile; each one's config key
+ * is the name its default reads its value under. AssumptionsTest fails until a new config item is added here.
  */
 public final class ConfigSettings
 {
+	/** Every setting's getter, in capture order; reading one from a {@link KeyReader} names its config key. */
+	private static final List<Function<Options, Object>> GETTERS = List.of(
+		Options::showMenuOption,
+		Options::highlightBankGear,
+		Options::bankHighlightColor,
+		Options::highlightInventoryGear,
+		Options::inventoryHighlightColor,
+		Options::theme,
+		Options::customTheme,
+		Options::fillFood,
+		Options::mode,
+		Options::budget,
+		Options::noGe,
+		Options::bossesOnly,
+		Options::onSlayerTask,
+		Options::preventManualCast,
+		Options::membersItems,
+		Options::ammoCount,
+		Options::killsPerTrip,
+		Options::godItems,
+		Options::currentHitpoints,
+		Options::wilderness,
+		Options::limitWildernessRisk,
+		Options::maxExpensiveItems,
+		Options::expensiveItemThreshold,
+		Options::maxTotalRisk,
+		Options::charge,
+		Options::sunfireRunes,
+		Options::kandarinDiary,
+		Options::killSpecials,
+		Options::specEnergy,
+		Options::drainSpecs,
+		Options::weaponPoison,
+		Options::forinthrySurge,
+		Options::soulreaperStacks,
+		Options::miningLevel,
+		Options::raidPartySize,
+		Options::toaRaidLevel,
+		Options::toaPathLevel,
+		Options::coxChallengeMode,
+		Options::encounterPhase,
+		Options::aoe,
+		Options::aoeTargets,
+		Options::antifire,
+		Options::dmmItems,
+		Options::betaItems,
+		Options::bountyHunterItems,
+		Options::requireAtlatlAmmoRecovery,
+		Options::styleStab,
+		Options::styleSlash,
+		Options::styleCrush,
+		Options::styleRanged,
+		Options::styleMagic,
+		Options::styleAtlatl,
+		Options::weaponHands,
+		Options::calcMode,
+		Options::attackXp,
+		Options::strengthXp,
+		Options::defenceXp,
+		Options::fillMode,
+		Options::defenceFocus,
+		Options::fillMargin,
+		Options::specVulnerability,
+		Options::specTomeOfWater,
+		Options::specElderMaul,
+		Options::specDwh,
+		Options::specEmberlight,
+		Options::specArclight,
+		Options::specTonalztics,
+		Options::specBgsDamage,
+		Options::specSeercullDamage,
+		Options::specAyakDamage,
+		Options::thrall,
+		Options::activeEncounter,
+		Options::taskMode,
+		Options::autoRaid,
+		Options::autoSpecs,
+		Options::locks,
+		Options::excluded,
+		Options::blockedSpells,
+		Options::forcedSpells,
+		Options::excludedPrayers);
 	private static final Map<String, Integer> INDICES = new LinkedHashMap<>();
-	private static final List<Function<Options, Object>> GETTERS = new ArrayList<>();
 	/** Each setting's value type, taken from its declared default, so overrides are checked when captured. */
 	private static final List<Class<?>> TYPES = new ArrayList<>();
 
 	static
 	{
-		add("showMenuOption", Options::showMenuOption);
-		add("highlightBankGear", Options::highlightBankGear);
-		add("bankHighlightColor", Options::bankHighlightColor);
-		add("highlightInventoryGear", Options::highlightInventoryGear);
-		add("inventoryHighlightColor", Options::inventoryHighlightColor);
-		add("theme", Options::theme);
-		add("customTheme", Options::customTheme);
-		add("fillFood", Options::fillFood);
-		add("mode", Options::mode);
-		add("budget", Options::budget);
-		add("noGe", Options::noGe);
-		add("bossesOnly", Options::bossesOnly);
-		add("onSlayerTask", Options::onSlayerTask);
-		add("preventManualCast", Options::preventManualCast);
-		add("membersItems", Options::membersItems);
-		add("ammoCount", Options::ammoCount);
-		add("killsPerTrip", Options::killsPerTrip);
-		add("godItems", Options::godItems);
-		add("currentHitpoints", Options::currentHitpoints);
-		add("wilderness", Options::wilderness);
-		add("limitWildernessRisk", Options::limitWildernessRisk);
-		add("maxExpensiveItems", Options::maxExpensiveItems);
-		add("expensiveItemThreshold", Options::expensiveItemThreshold);
-		add("maxTotalRisk", Options::maxTotalRisk);
-		add("charge", Options::charge);
-		add("sunfireRunes", Options::sunfireRunes);
-		add("kandarinDiary", Options::kandarinDiary);
-		add("killSpecials", Options::killSpecials);
-		add("specEnergy", Options::specEnergy);
-		add("drainSpecs", Options::drainSpecs);
-		add("weaponPoison", Options::weaponPoison);
-		add("forinthrySurge", Options::forinthrySurge);
-		add("soulreaperStacks", Options::soulreaperStacks);
-		add("miningLevel", Options::miningLevel);
-		add("raidPartySize", Options::raidPartySize);
-		add("toaRaidLevel", Options::toaRaidLevel);
-		add("toaPathLevel", Options::toaPathLevel);
-		add("coxChallengeMode", Options::coxChallengeMode);
-		add("encounterPhase", Options::encounterPhase);
-		add("aoe", Options::aoe);
-		add("aoeTargets", Options::aoeTargets);
-		add("antifire", Options::antifire);
-		add("dmmItems", Options::dmmItems);
-		add("betaItems", Options::betaItems);
-		add("bountyHunterItems", Options::bountyHunterItems);
-		add("requireAtlatlAmmoRecovery", Options::requireAtlatlAmmoRecovery);
-		add("styleStab", Options::styleStab);
-		add("styleSlash", Options::styleSlash);
-		add("styleCrush", Options::styleCrush);
-		add("styleRanged", Options::styleRanged);
-		add("styleMagic", Options::styleMagic);
-		add("styleAtlatl", Options::styleAtlatl);
-		add("weaponHands", Options::weaponHands);
-		add("calcMode", Options::calcMode);
-		add("attackXp", Options::attackXp);
-		add("strengthXp", Options::strengthXp);
-		add("defenceXp", Options::defenceXp);
-		add("fillMode", Options::fillMode);
-		add("defenceFocus", Options::defenceFocus);
-		add("fillMargin", Options::fillMargin);
-		add("specVulnerability", Options::specVulnerability);
-		add("specTomeOfWater", Options::specTomeOfWater);
-		add("specElderMaul", Options::specElderMaul);
-		add("specDwh", Options::specDwh);
-		add("specEmberlight", Options::specEmberlight);
-		add("specArclight", Options::specArclight);
-		add("specTonalztics", Options::specTonalztics);
-		add("specBgsDamage", Options::specBgsDamage);
-		add("specSeercullDamage", Options::specSeercullDamage);
-		add("specAyakDamage", Options::specAyakDamage);
-		add("thrall", Options::thrall);
-		add("activeEncounter", Options::activeEncounter);
-		add("taskMode", Options::taskMode);
-		add("autoRaid", Options::autoRaid);
-		add("autoSpecs", Options::autoSpecs);
-		add("locks", Options::locks);
-		add("excluded", Options::excluded);
-		add("blockedSpells", Options::blockedSpells);
-		add("forcedSpells", Options::forcedSpells);
-		add("excludedPrayers", Options::excludedPrayers);
-		Options defaults = new Options() { };
+		KeyReader reader = new KeyReader();
 		for (Function<Options, Object> getter : GETTERS)
 		{
-			Object value = getter.apply(defaults);
+			Object value = getter.apply(reader);
+			INDICES.put(reader.key, TYPES.size());
 			TYPES.add(value instanceof Enum ? ((Enum<?>) value).getDeclaringClass() : value.getClass());
 		}
 	}
 
-	private ConfigSettings()
+	/** Returns every default, recording the key each getter reads it under (see Options' private value method). */
+	static final class KeyReader implements Options
 	{
+		String key;
 	}
 
-	private static void add(String name, Function<Options, Object> getter)
+	private ConfigSettings()
 	{
-		INDICES.put(name, GETTERS.size());
-		GETTERS.add(getter);
 	}
 
 	/** Position of a setting, by config key, in captured values. */
@@ -148,11 +150,6 @@ public final class ConfigSettings
 	/** Every setting's current value, in table order; each getter is called once. */
 	static Object[] capture(Options config)
 	{
-		Object[] values = new Object[GETTERS.size()];
-		for (int i = 0; i < values.length; i++)
-		{
-			values[i] = GETTERS.get(i).apply(config);
-		}
-		return values;
+		return GETTERS.stream().map(getter -> getter.apply(config)).toArray();
 	}
 }

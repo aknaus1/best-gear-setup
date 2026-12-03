@@ -7,13 +7,11 @@ import com.bestgearsetup.ui.Theme;
 import com.google.gson.Gson;
 import com.google.inject.Provides;
 import java.awt.*;
-import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.util.*;
 import java.util.List;
 import java.util.concurrent.*;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.*;
 import java.util.function.*;
 import java.util.stream.Collectors;
 import javax.inject.Inject;
@@ -27,20 +25,14 @@ import net.runelite.api.gameval.*;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.client.callback.ClientThread;
-import net.runelite.client.config.ConfigDescriptor;
-import net.runelite.client.config.ConfigManager;
-import net.runelite.client.eventbus.Subscribe;
-import net.runelite.client.eventbus.EventBus;
+import net.runelite.client.config.*;
+import net.runelite.client.eventbus.*;
 import net.runelite.client.events.*;
 import net.runelite.client.game.*;
 import net.runelite.client.party.PartyService;
-import net.runelite.client.plugins.Plugin;
-import net.runelite.client.plugins.PluginDescriptor;
-import net.runelite.client.plugins.PluginManager;
-import net.runelite.client.ui.ClientToolbar;
-import net.runelite.client.ui.NavigationButton;
-import net.runelite.client.ui.components.colorpicker.ColorPickerManager;
-import net.runelite.client.ui.components.colorpicker.RuneliteColorPicker;
+import net.runelite.client.plugins.*;
+import net.runelite.client.ui.*;
+import net.runelite.client.ui.components.colorpicker.*;
 import net.runelite.client.ui.overlay.*;
 import net.runelite.client.util.Text;
 
@@ -240,10 +232,9 @@ public class BestGearSetupPlugin extends Plugin
 		panel = new Sidebar(this, config, itemManager, spriteManager, skillIconManager);
 		panel.showGuide(!"true".equals(configManager.getConfiguration(Options.GROUP, Options.GUIDE_KEY)));
 		panel.reloadSeenChanges();
-		BufferedImage icon = Sidebar.createNavIcon();
 		navButton = NavigationButton.builder()
 			.tooltip("Best Gear Setup")
-			.icon(icon)
+			.icon(Sidebar.createNavIcon())
 			.priority(8)
 			.panel(panel)
 			.build();
@@ -293,10 +284,7 @@ public class BestGearSetupPlugin extends Plugin
 
 	private void askFieldGuideForShops()
 	{
-		Map<String, Object> request = new HashMap<>();
-		request.put("reply", "bestgearsetup");
-		request.put("version", 1);
-		eventBus.post(new PluginMessage("fieldguide", "shopAccess", request));
+		eventBus.post(new PluginMessage("fieldguide", "shopAccess", Map.of("reply", "bestgearsetup", "version", 1)));
 	}
 
 	@Override
@@ -1074,10 +1062,7 @@ public class BestGearSetupPlugin extends Plugin
 			Remembered live = readLevels();
 			Remembered known = live != null ? live : Remembered.parse(
 				configManager.getRSProfileConfiguration(Options.GROUP, Remembered.CONFIG_KEY));
-			if (live != null)
-			{
-				rememberLevels(live);
-			}
+			rememberLevels(live);
 			boolean rememberedLevels = live == null && known != null;
 			Levels levels = known == null ? null : known.getLevels();
 			int mining = known == null ? 99 : known.getMining();
@@ -1132,10 +1117,9 @@ public class BestGearSetupPlugin extends Plugin
 			if (!landed.isEmpty())
 			{ detectedNotes.add("Pre-fight preparation: specs landed on this target so far, in place of the Fight settings."); }
 			Options assumptions = Assumptions.capture(config, detected);
-			String assumptionDetail = taskNote;
 			onPanel(generation, p -> p.showAssumptions("Task: "
 				+ (matched == null && assumptions.taskMode() == AutoState.AUTO ? "unknown" : onTask ? "on" : "off")
-				+ (assumptions.taskMode() == AutoState.AUTO ? " (Auto)" : " (override)"), assumptionDetail));
+				+ (assumptions.taskMode() == AutoState.AUTO ? " (Auto)" : " (override)"), taskNote));
 			// ItemManager prices must be read on the client thread; snapshot them for the search and UI.
 			ShopStock shops = shopStock(assumptions);
 			Map<Integer, Long> quotes = snapshotPrices(data, shops);
@@ -1162,7 +1146,7 @@ public class BestGearSetupPlugin extends Plugin
 			if (antifire == Antifire.REGULAR && !owned.contains(antifire.getItemId()) && !owned.contains(antifire.getExtendedId())
 				&& (mode == SearchMode.OWNED_ONLY || mode == SearchMode.INVENTORY_ONLY))
 			{ detectedNotes.add("Antifire: none owned, so an antifire potion is assumed against dragonfire."); }
-			Options settled = Assumptions.capture(assumptions, Collections.singletonMap("antifire", antifire));
+			Options settled = Assumptions.capture(assumptions, Map.of("antifire", antifire));
 			search = executor.submit(() -> runSearch(data, summary, levels, rememberedLevels, prayerUnlocks,
 				eliteDiary, karuulmDungeon, mining, quotes, geQuotes, shops, owned, quantities, generation, settled, liveRaid,
 				detectedNotes, epoch, false));
@@ -1189,10 +1173,10 @@ public class BestGearSetupPlugin extends Plugin
 		return Remembered.of(Arrays.stream(Remembered.SKILLS).mapToInt(client::getRealSkillLevel).toArray());
 	}
 
-	/** Persist the account's levels for logged-out searches, once they have all loaded and only when changed. */
+	/** Persist the account's levels (null when logged out) for logged-out searches, once all have loaded and only when changed. */
 	private void rememberLevels(Remembered levels)
 	{
-		if (!levels.complete())
+		if (levels == null || !levels.complete())
 		{
 			return;
 		}
@@ -1263,11 +1247,7 @@ public class BestGearSetupPlugin extends Plugin
 	@Subscribe
 	public void onStatChanged(StatChanged event)
 	{
-		Remembered live = readLevels();
-		if (live != null)
-		{
-			rememberLevels(live);
-		}
+		rememberLevels(readLevels());
 	}
 
 	/**
@@ -1356,7 +1336,7 @@ public class BestGearSetupPlugin extends Plugin
 			// Built here, off the client thread; everything after the tabs (notes, locks, warnings) runs every time.
 			SearchInputs inputs = SearchInputs.of(data, summary.getName(), levels, boosted, prayerUnlocks, eliteDiary,
 				karuulmDungeon, mining, liveRaid.maxCombat, quotes, owned, quantities, config);
-			List<List<Setup>> tabs = new ArrayList<>();
+			Map<Style.Type, List<Setup>> byType = new LinkedHashMap<>();
 			Function<Limits, Optimizer> optimizerFor = s -> new Optimizer(data, ctx, s, owned::contains,
 				id -> quantities.getOrDefault(id, 0L), item -> price(quotes, item));
 			Function<Style.Type, Optimizer> optimizer = type ->
@@ -1372,22 +1352,18 @@ public class BestGearSetupPlugin extends Plugin
 				int tab = i;
 				Style.Type type = types.get(i);
 				DoubleConsumer done = fraction -> progress.update(tab, fraction);
-				tabs.add(searchTab(inputs.tab(type), epoch, cancelled, done,
-					() -> optimizer.apply(type).optimize(classOf(type), cancelled, done)));
+				List<Setup> found = searchTab(inputs.tab(type), epoch, cancelled, done,
+					() -> optimizer.apply(type).optimize(classOf(type), cancelled, done));
+				if (!found.isEmpty())
+				{
+					byType.put(type, found);
+				}
 			}
 			if (cancelled.getAsBoolean())
 			{
 				return;
 			}
 			progress.complete();
-			Map<Style.Type, List<Setup>> byType = new LinkedHashMap<>();
-			for (int i = 0; i < types.size(); i++)
-			{
-				if (!tabs.get(i).isEmpty())
-				{
-					byType.put(types.get(i), tabs.get(i));
-				}
-			}
 			if (generation != searchGeneration.get())
 			{
 				return;
@@ -1485,11 +1461,8 @@ public class BestGearSetupPlugin extends Plugin
 	/** A search's settings in plain Best in slot mode: No GE is ignored, and the antifire is bought. */
 	static Options bestInSlot(Options config)
 	{
-		Map<String, Object> plain = new HashMap<>();
-		plain.put(Options.MODE_KEY, SearchMode.UNLIMITED);
-		plain.put(Options.NO_GE_KEY, false);
-		plain.put("antifire", BoostAccess.antifire(SearchMode.UNLIMITED, Collections.emptySet(), excluded(config)));
-		return Assumptions.capture(config, plain);
+		return Assumptions.capture(config, Map.of(Options.MODE_KEY, SearchMode.UNLIMITED, Options.NO_GE_KEY, false,
+			"antifire", BoostAccess.antifire(SearchMode.UNLIMITED, Collections.emptySet(), excluded(config))));
 	}
 
 	/**
@@ -1739,30 +1712,16 @@ public class BestGearSetupPlugin extends Plugin
 
 	Limits buildSettings(Options config)
 	{
+		// In Style.Type order.
+		boolean[] allowed = {config.styleStab(), config.styleSlash(), config.styleCrush(), config.styleRanged(),
+			config.styleMagic(), config.styleAtlatl()};
 		Set<Style.Type> styles = EnumSet.noneOf(Style.Type.class);
-		if (config.styleStab())
+		for (Style.Type type : Style.Type.values())
 		{
-			styles.add(Style.Type.STAB);
-		}
-		if (config.styleSlash())
-		{
-			styles.add(Style.Type.SLASH);
-		}
-		if (config.styleCrush())
-		{
-			styles.add(Style.Type.CRUSH);
-		}
-		if (config.styleRanged())
-		{
-			styles.add(Style.Type.RANGED);
-		}
-		if (config.styleMagic())
-		{
-			styles.add(Style.Type.MAGIC);
-		}
-		if (config.styleAtlatl())
-		{
-			styles.add(Style.Type.ATLATL);
+			if (allowed[type.ordinal()])
+			{
+				styles.add(type);
+			}
 		}
 		return Limits.builder()
 			.mode(config.mode())
@@ -1833,22 +1792,23 @@ public class BestGearSetupPlugin extends Plugin
 	static String raidScaling(Monster target, Scaling.Settings raid, boolean live)
 	{
 		String scaling;
+		int party = raid.getPartySize();
 		switch (Scaling.raid(target))
 		{
 			case COX:
-				scaling = "CoX party: " + raid.getPartySize() + (raid.isCoxChallengeMode() ? ", Challenge Mode" : "");
+				scaling = "CoX party: " + party + (raid.isCoxChallengeMode() ? ", Challenge Mode" : "");
 				break;
 			case TOB:
-				scaling = "ToB party: " + raid.getPartySize();
+				scaling = "ToB party: " + party;
 				break;
 			case TOB_ENTRY:
-				scaling = "ToB entry party: " + raid.getPartySize();
+				scaling = "ToB entry party: " + party;
 				break;
 			case TOA:
-				scaling = "ToA party: " + raid.getPartySize() + ", raid level " + raid.getToaRaidLevel();
+				scaling = "ToA party: " + party + ", raid level " + raid.getToaRaidLevel();
 				break;
 			case TFA:
-				scaling = "TFA party: " + raid.getPartySize() + (raid.getPartySize() < 2 ? " (scaled as 2)" : "");
+				scaling = "TFA party: " + party + (party < 2 ? " (scaled as 2)" : "");
 				break;
 			default:
 				return null;
@@ -2208,7 +2168,7 @@ public class BestGearSetupPlugin extends Plugin
 	/** Open Field Guide on an item; it moves the request to the client thread itself. */
 	public void lookUpInFieldGuide(int itemId)
 	{
-		eventBus.post(new PluginMessage("fieldguide", "lookup", Collections.singletonMap("item", itemId)));
+		eventBus.post(new PluginMessage("fieldguide", "lookup", Map.of("item", itemId)));
 	}
 
 	/**
