@@ -8,6 +8,7 @@ import java.awt.event.*;
 import java.awt.image.BufferedImage;
 import java.util.*;
 import java.util.List;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -852,10 +853,10 @@ public class Sidebar extends PluginPanel
 	}
 
 	/** The shown results' Best in slot comparison: each style's setups in a plain Best in slot search. */
-	public void showBestInSlot(Map<Style.Type, List<Setup>> best)
+	public void showBestInSlot(Map<Style.Type, List<Setup>> best, Function<Style.Type, Optimizer> calculators)
 	{
 		if (resultView != null)
-			resultView.compareWith(best, noGeBox.isVisible() && noGeBox.isSelected());
+			resultView.compareWith(best, noGeBox.isVisible() && noGeBox.isSelected(), calculators);
 	}
 
 	/** Replace the previous results; the new best setup takes over the bank layout in place. */

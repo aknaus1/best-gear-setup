@@ -421,10 +421,10 @@ public class ResultViewTest
 			assertEquals("Crush: 5.00 DPS with Mace", tabTip(view, "Crush:"));
 			Map<Style.Type, List<Setup>> best = new EnumMap<>(Style.Type.class);
 			best.put(Style.Type.CRUSH, Collections.singletonList(styleSetup("maul", 8)));
-			view.compareWith(best, false);
+			view.compareWith(best, false, null);
 			assertEquals("Crush: 5.00 DPS, 63% of Best in slot", tabTip(view, "Crush:"));
 			assertEquals("Stab: 3.00 DPS with Spear", tabTip(view, "Stab:"));
-			view.compareWith(best, true);
+			view.compareWith(best, true, null);
 			assertEquals("Crush: 5.00 DPS, 63% of GE Best in slot", tabTip(view, "Crush:"));
 		});
 	}
@@ -447,7 +447,7 @@ public class ResultViewTest
 			assertEquals(found, highlighted(plugin));
 			Map<Style.Type, List<Setup>> best = new EnumMap<>(Style.Type.class);
 			best.put(Style.Type.CRUSH, Collections.singletonList(styleSetup("maul", 8)));
-			view.compareWith(best, true);
+			view.compareWith(best, true, null);
 			javax.swing.JButton button = (javax.swing.JButton) all(view).stream()
 				.filter(c -> "showBestInSlot".equals(c.getName())).findFirst().get();
 			assertTrue("beside the helmet", button.getParent().getParent() instanceof EquipmentGrid);
@@ -479,7 +479,7 @@ public class ResultViewTest
 			Map<Style.Type, List<Setup>> best = new EnumMap<>(Style.Type.class);
 			best.put(Style.Type.CRUSH, Collections.singletonList(styleSetup("maul", 8)));
 			best.put(Style.Type.STAB, Collections.singletonList(styleSetup("lance", 7)));
-			view.compareWith(best, false);
+			view.compareWith(best, false, null);
 			javax.swing.JButton button = (javax.swing.JButton) all(view).stream()
 				.filter(c -> "showBestInSlot".equals(c.getName())).findFirst().get();
 			press(button);

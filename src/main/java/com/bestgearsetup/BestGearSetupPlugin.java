@@ -1394,7 +1394,9 @@ public class BestGearSetupPlugin extends Plugin
 			}
 			if (comparison)
 			{
-				onPanel(generation, p -> p.showBestInSlot(byType));
+				// Its own calculators: the peek wears your items where they tie, in its fight.
+				Map<Style.Type, Optimizer> calculators = new EnumMap<>(Style.Type.class);
+				onPanel(generation, p -> p.showBestInSlot(byType, type -> calculators.computeIfAbsent(type, optimizer)));
 				return;
 			}
 			// Also asked whether fire protection could be met, so the note, warning and antifire agree with the search.

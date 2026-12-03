@@ -13,6 +13,7 @@ import com.bestgearsetup.OwnershipRules;
 import com.bestgearsetup.data.Combat;
 import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
+import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Slot;
 import com.google.gson.Gson;
 import java.util.Arrays;
@@ -208,6 +209,54 @@ public class OptimizerTest
 			.get(0).getLoadout().get(Slot.CAPE));
 		assertEquals(plateauCape, run(settings.fillMode(FillMode.DEFENCE).defenceFocus(DefenceFocus.STAB).build(), owned,
 			Gear::getPrice, sword, plateauCape).get(0).getLoadout().get(Slot.CAPE));
+	}
+
+	@Test
+	public void equalDpsTiesGoToPrayerThenDefenceThenPrice()
+	{
+		Gear plain = item(510, "plain helm", Slot.HEAD);
+		Gear dearPlain = item(511, "dear plain helm", Slot.HEAD);
+		Gear prayer = item(512, "prayer helm", Slot.HEAD);
+		Gear defence = item(513, "defence helm", Slot.HEAD);
+		Gear both = item(514, "prayer and defence helm", Slot.HEAD);
+		for (Gear helm : Arrays.asList(plain, dearPlain, prayer, defence, both))
+			helm.setSlashBonus(10);
+		plain.setPrice(1_000);
+		dearPlain.setPrice(2_000);
+		prayer.setPrayerBonus(5);
+		prayer.setPrice(50_000);
+		defence.setSlashDef(30);
+		defence.setPrice(60_000);
+		both.setPrayerBonus(5);
+		both.setSlashDef(10);
+		both.setPrice(70_000);
+		Set<Integer> owned = new HashSet<>(Collections.singletonList(100));
+		Limits.LimitsBuilder settings = Limits.builder().mode(SearchMode.UNLIMITED)
+			.spellbooks(new HashSet<>(Collections.singletonList("standard")));
+		Monster.MonsterAttack slash = new Monster.MonsterAttack();
+		slash.setMaxHit(50);
+		Monster hardHitter = monster(100, 20);
+		hardHitter.setAttackStyles(Collections.singletonMap("slash", slash));
+		Monster soft = monster(100, 20);
+
+		assertEquals(plain, head(settings.build(), soft, sword, dearPlain, plain));
+		assertEquals(both, head(settings.build(), soft, sword, plain, prayer, defence, both));
+		assertEquals(defence, head(settings.build(), hardHitter, sword, plain, prayer, defence, both));
+		assertEquals(defence, head(settings.fillMode(FillMode.DEFENCE).build(), soft, sword, plain, prayer, defence, both));
+		assertEquals(both, head(settings.fillMode(FillMode.PRAYER).build(), hardHitter, sword, plain, prayer, defence, both));
+		// Leaving slots empty still leaves them empty: only worn items are swapped.
+		Gear prayerRing = item(515, "prayer ring", Slot.RING);
+		prayerRing.setPrayerBonus(4);
+		Setup r = run(settings.fillMode(FillMode.NONE).build(), owned, Gear::getPrice, sword, plain, prayerRing).get(0);
+		assertNull(r.getLoadout().get(Slot.RING));
+	}
+
+	private Gear head(Limits settings, Monster target, Gear... items)
+	{
+		Game data = TestData.gameData(Arrays.asList(items), Collections.emptyList());
+		Context ctx = TestFactories.combatContext(target, Levels.maxed(), false, true, piety());
+		return com.bestgearsetup.calc.Optimizers.of(data, ctx, settings, Collections.singleton(100)::contains, Gear::getPrice)
+			.optimize(Combat.MELEE, () -> false, done -> { }).get(0).getLoadout().get(Slot.HEAD);
 	}
 
 	@Test

@@ -7,6 +7,18 @@ the Plugin Hub.
 
 ## Unreleased
 
+## 1.1.6 (in progress)
+
+- Items and setups with the same DPS now go to the higher prayer bonus, then the higher defence, then the cheaper
+  one. Fill with Defence or Prayer puts that bonus first, and against a target whose max hit is at least a quarter
+  of your Hitpoints, Leave empty puts defence first. Leave empty still leaves slots empty: only worn items swap.
+- Slot swaps list the best items for the slot instead of the nearest ones above and below the worn item, items with
+  the same DPS included. A swap search now matches any item for the slot, whatever its combat style, and lists up
+  to 10. Ties go to prayer, then defence, then price; copies tied in all of those show only the cheapest.
+- Holding BiS keeps your shown item in every slot where the Best in slot item gives the same DPS, so only the
+  slots that raise it change. Where your shown item doesn't tie, an item you own that does is shown instead,
+  including an owned version of the Best in slot item.
+
 ## 1.1.5 (released 2026-12-02)
 
 - Code size cuts with no visible change (about -3.3k tokens, back under the Plugin Hub's 200k review cap): shared

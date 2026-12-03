@@ -10,6 +10,7 @@ import java.awt.image.BufferedImage;
 import java.util.*;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -47,8 +48,9 @@ class ResultView extends JPanel
 		Style.Type.SLASH, ItemID.WHITE_SCIMITAR, Style.Type.CRUSH, ItemID.WHITE_WARHAMMER, Style.Type.ATLATL, ItemID.ECLIPSE_ATLATL);
 
 	private static final int TAB_SIZE = 32;
-	/** Swaps shown around the item worn: the nearest better and worse ones. */
+	/** Swaps shown for a slot: the best items for it, and the most a search lists. */
 	private static final int SWAPS = 4;
+	private static final int SEARCHED_SWAPS = 10;
 	/** The swaps when working them out failed. */
 	private static final List<Setup> UNAVAILABLE = Collections.unmodifiableList(new ArrayList<>());
 	/** CSS width of the wrapped max-hit line; Swing scales CSS px by 1.3, so this fills the stats box. */
@@ -83,6 +85,11 @@ class ResultView extends JPanel
 	private Map<Style.Type, List<Setup>> bestInSlot = Collections.emptyMap();
 	/** No GE is on, which that search ignores. */
 	private boolean noGe;
+	/** That search's calculators per style, or null; they work out {@link #peekSetup}. */
+	private Function<Style.Type, Optimizer> bestInSlotCalculators;
+	/** The Best in slot setup wearing {@link #peekFor}'s or owned items where they tie it ({@link Optimizer#keepingTies}). */
+	private Setup peekSetup;
+	private Setup peekFor;
 	/** Held down, shows the selected style's Best in slot setup in place of the shown one. */
 	private final JButton peekButton = new JButton();
 	/** While the button is held, the setup to show again on release (found or tried on); null otherwise. */
@@ -128,7 +135,7 @@ class ResultView extends JPanel
 						peekReturn = selected;
 					peekButton.setToolTipText(peekText());
 					// show, not select: the bank keeps the found setup.
-					show(top.get(0));
+					show(peekFor == peekReturn && peekSetup != null ? peekSetup : top.get(0));
 				}
 			}
 
@@ -199,6 +206,8 @@ class ResultView extends JPanel
 	private void show(Setup setup)
 	{
 		selected = setup;
+		if (peekReturn == null)
+			loadPeek();
 		supplies = plugin.tripSupplies(setup, results, potionsFor(setup));
 		rebuildBody();
 		Controls.restyle(this);
@@ -239,13 +248,39 @@ class ResultView extends JPanel
 			List<Setup> found = UNAVAILABLE;
 			try
 			{
-				found = results.getRecalculators().apply(type).swaps(shown, slot, SWAPS, search);
+				found = results.getRecalculators().apply(type).swaps(shown, slot, search.trim().isEmpty() ? SWAPS : SEARCHED_SWAPS, search);
 			}
 			finally
 			{
 				showSwaps(shown, slot, search, found);
 			}
 		}, () -> showSwaps(shown, slot, search, UNAVAILABLE));
+	}
+
+	/**
+	 * Works out, on the search thread, what holding the button shows for the shown setup: Best in slot keeping the
+	 * shown or owned items that do as well, so only the slots that raise the figure change. Plain Best in slot until it
+	 * arrives.
+	 */
+	private void loadPeek()
+	{
+		Setup shown = selected;
+		Style.Type type = selectedType;
+		List<Setup> top = bestInSlot.get(type);
+		if (shown == peekFor || top == null || bestInSlotCalculators == null)
+			return;
+		peekFor = shown;
+		peekSetup = null;
+		plugin.offThread(() ->
+		{
+			Optimizer mine = results.getRecalculators() == null ? null : results.getRecalculators().apply(type);
+			Setup kept = bestInSlotCalculators.apply(type).keepingTies(top.get(0), shown, g -> mine != null && mine.owns(g));
+			SwingUtilities.invokeLater(() ->
+			{
+				if (peekFor == shown)
+					peekSetup = kept;
+			});
+		}, () -> { });
 	}
 
 	/** The search text changed: work the open slot's swaps out again and show that they are coming. */
@@ -289,10 +324,13 @@ class ResultView extends JPanel
 	}
 
 	/** Shows on each style tab how its best setup compares with that style's Best in slot setup. */
-	void compareWith(Map<Style.Type, List<Setup>> best, boolean noGe)
+	void compareWith(Map<Style.Type, List<Setup>> best, boolean noGe, Function<Style.Type, Optimizer> calculators)
 	{
 		bestInSlot = best;
 		this.noGe = noGe;
+		bestInSlotCalculators = calculators;
+		peekFor = null;
+		loadPeek();
 		rebuildTabs();
 		Controls.restyle(tabs);
 		// The grid gains the hold button beside the helmet.
@@ -531,7 +569,7 @@ class ResultView extends JPanel
 				fmt(swap.getDps().getDps(), 2) + " DPS with " + itemName(item) + " instead", () -> tryOn(swap)));
 		}
 		if (!wornShown)
-			swapList.add(pickRow(worn, swaps.isEmpty() ? (searched ? "no item for this style<br>matches the search" : "no other item<br>changes the result") : "current", true, null, null));
+			swapList.add(pickRow(worn, swaps.isEmpty() ? (searched ? "no item<br>matches the search" : "no other item<br>fits this slot") : "current", true, null, null));
 	}
 
 	/** The item the open slot shows: a blowpipe's darts in the ammo slot. */
