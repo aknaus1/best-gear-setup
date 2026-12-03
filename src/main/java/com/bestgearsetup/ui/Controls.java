@@ -956,7 +956,7 @@ final class Controls
 			g.drawLine(w - TAIL - 2, BANNER_TOP, w - TAIL - 2, tailBottom);
 			g.setPaint(new GradientPaint(0, BANNER_TOP, scale(top, lift), 0, h, scale(bottom, lift)));
 			g.fill(band);
-			g.setColor(alpha(Color.WHITE.getRGB(), .1f * (1 - pr)));
+			g.setColor(white(.1f * (1 - pr)));
 			g.drawLine(band.x + 1, band.y + 1, band.x + band.width - 2, band.y + 1);
 			Area shape = new Area(left);
 			shape.add(new Area(right));
@@ -988,11 +988,11 @@ final class Controls
 			{
 				// Facets: a lit wedge on the left, a pale band, a shaded wedge on the right
 				g.setColor(white(.14f + .08f * hv));
-				g.fillPolygon(new int[]{0, w * 35 / 100, w * 15 / 100, 0}, new int[]{0, 0, h, h}, 4);
+				wedge(g, h, 0, w * 35 / 100, w * 15 / 100, 0);
 				g.setColor(white(.08f));
-				g.fillPolygon(new int[]{w * 55 / 100, w * 68 / 100, w * 50 / 100, w * 37 / 100}, new int[]{0, 0, h, h}, 4);
+				wedge(g, h, w * 55 / 100, w * 68 / 100, w * 50 / 100, w * 37 / 100);
 				g.setColor(alpha(0, .14f));
-				g.fillPolygon(new int[]{w * 80 / 100, w, w, w * 66 / 100}, new int[]{0, 0, h, h}, 4);
+				wedge(g, h, w * 80 / 100, w, w, w * 66 / 100);
 				shine(g, w, white(.5f * (1 - pr)));
 				if (sweep >= 0)
 				{
@@ -1037,7 +1037,7 @@ final class Controls
 					{
 						float x = ((phase / 18 + i * w / 3f) % (w + 30)) - 15;
 						g.setPaint(new GradientPaint(x - 14, 0, alpha(0xFFE08A, 0), x, h, alpha(0xFFE08A, .28f)));
-						g.fillPolygon(new int[]{(int) x - 14, (int) x + 6, (int) x + 16, (int) x - 4}, new int[]{0, 0, h, h}, 4);
+						wedge(g, h, (int) x - 14, (int) x + 6, (int) x + 16, (int) x - 4);
 					}
 				}
 				g.setStroke(new BasicStroke(1f));
@@ -1059,7 +1059,8 @@ final class Controls
 					float t = ((phase / 22 + i * 53) % (h + 8)) / (h + 8);
 					int x = (int) ((i * 73 % 97) / 97f * (w - 4)) + 2 + (int) (2 * Math.sin(phase / 300 + i));
 					g.setColor(alpha(Theme.color("moltenEmber"), hv * (1 - t)));
-					g.fillRect(x, (int) (h - t * (h + 4)), i % 3 == 0 ? 2 : 1, i % 3 == 0 ? 2 : 1);
+					int size = i % 3 == 0 ? 2 : 1;
+					g.fillRect(x, (int) (h - t * (h + 4)), size, size);
 				}
 				shine(g, w, white(.08f * (1 - pr)));
 			}
@@ -1153,6 +1154,12 @@ final class Controls
 		{
 			g.setColor(color);
 			g.drawLine(2, 1, w - 3, 1);
+		}
+
+		/** A band from the top edge to the bottom, through the top two {@code xs} then the bottom two. */
+		private static void wedge(Graphics2D g, int h, int... xs)
+		{
+			g.fillPolygon(xs, new int[]{0, 0, h, h}, 4);
 		}
 
 		private static float ease(float t)
