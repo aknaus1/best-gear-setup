@@ -1,6 +1,8 @@
 package com.bestgearsetup;
 
 import java.awt.Rectangle;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import net.runelite.api.*;
 import net.runelite.api.events.*;
 import net.runelite.api.gameval.InterfaceID;
@@ -10,6 +12,7 @@ import net.runelite.client.callback.ClientThread;
 import net.runelite.client.eventbus.Subscribe;
 
 /** Bank title-bar control for the selected setup, styled and placed like Quest Helper's title-bar button. */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class BestGearSetupBankButton
 {
 	// Quest Helper's button geometry: a 25px square at x=408, with its icon inset by 3px.
@@ -30,13 +33,6 @@ class BestGearSetupBankButton
 	private boolean lastAvailable;
 	/** Runs when the player opens the gear layout with this button. */
 	Runnable onLayout = () -> {};
-
-	BestGearSetupBankButton(Client client, ClientThread clientThread, BestGearSetupBankView view)
-	{
-		this.client = client;
-		this.clientThread = clientThread;
-		this.view = view;
-	}
 
 	void start()
 	{

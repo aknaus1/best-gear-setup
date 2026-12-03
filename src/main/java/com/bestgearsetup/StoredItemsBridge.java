@@ -1,12 +1,15 @@
 package com.bestgearsetup;
 
 import java.util.*;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.PluginMessage;
 
 /** Optional integration with DWMS's documented version 1 storage messages; no plugin dependency. */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class StoredItemsBridge
 {
 	static final String NAMESPACE = "dudewheresmystuff";
@@ -24,13 +27,6 @@ final class StoredItemsBridge
 	private String profile;
 	private List<StoredLocation> response;
 	private int ticks;
-
-	StoredItemsBridge(ConfigManager profiles, EventBus eventBus, OwnedItems owned)
-	{
-		this.profiles = profiles;
-		this.eventBus = eventBus;
-		this.owned = owned;
-	}
 
 	/**
 	 * Client thread, after DWMS has handled this tick. Transfers request a fresh snapshot at once and again on the

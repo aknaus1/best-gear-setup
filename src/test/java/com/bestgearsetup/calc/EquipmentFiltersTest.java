@@ -112,7 +112,7 @@ public class EquipmentFiltersTest
 		Gear mask = item(8921, "black mask", Slot.HEAD);
 		mask.setMeleeStr(50);
 		// As in the bundled snapshot: 10 Defence, 20 Strength and 40 combat.
-		EquipmentRequirements.get().applyReviewed(mask);
+		EquipmentRequirements.get().resolve(mask, id -> 0, id -> false).applyTo(mask);
 		GameData data = TestData.gameData(Arrays.asList(sword, mask), Collections.emptyList());
 		PlayerLevels levels = new PlayerLevels(1, 20, 10, 1, 1, 1, 10, 1);
 		// Large boosts may change damage, but must not grant permission to equip the mask.

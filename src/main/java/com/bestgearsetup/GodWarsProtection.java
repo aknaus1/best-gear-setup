@@ -66,10 +66,9 @@ public final class GodWarsProtection
 		{
 			Names.NameList names = ITEMS.get(god);
 			List<Gear> items = new ArrayList<>();
-			for (Slot slot : Slot.values())
-				for (Gear item : data.getItems(slot))
-					if (names.matches(item.getName()) && unusable.apply(item) == null)
-						items.add(item);
+			for (Gear item : data.allItems())
+				if (names.matches(item.getName()) && unusable.apply(item) == null)
+					items.add(item);
 			items.sort(Comparator.comparing((Gear item) -> !owned.test(item.getId())).thenComparingLong(item ->
 			{
 				long cost = price.applyAsLong(item);

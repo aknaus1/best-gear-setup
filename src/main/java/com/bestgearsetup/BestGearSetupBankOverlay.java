@@ -2,9 +2,10 @@ package com.bestgearsetup;
 
 import com.bestgearsetup.ui.Tour;
 import java.awt.*;
-import java.util.Set;
+import java.util.*;
 import javax.inject.Inject;
 import net.runelite.api.Client;
+import net.runelite.api.Point;
 import net.runelite.api.widgets.Widget;
 import net.runelite.api.widgets.WidgetItem;
 import net.runelite.client.game.ItemManager;
@@ -67,9 +68,9 @@ class BestGearSetupBankOverlay extends WidgetItemOverlay
 
 	private void markMissing(Graphics2D graphics)
 	{
-		net.runelite.api.Point mouse = client.getMouseCanvasPosition();
+		Point mouse = client.getMouseCanvasPosition();
 		Composite composite = graphics.getComposite();
-		for (java.util.Map.Entry<Rectangle, Integer> cell : bankView.missingCells().entrySet())
+		for (Map.Entry<Rectangle, Integer> cell : bankView.missingCells().entrySet())
 		{
 			Rectangle bounds = cell.getKey();
 			graphics.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.35f));

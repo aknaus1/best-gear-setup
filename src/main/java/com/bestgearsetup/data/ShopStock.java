@@ -1,23 +1,22 @@
 package com.bestgearsetup.data;
 
 import java.util.*;
+import lombok.AccessLevel;
+import lombok.EqualsAndHashCode;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Equipment the player's account can buy from shops, as the Field Guide plugin reports it: the cheapest coin price
  * they qualify for (shop and row requirements met, diary and quest discounts applied), or the other currency it is
  * sold for when no open coin shop has it. An item counts as stocked when its own id or a catalogued variant is.
  */
+@EqualsAndHashCode
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ShopStock
 {
 	private final Map<Integer, Long> coins;
 	/** "375 Tokkul" by item id, for items no coin shop stocks. */
 	private final Map<Integer, String> other;
-
-	private ShopStock(Map<Integer, Long> coins, Map<Integer, String> other)
-	{
-		this.coins = coins;
-		this.other = other;
-	}
 
 	public static ShopStock of(Map<Integer, Long> coins, Map<Integer, String> other)
 	{
@@ -55,18 +54,6 @@ public final class ShopStock
 			other.put((Integer) e.getKey(), (String) e.getValue());
 		}
 		return new ShopStock(coins, other);
-	}
-
-	@Override
-	public boolean equals(Object o)
-	{
-		return o instanceof ShopStock && coins.equals(((ShopStock) o).coins) && other.equals(((ShopStock) o).other);
-	}
-
-	@Override
-	public int hashCode()
-	{
-		return coins.hashCode() * 31 + other.hashCode();
 	}
 
 	public boolean stocks(Gear item)

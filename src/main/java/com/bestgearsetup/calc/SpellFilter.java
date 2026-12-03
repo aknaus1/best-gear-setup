@@ -109,7 +109,7 @@ public final class SpellFilter
 
 	private static Collection<String> split(String csv)
 	{
-		return csv == null ? Collections.emptyList() : java.util.Arrays.asList(csv.split(","));
+		return csv == null ? Collections.emptyList() : Arrays.asList(csv.split(","));
 	}
 
 	private static String normalize(String name)

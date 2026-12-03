@@ -171,16 +171,6 @@ public final class EquipmentRequirements
 		return matched;
 	}
 
-	/**
-	 * Replace API skill fields only for reviewed families. All other equipment keeps its current
-	 * baseline until the local equipment loader is ready. The pegasian exception stays review-only.
-	 */
-	public boolean applyReviewed(Gear item)
-	{
-		Resolution resolution = resolve(item, id -> 0, id -> false);
-		return resolution.applyTo(item);
-	}
-
 	/** Input provenance, not a certificate of quest access or server-side requirement completeness. */
 	public enum Source
 	{
@@ -226,7 +216,7 @@ public final class EquipmentRequirements
 			item.setMagicReq(Math.max(item.getMagicReq(), requirements.getOrDefault("magic", 1)));
 			item.setSlayerReq(Math.max(item.getSlayerReq(), requirements.getOrDefault("slayer", 1)));
 			item.setCombatReq(Math.max(item.getCombatReq(), combat));
-			return !java.util.Arrays.equals(before, levels(item));
+			return !Arrays.equals(before, levels(item));
 		}
 
 		private static int[] levels(Gear item)

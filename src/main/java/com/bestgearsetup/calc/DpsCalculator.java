@@ -1,6 +1,7 @@
 package com.bestgearsetup.calc;
 
 import com.bestgearsetup.data.*;
+import java.util.*;
 import java.util.function.LongUnaryOperator;
 import static com.bestgearsetup.calc.Effects.*;
 import static com.bestgearsetup.calc.CombatRules.*;
@@ -226,9 +227,7 @@ public final class DpsCalculator
 		long baseMax = maxHit;
 		if (named(l, Slot.AMMO, "crystal blessing"))
 		{
-			int pieces = (named(l, Slot.HEAD, "crystal helm") ? 1 : 0)
-				+ (named(l, Slot.BODY, "crystal body") ? 3 : 0) + (named(l, Slot.LEGS, "crystal legs") ? 2 : 0);
-			maxHit = frac(maxHit, 40 + pieces, 40);
+			maxHit = frac(maxHit, 40 + crystalPieces(l), 40);
 		}
 
 		int tier = targetBonus(l, m, ctx, false, false);
@@ -520,8 +519,7 @@ public final class DpsCalculator
 			&& !wName.contains("basic") && !wName.contains("attuned") && !wName.contains("perfected");
 		if (crystal)
 		{
-			int pieces = (named(l, Slot.HEAD, "crystal helm") ? 1 : 0)
-				+ (named(l, Slot.BODY, "crystal body") ? 3 : 0) + (named(l, Slot.LEGS, "crystal legs") ? 2 : 0);
+			int pieces = crystalPieces(l);
 			attRoll = frac(attRoll, 100 + pieces * 5, 100);
 			maxHit = frac(maxHit, 1000 + pieces * 25, 1000);
 		}
@@ -1168,7 +1166,7 @@ public final class DpsCalculator
 	 */
 	static final class Bonuses
 	{
-		static final java.util.Set<String> QUIVERS = new java.util.HashSet<>(java.util.Arrays.asList(
+		static final Set<String> QUIVERS = new HashSet<>(Arrays.asList(
 			"dizana's quiver", "blessed dizana's quiver", "dizana's max cape"));
 
 		int stab;
@@ -1232,5 +1230,12 @@ public final class DpsCalculator
 			}
 			return b;
 		}
+	}
+
+	/** The crystal armour bonus's weight: helm 1, body 3, legs 2. */
+	private static int crystalPieces(Outfit l)
+	{
+		return (named(l, Slot.HEAD, "crystal helm") ? 1 : 0) + (named(l, Slot.BODY, "crystal body") ? 3 : 0)
+			+ (named(l, Slot.LEGS, "crystal legs") ? 2 : 0);
 	}
 }

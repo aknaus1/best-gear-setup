@@ -213,7 +213,7 @@ public class KillSpecialsTest
 		assertEquals(claws, found.getSpecial().getWeapon());
 		// The helm and the claws together are over budget, but the what-if keeps the found setup's special.
 		Setup swap = Optimizers.of(TestData.gameData(Arrays.asList(sword, claws, helm, dearHelm), Collections.emptyList()), ctx,
-			settings, owned::contains, Gear::getPrice).swaps(found, Slot.HEAD, 4).get(0);
+			settings, owned::contains, Gear::getPrice).swaps(found, Slot.HEAD, 4, "").get(0);
 		assertEquals(dearHelm, swap.getLoadout().get(Slot.HEAD));
 		assertEquals(claws, swap.getSpecial().getWeapon());
 		assertTrue(swap.getDps().getDps() > found.getDps().getDps());
