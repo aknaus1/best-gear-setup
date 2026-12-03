@@ -16,24 +16,18 @@ final class SpecialDamage
 	{
 	}
 
-	/** One ordinary roll: accurate damage with equipment effects, or a miss. */
-	private static double single(Rule rule, Outfit l, Context ctx, double acc, long min, long max)
-	{
-		return acc * average(rule, l, ctx, min, max) + (1 - acc) * rule.missDamage();
-	}
-
 	static Dps melee(SpecialAttack s, Outfit l, Context ctx, Rule rule, double acc,
 		long min, long max, long attRoll, long defRoll, int speed)
 	{
 		Monster m = ctx.getMonster();
-		double average;
+		double average = single(rule, l, ctx, acc, min, max);
 		int shown = maximum(rule, l, ctx, max);
 		double shownAccuracy = acc;
 		double interval = speed;
 		switch (s.getKind())
 		{
 			case MULTI:
-				average = s.getHits() * single(rule, l, ctx, acc, min, max);
+				average *= s.getHits();
 				shown *= s.getHits();
 				break;
 			case ABYSSAL_DAGGER:
@@ -67,7 +61,6 @@ final class SpecialDamage
 				shownAccuracy = 1 - Math.pow(1 - acc, 4);
 				break;
 			case HALBERD:
-				average = single(rule, l, ctx, acc, min, max);
 				if (m.getSize() > 1)
 				{
 					double second = Rules.accuracy(m, l, HitChance.single(attRoll * 3 / 4, defRoll));
@@ -77,7 +70,6 @@ final class SpecialDamage
 				break;
 			case SARADOMIN_SWORD:
 			{
-				average = single(rule, l, ctx, acc, min, max);
 				if (EncounterImmunities.classAllowed(m, Combat.MAGIC))
 				{
 					// A guaranteed 1-16 magic hit follows a successful melee hit.
@@ -112,14 +104,13 @@ final class SpecialDamage
 				// Dual macuahuitl: the second half lands only after the first; the set shortens the attack.
 				long first = max / 2;
 				long second = max - first;
-				average = acc * average(rule, l, ctx, min, Math.max(min, first))
-					+ (1 - acc) * rule.missDamage() + acc * single(rule, l, ctx, acc, min, Math.max(min, second));
+				average = single(rule, l, ctx, acc, min, Math.max(min, first))
+					+ acc * single(rule, l, ctx, acc, min, Math.max(min, second));
 				shown = maximum(rule, l, ctx, first) + maximum(rule, l, ctx, second);
 				interval = speed - (1 - (1 - acc) * (1 - acc));
 				break;
 			}
 			default:
-				average = single(rule, l, ctx, acc, min, max);
 				break;
 		}
 		if (s.getName().equals("Arkan blade"))
@@ -297,13 +288,6 @@ final class SpecialDamage
 			ways = ways * (n - i + 1) / i;
 		}
 		return ways * Math.pow(p, k) * Math.pow(1 - p, n - k);
-	}
-
-	/** Ammunition-only max hit of the magic shortbow, magic longbow and Seercull specials. */
-	static long arrowFormula(Outfit l, Context ctx)
-	{
-		int ammo = l.get(Slot.AMMO) == null ? 0 : l.get(Slot.AMMO).getRangedStr();
-		return ((ctx.getRanged() + 10L) * (ammo + 64) + 320) / 640;
 	}
 
 	/** Staves whose specials cast a built-in spell even when the staff normally autocasts. */

@@ -179,6 +179,12 @@ final class Effects
 			: HitDamage.average(rule, min, max);
 	}
 
+	/** One ordinary roll: accurate damage with equipment effects, or a miss. */
+	static double single(Rule rule, Outfit l, Context ctx, double acc, long min, long max)
+	{
+		return acc * average(rule, l, ctx, min, max) + (1 - acc) * rule.missDamage();
+	}
+
 	static int maximum(Rule rule, Outfit l, Context ctx, long max)
 	{
 		return rule.maximum(Math.max(1, damage(l, ctx, max)));
