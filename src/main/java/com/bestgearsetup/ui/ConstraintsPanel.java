@@ -69,9 +69,7 @@ class ConstraintsPanel extends JPanel
 		}
 		lockSlot.addActionListener(e -> locks.suggest());
 		Controls.field(lockSlot);
-		JPanel slotRow = transparent(lockSlot);
-		slotRow.setBorder(new EmptyBorder(0, 0, 4, 0));
-		locks.section.getContent().add(slotRow);
+		locks.section.getContent().add(spaced(lockSlot));
 		locks.addSearch(this::suggestLocks);
 
 		exclusions = new RuleCard("exclusions");
@@ -468,9 +466,7 @@ class ConstraintsPanel extends JPanel
 		remove.addActionListener(e -> onRemove.run());
 		row.add(remove, BorderLayout.EAST);
 
-		JPanel wrap = transparent(row);
-		wrap.setBorder(new EmptyBorder(0, 0, 4, 0));
-		return wrap;
+		return spaced(row);
 	}
 
 	private JLabel itemIcon(int itemId)
@@ -524,6 +520,14 @@ class ConstraintsPanel extends JPanel
 		JLabel label = Controls.caption(text);
 		label.setBorder(new EmptyBorder(4, 0, 2, 0));
 		return transparent(label);
+	}
+
+	/** {@link #transparent}, with a gap below. */
+	private static JPanel spaced(Component c)
+	{
+		JPanel p = transparent(c);
+		p.setBorder(new EmptyBorder(0, 0, 4, 0));
+		return p;
 	}
 
 	/** Lay a component out full width without painting over the card behind it. */
