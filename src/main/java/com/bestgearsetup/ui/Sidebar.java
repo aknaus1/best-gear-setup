@@ -172,10 +172,7 @@ public class Sidebar extends PluginPanel
 		{
 			button.addActionListener(e ->
 			{
-				if (!syncing)
-				{
-					plugin.setConfig(Options.BOSSES_ONLY_KEY, bossesButton.isSelected());
-				}
+				save(Options.BOSSES_ONLY_KEY, bossesButton.isSelected());
 				updateSuggestions();
 			});
 			filterGroup.add(button);
@@ -246,9 +243,9 @@ public class Sidebar extends PluginPanel
 		content.add(choiceRow(phaseRow, phaseBox, "Boss phase", "Temporary state of the named boss"));
 		phaseBox.addActionListener(e ->
 		{
-			if (!syncing && phaseBox.getSelectedItem() != null)
+			if (phaseBox.getSelectedItem() != null)
 			{
-				plugin.setConfig(Options.PHASE_KEY, phaseBox.getSelectedItem());
+				save(Options.PHASE_KEY, phaseBox.getSelectedItem());
 			}
 		});
 		content.add(spacer(6));
@@ -290,10 +287,7 @@ public class Sidebar extends PluginPanel
 		modeBox.addActionListener(e ->
 		{
 			updateBudgetEnabled();
-			if (!syncing)
-			{
-				plugin.setConfig(Options.MODE_KEY, modeBox.getSelectedItem());
-			}
+			save(Options.MODE_KEY, modeBox.getSelectedItem());
 		});
 		settings.add(modeBox);
 
@@ -302,13 +296,7 @@ public class Sidebar extends PluginPanel
 		noGeBox.setFocusable(false);
 		noGeBox.setAlignmentX(LEFT_ALIGNMENT);
 		noGeBox.setToolTipText("Buy only what shops sell you, at your price");
-		noGeBox.addActionListener(e ->
-		{
-			if (!syncing)
-			{
-				plugin.setConfig(Options.NO_GE_KEY, noGeBox.isSelected());
-			}
-		});
+		noGeBox.addActionListener(e -> save(Options.NO_GE_KEY, noGeBox.isSelected()));
 		settings.add(noGeBox);
 
 		budgetRow.setBorder(new EmptyBorder(4, 0, 0, 0));
@@ -425,6 +413,15 @@ public class Sidebar extends PluginPanel
 
 		syncFromConfig();
 		Controls.restyle(this);
+	}
+
+	/** Saves a choice the player made; a choice shown from the saved settings isn't saved again. */
+	private void save(String key, Object value)
+	{
+		if (!syncing)
+		{
+			plugin.setConfig(key, value);
+		}
 	}
 
 	private List<SidebarSection.Accordion> editors()
