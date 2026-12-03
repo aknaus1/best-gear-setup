@@ -37,5 +37,21 @@
   "quest dragon": "Requires antifire + fire shield; quest boss chip damage and special attacks may remain.",
   "karuulm diary": "Karuulm Slayer Dungeon: no heat-protection boots needed (Elite Kourend & Kebos Diary complete).",
   "wyrms": "Wyrms in the Karuulm Slayer Dungeon need boots of stone, boots of brimstone or granite boots (unless the Elite Kourend & Kebos Diary is complete); Wyrmscraig wyrms don't, so boots are not enforced.",
-  "wall beasts": "Wall beasts: a spiny helmet or slayer helmet is needed only to start the fight, so the head slot is not restricted."
+  "wall beasts": "Wall beasts: a spiny helmet or slayer helmet is needed only to start the fight, so the head slot is not restricted.",
+  "divide 3": "Damage / 3, rounded per hit",
+  "divide 2": "Damage / 2, rounded per hit",
+  "divide 4": "Damage / 4, rounded per hit",
+  "kraken divide": "Ranged damage / 7; positive hits stay at least 1",
+  "tekton divide": "Magic damage / 5; positive hits stay at least 1",
+  "fire shield": "Fire shield: damage reduced by 20%",
+  "zulrah reroll": "Hits above 50 rerolled to 45-50",
+  "seren cap": "Each hit limited by a random 22-24 cap",
+  "verzik melee cap": "P1: each hit limited by a random 0-10 cap",
+  "verzik other cap": "P1: each hit limited by a random 0-3 cap",
+  "silver cap": "Silver weapon damage capped at 10",
+  "totem": "Nightmare totem: double Magic damage",
+  "sire transition": "Transition: damage / 2 per hit",
+  "tail cap": "Tail: random 0-4 damage cap",
+  "tail earth cap": "Tail: random 0-9 earth spell cap",
+  "tail crush cap": "Tail: random 0-9 crush cap, minimum 1 including misses"
 }

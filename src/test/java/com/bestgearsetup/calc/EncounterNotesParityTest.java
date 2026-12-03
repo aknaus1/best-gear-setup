@@ -13,7 +13,7 @@ import org.junit.Test;
 /** The notes moved into encounter-notes.json must read exactly as the original Java did. */
 public class EncounterNotesParityTest
 {
-	/** Verbatim copies of the encounter, restriction, dragonfire and slayer notes before the move. */
+	/** Verbatim copies of the encounter, restriction, dragonfire, slayer and mitigation-rule notes before the move. */
 	private static final Map<String, String> LEGACY = new LinkedHashMap<>();
 
 	static
@@ -48,6 +48,22 @@ public class EncounterNotesParityTest
 		LEGACY.put("karuulm diary", "Karuulm Slayer Dungeon: no heat-protection boots needed (Elite Kourend & Kebos Diary complete).");
 		LEGACY.put("wyrms", "Wyrms in the Karuulm Slayer Dungeon need boots of stone, boots of brimstone or granite boots (unless the Elite Kourend & Kebos Diary is complete); Wyrmscraig wyrms don't, so boots are not enforced.");
 		LEGACY.put("wall beasts", "Wall beasts: a spiny helmet or slayer helmet is needed only to start the fight, so the head slot is not restricted.");
+		LEGACY.put("divide 3", "Damage / 3, rounded per hit");
+		LEGACY.put("divide 2", "Damage / 2, rounded per hit");
+		LEGACY.put("divide 4", "Damage / 4, rounded per hit");
+		LEGACY.put("kraken divide", "Ranged damage / 7; positive hits stay at least 1");
+		LEGACY.put("tekton divide", "Magic damage / 5; positive hits stay at least 1");
+		LEGACY.put("fire shield", "Fire shield: damage reduced by 20%");
+		LEGACY.put("zulrah reroll", "Hits above 50 rerolled to 45-50");
+		LEGACY.put("seren cap", "Each hit limited by a random 22-24 cap");
+		LEGACY.put("verzik melee cap", "P1: each hit limited by a random 0-10 cap");
+		LEGACY.put("verzik other cap", "P1: each hit limited by a random 0-3 cap");
+		LEGACY.put("silver cap", "Silver weapon damage capped at 10");
+		LEGACY.put("totem", "Nightmare totem: double Magic damage");
+		LEGACY.put("sire transition", "Transition: damage / 2 per hit");
+		LEGACY.put("tail cap", "Tail: random 0-4 damage cap");
+		LEGACY.put("tail earth cap", "Tail: random 0-9 earth spell cap");
+		LEGACY.put("tail crush cap", "Tail: random 0-9 crush cap, minimum 1 including misses");
 	}
 
 	@Test

@@ -15,22 +15,22 @@ final class Mitigation
 	private static final Names.NameList DEMONBANE_MELEE = Names.list("demonbane melee weapons");
 	private static final Names.NameList ABYSSAL_WEAPONS = Names.list("abyssal weapons");
 	private static final Rule NONE = scaled(1, 1, false, null);
-	private static final Rule THIRD = scaled(1, 3, false, "Damage / 3, rounded per hit");
-	private static final Rule HALF = scaled(1, 2, false, "Damage / 2, rounded per hit");
-	private static final Rule QUARTER = scaled(1, 4, false, "Damage / 4, rounded per hit");
-	private static final Rule KRAKEN = scaled(1, 7, true, "Ranged damage / 7; positive hits stay at least 1");
-	private static final Rule TEKTON = scaled(1, 5, true, "Magic damage / 5; positive hits stay at least 1");
-	private static final Rule TD_SHIELD = scaled(4, 5, true, "Fire shield: damage reduced by 20%");
-	private static final Rule ZULRAH = new Rule(1, 1, false, 50, 45, true, "Hits above 50 rerolled to 45-50", 0, false, 1, 1);
-	private static final Rule SEREN = capped(2, 22, false, "Each hit limited by a random 22-24 cap");
-	private static final Rule VERZIK_MELEE = capped(10, 0, false, "P1: each hit limited by a random 0-10 cap");
-	private static final Rule VERZIK_OTHER = capped(3, 0, false, "P1: each hit limited by a random 0-3 cap");
-	private static final Rule SILVER_CAP = capped(0, 10, false, "Silver weapon damage capped at 10");
-	private static final Rule TOTEM = scaled(2, 1, false, "Nightmare totem: double Magic damage");
-	private static final Rule SIRE_TRANSITION = scaled(1, 2, false, "Transition: damage / 2 per hit");
-	private static final Rule HUEY_OTHER = capped(4, 0, false, "Tail: random 0-4 damage cap");
-	private static final Rule HUEY_EARTH = capped(9, 0, false, "Tail: random 0-9 earth spell cap");
-	private static final Rule HUEY_CRUSH = capped(9, 0, true, "Tail: random 0-9 crush cap, minimum 1 including misses");
+	private static final Rule THIRD = scaled(1, 3, false, "divide 3");
+	private static final Rule HALF = scaled(1, 2, false, "divide 2");
+	private static final Rule QUARTER = scaled(1, 4, false, "divide 4");
+	private static final Rule KRAKEN = scaled(1, 7, true, "kraken divide");
+	private static final Rule TEKTON = scaled(1, 5, true, "tekton divide");
+	private static final Rule TD_SHIELD = scaled(4, 5, true, "fire shield");
+	private static final Rule ZULRAH = new Rule(1, 1, false, 50, 45, true, note("zulrah reroll"), 0, false, 1, 1);
+	private static final Rule SEREN = capped(2, 22, false, "seren cap");
+	private static final Rule VERZIK_MELEE = capped(10, 0, false, "verzik melee cap");
+	private static final Rule VERZIK_OTHER = capped(3, 0, false, "verzik other cap");
+	private static final Rule SILVER_CAP = capped(0, 10, false, "silver cap");
+	private static final Rule TOTEM = scaled(2, 1, false, "totem");
+	private static final Rule SIRE_TRANSITION = scaled(1, 2, false, "sire transition");
+	private static final Rule HUEY_OTHER = capped(4, 0, false, "tail cap");
+	private static final Rule HUEY_EARTH = capped(9, 0, false, "tail earth cap");
+	private static final Rule HUEY_CRUSH = capped(9, 0, true, "tail crush cap");
 
 	private Mitigation()
 	{
@@ -39,13 +39,13 @@ final class Mitigation
 	/** Every hit multiplied by a fraction and rounded down. */
 	private static Rule scaled(int numerator, int divisor, boolean positiveMinimum, String detail)
 	{
-		return new Rule(numerator, divisor, positiveMinimum, -1, 0, false, detail, 0, false, 1, 1);
+		return new Rule(numerator, divisor, positiveMinimum, -1, 0, false, note(detail), 0, false, 1, 1);
 	}
 
 	/** Every hit limited by a random cap from offset to offset + limit. */
 	private static Rule capped(int limit, int offset, boolean outputMinimum, String detail)
 	{
-		return new Rule(1, 1, false, limit, offset, false, detail, 0, outputMinimum, 1, 1);
+		return new Rule(1, 1, false, limit, offset, false, note(detail), 0, outputMinimum, 1, 1);
 	}
 
 	static Combat olmPreferredClass(Monster monster)
