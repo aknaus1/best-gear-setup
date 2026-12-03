@@ -279,9 +279,7 @@ public class Optimizer
 	{
 		if (r == null || kept == null)
 			return r != null;
-		double a = metric(r.getDps());
-		double b = metric(kept.getDps());
-		return a > b + EPS || Math.abs(a - b) <= EPS && tieCompare(r, kept) < 0;
+		return better(metric(r.getDps()), tieCompare(r, kept), metric(kept.getDps()), 0);
 	}
 
 	/**
@@ -426,7 +424,13 @@ public class Optimizer
 		Outfit worn = setup.getLoadout();
 		String query = search.trim().toLowerCase(Locale.ROOT);
 		List<Found> found = new ArrayList<>();
-		for (Gear item : swapCandidates(worn, slot, cls))
+		// Wearable items for the slot, whatever the budget or ownership: none for the shield beside a two-handed weapon.
+		Gear weapon = worn.getWeapon();
+		for (Gear item : slot == Slot.SHIELD && weapon.isTwoHanded() ? Collections.<Gear>emptyList()
+			: withoutCosmeticCopies(data.getItems(slot).stream()
+				.filter(item -> (slot == Slot.WEAPON ? supports(item, cls) : slot != Slot.AMMO || ammoFits(weapon, item))
+					&& equipmentAllowed(item) && levels.canEquip(item))
+				.collect(Collectors.toList())))
 		{
 			if (!item.getName().toLowerCase(Locale.ROOT).contains(query))
 				continue;
@@ -506,17 +510,6 @@ public class Optimizer
 		}
 	}
 
-	/** Wearable items for the slot, whatever the budget or ownership: none for the shield beside a two-handed weapon. */
-	private List<Gear> swapCandidates(Outfit worn, Slot slot, Combat cls)
-	{
-		Gear weapon = worn.getWeapon();
-		return slot == Slot.SHIELD && weapon.isTwoHanded() ? Collections.emptyList()
-			: withoutCosmeticCopies(data.getItems(slot).stream()
-				.filter(item -> (slot == Slot.WEAPON ? supports(item, cls) : slot != Slot.AMMO || ammoFits(weapon, item))
-					&& equipmentAllowed(item) && levels.canEquip(item))
-				.collect(Collectors.toList()));
-	}
-
 	/** Whether the weapon can fire the ammunition, or wear it in the ammo slot when it fires nothing (a blessing). */
 	private static boolean ammoFits(Gear weapon, Gear ammo)
 	{
@@ -543,7 +536,7 @@ public class Optimizer
 			l.set(Slot.AMMO, ammo.isEmpty() ? null : ammo.get(0));
 			l = ammo.isEmpty() ? null : l;
 		}
-		return l == null || bestOption(l, options(item, cls)) <= 0 ? null : l;
+		return l == null || bestOption(l, options(item, cls, false)) <= 0 ? null : l;
 	}
 
 	/**
@@ -610,7 +603,7 @@ public class Optimizer
 	 */
 	private Found exactWeapon(Gear weapon, Combat cls, Map<Slot, List<Gear>> candidates)
 	{
-		List<Option> options = options(weapon, cls);
+		List<Option> options = options(weapon, cls, false);
 		boolean fires = firesAmmoSlot(weapon);
 		boolean loads = loadsAmmo(weapon);
 		List<Gear> ammo = fires || loads ? compatibleAmmo(weapon, fires) : Collections.singletonList(null);
@@ -637,7 +630,18 @@ public class Optimizer
 		{
 			Outfit base = new Outfit();
 			base.set(Slot.WEAPON, weapon);
-			applyLocks(base, weapon, fires);
+			// Put locked items / empties in place. Locked slots are then left out of the search.
+			for (Slot slot : settings.getLocks().keySet())
+			{
+				// A locked ammo slot is handled by compatibleAmmo(): the ammo list is restricted to the locked ammo.
+				if (slot == Slot.WEAPON || (slot == Slot.SHIELD && weapon.isTwoHanded()) || slot == Slot.AMMO && fires)
+				{
+					continue;
+				}
+				// EMPTY stays empty; FILL is filled after the search.
+				Gear locked = lockedItem(slot);
+				base.set(slot, locked != null && usable(locked) ? locked : null);
+			}
 			if (fires)
 				base.set(Slot.AMMO, a);
 			else
@@ -854,18 +858,16 @@ public class Optimizer
 
 	private boolean setPiece(Gear item)
 	{
-		Boolean known = setPieces.get(item);
-		if (known == null)
+		return setPieces.computeIfAbsent(item, i ->
 		{
-			known = false;
+			boolean known = false;
 			for (JsonElement set : SETS)
 			{
 				for (JsonElement piece : set.getAsJsonObject().getAsJsonArray("pieces"))
-					known |= namedAny(item, piece.getAsJsonArray());
+					known |= namedAny(i, piece.getAsJsonArray());
 			}
-			setPieces.put(item, known);
-		}
-		return known;
+			return known;
+		});
 	}
 
 	/** Whether the item has one of a set piece's names (after its slot). */
@@ -1322,7 +1324,7 @@ public class Optimizer
 	/** {@link #bestOption} over the weapon's allowed options; package-private to test option choice alone. */
 	double scoreWithBestOption(Outfit l, Combat cls)
 	{
-		return bestOption(l, options(l.getWeapon(), cls));
+		return bestOption(l, options(l.getWeapon(), cls, false));
 	}
 
 	/** Scores the loadout; true when it became the best (or ties it). */
@@ -1370,24 +1372,6 @@ public class Optimizer
 				kept.add(p);
 		}
 		return kept;
-	}
-
-	/** Put locked items / empties in place. Locked slots are then left out of the search. */
-	private void applyLocks(Outfit l, Gear weapon, boolean firesAmmo)
-	{
-		for (Map.Entry<Slot, Lock> e : settings.getLocks().entrySet())
-		{
-			Slot slot = e.getKey();
-			Lock lock = e.getValue();
-			// A locked ammo slot is handled by compatibleAmmo(): the ammo list is restricted to the locked ammo.
-			if (slot == Slot.WEAPON || (slot == Slot.SHIELD && weapon.isTwoHanded()) || slot == Slot.AMMO && firesAmmo)
-			{
-				continue;
-			}
-			// EMPTY stays empty; FILL is filled after the search.
-			Gear locked = lock.getKind() == Lock.Kind.ITEM ? data.getItem(slot, lock.getItemId()) : null;
-			l.set(slot, locked != null && usable(locked) ? locked : null);
-		}
 	}
 
 	private Dps calculate(Outfit l)
@@ -1446,8 +1430,11 @@ public class Optimizer
 			return null;
 		}
 		Specced best = special(worn, cls, ordinary, wornCost, regen(worn));
-		Outfit lit = withLightbearer(worn);
-		if (lit != null)
+		Gear ring = data.getItem(Slot.RING, ItemID.LIGHTBEARER);
+		Outfit lit = worn.copy();
+		lit.set(Slot.RING, ring);
+		if (ring != null && !lightbearer(worn) && !settings.getLocks().containsKey(Slot.RING) && usable(ring)
+			&& protectedSetup(lit) && withinWildernessRisk(lit))
 		{
 			Dps litOrdinary = calculate(lit);
 			long litCost = cost(lit);
@@ -1482,18 +1469,6 @@ public class Optimizer
 	}
 
 	/** The worn setup with lightbearer in place of its ring, or null when it can't or already does. */
-	private Outfit withLightbearer(Outfit worn)
-	{
-		Gear ring = data.getItem(Slot.RING, ItemID.LIGHTBEARER);
-		if (ring == null || lightbearer(worn) || settings.getLocks().containsKey(Slot.RING) || !usable(ring))
-		{
-			return null;
-		}
-		Outfit lit = worn.copy();
-		lit.set(Slot.RING, ring);
-		return protectedSetup(lit) && withinWildernessRisk(lit) ? lit : null;
-	}
-
 	/**
 	 * Candidates are the worn weapon and every usable weapon of the same combat class with a damaging spec,
 	 * held with the worn armour, plus an off-hand when a one-handed spec weapon leaves the shield slot empty.
@@ -1526,9 +1501,15 @@ public class Optimizer
 				}
 				// The ammunition, then the off-hand, that make this spec hit hardest (they hardly interact, and
 				// trying every pair would multiply the candidates).
-				Held ammoChoice = strongest(worn, base, Slot.AMMO, specAmmo(worn, weapon), weaponCost, wornCost);
-				Held choice = ammoChoice == null ? null
-					: strongest(worn, ammoChoice.getLoadout(), Slot.SHIELD, offhands(worn, weapon), ammoChoice.getCost(), wornCost);
+				// For an ammo-slot spec weapon, each compatible ammunition (the worn one kept as null when it fits); for a
+				// one-handed spec weapon leaving the worn shield slot empty, no off-hand or a candidate shield.
+				Held ammoChoice = strongest(worn, base, Slot.AMMO, same || !firesAmmoSlot(weapon) ? Collections.singletonList(null)
+					: compatibleAmmo(weapon, true).stream().map(a -> a == worn.get(Slot.AMMO) ? null : a).collect(Collectors.toList()),
+					weaponCost, wornCost);
+				Held choice = ammoChoice == null ? null : strongest(worn, ammoChoice.getLoadout(), Slot.SHIELD,
+					weapon.isTwoHanded() || worn.get(Slot.SHIELD) != null || settings.getLocks().containsKey(Slot.SHIELD)
+					? Collections.singletonList(null) : Stream.concat(Stream.of((Gear) null), specShields.stream())
+					.collect(Collectors.toList()), ammoChoice.getCost(), wornCost);
 				if (choice == null)
 				{
 					continue;
@@ -1544,7 +1525,23 @@ public class Optimizer
 				}
 				else
 				{
-					SpecialRotation.Fight fight = drainingFight(worn, held, opening, drainedOrdinary);
+					// Ordinary and spec attacks once drains land; each state is calculated once.
+					Map<Specials, Dps> specs = new HashMap<>();
+					specs.put(Specials.NONE, opening);
+					SpecialRotation.Fight fight = new SpecialRotation.Fight()
+					{
+						@Override
+						public Dps ordinary(Specials drains)
+						{
+							return drainedOrdinary.computeIfAbsent(drains, d -> Calc.calculate(worn, ctx.withDrains(d)));
+						}
+
+						@Override
+						public Dps spec(Specials drains)
+						{
+							return specs.computeIfAbsent(drains, d -> Calc.calculate(held, specCtx.withDrains(d)));
+						}
+					};
 					blend = SpecialRotation.draining(fight, spec.getDrain(), spec.getEnergy(), hp,
 						settings.getSpecEnergy(), regen, settings.getDrainSpecs() == DrainSpecs.ALL_MISS);
 					// Shown as the ordinary attacks after one landed spec of average damage.
@@ -1571,45 +1568,6 @@ public class Optimizer
 			}
 		}
 		return best;
-	}
-
-	/** Ordinary and spec attacks once drains land; each state is calculated once. */
-	private SpecialRotation.Fight drainingFight(Outfit worn, Outfit held, Dps opening,
-		Map<Specials, Dps> drainedOrdinary)
-	{
-		Map<Specials, Dps> specs = new HashMap<>();
-		specs.put(Specials.NONE, opening);
-		return new SpecialRotation.Fight()
-		{
-			@Override
-			public Dps ordinary(Specials drains)
-			{
-				return drainedOrdinary.computeIfAbsent(drains, d -> Calc.calculate(worn, ctx.withDrains(d)));
-			}
-
-			@Override
-			public Dps spec(Specials drains)
-			{
-				return specs.computeIfAbsent(drains, d -> Calc.calculate(held, specCtx.withDrains(d)));
-			}
-		};
-	}
-
-	/**
-	 * Off-hands to hold with the spec weapon: none, or when a one-handed spec weapon leaves the worn shield
-	 * slot empty (after a two-handed main weapon), the class's candidate shields too.
-	 */
-	private List<Gear> offhands(Outfit worn, Gear weapon)
-	{
-		if (weapon.isTwoHanded() || worn.get(Slot.SHIELD) != null || settings.getLocks().containsKey(Slot.SHIELD)
-			|| specShields.isEmpty())
-		{
-			return Collections.singletonList(null);
-		}
-		List<Gear> out = new ArrayList<>();
-		out.add(null);
-		out.addAll(specShields);
-		return out;
 	}
 
 	/**
@@ -1645,19 +1603,6 @@ public class Optimizer
 			}
 		}
 		return best;
-	}
-
-	/**
-	 * Ammunition to equip with the spec weapon: none to change (null), or for an ammo-slot spec weapon each
-	 * compatible ammunition, with the worn ammunition kept as null when it fits. Empty when none can be used.
-	 */
-	private List<Gear> specAmmo(Outfit worn, Gear weapon)
-	{
-		if (weapon == worn.getWeapon() || !firesAmmoSlot(weapon))
-		{
-			return Collections.singletonList(null);
-		}
-		return compatibleAmmo(weapon, true).stream().map(a -> a == worn.get(Slot.AMMO) ? null : a).collect(Collectors.toList());
 	}
 
 	/**
@@ -1977,7 +1922,8 @@ public class Optimizer
 			case RANGED:
 				m.add(Gear::getRangedBonus);
 				m.add(Gear::getRangedStr);
-				if (settings.getStyles().contains(Style.Type.ATLATL) || strengthRangedWeaponUsable())
+				if (settings.getStyles().contains(Style.Type.ATLATL)
+					|| data.getItems(Slot.WEAPON).stream().anyMatch(w -> scalesWithStrength(w) && !isAtlatl(w) && usable(w)))
 				{
 					// The atlatl and Hunter's spear hit with melee strength but aim with ranged attack.
 					m.add(Gear::getMeleeStr);
@@ -1998,11 +1944,6 @@ public class Optimizer
 			}
 		}
 		return m;
-	}
-
-	private boolean strengthRangedWeaponUsable()
-	{
-		return data.getItems(Slot.WEAPON).stream().anyMatch(w -> scalesWithStrength(w) && !isAtlatl(w) && usable(w));
 	}
 
 	/**
@@ -2162,7 +2103,7 @@ public class Optimizer
 		// only one of exact duplicates.
 		Gear a = pool.get(j);
 		Gear b = pool.get(i);
-		return betterBonuses(a, b) || noWorseBonuses(a, b) && noWorseBonuses(b, a) && preferredDuplicate(a, b);
+		return noWorseBonuses(a, b) && (!noWorseBonuses(b, a) || preferredDuplicate(a, b));
 	}
 
 	/** Whether another item in the pool is an exact duplicate of this one that is preferred to it. */
@@ -2191,12 +2132,6 @@ public class Optimizer
 		return catalogueA ? a.getId() > b.getId() : a.getId() < b.getId();
 	}
 
-	/** Prefer a strict stat upgrade when score and acquisition cost tie; avoid arbitrary swap cycles. */
-	private static boolean betterBonuses(Gear candidate, Gear current)
-	{
-		return noWorseBonuses(candidate, current) && !noWorseBonuses(current, candidate);
-	}
-
 	/** Package-private: {@link CosmeticVariants#equivalent} compares the same bonuses. */
 	static boolean noWorseBonuses(Gear candidate, Gear current)
 	{
@@ -2215,23 +2150,11 @@ public class Optimizer
 		List<Gear> byHand = new ArrayList<>();
 		for (Gear w : data.getItems(Slot.WEAPON))
 		{
-			if (!usable(w))
-			{
-				continue;
-			}
 			Outfit alone = new Outfit();
 			alone.set(Slot.WEAPON, w);
-			if (!withinWildernessRisk(alone))
-			{
-				continue;
-			}
 			// Locks restrict the candidates but never bypass wear or availability rules.
-			if (weaponLock != null && (weaponLock.getKind() != Lock.Kind.ITEM || w.getId() != weaponLock.getItemId()
-				|| settings.getExcluded().contains(w.getId())))
-			{
-				continue;
-			}
-			if (handsReason(w) != null)
+			if (!usable(w) || !withinWildernessRisk(alone) || weaponLock != null && (weaponLock.getKind() != Lock.Kind.ITEM
+				|| w.getId() != weaponLock.getItemId()) || handsReason(w) != null)
 			{
 				continue;
 			}
@@ -2307,9 +2230,7 @@ public class Optimizer
 		if (fireProtectionRequired == null)
 		{
 			Lock lock = settings.getLocks().get(Slot.SHIELD);
-			Lock weaponLock = settings.getLocks().get(Slot.WEAPON);
-			Gear lockedWeapon = weaponLock == null || weaponLock.getKind() != Lock.Kind.ITEM ? null
-				: data.getItem(Slot.WEAPON, weaponLock.getItemId());
+			Gear lockedWeapon = lockedItem(Slot.WEAPON);
 			boolean shieldFree = lockedWeapon == null || !lockedWeapon.isTwoHanded();
 			boolean possible = Dragonfire.protects(monster, (Gear) null, settings, levels);
 			boolean shieldPossible = false;
@@ -2358,7 +2279,7 @@ public class Optimizer
 	{
 		Outfit l = new Outfit();
 		l.set(Slot.WEAPON, weapon);
-		for (String raw : weapon.getStyles() == null ? Collections.<String>emptyList() : weapon.getStyles())
+		for (String raw : weapon.getStyles())
 		{
 			Style style = Style.parse(raw);
 			if (style != null && classOf(style) == cls)
@@ -2373,11 +2294,6 @@ public class Optimizer
 		return false;
 	}
 
-	private List<Option> options(Gear weapon, Combat cls)
-	{
-		return options(weapon, cls, false);
-	}
-
 	/** @param anyType allow every attack type of the class, not just the searched tab's (spec weapons) */
 	private List<Option> options(Gear weapon, Combat cls, boolean anyType)
 	{
@@ -2386,7 +2302,8 @@ public class Optimizer
 		boolean byHand = cls == Combat.MAGIC && !anyType && !ctx.getModifiers().isSpecialAttack()
 			&& !settings.isPreventManualCast() && styleAllowed(weapon, Style.MANUAL_CAST, false);
 		// Any weapon can cast a spell by hand, including one it can't autocast, unless the spell needs its own staff.
-		List<Spell> spells = cls == Combat.MAGIC ? strongest(byHand ? autocastableSpells : spellsFor(weapon), weapon)
+		List<Spell> spells = cls == Combat.MAGIC ? strongest(byHand ? autocastableSpells : autocastableSpells.stream()
+			.filter(spell -> spell.castableWith(weapon.getCombatId())).collect(Collectors.toList()), weapon)
 			: Collections.emptyList();
 		boolean autocasts = false;
 		boolean handOnly = HAND_CAST_STAVES.matches(weapon.getLowerCombatName());
@@ -2479,11 +2396,6 @@ public class Optimizer
 	public static boolean staffBound(Spell spell)
 	{
 		return STAFF_BOUND_SPELLS.matches(spell.getLowerName());
-	}
-
-	private List<Spell> spellsFor(Gear weapon)
-	{
-		return autocastableSpells.stream().filter(spell -> spell.castableWith(weapon.getCombatId())).collect(Collectors.toList());
 	}
 
 	/** Spells that pass every non-weapon gate and the spell filter, in data order. */
@@ -2598,20 +2510,24 @@ public class Optimizer
 		{
 			// The player chose to wear a locked item, so an owned-only search uses it even when it isn't held.
 			// It still costs what buying it would (itemCost), so the result shows the price to pay.
-			return locked(item);
+			return item.getSlot() != null && lockedItem(item.getSlot()) == item;
 		}
-		if (DiaryRewards.isReward(item.getId()))
+		if (DiaryRewards.isReward(item.getId()) || !purchasable(item))
 		{
 			return false;
 		}
-		return purchasable(item) && withinBudget(item);
+		// An unpriced purchase cannot be shown to fit a budget; uncounted ammunition needs no price. Only items
+		// used up per attack (ammo-slot ammunition, blowpipe darts, thrown weapons) are ammunition here: armour and
+		// reusable weapons with ranged bonuses are still bought once and need a price.
+		long price = price(item);
+		return ItemCosts.isKnown(price) ? price <= settings.getBudget() : settings.getAmmoCount() <= 0 && consumedPerAttack(item);
 	}
 
-	/** Whether the item is the one locked into its slot. */
-	private boolean locked(Gear item)
+	/** The item the slot is locked to, or null. */
+	private Gear lockedItem(Slot slot)
 	{
-		Lock lock = item.getSlot() == null ? null : settings.getLocks().get(item.getSlot());
-		return lock != null && lock.getKind() == Lock.Kind.ITEM && data.getItem(item.getSlot(), lock.getItemId()) == item;
+		Lock lock = settings.getLocks().get(slot);
+		return lock == null || lock.getKind() != Lock.Kind.ITEM ? null : data.getItem(slot, lock.getItemId());
 	}
 
 	/**
@@ -2688,7 +2604,7 @@ public class Optimizer
 		boolean anyStyle = false;
 		for (Combat cls : Combat.values())
 		{
-			if (!supports(weapon, cls) || !EncounterImmunities.classAllowed(monster, cls) || options(weapon, cls).isEmpty())
+			if (!supports(weapon, cls) || !EncounterImmunities.classAllowed(monster, cls) || options(weapon, cls, false).isEmpty())
 			{
 				continue;
 			}
@@ -2740,21 +2656,6 @@ public class Optimizer
 	{
 		long price = priceFn.applyAsLong(item);
 		return ItemCosts.isKnown(price) ? price : ItemCosts.UNKNOWN;
-	}
-
-	/**
-	 * An unpriced purchase cannot be shown to fit a budget; uncounted ammunition needs no price. Only items
-	 * used up per attack (ammo-slot ammunition, blowpipe darts, thrown weapons) are ammunition here: armour and
-	 * reusable weapons with ranged bonuses are still bought once and need a price.
-	 */
-	private boolean withinBudget(Gear item)
-	{
-		long price = price(item);
-		if (!ItemCosts.isKnown(price))
-		{
-			return settings.getAmmoCount() <= 0 && consumedPerAttack(item);
-		}
-		return price <= settings.getBudget();
 	}
 
 	private boolean unpriced(Gear item)
