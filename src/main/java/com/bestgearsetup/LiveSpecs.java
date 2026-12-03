@@ -2,8 +2,7 @@ package com.bestgearsetup;
 
 import java.util.*;
 import java.util.function.Consumer;
-import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
+import lombok.*;
 import net.runelite.api.*;
 import net.runelite.api.coords.WorldArea;
 import net.runelite.api.events.*;
@@ -144,25 +143,15 @@ final class LiveSpecs
 		}
 		else if (tick == hitsplatTick)
 		{
-			if (weapon == SpecWeapon.TONALZTICS_OF_RALOS)
+			// The weapon's hitsplats (two for Tonalztics) come after same-tick ones such as vengeance or thralls.
+			boolean twoHits = weapon == SpecWeapon.TONALZTICS_OF_RALOS;
+			int count = hitsplats.size();
+			if (count < (twoHits ? 2 : 1))
 			{
-				if (hitsplats.size() < 2)
-				{
-					return;
-				}
-				int count = hitsplats.size();
-				land(weapon, Math.min(hitsplats.get(count - 1).getAmount(), 1)
-					+ Math.min(hitsplats.get(count - 2).getAmount(), 1), specTarget);
+				return;
 			}
-			else
-			{
-				if (hitsplats.isEmpty())
-				{
-					return;
-				}
-				// The weapon's hitsplat comes after same-tick ones such as vengeance or thralls.
-				land(weapon, hitsplats.get(hitsplats.size() - 1).getAmount(), specTarget);
-			}
+			int last = hitsplats.get(count - 1).getAmount();
+			land(weapon, twoHits ? Math.min(last, 1) + Math.min(hitsplats.get(count - 2).getAmount(), 1) : last, specTarget);
 		}
 		else if (tick < hitsplatTick)
 		{

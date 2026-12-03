@@ -150,11 +150,6 @@ public final class ConfigSettings
 	/** Every setting's current value, in table order; each getter is called once. */
 	static Object[] capture(Options config)
 	{
-		Object[] values = new Object[GETTERS.size()];
-		for (int i = 0; i < values.length; i++)
-		{
-			values[i] = GETTERS.get(i).apply(config);
-		}
-		return values;
+		return GETTERS.stream().map(getter -> getter.apply(config)).toArray();
 	}
 }
