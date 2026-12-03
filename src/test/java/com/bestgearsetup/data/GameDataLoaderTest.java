@@ -14,7 +14,7 @@ public class GameDataLoaderTest
 	public void everythingComesFromTheBundledSnapshots() throws Exception
 	{
 		GameDataLoader loader = new GameDataLoader(RuneLiteAPI.GSON);
-		GameData data = loader.loadGameData();
+		Game data = loader.loadGameData();
 		assertFalse(data.getMonsters().isEmpty());
 		assertTrue(data.getItems(Slot.WEAPON).size() > 600);
 		assertTrue(data.getSpells().size() > 40);
@@ -26,7 +26,7 @@ public class GameDataLoaderTest
 		assertEquals(vorkath.getName(), first.getName());
 		// Each lookup is a copy, so search-time adjustments never leak into the bundle.
 		assertNotSame(first, loader.getMonster(vorkath));
-		assertTrue(WikiGameData.get(RuneLiteAPI.GSON).getRetrieved().startsWith("20"));
-		assertTrue(WikiMonsters.get(RuneLiteAPI.GSON).getRetrieved().startsWith("20"));
+		assertTrue(WikiData.get(RuneLiteAPI.GSON).getRetrieved().startsWith("20"));
+		assertTrue(Monsters.get(RuneLiteAPI.GSON).getRetrieved().startsWith("20"));
 	}
 }

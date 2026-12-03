@@ -5,9 +5,9 @@ import static org.junit.Assert.assertNotNull;
 import com.bestgearsetup.BestGearSetupPlugin;
 import com.bestgearsetup.ConfigItemsForTests;
 import com.bestgearsetup.OwnedItems;
-import com.bestgearsetup.calc.SlotLock;
+import com.bestgearsetup.calc.Lock;
 import com.bestgearsetup.calc.SpellFilter;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Slot;
 import com.bestgearsetup.data.Spell;
 import java.awt.Component;
@@ -37,7 +37,7 @@ public class SpellCardLevelsTest
 	private final BestGearSetupPlugin plugin = new BestGearSetupPlugin()
 	{
 		@Override
-		public GameData getGameData()
+		public Game getGameData()
 		{
 			return null;
 		}
@@ -55,7 +55,7 @@ public class SpellCardLevelsTest
 		}
 
 		@Override
-		public Map<Slot, SlotLock> getLocks()
+		public Map<Slot, Lock> getLocks()
 		{
 			return Collections.emptyMap();
 		}

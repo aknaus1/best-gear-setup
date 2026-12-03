@@ -11,7 +11,7 @@ import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.ItemCosts;
 import com.bestgearsetup.OwnershipRules;
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Slot;
 import com.google.gson.Gson;
@@ -73,7 +73,7 @@ public class OptimizerTest
 	private List<Setup> run(SearchMode mode, long budget, Set<Integer> owned,
 		ToLongFunction<Gear> prices, Gear... items)
 	{
-		OptimizerSettings settings = OptimizerSettings.builder()
+		Limits settings = Limits.builder()
 			.mode(mode)
 			.budget(budget)
 			.spellbooks(new HashSet<>(Collections.singletonList("standard")))
@@ -81,11 +81,11 @@ public class OptimizerTest
 		return run(settings, owned, prices, items);
 	}
 
-	private List<Setup> run(OptimizerSettings settings, Set<Integer> owned, ToLongFunction<Gear> prices,
+	private List<Setup> run(Limits settings, Set<Integer> owned, ToLongFunction<Gear> prices,
 		Gear... items)
 	{
-		GameData data = TestData.gameData(Arrays.asList(items), Collections.emptyList());
-		CombatContext ctx = TestFactories.combatContext(monster(100, 20), PlayerLevels.maxed(), false, true, piety());
+		Game data = TestData.gameData(Arrays.asList(items), Collections.emptyList());
+		Context ctx = TestFactories.combatContext(monster(100, 20), Levels.maxed(), false, true, piety());
 		return com.bestgearsetup.calc.Optimizers.of(data, ctx, settings, owned::contains, prices).optimize(Combat.MELEE, () -> false, done -> { });
 	}
 
@@ -202,7 +202,7 @@ public class OptimizerTest
 		plateauCape.setMeleeStr(1);
 		plateauCape.setStabDef(5);
 		Set<Integer> owned = new HashSet<>(Arrays.asList(100, 500));
-		OptimizerSettings.OptimizerSettingsBuilder settings = OptimizerSettings.builder().mode(SearchMode.OWNED_ONLY)
+		Limits.LimitsBuilder settings = Limits.builder().mode(SearchMode.OWNED_ONLY)
 			.spellbooks(new HashSet<>(Collections.singletonList("standard")));
 		assertNull(run(settings.fillMode(FillMode.NONE).build(), owned, Gear::getPrice, sword, plateauCape)
 			.get(0).getLoadout().get(Slot.CAPE));
@@ -271,9 +271,9 @@ public class OptimizerTest
 	@Test
 	public void respectsMonsterImmunity()
 	{
-		GameData data = TestData.gameData(Collections.singletonList(sword), Collections.emptyList());
-		CombatContext ctx = TestFactories.combatContext(monster(1, 0, "melee immune"), PlayerLevels.maxed(), false, true, piety());
-		OptimizerSettings settings = OptimizerSettings.builder().mode(SearchMode.UNLIMITED)
+		Game data = TestData.gameData(Collections.singletonList(sword), Collections.emptyList());
+		Context ctx = TestFactories.combatContext(monster(1, 0, "melee immune"), Levels.maxed(), false, true, piety());
+		Limits settings = Limits.builder().mode(SearchMode.UNLIMITED)
 			.spellbooks(Collections.singleton("standard")).build();
 		assertTrue(com.bestgearsetup.calc.Optimizers.of(data, ctx, settings, id -> true, Gear::getPrice)
 			.optimize(Combat.MELEE, () -> false, done -> { }).isEmpty());

@@ -334,7 +334,7 @@ none of the bundled combat spells use.
 
 ## Trip supplies
 
-`TripSupplies` estimates what a trip to a target outside the raids carries for **Kills per trip**. It never
+`Supplies` estimates what a trip to a target outside the raids carries for **Kills per trip**. It never
 changes a search's ranking.
 
 - A kill lasts the target's hitpoints over the setup's DPS, the panel's TTK, with no overkill, respawns or
@@ -359,7 +359,7 @@ changes a search's ranking.
 - Food fills the 28 slots less every bottle, a rune pouch (plus spell items beyond its three runes) and a spec
   switch's weapon, off-hand and ammunition. The food list and its order (best heal at 99 Hitpoints) are in
   `name-lists.json` ("trip foods").
-- Against dragons whose fire protection relies on an antifire (`DragonfireProtection.takesPotion`, never wyverns), the
+- Against dragons whose fire protection relies on an antifire (`Dragonfire.takesPotion`, never wyverns), the
   trip brings a dose for every 6 minutes of combat, 3 for super antifire (Wiki), in four-dose bottles with the
   extended potion as an alternative.
 - Free slots hold the best owned one-bite food (sharks if none). With 4 or more free, up to a quarter each can be

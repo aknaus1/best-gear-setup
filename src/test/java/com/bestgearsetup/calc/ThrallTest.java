@@ -4,10 +4,10 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Monster;
-import com.bestgearsetup.data.WikiGameData;
-import com.bestgearsetup.data.WikiMonsters;
+import com.bestgearsetup.data.WikiData;
+import com.bestgearsetup.data.Monsters;
 import com.google.gson.Gson;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -68,8 +68,8 @@ public class ThrallTest
 	public void bundledDataMarksTheWikiImmuneBosses() throws Exception
 	{
 		Gson gson = RuneLiteAPI.GSON;
-		GameData data = WikiGameData.get(gson).gameData(gson);
-		WikiMonsters monsters = WikiMonsters.get(gson);
+		Game data = WikiData.get(gson).gameData(gson);
+		Monsters monsters = Monsters.get(gson);
 		// Vorkath and the Abyssal Sire are immune per their infoboxes; the Kraken boss is not.
 		assertTrue(Thrall.immune(monsters.monster(data.matchNpc(8059, null, 0).getName())));
 		assertTrue(Thrall.immune(monsters.monster(data.matchNpc(5886, null, 0).getName())));
@@ -80,10 +80,10 @@ public class ThrallTest
 		assertTrue(Thrall.immune(monsters.monster(data.matchNpc(8094, null, 0).getName())));
 	}
 
-	private static CombatContext context(Monster target)
+	private static Context context(Monster target)
 	{
-		PlayerLevels levels = new PlayerLevels(99, 99, 99, 99, 99, 99, 99, 99);
-		return new CombatContext(target, levels, false, 99, 99, 99, 99, null, true);
+		Levels levels = new Levels(99, 99, 99, 99, 99, 99, 99, 99);
+		return new Context(target, levels, false, 99, 99, 99, 99, null, true);
 	}
 
 	private static Monster monster(String name, String... attributes)

@@ -24,9 +24,9 @@ public class AreaDamageTest
 		return l;
 	}
 
-	private static CombatContext context(Monster target, int targets)
+	private static Context context(Monster target, int targets)
 	{
-		return TestFactories.combatContext(target, PlayerLevels.maxed(), false, true, piety()).withFightOptions(targets, 0);
+		return TestFactories.combatContext(target, Levels.maxed(), false, true, piety()).withFightOptions(targets, 0);
 	}
 
 	@Test
@@ -41,7 +41,7 @@ public class AreaDamageTest
 			{
 				Monster m = monster(1, 0);
 				m.setSize(size);
-				Dps single = DpsCalculator.calculate(l, context(m, 1));
+				Dps single = Calc.calculate(l, context(m, 1));
 				int hits = Math.min(3, size);
 				int max = 0;
 				for (int hit = 0; hit < hits; hit++)
@@ -56,7 +56,7 @@ public class AreaDamageTest
 					mean += bound / 2.0 + 1.0 / (bound + 1);
 				}
 				assertEquals(single.getAccuracy() * mean, single.getAverageHit(), 1e-10);
-				Dps group = DpsCalculator.calculate(l, context(m, 9));
+				Dps group = Calc.calculate(l, context(m, 9));
 				assertEquals(single.getPrimaryDps(), group.getPrimaryDps(), 1e-10);
 				assertEquals(4 - hits, group.getTargetsHit());
 				assertEquals(group.getAccuracy() * (81 / 2.0 + 1.0 / 48 + 1.0 / 24 + 1.0 / 12) / 3,
@@ -78,13 +78,13 @@ public class AreaDamageTest
 			{
 				Monster m = monster(100, 0);
 				m.setSize(size);
-				Dps single = DpsCalculator.calculate(l, context(m, 1));
+				Dps single = Calc.calculate(l, context(m, 1));
 				assertEquals(47, single.getMaxHit());
 				assertEquals(1, single.getTargetsHit());
 				assertEquals(single.getDps(), single.getPrimaryDps(), 1e-10);
 				for (int targets : new int[]{2, 3, 9})
 				{
-					Dps group = DpsCalculator.calculate(l, context(m, targets));
+					Dps group = Calc.calculate(l, context(m, targets));
 					int hits = Math.min(3, targets);
 					double secondary = single.getAccuracy() * (23 / 2.0 + 1.0 / 24);
 					assertEquals(hits, group.getTargetsHit());
@@ -104,17 +104,17 @@ public class AreaDamageTest
 		sword.setMeleeStr(130);
 		Outfit l = loadout(sword, "slash,slash,aggressive");
 		Monster regular = monster(1, 0);
-		int raw = DpsCalculator.calculate(l, context(regular, 1)).getMaxHit();
+		int raw = Calc.calculate(l, context(regular, 1)).getMaxHit();
 		Monster verzik = regular.copy();
 		verzik.setId(8369);
 		verzik.setName("verzik vitur (phase 1)");
 		Mitigation.Rule rule = Mitigation.rule(verzik, l);
-		Dps area = DpsCalculator.calculate(l, context(verzik, 3));
+		Dps area = Calc.calculate(l, context(verzik, 3));
 		assertEquals(area.getAccuracy() * (rule.average(0, raw) + rule.mean(1) / (raw + 1.0)
 			+ 2 * (rule.average(0, raw / 2) + rule.mean(1) / (raw / 2 + 1.0))),
 			area.getAverageHit(), 1e-10);
 		assertEquals(rule.maximum(raw), area.getMaxHit());
-		assertEquals(DpsCalculator.calculate(l, context(verzik, 1)).getDps(), area.getPrimaryDps(), 1e-10);
+		assertEquals(Calc.calculate(l, context(verzik, 1)).getDps(), area.getPrimaryDps(), 1e-10);
 	}
 
 	@Test
@@ -124,11 +124,11 @@ public class AreaDamageTest
 		sword.setMeleeStr(110);
 		Outfit l = loadout(sword, "slash,slash,aggressive");
 		Monster m = monster(1, 0);
-		CombatContext base = context(m, 3);
-		CombatContext thrall = new CombatContext(m, PlayerLevels.maxed(), false, base.getAttack(), base.getStrength(),
+		Context base = context(m, 3);
+		Context thrall = new Context(m, Levels.maxed(), false, base.getAttack(), base.getStrength(),
 			base.getRanged(), base.getMagic(), piety(), true).withFightOptions(3, 0);
-		Dps before = DpsCalculator.calculate(l, base);
-		Dps after = DpsCalculator.calculate(l, thrall);
+		Dps before = Calc.calculate(l, base);
+		Dps after = Calc.calculate(l, thrall);
 		assertEquals(Thrall.GREATER.getDps(), after.getDps() - before.getDps(), 1e-10);
 		assertEquals(Thrall.GREATER.getDps(), after.getPrimaryDps() - before.getPrimaryDps(), 1e-10);
 	}
@@ -143,7 +143,7 @@ public class AreaDamageTest
 		Gear fast = weapon(1, "fast sword", "slash sword", 4, "slash,slash,aggressive");
 		fast.setMeleeStr(110);
 		fast.setSlashBonus(117);
-		OptimizerSettings settings = OptimizerSettings.builder().mode(SearchMode.UNLIMITED)
+		Limits settings = Limits.builder().mode(SearchMode.UNLIMITED)
 			.spellbooks(Collections.emptySet()).build();
 		for (int targets : new int[]{1, 3})
 		{
@@ -161,12 +161,12 @@ public class AreaDamageTest
 		bow.setRangedStr(130);
 		Outfit l = loadout(bow, "rapid,ranged,rapid");
 		Monster m = monster(1, 0);
-		Dps single = DpsCalculator.calculate(l, context(m, 1));
+		Dps single = Calc.calculate(l, context(m, 1));
 		int bounceMax = single.getMaxHit() * 2 / 3;
 		double bounce = single.getAccuracy() * (bounceMax / 2.0 + 1.0 / (bounceMax + 1)) / 2.4;
 		for (int targets : new int[]{2, 3, 9})
 		{
-			Dps area = DpsCalculator.calculate(l, context(m, targets));
+			Dps area = Calc.calculate(l, context(m, targets));
 			assertEquals(single.getDps() + bounce * 2, area.getDps(), 1e-10);
 			assertEquals(single.getDps() + (targets == 2 ? bounce : 0), area.getPrimaryDps(), 1e-10);
 			assertEquals(Math.min(3, targets), area.getTargetsHit());
@@ -181,11 +181,11 @@ public class AreaDamageTest
 		bow.setRangedStr(650);
 		Outfit l = loadout(bow, "rapid,ranged,rapid");
 		Monster regular = monster(1, 0);
-		int raw = DpsCalculator.calculate(l, context(regular, 1)).getMaxHit();
+		int raw = Calc.calculate(l, context(regular, 1)).getMaxHit();
 		Monster zulrah = regular.copy();
 		zulrah.setId(2042);
 		Mitigation.Rule rule = Mitigation.rule(zulrah, l);
-		Dps area = DpsCalculator.calculate(l, context(zulrah, 3));
+		Dps area = Calc.calculate(l, context(zulrah, 3));
 		double expected = area.getAccuracy() * (rule.average(0, raw) + rule.mean(1) / (raw + 1.0)
 			+ 2 * (rule.average(0, raw * 2 / 3) + rule.mean(1) / (raw * 2 / 3 + 1.0)));
 		assertEquals(expected, area.getAverageHit(), 1e-10);
@@ -201,20 +201,20 @@ public class AreaDamageTest
 		Monster m = monster(100, 0);
 		m.setDefHeavy(200);
 		m.setDefLight(0);
-		CombatContext ctx = context(m, 1);
-		Dps near = DpsCalculator.calculate(l, ctx.withFightOptions(1, 1));
-		Dps middle = DpsCalculator.calculate(l, ctx.withFightOptions(1, 5));
-		Dps far = DpsCalculator.calculate(l, ctx.withFightOptions(1, 8));
+		Context ctx = context(m, 1);
+		Dps near = Calc.calculate(l, ctx.withFightOptions(1, 1));
+		Dps middle = Calc.calculate(l, ctx.withFightOptions(1, 5));
+		Dps far = Calc.calculate(l, ctx.withFightOptions(1, 8));
 		assertTrue(middle.getAccuracy() > near.getAccuracy());
 		assertEquals(near.getAccuracy(), far.getAccuracy(), 1e-10);
-		Dps area = DpsCalculator.calculate(l, ctx.withFightOptions(12, 5));
+		Dps area = Calc.calculate(l, ctx.withFightOptions(12, 5));
 		assertEquals(11, area.getTargetsHit());
 		assertEquals(middle.getDps() * 11, area.getDps(), 1e-10);
 		assertEquals(middle.getDps(), area.getPrimaryDps(), 1e-10);
 		chin.setName("black chinchompa");
-		assertEquals(12, DpsCalculator.calculate(l, ctx.withFightOptions(12, 5)).getTargetsHit());
+		assertEquals(12, Calc.calculate(l, ctx.withFightOptions(12, 5)).getTargetsHit());
 		m.setDefHeavy(0);
-		assertTrue(DpsCalculator.calculate(l, ctx.withFightOptions(1, 5)).getAccuracy() > middle.getAccuracy());
+		assertTrue(Calc.calculate(l, ctx.withFightOptions(1, 5)).getAccuracy() > middle.getAccuracy());
 	}
 
 	@Test
@@ -230,8 +230,8 @@ public class AreaDamageTest
 			spell.setSpellbook("ancient");
 			spell.setMaxHit(30);
 			l.setSpell(spell);
-			Dps single = DpsCalculator.calculate(l, context(m, 1));
-			Dps area = DpsCalculator.calculate(l, context(m, 12));
+			Dps single = Calc.calculate(l, context(m, 1));
+			Dps area = Calc.calculate(l, context(m, 12));
 			int hits = name.endsWith("blitz") ? 1 : 9;
 			assertEquals(hits, area.getTargetsHit());
 			assertEquals(single.getDps() * hits, area.getDps(), 1e-10);
@@ -246,16 +246,16 @@ public class AreaDamageTest
 		Gear bow = weapon(27655, "venator bow", "bow", 5, "rapid,ranged,rapid");
 		bow.setRangedStr(80);
 		Outfit l = loadout(bow, "rapid,ranged,rapid");
-		CombatContext base = context(m, 3);
-		CombatContext thrall = new CombatContext(m, PlayerLevels.maxed(), false, base.getAttack(), base.getStrength(),
+		Context base = context(m, 3);
+		Context thrall = new Context(m, Levels.maxed(), false, base.getAttack(), base.getStrength(),
 			base.getRanged(), base.getMagic(), piety(), true).withFightOptions(3, 0);
-		Dps before = DpsCalculator.calculate(l, base);
-		Dps after = DpsCalculator.calculate(l, thrall);
+		Dps before = Calc.calculate(l, base);
+		Dps after = Calc.calculate(l, thrall);
 		assertEquals(Thrall.GREATER.getDps(), after.getDps() - before.getDps(), 1e-10);
 		assertEquals(Thrall.GREATER.getDps(), after.getPrimaryDps() - before.getPrimaryDps(), 1e-10);
 		bow.setName("magic shortbow");
-		assertEquals(DpsCalculator.calculate(l, context(m, 1)).getDps(), DpsCalculator.calculate(l, base).getDps(), 1e-10);
-		assertEquals(1, DpsCalculator.calculate(l, base).getTargetsHit());
+		assertEquals(Calc.calculate(l, context(m, 1)).getDps(), Calc.calculate(l, base).getDps(), 1e-10);
+		assertEquals(1, Calc.calculate(l, base).getTargetsHit());
 	}
 
 	@Test
@@ -272,7 +272,7 @@ public class AreaDamageTest
 		blitz.setSpellbook("ancient");
 		blitz.setMaxHit(26);
 		blitz.setSpellWeapons(Collections.singletonList("4675"));
-		OptimizerSettings settings = OptimizerSettings.builder().mode(SearchMode.UNLIMITED)
+		Limits settings = Limits.builder().mode(SearchMode.UNLIMITED)
 			.spellbooks(Collections.singleton("ancient")).build();
 		for (int targets : new int[]{1, 9})
 		{

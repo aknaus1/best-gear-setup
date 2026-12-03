@@ -10,8 +10,8 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
-import com.bestgearsetup.calc.SlotLock;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.calc.Lock;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Slot;
 import com.bestgearsetup.data.Summary;
@@ -67,7 +67,7 @@ public class FieldGuideLinkTest
 		{
 			@Override public net.runelite.client.config.ConfigDescriptor getConfigDescriptor()
 			{ return ConfigItemsForTests.descriptor(); }
-			@Override public Map<Slot, SlotLock> getLocks() { return Collections.emptyMap(); }
+			@Override public Map<Slot, Lock> getLocks() { return Collections.emptyMap(); }
 			@Override public Set<Integer> getExcluded() { return Collections.emptySet(); }
 			@Override public boolean owns(Gear item) { return true; }
 			@Override public void findBestSetup(Summary summary) { searched.add(summary); }
@@ -90,7 +90,7 @@ public class FieldGuideLinkTest
 	private BestGearSetupPlugin pluginWithPanel() throws Exception
 	{
 		BestGearSetupPlugin plugin = plugin();
-		GameData data = new GameData(Arrays.asList(target, other), Collections.emptyMap(), Collections.emptyList(),
+		Game data = new Game(Arrays.asList(target, other), Collections.emptyMap(), Collections.emptyList(),
 			Collections.emptyList(), Collections.emptyMap(), Collections.emptyMap());
 		plugin.gameData = data;
 		Sidebar[] panels = new Sidebar[1];

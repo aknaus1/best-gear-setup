@@ -7,7 +7,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
-import com.bestgearsetup.calc.PlayerLevels;
+import com.bestgearsetup.calc.Levels;
 import java.util.HashMap;
 import java.util.Map;
 import net.runelite.api.ItemComposition;
@@ -219,10 +219,10 @@ public class EquipmentRequirementsTest
 		assertTrue(applyReviewed(rules, mask));
 		assertEquals(20, mask.getStrengthReq());
 		assertEquals(40, mask.getCombatReq());
-		PlayerLevels lowCombat = new PlayerLevels(1, 20, 10, 1, 1, 1, 10, 1);
+		Levels lowCombat = new Levels(1, 20, 10, 1, 1, 1, 10, 1);
 		assertFalse(lowCombat.canEquip(mask));
-		PlayerLevels lowStrength = new PlayerLevels(70, 19, 10, 70, 70, 70, 70, 1);
+		Levels lowStrength = new Levels(70, 19, 10, 70, 70, 70, 70, 1);
 		assertFalse(lowStrength.canEquip(mask));
-		assertTrue(new PlayerLevels(70, 20, 10, 70, 70, 70, 70, 1).canEquip(mask));
+		assertTrue(new Levels(70, 20, 10, 70, 70, 70, 70, 1).canEquip(mask));
 	}
 }

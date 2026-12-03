@@ -5,10 +5,10 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.ItemCosts;
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Slot;
-import com.bestgearsetup.data.WikiGameData;
+import com.bestgearsetup.data.WikiData;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.function.IntPredicate;
@@ -20,24 +20,24 @@ import org.junit.Test;
 /** Exercise the real bundled ammo and reward IDs through the optimizer. */
 public class AmmunitionOwnershipTest
 {
-	private static GameData data;
+	private static Game data;
 	private static Gear atlatl;
 	private static Gear dart;
-	private static CombatContext context;
+	private static Context context;
 
 	@BeforeClass
 	public static void load() throws Exception
 	{
-		data = WikiGameData.get(RuneLiteAPI.GSON).gameData(RuneLiteAPI.GSON);
+		data = WikiData.get(RuneLiteAPI.GSON).gameData(RuneLiteAPI.GSON);
 		atlatl = data.getItem(Slot.WEAPON, 29000);
 		dart = data.getItem(Slot.AMMO, 28991);
-		context = TestFactories.combatContext(TestData.monster(100, 20), PlayerLevels.maxed(), false, true, null);
+		context = TestFactories.combatContext(TestData.monster(100, 20), Levels.maxed(), false, true, null);
 	}
 
 	@Test
 	public void ownedAtlatlNeedsOwnedDartsAndCannotUseABlessingInstead()
 	{
-		OptimizerSettings settings = OptimizerSettings.builder().mode(SearchMode.OWNED_ONLY)
+		Limits settings = Limits.builder().mode(SearchMode.OWNED_ONLY)
 			.spellbooks(Collections.emptySet()).build();
 		assertTrue(com.bestgearsetup.calc.Optimizers.of(data, context, settings, id -> id == atlatl.getId() || id == 22947, Gear::getPrice)
 			.optimize(Combat.RANGED, () -> false, done -> { }).isEmpty());
@@ -52,8 +52,8 @@ public class AmmunitionOwnershipTest
 	@Test
 	public void zeroBonusAtlatlDartsArePricedByQuantity()
 	{
-		GameData small = TestData.gameData(Arrays.asList(atlatl, dart), Collections.emptyList());
-		OptimizerSettings settings = OptimizerSettings.builder().mode(SearchMode.BUDGET).budget(7000)
+		Game small = TestData.gameData(Arrays.asList(atlatl, dart), Collections.emptyList());
+		Limits settings = Limits.builder().mode(SearchMode.BUDGET).budget(7000)
 			.ammoCount(1000).spellbooks(Collections.emptySet()).build();
 		Setup result = com.bestgearsetup.calc.Optimizers.of(small, context, settings, id -> id == atlatl.getId(), item -> 7)
 			.optimize(Combat.RANGED, () -> false, done -> { }).get(0);
@@ -66,10 +66,10 @@ public class AmmunitionOwnershipTest
 	@Test
 	public void ownedAmmunitionCoversOnlyTheStackHeld()
 	{
-		GameData small = TestData.gameData(Arrays.asList(atlatl, dart), Collections.emptyList());
+		Game small = TestData.gameData(Arrays.asList(atlatl, dart), Collections.emptyList());
 		IntPredicate owned = id -> id == atlatl.getId() || id == dart.getId();
 		IntToLongFunction held = id -> id == atlatl.getId() ? 1 : id == dart.getId() ? 159 : 0;
-		OptimizerSettings budget = OptimizerSettings.builder().mode(SearchMode.BUDGET).budget(0)
+		Limits budget = Limits.builder().mode(SearchMode.BUDGET).budget(0)
 			.ammoCount(100_000).spellbooks(Collections.emptySet()).build();
 		assertTrue("A zero budget can't buy the 99,841 missing darts",
 			new Optimizer(small, context, budget, owned, held, item -> 7).optimize(Combat.RANGED, () -> false, done -> { }).isEmpty());
@@ -85,7 +85,7 @@ public class AmmunitionOwnershipTest
 			owned, held, item -> 7).optimize(Combat.RANGED, () -> false, done -> { }).get(0);
 		assertEquals(shortfall, unlimited.getBuyCost());
 
-		OptimizerSettings ownedOnly = budget.toBuilder().mode(SearchMode.OWNED_ONLY).build();
+		Limits ownedOnly = budget.toBuilder().mode(SearchMode.OWNED_ONLY).build();
 		Optimizer tooFew = new Optimizer(small, context, ownedOnly, owned, held, item -> 7);
 		assertTrue(tooFew.optimize(Combat.RANGED, () -> false, done -> { }).isEmpty());
 		assertTrue(tooFew.unusableReason(dart).contains("159 of the 100000"));
@@ -109,14 +109,14 @@ public class AmmunitionOwnershipTest
 	{
 		Gear knife = data.getItem(Slot.WEAPON, 868);
 		assertEquals("rune knife", knife.getName());
-		GameData small = TestData.gameData(Collections.singletonList(knife), Collections.emptyList());
+		Game small = TestData.gameData(Collections.singletonList(knife), Collections.emptyList());
 		IntPredicate owned = id -> id == knife.getId();
 		IntToLongFunction held = id -> id == knife.getId() ? 6 : 0;
-		OptimizerSettings budget = OptimizerSettings.builder().mode(SearchMode.BUDGET).budget(0)
+		Limits budget = Limits.builder().mode(SearchMode.BUDGET).budget(0)
 			.ammoCount(100_000).spellbooks(Collections.emptySet()).build();
 		assertTrue("Six knives can't supply 100,000 throws on a zero budget",
 			new Optimizer(small, context, budget, owned, held, item -> 50).optimize(Combat.RANGED, () -> false, done -> { }).isEmpty());
-		OptimizerSettings ownedOnly = budget.toBuilder().mode(SearchMode.OWNED_ONLY).build();
+		Limits ownedOnly = budget.toBuilder().mode(SearchMode.OWNED_ONLY).build();
 		assertTrue(new Optimizer(small, context, ownedOnly, owned, held, item -> 50)
 			.optimize(Combat.RANGED, () -> false, done -> { }).isEmpty());
 
@@ -153,7 +153,7 @@ public class AmmunitionOwnershipTest
 		Gear elite = data.getItem(Slot.AMMO, 22947);
 		for (SearchMode mode : SearchMode.values())
 		{
-			OptimizerSettings settings = OptimizerSettings.builder().mode(mode).budget(Long.MAX_VALUE)
+			Limits settings = Limits.builder().mode(mode).budget(Long.MAX_VALUE)
 				.spellbooks(Collections.emptySet()).build();
 			// Best in slot has no limit, so every diary tier is assumed.
 			assertEquals(mode == SearchMode.UNLIMITED,

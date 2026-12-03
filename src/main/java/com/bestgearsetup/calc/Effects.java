@@ -79,7 +79,7 @@ final class Effects
 		return RAT_WEAPONS.matches(name);
 	}
 
-	static boolean wildernessWeapon(Outfit l, CombatContext ctx)
+	static boolean wildernessWeapon(Outfit l, Context ctx)
 	{
 		String name = lower(l.getWeapon());
 		if (!ctx.getModifiers().isWilderness() || name.contains("uncharged") || name.endsWith("(u)"))
@@ -91,14 +91,14 @@ final class Effects
 			: WILDERNESS_MAGIC).matches(name);
 	}
 
-	static boolean vampyre(CombatContext ctx)
+	static boolean vampyre(Context ctx)
 	{
 		return ctx.getMonster().hasAttribute("vampyre (t1)") || ctx.getMonster().hasAttribute("vampyre (t2)")
 			|| ctx.getMonster().hasAttribute("vampyre (t3)");
 	}
 
 	/** Effects that scale each rolled hit, rather than increasing the roll's maximum. */
-	static long damage(Outfit l, CombatContext ctx, long hit)
+	static long damage(Outfit l, Context ctx, long hit)
 	{
 		String weapon = lower(l.getWeapon());
 		if (l.getStyle().isMelee())
@@ -132,7 +132,7 @@ final class Effects
 				hit = hit * percent / 100;
 			}
 		}
-		if (CombatRules.tormentedBonus(ctx.getMonster(), l))
+		if (Rules.tormentedBonus(ctx.getMonster(), l))
 		{
 			int speed = l.getSpell() != null ? l.getSpell().getAttackSpeed() : Weapons.attackSpeed(l.getWeapon(), l.getStyle());
 			if (l.getSpell() != null && weapon.startsWith("harmonised nightmare staff") && !l.getStyle().isManualCast()
@@ -160,22 +160,22 @@ final class Effects
 			&& lower(l.get(Slot.AMMO)).startsWith("seeking broad");
 	}
 
-	static boolean rolledEffect(Outfit l, CombatContext ctx)
+	static boolean rolledEffect(Outfit l, Context ctx)
 	{
 		String weapon = lower(l.getWeapon());
-		return vampyre(ctx) || CombatRules.tormentedBonus(ctx.getMonster(), l) || seeking(l)
+		return vampyre(ctx) || Rules.tormentedBonus(ctx.getMonster(), l) || seeking(l)
 			|| l.getStyle().isMelee() && (dharok(l) || guardian(ctx.getMonster())
 			|| (weapon.startsWith("toktz-") || weapon.startsWith("tzhaar-ket-"))
 			&& named(l, Slot.NECK, "berserker necklace"));
 	}
 
-	static double average(Mitigation.Rule rule, Outfit l, CombatContext ctx, long min, long max)
+	static double average(Mitigation.Rule rule, Outfit l, Context ctx, long min, long max)
 	{
 		return rolledEffect(l, ctx) ? HitDamage.average(rule, min, max, h -> damage(l, ctx, h))
 			: HitDamage.average(rule, min, max);
 	}
 
-	static int maximum(Mitigation.Rule rule, Outfit l, CombatContext ctx, long max)
+	static int maximum(Mitigation.Rule rule, Outfit l, Context ctx, long max)
 	{
 		return rule.maximum(Math.max(1, damage(l, ctx, max)));
 	}

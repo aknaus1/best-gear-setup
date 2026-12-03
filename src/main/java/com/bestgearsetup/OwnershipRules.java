@@ -33,7 +33,7 @@ public final class OwnershipRules
 			try
 			{
 				// The cached catalogue the plugin also loads: no second parse, monster list or deep copy.
-				GameData data = catalogue().getEquipment();
+				Game data = catalogue().getEquipment();
 				for (Gear item : data.allItems())
 				{
 					equipmentFamilies.add(ItemVariationMapping.map(item.getId()));
@@ -120,9 +120,9 @@ public final class OwnershipRules
 	}
 
 	/** The cached catalogue the plugin also loads: no second parse, monster list or deep copy. */
-	private static WikiGameData catalogue() throws IOException
+	private static WikiData catalogue() throws IOException
 	{
-		WikiGameData loaded = WikiGameData.loaded();
+		WikiData loaded = WikiData.loaded();
 		if (loaded != null)
 		{
 			return loaded;
@@ -132,7 +132,7 @@ public final class OwnershipRules
 		{
 			throw new IllegalStateException("OwnershipRules.init must be given the client's Gson first");
 		}
-		return WikiGameData.get(client);
+		return WikiData.get(client);
 	}
 
 	/** Only reviewed charge states and identical earned tiers share ownership; unknown gear stays exact. */

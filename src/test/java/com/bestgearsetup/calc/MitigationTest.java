@@ -23,13 +23,13 @@ public class MitigationTest
 		Outfit loadout = new Outfit();
 		loadout.set(Slot.WEAPON, weapon);
 		loadout.setStyle(Style.parse(style));
-		CombatContext ctx = TestFactories.combatContext(monster, PlayerLevels.maxed(), false, true, piety());
+		Context ctx = TestFactories.combatContext(monster, Levels.maxed(), false, true, piety());
 		if (thrall)
 		{
-			ctx = new CombatContext(monster, PlayerLevels.maxed(), false, ctx.getAttack(), ctx.getStrength(),
+			ctx = new Context(monster, Levels.maxed(), false, ctx.getAttack(), ctx.getStrength(),
 				ctx.getRanged(), ctx.getMagic(), piety(), true);
 		}
-		return DpsCalculator.calculate(loadout, ctx);
+		return Calc.calculate(loadout, ctx);
 	}
 
 	@Test
@@ -282,9 +282,9 @@ public class MitigationTest
 		// The Wiki's 13600 is a spawn variant; the unshielded state comes from the Boss phase input.
 		demon.setId(13600);
 		assertEquals(24, Mitigation.rule(demon, sword).maximum(30));
-		demon.setPhase(com.bestgearsetup.data.EncounterPhase.TD_UNSHIELDED);
+		demon.setPhase(com.bestgearsetup.data.Phase.TD_UNSHIELDED);
 		assertEquals(30, Mitigation.rule(demon, sword).maximum(30));
-		demon.setPhase(com.bestgearsetup.data.EncounterPhase.STANDARD);
+		demon.setPhase(com.bestgearsetup.data.Phase.STANDARD);
 		demon.setName("tormented demon (unshielded)");
 		assertEquals(30, Mitigation.rule(demon, sword).maximum(30));
 		demon.setId(1);
@@ -315,10 +315,10 @@ public class MitigationTest
 		assertFalse(EncounterImmunities.attackAllowed(guardian, sword));
 		assertTrue(EncounterImmunities.attackAllowed(guardian, pickaxe));
 		assertEquals(0, calculate(sword.getWeapon(), "lash,slash,aggressive", guardian, true).getDps(), 0);
-		OptimizerSettings settings = OptimizerSettings.builder().mode(SearchMode.UNLIMITED)
-			.locks(Collections.singletonMap(Slot.WEAPON, SlotLock.item(sword.getWeapon().getId()))).build();
+		Limits settings = Limits.builder().mode(SearchMode.UNLIMITED)
+			.locks(Collections.singletonMap(Slot.WEAPON, Lock.item(sword.getWeapon().getId()))).build();
 		assertTrue(com.bestgearsetup.calc.Optimizers.of(TestData.gameData(Arrays.asList(sword.getWeapon()), Collections.emptyList()),
-			TestFactories.combatContext(guardian, PlayerLevels.maxed(), false, true, piety()), settings, id -> true,
+			TestFactories.combatContext(guardian, Levels.maxed(), false, true, piety()), settings, id -> true,
 			Gear::getPrice).optimize(Combat.MELEE, () -> false, done -> { }).isEmpty());
 		Monster leafy = monster(100, 20, "leafy");
 		assertFalse(EncounterImmunities.attackAllowed(leafy, sword));

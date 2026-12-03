@@ -4,13 +4,13 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.EncounterPhase;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Phase;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Summary;
-import com.bestgearsetup.data.WikiGameData;
-import com.bestgearsetup.data.WikiMonsters;
+import com.bestgearsetup.data.WikiData;
+import com.bestgearsetup.data.Monsters;
 import com.google.gson.Gson;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -26,28 +26,28 @@ public class DemonMagicTest
 	private static final Gson GSON = RuneLiteAPI.GSON;
 	/** Offline stand-in for live prices: every item costs 1m. */
 	private static final ToLongFunction<Gear> PRICE = item -> 1_000_000L;
-	private static GameData data;
+	private static Game data;
 	private static Monster yama;
 
 	@BeforeClass
 	public static void loadSnapshot() throws Exception
 	{
-		data = WikiGameData.get(GSON).gameData(GSON);
+		data = WikiData.get(GSON).gameData(GSON);
 		Summary summary = data.matchNpc(14176, null, 0);
 		assertNotNull(summary);
-		yama = WikiMonsters.get(GSON).monster(summary.getName());
+		yama = Monsters.get(GSON).monster(summary.getName());
 		// Standard: the player is Yama's target, so magic setups face his +60 Magic defence.
-		yama.setPhase(EncounterPhase.STANDARD);
+		yama.setPhase(Phase.STANDARD);
 		EncounterPhases.applyStats(yama);
 	}
 
 	private static List<Setup> search(boolean markOfDarkness)
 	{
-		CombatContext ctx = TestFactories.combatContext(yama, PlayerLevels.maxed(), false, false, TestData.piety())
+		Context ctx = TestFactories.combatContext(yama, Levels.maxed(), false, false, TestData.piety())
 			.withModifiers(CombatModifiers.builder().markOfDarkness(markOfDarkness).build());
 		// An unlimited budget: charged and demonic weapons are untradeable but bought through their
 		// tradable components, so they must be candidates even when not owned.
-		OptimizerSettings settings = OptimizerSettings.builder().mode(SearchMode.BUDGET).budget(Long.MAX_VALUE)
+		Limits settings = Limits.builder().mode(SearchMode.BUDGET).budget(Long.MAX_VALUE)
 			.resultsPerClass(40)
 			.spellbooks(new HashSet<>(Arrays.asList("standard", "ancient", "arceuus"))).build();
 		return com.bestgearsetup.calc.Optimizers.of(data, ctx, settings, id -> false, PRICE).optimize(Combat.MAGIC, () -> false, done -> { });
@@ -83,7 +83,7 @@ public class DemonMagicTest
 	{
 		assertEquals(60, yama.getDefMagic());
 		Monster partnerMelee = yama.copy();
-		partnerMelee.setPhase(EncounterPhase.YAMA_MELEE_TANK);
+		partnerMelee.setPhase(Phase.YAMA_MELEE_TANK);
 		EncounterPhases.applyStats(partnerMelee);
 		assertEquals(-30, partnerMelee.getDefMagic());
 	}

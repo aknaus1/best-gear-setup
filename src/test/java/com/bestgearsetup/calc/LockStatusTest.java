@@ -9,7 +9,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.OwnershipRules;
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Slot;
 import com.google.gson.Gson;
@@ -35,7 +35,7 @@ public class LockStatusTest
 	private final Gear bow = weapon(20997, "twisted bow", "bow", 5, "accurate,ranged,accurate");
 	private final Gear helm = item(10828, "helm of neitiznot", Slot.HEAD);
 	private final Gear shield = item(12954, "dragon defender", Slot.SHIELD);
-	private final PlayerLevels levels = new PlayerLevels(60, 60, 60, 80, 60, 60, 60, 1);
+	private final Levels levels = new Levels(60, 60, 60, 80, 60, 60, 60, 1);
 
 	{
 		whip.setAttackReq(70);
@@ -43,17 +43,17 @@ public class LockStatusTest
 		helm.setPrice(2_000_000);
 	}
 
-	private List<LockStatus> check(SearchMode mode, Map<Slot, SlotLock> locks)
+	private List<LockStatus> check(SearchMode mode, Map<Slot, Lock> locks)
 	{
-		GameData data = TestData.gameData(Arrays.asList(whip, bow, helm, shield), Collections.emptyList());
-		CombatContext ctx = TestFactories.combatContext(monster(1, 0), levels, false, false, null);
-		OptimizerSettings settings = OptimizerSettings.builder().mode(mode).budget(1_000_000).locks(locks).build();
+		Game data = TestData.gameData(Arrays.asList(whip, bow, helm, shield), Collections.emptyList());
+		Context ctx = TestFactories.combatContext(monster(1, 0), levels, false, false, null);
+		Limits settings = Limits.builder().mode(mode).budget(1_000_000).locks(locks).build();
 		return LockStatus.check(data, com.bestgearsetup.calc.Optimizers.of(data, ctx, settings, id -> false, Gear::getPrice), locks);
 	}
 
-	private static Map<Slot, SlotLock> locks(Slot slot, SlotLock lock)
+	private static Map<Slot, Lock> locks(Slot slot, Lock lock)
 	{
-		Map<Slot, SlotLock> locks = new EnumMap<>(Slot.class);
+		Map<Slot, Lock> locks = new EnumMap<>(Slot.class);
 		locks.put(slot, lock);
 		return locks;
 	}
@@ -61,7 +61,7 @@ public class LockStatusTest
 	@Test
 	public void weaponLockMissingLevelsExplainsWhyNothingIsFound()
 	{
-		LockStatus status = check(SearchMode.UNLIMITED, locks(Slot.WEAPON, SlotLock.item(whip.getId()))).get(0);
+		LockStatus status = check(SearchMode.UNLIMITED, locks(Slot.WEAPON, Lock.item(whip.getId()))).get(0);
 		assertTrue(status.isBlocking());
 		assertEquals("it needs 70 Attack (you have 60)", status.getProblem());
 		assertEquals("No setup can be found while this lock is set.", status.getEffect());
@@ -74,13 +74,13 @@ public class LockStatusTest
 		// Nothing is owned; the helm costs 2m and the scimitar has no price.
 		Gear scimitar = weapon(1333, "rune scimitar", "scimitar", 4, "chop,slash,accurate");
 		scimitar.setPrice(0);
-		GameData data = TestData.gameData(Arrays.asList(scimitar, helm), Collections.emptyList());
-		CombatContext ctx = TestFactories.combatContext(monster(1, 0), levels, false, false, null);
-		Map<Slot, SlotLock> locks = locks(Slot.HEAD, SlotLock.item(helm.getId()));
+		Game data = TestData.gameData(Arrays.asList(scimitar, helm), Collections.emptyList());
+		Context ctx = TestFactories.combatContext(monster(1, 0), levels, false, false, null);
+		Map<Slot, Lock> locks = locks(Slot.HEAD, Lock.item(helm.getId()));
 		for (SearchMode mode : new SearchMode[]{SearchMode.OWNED_ONLY, SearchMode.INVENTORY_ONLY})
 		{
-			locks.put(Slot.WEAPON, SlotLock.item(scimitar.getId()));
-			OptimizerSettings settings = OptimizerSettings.builder().mode(mode).locks(locks).build();
+			locks.put(Slot.WEAPON, Lock.item(scimitar.getId()));
+			Limits settings = Limits.builder().mode(mode).locks(locks).build();
 			Optimizer optimizer = com.bestgearsetup.calc.Optimizers.of(data, ctx, settings, id -> false, Gear::getPrice);
 			assertTrue(mode.toString(), LockStatus.check(data, optimizer, locks).stream().noneMatch(LockStatus::isBlocking));
 			List<Setup> found = optimizer.optimize(Combat.MELEE, () -> false, done -> { });
@@ -93,18 +93,18 @@ public class LockStatusTest
 	@Test
 	public void lockOverBudgetNamesThePrice()
 	{
-		LockStatus status = check(SearchMode.BUDGET, locks(Slot.HEAD, SlotLock.item(helm.getId()))).get(0);
+		LockStatus status = check(SearchMode.BUDGET, locks(Slot.HEAD, Lock.item(helm.getId()))).get(0);
 		assertEquals("it costs 2m, over your 1m budget", status.getProblem());
 	}
 
 	@Test
 	public void usableLocksAreNotBlockingAndDescribeTheirEffect()
 	{
-		assertFalse(check(SearchMode.UNLIMITED, locks(Slot.HEAD, SlotLock.item(helm.getId()))).get(0).isBlocking());
-		LockStatus weapon = check(SearchMode.UNLIMITED, locks(Slot.WEAPON, SlotLock.item(bow.getId()))).get(0);
+		assertFalse(check(SearchMode.UNLIMITED, locks(Slot.HEAD, Lock.item(helm.getId()))).get(0).isBlocking());
+		LockStatus weapon = check(SearchMode.UNLIMITED, locks(Slot.WEAPON, Lock.item(bow.getId()))).get(0);
 		assertNull(weapon.getProblem());
 		assertEquals("Only Twisted Bow is searched.", weapon.getEffect());
-		LockStatus ammo = check(SearchMode.UNLIMITED, locks(Slot.AMMO, SlotLock.empty())).get(0);
+		LockStatus ammo = check(SearchMode.UNLIMITED, locks(Slot.AMMO, Lock.empty())).get(0);
 		assertFalse(ammo.isBlocking());
 		assertTrue(ammo.getEffect().contains("ammunition are excluded"));
 	}
@@ -112,8 +112,8 @@ public class LockStatusTest
 	@Test
 	public void twoHandedWeaponLockConflictsWithAShieldLock()
 	{
-		Map<Slot, SlotLock> locks = locks(Slot.WEAPON, SlotLock.item(bow.getId()));
-		locks.put(Slot.SHIELD, SlotLock.item(shield.getId()));
+		Map<Slot, Lock> locks = locks(Slot.WEAPON, Lock.item(bow.getId()));
+		locks.put(Slot.SHIELD, Lock.item(shield.getId()));
 		List<LockStatus> statuses = check(SearchMode.UNLIMITED, locks);
 		LockStatus weapon = statuses.stream().filter(s -> s.getSlot() == Slot.WEAPON).findFirst().get();
 		assertEquals("it's two-handed and the shield slot is locked", weapon.getProblem());
@@ -125,7 +125,7 @@ public class LockStatusTest
 	@Test
 	public void missingItemIsReported()
 	{
-		LockStatus status = check(SearchMode.UNLIMITED, locks(Slot.BODY, SlotLock.item(999))).get(0);
+		LockStatus status = check(SearchMode.UNLIMITED, locks(Slot.BODY, Lock.item(999))).get(0);
 		assertEquals("it's not in the bundled data", status.getProblem());
 		assertNull(status.getItem());
 	}

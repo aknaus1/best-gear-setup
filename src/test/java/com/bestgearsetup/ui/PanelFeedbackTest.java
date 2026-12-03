@@ -10,11 +10,11 @@ import com.bestgearsetup.BestGearSetupPlugin;
 import com.bestgearsetup.OwnedItems;
 import com.bestgearsetup.calc.LockStatus;
 import com.bestgearsetup.calc.SearchMode;
-import com.bestgearsetup.calc.SlotLock;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.calc.Lock;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Slot;
-import com.bestgearsetup.data.WikiGameData;
+import com.bestgearsetup.data.WikiData;
 import java.awt.Component;
 import java.awt.Container;
 import java.util.Arrays;
@@ -51,7 +51,7 @@ public class PanelFeedbackTest
 			}
 
 			@Override
-			public Map<Slot, SlotLock> getLocks()
+			public Map<Slot, Lock> getLocks()
 			{
 				return Collections.emptyMap();
 			}
@@ -110,7 +110,7 @@ public class PanelFeedbackTest
 					return com.bestgearsetup.ConfigItemsForTests.descriptor();
 				}
 				@Override public OwnedItems getOwnedItems() { return com.bestgearsetup.ConfigItemsForTests.emptyOwnedItems(); }
-				@Override public Map<Slot, SlotLock> getLocks() { return Collections.singletonMap(Slot.HEAD, SlotLock.empty()); }
+				@Override public Map<Slot, Lock> getLocks() { return Collections.singletonMap(Slot.HEAD, Lock.empty()); }
 				@Override public Set<Integer> getExcluded() { return Collections.emptySet(); }
 				@Override public void setConfig(String key, Object value) { }
 			};
@@ -149,7 +149,7 @@ public class PanelFeedbackTest
 					return com.bestgearsetup.ConfigItemsForTests.descriptor();
 				}
 				@Override public OwnedItems getOwnedItems() { return com.bestgearsetup.ConfigItemsForTests.emptyOwnedItems(); }
-				@Override public Map<Slot, SlotLock> getLocks() { return Collections.emptyMap(); }
+				@Override public Map<Slot, Lock> getLocks() { return Collections.emptyMap(); }
 				@Override public Set<Integer> getExcluded() { return Collections.emptySet(); }
 				@Override public boolean hasShopAccess() { return fieldGuide[0]; }
 				@Override public void setConfig(String key, Object value) { }
@@ -182,7 +182,7 @@ public class PanelFeedbackTest
 					return com.bestgearsetup.ConfigItemsForTests.descriptor();
 				}
 				@Override public OwnedItems getOwnedItems() { return com.bestgearsetup.ConfigItemsForTests.emptyOwnedItems(); }
-				@Override public Map<Slot, SlotLock> getLocks() { return Collections.emptyMap(); }
+				@Override public Map<Slot, Lock> getLocks() { return Collections.emptyMap(); }
 				@Override public Set<Integer> getExcluded() { return Collections.emptySet(); }
 				@Override public void setConfig(String key, Object value) { saved.put(key, value); }
 				@Override public String seenChanges() { return (String) saved.get(Options.SEEN_KEY); }
@@ -233,7 +233,7 @@ public class PanelFeedbackTest
 	@Test
 	public void emptySearchesSayWhyAndWhichTargetIsKept() throws Exception
 	{
-		GameData data = WikiGameData.get(RuneLiteAPI.GSON).gameData(RuneLiteAPI.GSON);
+		Game data = WikiData.get(RuneLiteAPI.GSON).gameData(RuneLiteAPI.GSON);
 		SwingUtilities.invokeAndWait(() ->
 		{
 			Sidebar panel = new Sidebar(plugin(), new Options()
@@ -285,8 +285,8 @@ public class PanelFeedbackTest
 			Sidebar panel = new Sidebar(plugin(), new Options()
 			{
 			}, null, null, null);
-			LockStatus used = new LockStatus(Slot.FEET, SlotLock.item(1), null, null, null);
-			LockStatus blocked = new LockStatus(Slot.HEAD, SlotLock.item(2), null, "its requirements are too high", null);
+			LockStatus used = new LockStatus(Slot.FEET, Lock.item(1), null, null, null);
+			LockStatus blocked = new LockStatus(Slot.HEAD, Lock.item(2), null, "its requirements are too high", null);
 			panel.showResults(com.bestgearsetup.TestResults.of(new Monster(), 100, Collections.emptyMap(), Collections.emptyList(),
 				Collections.emptyMap(), Collections.emptyMap(), false, Arrays.asList(used, blocked), false, false,
 				Collections.emptyList()));
@@ -316,7 +316,7 @@ public class PanelFeedbackTest
 			}
 
 			@Override
-			public Map<Slot, SlotLock> getLocks()
+			public Map<Slot, Lock> getLocks()
 			{
 				return Collections.emptyMap();
 			}

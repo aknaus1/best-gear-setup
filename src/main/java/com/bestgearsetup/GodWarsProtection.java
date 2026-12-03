@@ -58,7 +58,7 @@ public final class GodWarsProtection
 	 * The gods a trip to {@code monster} needs, each with the items the search could wear for it ({@code unusable}
 	 * gives the reason an item can't be worn, null when it can), owned first and then cheapest.
 	 */
-	public static List<Need> needs(GameData data, Monster monster, Function<Gear, String> unusable, IntPredicate owned,
+	public static List<Need> needs(Game data, Monster monster, Function<Gear, String> unusable, IntPredicate owned,
 		ToLongFunction<Gear> price)
 	{
 		List<Need> needs = new ArrayList<>();
@@ -87,7 +87,7 @@ public final class GodWarsProtection
 		List<String> gods = new ArrayList<>();
 		List<String> missing = new ArrayList<>();
 		for (Need need : needs)
-			(need.items.isEmpty() ? missing : gods).add(GameData.titleCase(need.god));
+			(need.items.isEmpty() ? missing : gods).add(Game.titleCase(need.god));
 		gods.addAll(missing);
 		return "God Wars Dungeon: followers attack unless you wear an item of their god, so this trip needs one item each of "
 			+ String.join(", ", gods) + ": a setup wearing one is covered, otherwise it carries one to wear on the way in."
@@ -127,19 +127,19 @@ public final class GodWarsProtection
 		}
 
 		/**
-		 * The item a setup not covering this god carries, with up to {@link TripSupplies#ALTERNATIVES} others the bank may
+		 * The item a setup not covering this god carries, with up to {@link Supplies#ALTERNATIVES} others the bank may
 		 * show in its place; null when none can or it is covered, by the setup or an item {@code carried} for an earlier
 		 * god (a staff of light is both Saradomin's and Zamorak's). The item carried is added to {@code carried}.
 		 */
-		public TripSupplies.Supply supply(Setup setup, List<Gear> carried)
+		public Supplies.Supply supply(Setup setup, List<Gear> carried)
 		{
 			if (items.isEmpty() || covered(setup) || carried.stream().anyMatch(this::isItem))
 				return null;
 			carried.add(items.get(0));
 			List<Integer> ids = new ArrayList<>();
-			for (Gear item : items.subList(0, Math.min(items.size(), 1 + TripSupplies.ALTERNATIVES)))
+			for (Gear item : items.subList(0, Math.min(items.size(), 1 + Supplies.ALTERNATIVES)))
 				ids.add(item.getId());
-			return new TripSupplies.Supply(GameData.titleCase(items.get(0).getName()) + " (" + GameData.titleCase(god) + " item)",
+			return new Supplies.Supply(Game.titleCase(items.get(0).getName()) + " (" + Game.titleCase(god) + " item)",
 				ids, 1);
 		}
 	}

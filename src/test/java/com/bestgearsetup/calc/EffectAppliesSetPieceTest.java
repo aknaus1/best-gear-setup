@@ -1,11 +1,11 @@
 package com.bestgearsetup.calc;
 
 import static org.junit.Assert.assertTrue;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Names;
 import com.bestgearsetup.data.Slot;
-import com.bestgearsetup.data.WikiGameData;
+import com.bestgearsetup.data.WikiData;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import java.util.ArrayList;
@@ -39,7 +39,7 @@ public class EffectAppliesSetPieceTest
 	@Test
 	public void setPiecesNeverReachEffectApplies() throws Exception
 	{
-		GameData data = WikiGameData.get(RuneLiteAPI.GSON).gameData(RuneLiteAPI.GSON);
+		Game data = WikiData.get(RuneLiteAPI.GSON).gameData(RuneLiteAPI.GSON);
 		Names.NameList special = Names.list("special gear");
 		List<String> reached = new ArrayList<>();
 		int named = 0;
@@ -61,7 +61,7 @@ public class EffectAppliesSetPieceTest
 				named++;
 				// Optimizer.plain: only special gear, max capes and slayer helms get as far as effectApplies.
 				boolean gated = special.matches(item.getLowerCombatName()) || special.matches(name)
-					|| name.contains("max cape") || DpsCalculator.isSlayerHelm(item);
+					|| name.contains("max cape") || Calc.isSlayerHelm(item);
 				if (gated && !setPiece(item))
 				{
 					reached.add(slot + " " + item.getId() + " \"" + name + "\" is not an optimizer set piece, so it reaches"

@@ -56,6 +56,6 @@ public class Spell
 	@Override
 	public String toString()
 	{
-		return GameData.titleCase(getName());
+		return Game.titleCase(getName());
 	}
 }

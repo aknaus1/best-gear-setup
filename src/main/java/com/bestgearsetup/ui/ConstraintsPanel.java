@@ -127,7 +127,7 @@ class ConstraintsPanel extends JPanel
 	/** Rebuild from the plugin's current state (after data load or config change). */
 	void refresh()
 	{
-		GameData data = plugin.getGameData();
+		Game data = plugin.getGameData();
 		rebuildLocks(data);
 		rebuildExcluded(data);
 		rebuildSpells(plugin.getSpellFilter());
@@ -145,14 +145,14 @@ class ConstraintsPanel extends JPanel
 		owned.suggest();
 	}
 
-	private void rebuildLocks(GameData data)
+	private void rebuildLocks(Game data)
 	{
 		locks.list.removeAll();
-		Map<Slot, SlotLock> current = plugin.getLocks();
+		Map<Slot, Lock> current = plugin.getLocks();
 		current.forEach((slot, lock) ->
 		{
 			String slotName = slot.getDisplayName();
-			JLabel icon = lock.getKind() == SlotLock.Kind.ITEM ? itemIcon(lock.getItemId()) : slotIcon(slot);
+			JLabel icon = lock.getKind() == Lock.Kind.ITEM ? itemIcon(lock.getItemId()) : slotIcon(slot);
 			locks.list.add(ruleRow(icon, lockLabel(data, slot, lock), slotName, "Unlock " + slotName,
 				() -> plugin.setLock(slot, null)));
 		});
@@ -160,7 +160,7 @@ class ConstraintsPanel extends JPanel
 	}
 
 	/** What the lock list calls a lock: "Keep empty", "Always fill", or the locked item's name. */
-	private static String lockLabel(GameData data, Slot slot, SlotLock lock)
+	private static String lockLabel(Game data, Slot slot, Lock lock)
 	{
 		switch (lock.getKind())
 		{
@@ -170,11 +170,11 @@ class ConstraintsPanel extends JPanel
 				return "Always fill";
 			default:
 				Gear item = data == null ? null : data.getItem(slot, lock.getItemId());
-				return item == null ? "Item " + lock.getItemId() : GameData.titleCase(item.getName());
+				return item == null ? "Item " + lock.getItemId() : Game.titleCase(item.getName());
 		}
 	}
 
-	private void rebuildExcluded(GameData data)
+	private void rebuildExcluded(Game data)
 	{
 		exclusions.list.removeAll();
 		Set<Integer> excluded = plugin.getExcluded();
@@ -183,7 +183,7 @@ class ConstraintsPanel extends JPanel
 			Gear item = data == null ? null : data.findItem(id);
 			Potion boost = item != null || data == null ? null : data.findPotion(id);
 			Antifire antifire = Antifire.of(id);
-			String name = item != null ? GameData.titleCase(item.getName()) : boost != null ? GameData.titleCase(boost.getName())
+			String name = item != null ? Game.titleCase(item.getName()) : boost != null ? Game.titleCase(boost.getName())
 				: antifire != null ? antifire.toString() : "Item " + id;
 			exclusions.list.add(ruleRow(itemIcon(id), name, item != null ? item.getSlot().getDisplayName()
 				: boost != null || antifire != null ? "Boost" : null,
@@ -202,7 +202,7 @@ class ConstraintsPanel extends JPanel
 		for (String name : excluded)
 		{
 			if (!PrayerBook.SPRITES.containsKey(name))
-				otherPrayers.add(ruleRow(iconLabel(), GameData.titleCase(name), "not a prayer", "Remove " + GameData.titleCase(name),
+				otherPrayers.add(ruleRow(iconLabel(), Game.titleCase(name), "not a prayer", "Remove " + Game.titleCase(name),
 					() -> plugin.setPrayerExcluded(name, false)));
 		}
 		prayers.setSummary(excluded);
@@ -225,7 +225,7 @@ class ConstraintsPanel extends JPanel
 	 */
 	private JLabel prayerToggle(String name, int sprite, boolean excludedNow)
 	{
-		String title = GameData.titleCase(name);
+		String title = Game.titleCase(name);
 		JLabel toggle = new JLabel();
 		toggle.setName("prayer:" + name);
 		toggle.setHorizontalAlignment(SwingConstants.CENTER);
@@ -272,14 +272,14 @@ class ConstraintsPanel extends JPanel
 		return toggle;
 	}
 
-	private void rebuildOwned(GameData data)
+	private void rebuildOwned(Game data)
 	{
 		owned.list.removeAll();
 		Set<Integer> manual = plugin.getOwnedItems().getManual();
 		for (int id : manual)
 		{
 			Gear item = data == null ? null : data.findItem(id);
-			String name = item == null ? "Item " + id : GameData.titleCase(item.getName());
+			String name = item == null ? "Item " + id : Game.titleCase(item.getName());
 			owned.list.add(ruleRow(itemIcon(id), name, item == null ? null : item.getSlot().getDisplayName(),
 				"Unmark " + name, () -> plugin.setManualOwned(id, false)));
 		}
@@ -320,7 +320,7 @@ class ConstraintsPanel extends JPanel
 	/** A spell rule shows its level and spellbook, or flags a stale name. */
 	private JPanel spellRow(String name, Spell spell)
 	{
-		String title = GameData.titleCase(name);
+		String title = Game.titleCase(name);
 		String detail = spell != null ? spellDetail(spell) : name.equals("mark of darkness") ? "Arceuus support spell"
 			: "not in game data";
 		JLabel icon = iconLabel();
@@ -332,22 +332,22 @@ class ConstraintsPanel extends JPanel
 	private static String spellDetail(Spell spell)
 	{
 		String spellbook = spell.getSpellbook();
-		String label = spellbook == null ? "unknown spellbook" : GameData.titleCase(spellbook);
+		String label = spellbook == null ? "unknown spellbook" : Game.titleCase(spellbook);
 		return spell.getLevel() > 0 ? "lvl " + spell.getLevel() + ", " + label : label;
 	}
 
 	private void suggestLocks()
 	{
-		GameData data = plugin.getGameData();
+		Game data = plugin.getGameData();
 		if (data != null)
 		{
 			Slot only = selectedLockSlot();
-			Map<Slot, SlotLock> current = plugin.getLocks();
+			Map<Slot, Lock> current = plugin.getLocks();
 			matches(data, locks, only, current.size(), item -> !isLockedTo(current.get(item.getSlot()), item)).forEach(item ->
 			{
-				String name = GameData.titleCase(item.getName());
+				String name = Game.titleCase(item.getName());
 				String slotName = item.getSlot().getDisplayName();
-				SlotLock lock = current.get(item.getSlot());
+				Lock lock = current.get(item.getSlot());
 				// The button names the item and slot; the tooltip names the lock it would replace.
 				String tooltip = lock == null ? "Lock to " + name : "Replaces lock: " + lockLabel(data, item.getSlot(), lock);
 				itemButton(locks, item, only == null ? name + " (" + slotName + ")" : name, tooltip, () -> plugin.lockItem(item));
@@ -355,20 +355,20 @@ class ConstraintsPanel extends JPanel
 		}
 	}
 
-	private static boolean isLockedTo(SlotLock lock, Gear item)
+	private static boolean isLockedTo(Lock lock, Gear item)
 	{
-		return lock != null && lock.getKind() == SlotLock.Kind.ITEM && lock.getItemId() == item.getId();
+		return lock != null && lock.getKind() == Lock.Kind.ITEM && lock.getItemId() == item.getId();
 	}
 
 	private void suggestExclusions()
 	{
-		GameData data = plugin.getGameData();
+		Game data = plugin.getGameData();
 		if (data != null)
 		{
 			Set<Integer> excluded = plugin.getExcluded();
 			matches(data, exclusions, null, excluded.size(), item -> !excluded.contains(item.getId())).forEach(item ->
 			{
-				String name = GameData.titleCase(item.getName());
+				String name = Game.titleCase(item.getName());
 				itemButton(exclusions, item, name + " (" + item.getSlot().getDisplayName() + ")", "Exclude " + name,
 					() -> plugin.setExcluded(item.getId(), true));
 			});
@@ -377,18 +377,18 @@ class ConstraintsPanel extends JPanel
 
 	private void suggestOwned()
 	{
-		GameData data = plugin.getGameData();
+		Game data = plugin.getGameData();
 		if (data != null)
 		{
 			Set<Integer> manual = plugin.getOwnedItems().getManual();
 			matches(data, owned, null, manual.size(), item -> !manual.contains(item.getId())).forEach(item ->
-				itemButton(owned, item, GameData.titleCase(item.getName()), "Mark as owned",
+				itemButton(owned, item, Game.titleCase(item.getName()), "Mark as owned",
 					() -> plugin.setManualOwned(item.getId(), true)));
 		}
 	}
 
 	/** Items matching the card's search that {@code isNew} keeps; {@code taken} more are searched to make up for those it drops. */
-	private static Stream<Gear> matches(GameData data, RuleCard card, Slot only, int taken, Predicate<Gear> isNew)
+	private static Stream<Gear> matches(Game data, RuleCard card, Slot only, int taken, Predicate<Gear> isNew)
 	{
 		return data.searchItems(card.search.getText(), MAX_SUGGESTIONS + taken, only).stream()
 			.filter(isNew)
@@ -407,7 +407,7 @@ class ConstraintsPanel extends JPanel
 				.limit(MAX_SUGGESTIONS)
 				.forEach(spell ->
 				{
-					String name = GameData.titleCase(spell.getName());
+					String name = Game.titleCase(spell.getName());
 					JButton row = suggestion(card, name + " (" + spellDetail(spell) + ")", Color.WHITE,
 						(rule == SpellRule.BLOCK ? "Exclude " : "Allow ") + name, () -> plugin.setSpellRule(spell.getLowerName(), rule));
 					showSpellIcon(row::setIcon, spell.getName());

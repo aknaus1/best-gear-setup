@@ -14,9 +14,9 @@ public class ReferenceParityTest
 {
 	private static final double EPS = 1e-10;
 
-	private static CombatContext context(Monster m, CombatModifiers modifiers)
+	private static Context context(Monster m, CombatModifiers modifiers)
 	{
-		return TestFactories.combatContext(m, PlayerLevels.maxed(), false, false, null).withModifiers(modifiers);
+		return TestFactories.combatContext(m, Levels.maxed(), false, false, null).withModifiers(modifiers);
 	}
 
 	@Test
@@ -28,13 +28,13 @@ public class ReferenceParityTest
 		Outfit l = new Outfit();
 		l.set(Slot.WEAPON, spear);
 		l.setStyle(Style.parse("rapid,ranged,rapid"));
-		CombatContext ctx = new CombatContext(monster(1, 0), PlayerLevels.maxed(), false, 99, 70, 99, 99, null, false);
+		Context ctx = new Context(monster(1, 0), Levels.maxed(), false, 99, 70, 99, 99, null, false);
 		// Visible Strength 70 + 8, melee strength 48: (78 * 112 + 320) / 640 = 14.
-		assertEquals(14, DpsCalculator.calculate(l, ctx).getMaxHit());
+		assertEquals(14, Calc.calculate(l, ctx).getMaxHit());
 		// Melee slayer helmet damage applies on task, as for the atlatl.
 		l.set(Slot.HEAD, item(11864, "slayer helmet", Slot.HEAD));
-		ctx = new CombatContext(monster(1, 0), PlayerLevels.maxed(), true, 99, 70, 99, 99, null, false);
-		assertEquals(16, DpsCalculator.calculate(l, ctx).getMaxHit());
+		ctx = new Context(monster(1, 0), Levels.maxed(), true, 99, 70, 99, 99, null, false);
+		assertEquals(16, Calc.calculate(l, ctx).getMaxHit());
 		assertEquals(Style.Type.RANGED, Weapons.tabType(spear, l.getStyle()));
 	}
 
@@ -50,9 +50,9 @@ public class ReferenceParityTest
 		Monster revenant = monster(1, 0);
 		revenant.setName("revenant knight");
 		// Effective strength 110; base max (110 * 164 + 320) / 640 = 28.
-		assertEquals(33, DpsCalculator.calculate(l, context(revenant, CombatModifiers.NONE)).getMaxHit());
+		assertEquals(33, Calc.calculate(l, context(revenant, CombatModifiers.NONE)).getMaxHit());
 		CombatModifiers surge = CombatModifiers.builder().forinthrySurge(true).build();
-		assertEquals(37, DpsCalculator.calculate(l, context(revenant, surge)).getMaxHit());
-		assertEquals(28, DpsCalculator.calculate(l, context(monster(1, 0), surge)).getMaxHit());
+		assertEquals(37, Calc.calculate(l, context(revenant, surge)).getMaxHit());
+		assertEquals(28, Calc.calculate(l, context(monster(1, 0), surge)).getMaxHit());
 	}
 }

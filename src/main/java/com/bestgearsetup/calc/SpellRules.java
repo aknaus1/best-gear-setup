@@ -30,7 +30,7 @@ final class SpellRules
 		return "";
 	}
 
-	static int maxHit(Outfit l, CombatContext ctx)
+	static int maxHit(Outfit l, Context ctx)
 	{
 		Spell spell = l.getSpell();
 		String name = Mitigation.spell(l);

@@ -4,11 +4,11 @@ import static com.bestgearsetup.calc.TestData.monster;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Slot;
-import com.bestgearsetup.data.WikiGameData;
+import com.bestgearsetup.data.WikiData;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
@@ -27,7 +27,7 @@ public class SpecialAttackParityTest
 	@Test
 	public void tableMatchesTheLegacyChainForEveryWeaponStyleTargetAndStack() throws Exception
 	{
-		GameData data = WikiGameData.get(RuneLiteAPI.GSON).gameData(RuneLiteAPI.GSON);
+		Game data = WikiData.get(RuneLiteAPI.GSON).gameData(RuneLiteAPI.GSON);
 		List<Gear> weapons = new ArrayList<>(data.getItems(Slot.WEAPON));
 		// Names the legacy chain tests, with suffixes that exercise prefix, (i) and uncharged checks.
 		String legacy = new String(Files.readAllBytes(Paths.get("src/test/java/com/bestgearsetup/calc/LegacySpecialAttack.java")));
@@ -86,7 +86,7 @@ public class SpecialAttackParityTest
 					{
 						for (int stacks : new int[]{0, 3})
 						{
-							CombatContext ctx = TestFactories.combatContext(target, PlayerLevels.maxed(), false, false, null)
+							Context ctx = TestFactories.combatContext(target, Levels.maxed(), false, false, null)
 								.withModifiers(CombatModifiers.builder().specialAttack(true).soulreaperStacks(stacks).build());
 							SpecialAttack now = SpecialAttack.of(l, ctx);
 							LegacySpecialAttack was = LegacySpecialAttack.of(l, ctx);

@@ -1,6 +1,6 @@
 package com.bestgearsetup.calc;
 
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -88,7 +88,7 @@ public class Style
 	@Override
 	public String toString()
 	{
-		return GameData.titleCase(name) + " (" + GameData.titleCase(type.name().toLowerCase(Locale.ROOT))
-			+ ", " + GameData.titleCase(stance) + ")";
+		return Game.titleCase(name) + " (" + Game.titleCase(type.name().toLowerCase(Locale.ROOT))
+			+ ", " + Game.titleCase(stance) + ")";
 	}
 }

@@ -9,7 +9,7 @@ import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Slot;
-import com.bestgearsetup.data.WikiMonsters;
+import com.bestgearsetup.data.Monsters;
 import com.google.gson.Gson;
 import java.util.Arrays;
 import net.runelite.http.api.RuneLiteAPI;
@@ -27,7 +27,7 @@ public class VoidFlareTest
 	@BeforeClass
 	public static void loadSnapshot() throws Exception
 	{
-		flare = WikiMonsters.get(GSON).monster("void flare (fire)");
+		flare = Monsters.get(GSON).monster("void flare (fire)");
 		assertNotNull(flare);
 		assertEquals(14179, flare.getId());
 	}
@@ -52,15 +52,15 @@ public class VoidFlareTest
 		Monster target = monster(100, 0, "demon");
 		target.setId(14179);
 		target.setName("void flare (shadow)");
-		CombatContext ctx = TestFactories.combatContext(target, PlayerLevels.maxed(), false, false, null);
-		Dps bow = DpsCalculator.calculate(loadout("magic shortbow", "bow", "rapid,ranged,rapid"), ctx);
-		Dps salamander = DpsCalculator.calculate(loadout("black salamander", "salamander", "flare,ranged,accurate"), ctx);
-		Dps staff = DpsCalculator.calculate(loadout("trident of the seas", "powered staff", "accurate,magic,accurate"), ctx);
-		Dps crossbow = DpsCalculator.calculate(loadout("rune crossbow", "crossbow", "rapid,ranged,rapid"), ctx);
+		Context ctx = TestFactories.combatContext(target, Levels.maxed(), false, false, null);
+		Dps bow = Calc.calculate(loadout("magic shortbow", "bow", "rapid,ranged,rapid"), ctx);
+		Dps salamander = Calc.calculate(loadout("black salamander", "salamander", "flare,ranged,accurate"), ctx);
+		Dps staff = Calc.calculate(loadout("trident of the seas", "powered staff", "accurate,magic,accurate"), ctx);
+		Dps crossbow = Calc.calculate(loadout("rune crossbow", "crossbow", "rapid,ranged,rapid"), ctx);
 		// Karil's crossbow is a heavy weapon on the Wiki (Attack type "Heavy"; bolt racks are bolts).
-		Dps karil = DpsCalculator.calculate(loadout("karil's crossbow", "crossbow", "rapid,ranged,rapid"), ctx);
-		Dps knife = DpsCalculator.calculate(loadout("rune knife", "thrown", "accurate,ranged,accurate"), ctx);
-		Dps whip = DpsCalculator.calculate(loadout("abyssal whip", "whip", "lash,slash,aggressive"), ctx);
+		Dps karil = Calc.calculate(loadout("karil's crossbow", "crossbow", "rapid,ranged,rapid"), ctx);
+		Dps knife = Calc.calculate(loadout("rune knife", "thrown", "accurate,ranged,accurate"), ctx);
+		Dps whip = Calc.calculate(loadout("abyssal whip", "whip", "lash,slash,aggressive"), ctx);
 		for (Dps max : Arrays.asList(bow, salamander, staff))
 		{
 			assertEquals(1, max.getAccuracy(), 0);
@@ -74,7 +74,7 @@ public class VoidFlareTest
 		// The Judge keeps its guaranteed hits with every style, and other targets are unaffected.
 		target.setId(14180);
 		target.setName("judge of yama");
-		assertEquals(1, DpsCalculator.calculate(loadout("abyssal whip", "whip", "lash,slash,aggressive"), ctx).getAccuracy(), 0);
-		assertFalse(CombatRules.flareMax(monster(100, 0), loadout("magic shortbow", "bow", "rapid,ranged,rapid")));
+		assertEquals(1, Calc.calculate(loadout("abyssal whip", "whip", "lash,slash,aggressive"), ctx).getAccuracy(), 0);
+		assertFalse(Rules.flareMax(monster(100, 0), loadout("magic shortbow", "bow", "rapid,ranged,rapid")));
 	}
 }

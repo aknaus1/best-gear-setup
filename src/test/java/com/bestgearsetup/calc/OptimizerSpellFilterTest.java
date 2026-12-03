@@ -5,11 +5,11 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Spell;
-import com.bestgearsetup.data.WikiGameData;
-import com.bestgearsetup.data.WikiMonsters;
+import com.bestgearsetup.data.WikiData;
+import com.bestgearsetup.data.Monsters;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
@@ -24,27 +24,27 @@ import org.junit.Test;
 /** Search-level checks for blocked and forced autocast spells. */
 public class OptimizerSpellFilterTest
 {
-	private static GameData data;
+	private static Game data;
 	private static Monster monster;
 
 	@BeforeClass
 	public static void loadSnapshot() throws Exception
 	{
-		data = WikiGameData.get(RuneLiteAPI.GSON).gameData(RuneLiteAPI.GSON);
-		monster = WikiMonsters.get(RuneLiteAPI.GSON).monster("general graardor");
+		data = WikiData.get(RuneLiteAPI.GSON).gameData(RuneLiteAPI.GSON);
+		monster = Monsters.get(RuneLiteAPI.GSON).monster("general graardor");
 		assertNotNull(monster);
 	}
 
-	private static OptimizerSettings.OptimizerSettingsBuilder settings()
+	private static Limits.LimitsBuilder settings()
 	{
-		return OptimizerSettings.builder().mode(SearchMode.UNLIMITED)
+		return Limits.builder().mode(SearchMode.UNLIMITED)
 			.resultsPerClass(40).styles(EnumSet.of(Style.Type.MAGIC))
 			.spellbooks(new HashSet<>(Arrays.asList("standard", "ancient", "arceuus")));
 	}
 
-	private static List<Setup> search(OptimizerSettings settings)
+	private static List<Setup> search(Limits settings)
 	{
-		CombatContext ctx = TestFactories.combatContext(monster, PlayerLevels.maxed(), false, false, TestData.piety());
+		Context ctx = TestFactories.combatContext(monster, Levels.maxed(), false, false, TestData.piety());
 		return com.bestgearsetup.calc.Optimizers.of(data, ctx, settings, id -> false, item -> 1_000_000L)
 			.optimize(Combat.MAGIC, () -> false, done -> { });
 	}
@@ -104,7 +104,7 @@ public class OptimizerSpellFilterTest
 	@Test
 	public void forcedDemonbaneAgainstANonDemonLeavesNoAutocast()
 	{
-		OptimizerSettings filtered = settings().spellFilter(
+		Limits filtered = settings().spellFilter(
 			SpellFilter.of(Collections.emptySet(), Collections.singleton("dark demonbane"))).build();
 		List<Setup> results = search(filtered);
 		assertFalse(results.isEmpty());
@@ -115,7 +115,7 @@ public class OptimizerSpellFilterTest
 	@Test
 	public void blockingEverySpellLeavesNoAutocast()
 	{
-		OptimizerSettings filtered = settings().spellFilter(SpellFilter.of(
+		Limits filtered = settings().spellFilter(SpellFilter.of(
 			data.getSpells().stream().map(Spell::getName).collect(Collectors.toList()), Collections.emptySet())).build();
 		assertTrue(search(filtered).stream().allMatch(r -> r.getLoadout().getSpell() == null));
 		assertTrue(Optimizer.autocastSpells(data, 99, monster, filtered).isEmpty());
@@ -156,7 +156,7 @@ public class OptimizerSpellFilterTest
 	public void autocastSpellsMatchesTheGates()
 	{
 		Monster target = TestData.monster(100, 0);
-		OptimizerSettings unfiltered = settings().spellFilter(SpellFilter.NONE).build();
+		Limits unfiltered = settings().spellFilter(SpellFilter.NONE).build();
 		List<Spell> at99 = Optimizer.autocastSpells(data, 99, target, unfiltered);
 		assertTrue(at99.stream().noneMatch(s -> s.getLowerName().contains("demonbane")));
 		assertTrue(at99.stream().noneMatch(s -> s.getLowerName().equals("crumble undead")));

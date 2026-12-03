@@ -5,13 +5,13 @@ import com.bestgearsetup.DiaryRewards;
 import com.bestgearsetup.ItemCosts;
 import com.bestgearsetup.OwnershipRules;
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Slot;
 import com.bestgearsetup.data.Spell;
-import com.bestgearsetup.data.WikiGameData;
-import com.bestgearsetup.data.WikiMonsters;
+import com.bestgearsetup.data.WikiData;
+import com.bestgearsetup.data.Monsters;
 import com.google.gson.Gson;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -91,15 +91,15 @@ public class OptimizerOracleTest
 	private static final long[] TOTAL_CAPS = {500, 12_500, 120_000};
 	private static final int[] DEGRADED = {29047, 29043, 29045, 29035, 29031, 29033};
 
-	private static GameData catalogue;
-	private static WikiMonsters monsters;
+	private static Game catalogue;
+	private static Monsters monsters;
 
 	@BeforeClass
 	public static void load() throws Exception
 	{
 		Gson gson = RuneLiteAPI.GSON;
 		OwnershipRules.init(gson);
-		catalogue = WikiGameData.get(gson).gameData(gson);
+		catalogue = WikiData.get(gson).gameData(gson);
 		catalogue.addVariantItems(gson, id ->
 		{
 			switch (id)
@@ -113,7 +113,7 @@ public class OptimizerOracleTest
 				default: return null;
 			}
 		}, id -> false);
-		monsters = WikiMonsters.get(gson);
+		monsters = Monsters.get(gson);
 	}
 
 	@Test
@@ -158,7 +158,7 @@ public class OptimizerOracleTest
 				{
 					Collections.shuffle(items, new Random(seed * 31L + order));
 				}
-				GameData data = TestData.gameData(items, catalogue.getSpells());
+				Game data = TestData.gameData(items, catalogue.getSpells());
 				Optimizer optimizer = new Optimizer(data, c.ctx, c.settings, c.owned::contains,
 					id -> c.owned.contains(id) ? c.quantities.getOrDefault(id, Long.MAX_VALUE) : 0, c::price);
 				String label = "seed " + seed + " order " + order + " " + c + ": ";
@@ -189,7 +189,7 @@ public class OptimizerOracleTest
 					continue;
 				}
 				Outfit found = results.get(0).getLoadout();
-				double score = oracle.metric(DpsCalculator.calculate(found, c.ctx));
+				double score = oracle.metric(Calc.calculate(found, c.ctx));
 				String detail = "\n    found  " + describe(found) + "\n    oracle " + describe(best.loadout);
 				String illegal = oracle.illegal(found);
 				if (illegal != null)
@@ -222,7 +222,7 @@ public class OptimizerOracleTest
 
 	private static double dps(Outfit l, Case c)
 	{
-		return DpsCalculator.calculate(l, c.ctx).getDps();
+		return Calc.calculate(l, c.ctx).getDps();
 	}
 
 	private static String describe(Outfit l)
@@ -253,9 +253,9 @@ public class OptimizerOracleTest
 	{
 		Style.Type tab;
 		Combat cls;
-		CombatContext ctx;
-		PlayerLevels levels;
-		OptimizerSettings settings;
+		Context ctx;
+		Levels levels;
+		Limits settings;
 		final List<Gear> pool = new ArrayList<>();
 		final Set<Integer> owned = new HashSet<>();
 		final Map<Integer, Long> quantities = new HashMap<>();
@@ -291,7 +291,7 @@ public class OptimizerOracleTest
 			: c.tab == Style.Type.RANGED || c.tab == Style.Type.ATLATL ? Combat.RANGED : Combat.MELEE;
 		c.monster = targets[r.nextInt(targets.length)];
 		Monster monster = monsters.monster(c.monster);
-		c.levels = new PlayerLevels(level(r), level(r), level(r), level(r), level(r), level(r), level(r), level(r));
+		c.levels = new Levels(level(r), level(r), level(r), level(r), level(r), level(r), level(r), level(r));
 		boolean wilderness = c.monster.equals("chaos dwarf") || r.nextInt(4) == 0;
 		c.ctx = TestFactories.combatContext(monster, c.levels, false, r.nextBoolean(), r.nextBoolean() ? TestData.piety() : null)
 			.withModifiers(CombatModifiers.builder().wilderness(wilderness).build());
@@ -390,7 +390,7 @@ public class OptimizerOracleTest
 		}
 
 		// The oracle enumerates autocast spells only; ManualCastTest covers casting by hand.
-		OptimizerSettings.OptimizerSettingsBuilder s = OptimizerSettings.builder()
+		Limits.LimitsBuilder s = Limits.builder()
 			.styles(EnumSet.of(c.tab)).spellbooks(new HashSet<>(Arrays.asList("standard", "ancient", "arceuus")))
 			.resultsPerClass(1).preventManualCast(true);
 		switch (r.nextInt(4))
@@ -428,11 +428,11 @@ public class OptimizerOracleTest
 		}
 		if (r.nextInt(4) == 0)
 		{
-			Map<Slot, SlotLock> locks = new EnumMap<>(Slot.class);
+			Map<Slot, Lock> locks = new EnumMap<>(Slot.class);
 			Gear item = c.pool.get(r.nextInt(c.pool.size()));
 			if (item.getSlot() != Slot.WEAPON && item.getSlot() != Slot.AMMO)
 			{
-				locks.put(item.getSlot(), r.nextBoolean() ? SlotLock.item(item.getId()) : SlotLock.empty());
+				locks.put(item.getSlot(), r.nextBoolean() ? Lock.item(item.getId()) : Lock.empty());
 			}
 			s.locks(locks);
 		}
@@ -601,7 +601,7 @@ public class OptimizerOracleTest
 	private static final class Oracle
 	{
 		private final Case c;
-		private final OptimizerSettings s;
+		private final Limits s;
 		private Map<Slot, List<Gear>> kept;
 		long evaluations;
 
@@ -640,8 +640,8 @@ public class OptimizerOracleTest
 		/** Whether the item is the one locked into its slot. */
 		private boolean locked(Gear item)
 		{
-			SlotLock lock = item.getSlot() == null ? null : s.getLocks().get(item.getSlot());
-			return lock != null && lock.getKind() == SlotLock.Kind.ITEM && find(item.getSlot(), lock.getItemId()) == item;
+			Lock lock = item.getSlot() == null ? null : s.getLocks().get(item.getSlot());
+			return lock != null && lock.getKind() == Lock.Kind.ITEM && find(item.getSlot(), lock.getItemId()) == item;
 		}
 
 		private boolean owns(Gear item)
@@ -688,7 +688,7 @@ public class OptimizerOracleTest
 		boolean usable(Gear item)
 		{
 			if (s.getExcluded().contains(item.getId()) || !c.levels.canEquip(item)
-				|| !CombatRules.equipmentAllowed(c.ctx.getMonster(), item))
+				|| !Rules.equipmentAllowed(c.ctx.getMonster(), item))
 			{
 				return false;
 			}
@@ -751,11 +751,11 @@ public class OptimizerOracleTest
 			for (Slot slot : Slot.values())
 			{
 				Gear item = l.get(slot);
-				SlotLock lock = s.getLocks().get(slot);
+				Lock lock = s.getLocks().get(slot);
 				if (lock != null && !(slot == Slot.SHIELD && weapon.isTwoHanded()))
 				{
 					// An unusable locked item leaves the slot empty.
-					Gear locked = lock.getKind() == SlotLock.Kind.ITEM ? find(slot, lock.getItemId()) : null;
+					Gear locked = lock.getKind() == Lock.Kind.ITEM ? find(slot, lock.getItemId()) : null;
 					if (item != (locked != null && usable(locked) ? locked : null))
 					{
 						return "lock " + slot;
@@ -882,7 +882,7 @@ public class OptimizerOracleTest
 			{
 				return best;
 			}
-			SlotLock weaponLock = s.getLocks().get(Slot.WEAPON);
+			Lock weaponLock = s.getLocks().get(Slot.WEAPON);
 			for (Gear weapon : c.pool)
 			{
 				if (weapon.getSlot() != Slot.WEAPON || !usable(weapon)
@@ -890,8 +890,8 @@ public class OptimizerOracleTest
 				{
 					continue;
 				}
-				SlotLock shieldLock = s.getLocks().get(Slot.SHIELD);
-				if (weapon.isTwoHanded() && shieldLock != null && shieldLock.getKind() != SlotLock.Kind.EMPTY)
+				Lock shieldLock = s.getLocks().get(Slot.SHIELD);
+				if (weapon.isTwoHanded() && shieldLock != null && shieldLock.getKind() != Lock.Kind.EMPTY)
 				{
 					continue;
 				}
@@ -920,14 +920,14 @@ public class OptimizerOracleTest
 				for (Slot slot : ARMOUR)
 				{
 					List<Gear> list = new ArrayList<>();
-					SlotLock lock = s.getLocks().get(slot);
+					Lock lock = s.getLocks().get(slot);
 					if (slot == Slot.SHIELD && weapon.isTwoHanded())
 					{
 						list.add(null);
 					}
 					else if (lock != null)
 					{
-						Gear locked = lock.getKind() == SlotLock.Kind.ITEM ? find(slot, lock.getItemId()) : null;
+						Gear locked = lock.getKind() == Lock.Kind.ITEM ? find(slot, lock.getItemId()) : null;
 						list.add(locked != null && usable(locked) ? locked : null);
 					}
 					else
@@ -996,7 +996,7 @@ public class OptimizerOracleTest
 					l.setStyle(o.getStyle());
 					l.setSpell(o.getSpell());
 					evaluations++;
-					Dps r = DpsCalculator.calculate(l, c.ctx);
+					Dps r = Calc.calculate(l, c.ctx);
 					if (r.getDps() <= 0)
 					{
 						continue;

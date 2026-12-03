@@ -1,6 +1,6 @@
 package com.bestgearsetup.calc;
 
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import java.util.*;
 
@@ -38,7 +38,7 @@ public final class CosmeticVariants
 	}
 
 	/** The item's other cosmetic variants in the catalogue, in catalogue order. */
-	public static List<Gear> others(GameData data, Gear item)
+	public static List<Gear> others(Game data, Gear item)
 	{
 		if (data == null || item == null || item.getSlot() == null)
 		{

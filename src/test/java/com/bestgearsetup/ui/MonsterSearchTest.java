@@ -6,9 +6,9 @@ import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.Options;
 import com.bestgearsetup.BestGearSetupPlugin;
 import com.bestgearsetup.OwnedItems;
-import com.bestgearsetup.calc.SlotLock;
-import com.bestgearsetup.data.EncounterPhase;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.calc.Lock;
+import com.bestgearsetup.data.Phase;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Summary;
 import com.bestgearsetup.data.Slot;
 import java.awt.event.MouseEvent;
@@ -49,7 +49,7 @@ public class MonsterSearchTest
 		}
 
 		@Override
-		public Map<Slot, SlotLock> getLocks()
+		public Map<Slot, Lock> getLocks()
 		{
 			return Collections.emptyMap();
 		}
@@ -91,7 +91,7 @@ public class MonsterSearchTest
 	public void clearingSearchResetsTargetResultsAndAllowsANewSearch() throws Exception
 	{
 		Summary target = summary("abyssal sire", 350, true);
-		GameData data = new GameData(Collections.singletonList(target), Collections.emptyMap(),
+		Game data = new Game(Collections.singletonList(target), Collections.emptyMap(),
 			Collections.emptyList(), Collections.emptyList(), Collections.emptyMap(), Collections.emptyMap());
 		SwingUtilities.invokeAndWait(() ->
 		{
@@ -120,7 +120,7 @@ public class MonsterSearchTest
 		Summary phase2 = summary("abyssal sire (phase 2)", 350, true);
 		Summary goblin = summary("goblin", 2, false);
 		Summary wizard = summary("dark wizard", 7, false);
-		GameData data = new GameData(Arrays.asList(phase1, phase2, goblin, wizard), Collections.emptyMap(),
+		Game data = new Game(Arrays.asList(phase1, phase2, goblin, wizard), Collections.emptyMap(),
 			Collections.emptyList(), Collections.emptyList(), Collections.emptyMap(), Collections.emptyMap());
 		SwingUtilities.invokeAndWait(() ->
 		{
@@ -169,7 +169,7 @@ public class MonsterSearchTest
 	{
 		Summary phase1 = summary("abyssal sire (phase 1)", 350, true);
 		Summary phase2 = summary("abyssal sire (phase 2)", 350, true);
-		GameData data = new GameData(Arrays.asList(phase1, phase2), Collections.emptyMap(),
+		Game data = new Game(Arrays.asList(phase1, phase2), Collections.emptyMap(),
 			Collections.emptyList(), Collections.emptyList(), Collections.emptyMap(), Collections.emptyMap());
 		SwingUtilities.invokeAndWait(() ->
 		{
@@ -209,14 +209,14 @@ public class MonsterSearchTest
 		Summary enraged = summary("yama (phase 3)", 1238, true);
 		Summary wolf = summary("wolf", 25, false);
 		yama.setAttributes(Collections.singletonList("demon"));
-		GameData data = new GameData(Arrays.asList(yama, enraged, wolf), Collections.emptyMap(),
+		Game data = new Game(Arrays.asList(yama, enraged, wolf), Collections.emptyMap(),
 			Collections.emptyList(), Collections.emptyList(), Collections.emptyMap(), Collections.emptyMap());
 		Options config = new Options()
 		{
 			@Override
-			public EncounterPhase encounterPhase()
+			public Phase encounterPhase()
 			{
-				return EncounterPhase.YAMA_MELEE_TANK;
+				return Phase.YAMA_MELEE_TANK;
 			}
 		};
 		SwingUtilities.invokeAndWait(() ->
@@ -224,13 +224,13 @@ public class MonsterSearchTest
 			Sidebar panel = new Sidebar(plugin, config, null, null, null);
 			panel.onDataLoaded(data);
 			JPanel phaseRow = panel.phaseRow;
-			JComboBox<EncounterPhase> phases = panel.phaseBox;
+			JComboBox<Phase> phases = panel.phaseBox;
 			assertFalse(phaseRow.isVisible());
 
 			panel.selectMonster(yama, false);
 			assertTrue(phaseRow.isVisible());
 			assertEquals(2, phases.getItemCount());
-			assertEquals(EncounterPhase.YAMA_MELEE_TANK, phases.getSelectedItem());
+			assertEquals(Phase.YAMA_MELEE_TANK, phases.getSelectedItem());
 
 			// Yama's enraged phase ignores the tank's style, so there is nothing to pick.
 			JComboBox<Summary> versions = panel.versionBox;
@@ -239,12 +239,12 @@ public class MonsterSearchTest
 
 			panel.selectMonster(wolf, false);
 			assertFalse(phaseRow.isVisible());
-			assertEquals(EncounterPhase.STANDARD, phases.getSelectedItem());
+			assertEquals(Phase.STANDARD, phases.getSelectedItem());
 			assertFalse("Showing another target keeps the saved phase", saved.containsKey(Options.PHASE_KEY));
 
 			panel.selectMonster(yama, false);
-			phases.setSelectedItem(EncounterPhase.STANDARD);
-			assertEquals(EncounterPhase.STANDARD, saved.get(Options.PHASE_KEY));
+			phases.setSelectedItem(Phase.STANDARD);
+			assertEquals(Phase.STANDARD, saved.get(Options.PHASE_KEY));
 		});
 	}
 }

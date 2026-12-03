@@ -21,9 +21,9 @@ public class SpecialVersionTiersTest
 		return monster;
 	}
 
-	private static GameData data(Summary... monsters)
+	private static Game data(Summary... monsters)
 	{
-		return new GameData(Arrays.asList(monsters), Collections.emptyMap(), Collections.emptyList(),
+		return new Game(Arrays.asList(monsters), Collections.emptyMap(), Collections.emptyList(),
 			Collections.emptyList(), Collections.emptyMap(), Collections.emptyMap());
 	}
 
@@ -65,7 +65,7 @@ public class SpecialVersionTiersTest
 		Summary echo = summary("dragon (echo)", 227, true, 10);
 		Summary normal = summary("dragon (level 227)", 227, true, 11);
 		Summary other = summary("dragon (level 100)", 100, true, 12);
-		GameData data = data(echo, normal, other);
+		Game data = data(echo, normal, other);
 		assertEquals(echo, data.matchNpc(10, "dragon", 227));
 		assertEquals(normal, data.matchNpc(-1, "Dragon", 227));
 		assertEquals(other, data.matchNpc(-1, "dragon", 100));
@@ -88,7 +88,7 @@ public class SpecialVersionTiersTest
 	{
 		Summary exactName = summary("dragon", 100, false, 1);
 		Summary prefixLevel = summary("dragon (level 227)", 227, false, 2);
-		GameData data = data(exactName, prefixLevel);
+		Game data = data(exactName, prefixLevel);
 		assertEquals(exactName, data.matchNpc(-1, "dragon", 100));
 		assertEquals(prefixLevel, data.matchNpc(-1, "dragon", 227));
 		assertEquals(exactName, data.matchNpc(-1, "dragon", 999));
@@ -97,7 +97,7 @@ public class SpecialVersionTiersTest
 	@Test
 	public void bundledSearchUsesNormalDefaults() throws Exception
 	{
-		GameData data = new GameDataLoader(RuneLiteAPI.GSON).loadGameData();
+		Game data = new GameDataLoader(RuneLiteAPI.GSON).loadGameData();
 		for (String name : Arrays.asList("black dragon", "splatter", "nazastarool", "witch's experiment"))
 		{
 			MonsterGroup group = data.searchMonsterGroups(name, 1, false).get(0);

@@ -3,11 +3,11 @@ package com.bestgearsetup.calc;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Slot;
-import com.bestgearsetup.data.WikiGameData;
-import com.bestgearsetup.data.WikiMonsters;
+import com.bestgearsetup.data.WikiData;
+import com.bestgearsetup.data.Monsters;
 import com.google.gson.Gson;
 import java.util.Arrays;
 import java.util.Collections;
@@ -20,9 +20,9 @@ import org.junit.Test;
 /** Pyrefiend comparisons where several strength bonuses cross a max-hit breakpoint together. */
 public class PyrefiendOptimizerTest
 {
-	private static GameData data;
-	private static CombatContext ctx;
-	private static final OptimizerSettings SETTINGS = OptimizerSettings.builder()
+	private static Game data;
+	private static Context ctx;
+	private static final Limits SETTINGS = Limits.builder()
 		.mode(SearchMode.OWNED_ONLY)
 		
 		.spellbooks(Collections.singleton("standard"))
@@ -33,9 +33,9 @@ public class PyrefiendOptimizerTest
 	public static void load() throws Exception
 	{
 		Gson gson = RuneLiteAPI.GSON;
-		data = WikiGameData.get(gson).gameData(gson);
-		Monster monster = WikiMonsters.get(gson).monster(data.matchNpc(433, null, 0).getName());
-		ctx = TestFactories.combatContext(monster, new PlayerLevels(82, 87, 80, 81, 76, 76, 87, 67), true, false, null);
+		data = WikiData.get(gson).gameData(gson);
+		Monster monster = Monsters.get(gson).monster(data.matchNpc(433, null, 0).getName());
+		ctx = TestFactories.combatContext(monster, new Levels(82, 87, 80, 81, 76, 76, 87, 67), true, false, null);
 	}
 
 	private static Set<Integer> meleeOwned()
@@ -44,7 +44,7 @@ public class PyrefiendOptimizerTest
 			29283, 29025, 12954, 7462, 13239, 11773, 26219, 28997, 28810, 4587, 31248));
 	}
 
-	private static Setup best(Style.Type type, Set<Integer> owned, OptimizerSettings settings)
+	private static Setup best(Style.Type type, Set<Integer> owned, Limits settings)
 	{
 		return com.bestgearsetup.calc.Optimizers.of(data, ctx, settings.toBuilder().styles(Collections.singleton(type)).build(),
 			owned::contains, item -> 1_000).optimize(type == Style.Type.RANGED ? Combat.RANGED
@@ -85,7 +85,7 @@ public class PyrefiendOptimizerTest
 		assertEquals(14, result.getDps().getMaxHit());
 		assertEquals(5.519889137541012, result.getDps().getDps(), 1e-9);
 		owned.remove(11230);
-		OptimizerSettings knivesExcluded = SETTINGS.toBuilder()
+		Limits knivesExcluded = SETTINGS.toBuilder()
 			.excluded(new HashSet<>(Arrays.asList(868, 12006, 12926))).build();
 		assertEquals(811, best(Style.Type.RANGED, owned, knivesExcluded).getLoadout().getWeapon().getId());
 	}
@@ -94,10 +94,10 @@ public class PyrefiendOptimizerTest
 	public void strengthSeedRespectsLocksOwnershipAndZeroBudget()
 	{
 		Set<Integer> owned = meleeOwned();
-		OptimizerSettings locked = SETTINGS.toBuilder().locks(SlotLock.parse("NECK:6585")).build();
+		Limits locked = SETTINGS.toBuilder().locks(Lock.parse("NECK:6585")).build();
 		assertEquals(6585, best(Style.Type.STAB, owned, locked).getLoadout().get(Slot.NECK).getId());
 		owned.remove(1725);
-		OptimizerSettings noSpend = SETTINGS.toBuilder().mode(SearchMode.BUDGET).budget(0).build();
+		Limits noSpend = SETTINGS.toBuilder().mode(SearchMode.BUDGET).budget(0).build();
 		Setup affordable = best(Style.Type.STAB, owned, noSpend);
 		assertEquals(0, affordable.getBuyCost());
 		assertTrue(affordable.getLoadout().get(Slot.NECK).getId() != 1725);

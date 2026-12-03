@@ -31,7 +31,7 @@ public class Gear
 	/** Item ids folded into this entry (ornament kits, charges, recolours). */
 	private List<Integer> variants;
 
-	/** Filled in by {@link GameData} from the slot the item was listed under. */
+	/** Filled in by {@link Game} from the slot the item was listed under. */
 	private transient Slot slot;
 	/** Derived from the names and id; cleared by their setters. Transient keeps them out of Gson and equals. */
 	private transient String lowerCombatName;

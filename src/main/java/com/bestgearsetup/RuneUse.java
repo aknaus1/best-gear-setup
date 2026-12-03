@@ -41,7 +41,7 @@ public final class RuneUse
 			return EMPTY;
 		}
 		Outfit loadout = setup.getLoadout();
-		Set<Integer> supplied = SpellRunes.supplied(loadout);
+		Set<Integer> supplied = Runes.supplied(loadout);
 		SpecialPlan special = setup.getSpecial();
 		Dps ordinary = special == null ? setup.getDps() : special.getOrdinary();
 		double interval = ordinary.getExpectedSpeedTicks() * 0.6;
@@ -52,8 +52,8 @@ public final class RuneUse
 		Map<Integer, Double> attack = new HashMap<>();
 		if (casts > 0)
 		{
-			double usedFraction = 1 - SpellRunes.runeSaveChance(loadout);
-			SpellRunes.perCast(loadout.getSpell().getName()).forEach((rune, count) ->
+			double usedFraction = 1 - Runes.runeSaveChance(loadout);
+			Runes.perCast(loadout.getSpell().getName()).forEach((rune, count) ->
 			{
 				if (!supplied.contains(rune))
 				{
@@ -66,12 +66,12 @@ public final class RuneUse
 		{
 			for (SupportSpell spell : setup.getSupportSpells())
 			{
-				double duration = SpellRunes.supportDurationSeconds(spell, loadout, baseMagic, boostedMagic);
+				double duration = Runes.supportDurationSeconds(spell, loadout, baseMagic, boostedMagic);
 				if (duration <= 0)
 				{
 					continue;
 				}
-				SpellRunes.supportPerCast(spell, setup.getThrall()).forEach((rune, count) ->
+				Runes.supportPerCast(spell, setup.getThrall()).forEach((rune, count) ->
 				{
 					if (!supplied.contains(rune))
 					{
@@ -88,7 +88,7 @@ public final class RuneUse
 		List<Map.Entry<Integer, Double>> entries = new ArrayList<>(counts.entrySet());
 		entries.removeIf(entry -> entry.getValue() <= 0 || !Double.isFinite(entry.getValue()));
 		entries.sort(Comparator.<Map.Entry<Integer, Double>>comparingDouble(Map.Entry::getValue).reversed()
-			.thenComparingInt(entry -> SpellRunes.RUNES.indexOf(entry.getKey())));
+			.thenComparingInt(entry -> Runes.RUNES.indexOf(entry.getKey())));
 		Map<Integer, Double> ordered = new LinkedHashMap<>();
 		for (Map.Entry<Integer, Double> entry : entries)
 		{
@@ -105,6 +105,6 @@ public final class RuneUse
 	/** Short name for a base rune id in the results view. */
 	public static String runeName(int runeId)
 	{
-		return SpellRunes.runeName(runeId);
+		return Runes.runeName(runeId);
 	}
 }

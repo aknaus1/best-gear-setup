@@ -8,7 +8,7 @@ import com.bestgearsetup.BestGearSetupPlugin;
 import com.bestgearsetup.OwnedItems;
 import com.bestgearsetup.calc.Outfit;
 import com.bestgearsetup.calc.Setup;
-import com.bestgearsetup.calc.SlotLock;
+import com.bestgearsetup.calc.Lock;
 import com.bestgearsetup.data.Combat;
 import com.bestgearsetup.data.Slot;
 import com.bestgearsetup.data.Monster;
@@ -63,7 +63,7 @@ public class SidebarLayoutTest
 					}
 
 					@Override
-					public Map<Slot, SlotLock> getLocks()
+					public Map<Slot, Lock> getLocks()
 					{
 						return Collections.emptyMap();
 					}

@@ -74,7 +74,7 @@ public class BankViewTest
 	public void nativeBankButtonAppearsOnlyWithSelectionAndTogglesLayout() throws Exception
 	{
 		Fixture bank = new Fixture();
-		BestGearSetupBankButton button = new BestGearSetupBankButton(bank.client, bank.thread, bank.view);
+		BankButton button = new BankButton(bank.client, bank.thread, bank.view);
 		button.start();
 		assertTrue(bank.universe.children.isEmpty());
 		assertEquals("", bank.search);
@@ -126,7 +126,7 @@ public class BankViewTest
 		Widget questHelper = bank.universe.widget.createChild(-1, WidgetType.GRAPHIC);
 		questHelper.setName("quest-helper");
 		bank.view.setSelection(setup(Slot.WEAPON, item(12926)));
-		BestGearSetupBankButton button = new BestGearSetupBankButton(bank.client, bank.thread, bank.view);
+		BankButton button = new BankButton(bank.client, bank.thread, bank.view);
 		button.start();
 		WidgetState background = bank.universe.children.get(1);
 		WidgetState icon = bank.universe.children.get(2);
@@ -144,7 +144,7 @@ public class BankViewTest
 	{
 		Fixture bank = new Fixture();
 		bank.view.setSelection(setup(Slot.WEAPON, item(12926)));
-		BestGearSetupBankButton button = new BestGearSetupBankButton(bank.client, bank.thread, bank.view);
+		BankButton button = new BankButton(bank.client, bank.thread, bank.view);
 		button.start();
 		button.onClientTick(new ClientTick());
 		button.onClientTick(new ClientTick());
@@ -479,11 +479,11 @@ public class BankViewTest
 		Potion ranging = new Potion();
 		ranging.setId(2444);
 		ranging.setName("ranging potion");
-		List<TripSupplies.Supply> supplies = Arrays.asList(
-			new TripSupplies.Supply("Ranging Potion", Collections.singletonList(2444), 2),
-			new TripSupplies.Supply("Prayer potion", Collections.singletonList(2434), 3),
-			new TripSupplies.Supply("Manta ray", Arrays.asList(391, 385), 20));
-		Map<Integer, Integer> cells = BestGearSetupBankView.cellsFor(setup(Slot.WEAPON, item(12926)),
+		List<Supplies.Supply> supplies = Arrays.asList(
+			new Supplies.Supply("Ranging Potion", Collections.singletonList(2444), 2),
+			new Supplies.Supply("Prayer potion", Collections.singletonList(2434), 3),
+			new Supplies.Supply("Manta ray", Arrays.asList(391, 385), 20));
+		Map<Integer, Integer> cells = BankView.cellsFor(setup(Slot.WEAPON, item(12926)),
 			Collections.singletonList(ranging), supplies);
 		// Two ranging bottles take slots 0 and 1, three restores slots 2 to 4, food slot 5 onwards; each kind's
 		// first slot is its cell.
@@ -497,8 +497,8 @@ public class BankViewTest
 	public void spareFoodsShareOneRowUnderTheBoosts() throws Exception
 	{
 		Fixture bank = new Fixture(391, ItemID.SHARK, 11936, 7946);
-		bank.view.setSelection(setup(Slot.WEAPON, item(12926, 12924)), Collections.emptyList(), BestGearSetupBankView::itemIds,
-			Collections.singletonList(new TripSupplies.Supply("Manta ray",
+		bank.view.setSelection(setup(Slot.WEAPON, item(12926, 12924)), Collections.emptyList(), BankView::itemIds,
+			Collections.singletonList(new Supplies.Supply("Manta ray",
 				Arrays.asList(391, ItemID.SHARK, 11936, 7946), 20)));
 		assertTrue(bank.view.show());
 		// The manta rays take the first inventory slot.
@@ -520,8 +520,8 @@ public class BankViewTest
 		bank.items[4].widget.setName("Shark");
 		bank.items[4].widget.setAction(0, "Withdraw-1");
 		bank.items[4].widget.setAction(1, "Examine");
-		bank.view.setSelection(setup(Slot.WEAPON, item(12926)), Collections.emptyList(), BestGearSetupBankView::itemIds,
-			Collections.singletonList(new TripSupplies.Supply("Shark", Collections.singletonList(ItemID.SHARK), 3)));
+		bank.view.setSelection(setup(Slot.WEAPON, item(12926)), Collections.emptyList(), BankView::itemIds,
+			Collections.singletonList(new Supplies.Supply("Shark", Collections.singletonList(ItemID.SHARK), 3)));
 		assertTrue(bank.view.show());
 		// The real stack takes the first inventory slot; two spare bank slots repeat it in the next two, fainter.
 		assertEquals(243, bank.items[4].value("OriginalX"));
@@ -581,7 +581,7 @@ public class BankViewTest
 	}
 
 	/** The bank view with the selection shortcuts these tests use: no trip, each item with its own ids. */
-	private static class SelectionView extends BestGearSetupBankView
+	private static class SelectionView extends BankView
 	{
 		SelectionView(Client client, ItemManager itemManager, BankSearch bankSearch, EventBus eventBus,
 			ClientThread thread)
@@ -596,7 +596,7 @@ public class BankViewTest
 
 		void setSelection(Setup setup, List<Potion> potions)
 		{
-			setSelection(setup, potions, BestGearSetupBankView::itemIds, Collections.emptyList());
+			setSelection(setup, potions, BankView::itemIds, Collections.emptyList());
 		}
 	}
 

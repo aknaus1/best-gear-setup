@@ -5,14 +5,14 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.calc.Antifire;
-import com.bestgearsetup.calc.PlayerLevels;
+import com.bestgearsetup.calc.Levels;
 import com.bestgearsetup.calc.PotionChoice;
 import com.bestgearsetup.calc.SearchMode;
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Potion;
-import com.bestgearsetup.data.WikiGameData;
+import com.bestgearsetup.data.WikiData;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -27,12 +27,12 @@ import org.junit.Test;
 
 public class BoostAccessTest
 {
-	private static GameData data;
+	private static Game data;
 
 	@BeforeClass
 	public static void loadSnapshot() throws Exception
 	{
-		data = WikiGameData.get(RuneLiteAPI.GSON).gameData(RuneLiteAPI.GSON);
+		data = WikiData.get(RuneLiteAPI.GSON).gameData(RuneLiteAPI.GSON);
 	}
 
 	private static String best(String skill, SearchMode mode, Integer... owned)
@@ -48,7 +48,7 @@ public class BoostAccessTest
 	{
 		Predicate<Potion> boosts = BoostAccess.allowed(SearchMode.OWNED_ONLY,
 			OwnedItems.expand(new HashSet<>(Collections.singletonList(ItemID._4DOSECOMBAT))));
-		List<Potion> melee = BestGearSetupPlugin.potionsUsed(data, PlayerLevels.builder().attack(99).strength(99).build(),
+		List<Potion> melee = BestGearSetupPlugin.potionsUsed(data, Levels.builder().attack(99).strength(99).build(),
 			null, boosts).get(Combat.MELEE);
 		// One bottle boosts both, listed as the Strength boost the atlatl takes.
 		assertEquals(1, melee.size());
@@ -58,7 +58,7 @@ public class BoostAccessTest
 	@Test
 	public void aSuperCombatIsPreferredToSuperAttackAndStrength()
 	{
-		PlayerLevels levels = PlayerLevels.builder().attack(99).strength(99).build();
+		Levels levels = Levels.builder().attack(99).strength(99).build();
 		// Every boost is allowed: the super combat gives both from one bottle, so it replaces the pair.
 		List<Potion> any = BestGearSetupPlugin.potionsUsed(data, levels, null, BoostAccess.allowed(SearchMode.UNLIMITED,
 			Collections.emptySet())).get(Combat.MELEE);

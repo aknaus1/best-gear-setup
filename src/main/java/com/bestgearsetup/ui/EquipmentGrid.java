@@ -153,7 +153,7 @@ class EquipmentGrid extends JPanel
 				ghost.onLoaded(this::repaint);
 				// Why the slot is empty always shows; the locked item's name follows when it fits (its faded icon shows it).
 				setToolTipText(Sidebar.tip("Can't use: " + Sidebar.escape(lock.getProblem()),
-					"<b>Locked to " + Sidebar.escape(GameData.titleCase(lockedItem.getName())) + "</b>",
+					"<b>Locked to " + Sidebar.escape(Game.titleCase(lockedItem.getName())) + "</b>",
 					Sidebar.escape(lock.getEffect()), "<i>Right-click to unlock</i>"));
 				setComponentPopupMenu(ItemMenus.create(lockedItem, slot, true, plugin));
 				return;
@@ -175,7 +175,7 @@ class EquipmentGrid extends JPanel
 				boolean owned = plugin.owns(item);
 				marker = owned ? OWNED : !item.isTradeable() && !plugin.shopPriced(item) ? UNTRADEABLE : BUY;
 				List<String> tip = new ArrayList<>();
-				tip.add("<b>" + Sidebar.escape(GameData.titleCase(item.getName())) + "</b>");
+				tip.add("<b>" + Sidebar.escape(Game.titleCase(item.getName())) + "</b>");
 				boolean countedAmmo = Weapons.consumedPerAttack(item) && ammoCount > 0;
 				long held = countedAmmo && owned ? plugin.heldQuantity(item) : 0;
 				if (owned && countedAmmo && held < ammoCount)
@@ -270,7 +270,7 @@ class EquipmentGrid extends JPanel
 			List<String> rest = new ArrayList<>();
 			for (Gear other : others)
 			{
-				String name = Sidebar.escape(GameData.titleCase(other.getName()));
+				String name = Sidebar.escape(Game.titleCase(other.getName()));
 				if (plugin.owns(other))
 				{
 					owned.add(name + " (owned)");
@@ -292,7 +292,7 @@ class EquipmentGrid extends JPanel
 
 		private static boolean variantOfExcluded(Gear item, BestGearSetupPlugin plugin)
 		{
-			GameData data = plugin.getGameData();
+			Game data = plugin.getGameData();
 			Set<Integer> excluded = plugin.getExcluded();
 			return data != null && !excluded.isEmpty() && !excluded.contains(item.getId())
 				&& data.variantFamily(item).stream().anyMatch(v -> excluded.contains(v.getId()));
@@ -312,7 +312,7 @@ class EquipmentGrid extends JPanel
 					return "Locked: filled for defence or prayer";
 				default:
 					return lock.getItem() == null ? "Locked to item " + lock.getLock().getItemId()
-						: "Locked to " + GameData.titleCase(lock.getItem().getName());
+						: "Locked to " + Game.titleCase(lock.getItem().getName());
 			}
 		}
 

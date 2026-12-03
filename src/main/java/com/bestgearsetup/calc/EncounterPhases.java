@@ -1,6 +1,6 @@
 package com.bestgearsetup.calc;
 
-import com.bestgearsetup.data.EncounterPhase;
+import com.bestgearsetup.data.Phase;
 import com.bestgearsetup.data.Monster;
 
 /** Describes how the selected temporary boss phase changes the calculation. */
@@ -10,9 +10,9 @@ public final class EncounterPhases
 	{
 	}
 
-	public static boolean applies(Monster monster, EncounterPhase phase)
+	public static boolean applies(Monster monster, Phase phase)
 	{
-		return CombatRules.phaseApplies(monster, phase);
+		return Rules.phaseApplies(monster, phase);
 	}
 
 	/**
@@ -23,19 +23,19 @@ public final class EncounterPhases
 	 */
 	public static void applyStats(Monster monster)
 	{
-		if (CombatRules.yamaTankDependent(monster))
+		if (Rules.yamaTankDependent(monster))
 		{
-			monster.setDefMagic(monster.getPhase() == EncounterPhase.YAMA_MELEE_TANK ? -30 : 60);
+			monster.setDefMagic(monster.getPhase() == Phase.YAMA_MELEE_TANK ? -30 : 60);
 		}
 	}
 
 	/** A summary for the search notes, or null when the standard state is selected. */
 	public static String describe(Monster monster)
 	{
-		EncounterPhase phase = monster.getPhase();
-		if (phase == EncounterPhase.STANDARD)
+		Phase phase = monster.getPhase();
+		if (phase == Phase.STANDARD)
 		{
-			return CombatRules.yamaTankDependent(monster)
+			return Rules.yamaTankDependent(monster)
 				? "Yama: you are his target, so magic setups face +60 Magic defence (\"Partner tanks with Melee\": -30)."
 				: null;
 		}

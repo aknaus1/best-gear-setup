@@ -7,7 +7,7 @@ import static com.bestgearsetup.calc.TestData.weapon;
 import static org.junit.Assert.assertEquals;
 import com.bestgearsetup.OwnershipRules;
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Slot;
 import java.util.Arrays;
@@ -21,8 +21,8 @@ import org.junit.Test;
 
 public class DuplicateItemTieTest
 {
-	private final CombatContext ctx = TestFactories.combatContext(monster(100, 20), PlayerLevels.maxed(), false, true, piety());
-	private GameData data;
+	private final Context ctx = TestFactories.combatContext(monster(100, 20), Levels.maxed(), false, true, piety());
+	private Game data;
 	private Gear avas;
 	private Gear masori;
 
@@ -60,7 +60,7 @@ public class DuplicateItemTieTest
 
 	private Gear cape(SearchMode mode, IntPredicate owned, boolean recovery)
 	{
-		OptimizerSettings settings = OptimizerSettings.builder().mode(mode).spellbooks(Collections.emptySet())
+		Limits settings = Limits.builder().mode(mode).spellbooks(Collections.emptySet())
 			.styles(EnumSet.of(Style.Type.RANGED, Style.Type.ATLATL))
 			.requireAtlatlAmmoRecovery(recovery).build();
 		return com.bestgearsetup.calc.Optimizers.of(data, ctx, settings, owned, Gear::getPrice)

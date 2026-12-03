@@ -28,7 +28,7 @@ public class ObligatorSpeedTest
 		Outfit l = new Outfit();
 		l.set(Slot.WEAPON, weapon);
 		l.setStyle(Style.parse(style));
-		return DpsCalculator.calculate(l, TestFactories.combatContext(m, PlayerLevels.maxed(), false, true, piety()));
+		return Calc.calculate(l, TestFactories.combatContext(m, Levels.maxed(), false, true, piety()));
 	}
 
 	@Test

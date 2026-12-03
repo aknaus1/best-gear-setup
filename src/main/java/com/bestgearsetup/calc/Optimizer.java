@@ -75,11 +75,11 @@ public class Optimizer
 	private static final int DEFENCE = 9;
 	private static final int ABOVE = 100;
 
-	private final GameData data;
-	private final CombatContext ctx;
+	private final Game data;
+	private final Context ctx;
 	/** The fight with a special attack being thrown. */
-	private final CombatContext specCtx;
-	private final OptimizerSettings settings;
+	private final Context specCtx;
+	private final Limits settings;
 	private final IntPredicate owned;
 	private final IntToLongFunction ownedQuantity;
 	private final ToLongFunction<Gear> priceFn;
@@ -113,7 +113,7 @@ public class Optimizer
 	private BooleanSupplier cancelled = () -> false;
 	/** The searched class's candidate shields, offered as an off-hand for one-handed spec weapons. */
 	private List<Gear> specShields = Collections.emptyList();
-	private final PlayerLevels levels;
+	private final Levels levels;
 	private final Monster monster;
 	/** Spells that pass the search-wide gates, before each weapon's autocast restrictions. */
 	private final List<Spell> autocastableSpells;
@@ -139,7 +139,7 @@ public class Optimizer
 	 * @param ownedQuantity units of an item id held; ammunition beyond this is bought for the ammo quantity
 	 * @param priceFn       acquisition cost of an item, including tradable components of untradeables
 	 */
-	public Optimizer(GameData data, CombatContext ctx, OptimizerSettings settings, IntPredicate owned,
+	public Optimizer(Game data, Context ctx, Limits settings, IntPredicate owned,
 		IntToLongFunction ownedQuantity, ToLongFunction<Gear> priceFn)
 	{
 		this.data = data;
@@ -514,9 +514,9 @@ public class Optimizer
 		Map<Slot, List<Gear>> choices = new EnumMap<>(Slot.class);
 		for (Slot slot : SLOTS)
 		{
-			SlotLock lock = settings.getLocks().get(slot);
+			Lock lock = settings.getLocks().get(slot);
 			// A fill-locked cape is still searched among the recovery capes the weapon needs.
-			boolean open = lock == null || recovery && slot == Slot.CAPE && lock.getKind() == SlotLock.Kind.FILL;
+			boolean open = lock == null || recovery && slot == Slot.CAPE && lock.getKind() == Lock.Kind.FILL;
 			if (slot == Slot.WEAPON || slot == Slot.AMMO || slot == Slot.SHIELD && weapon.isTwoHanded() || !open)
 				continue;
 			free.add(slot);
@@ -672,7 +672,7 @@ public class Optimizer
 			: cls == Combat.RANGED && !scalesWithStrength(weapon) ? RANGED_STR : MELEE_STR);
 		if (lower(weapon).contains("bulwark"))
 			out.add(DEFENCE);
-		// Huey's tail and the araxytes reward an attack bonus above the others (Mitigation, CombatRules.araxyteMax).
+		// Huey's tail and the araxytes reward an attack bonus above the others (Mitigation, Rules.araxyteMax).
 		boolean lead = araxyte && (attack == CRUSH || attack == RANGED && weapon.getSubcategory().equals("crossbow"));
 		if (lead || hueyTail && attack == CRUSH)
 		{
@@ -789,7 +789,7 @@ public class Optimizer
 	private String effectKey(Outfit trial, Gear item)
 	{
 		String name = lower(item);
-		if (DragonfireProtection.isProtectiveShield(item) && !specialName(name))
+		if (Dragonfire.isProtectiveShield(item) && !specialName(name))
 		{
 			Outfit l = trial.copy();
 			l.set(Slot.SHIELD, item);
@@ -797,7 +797,7 @@ public class Optimizer
 				+ (SlayerEquipment.isRequired(monster, settings, item) ? " " + name : "");
 		}
 		return VENOM_HELMS.matches(name) && !name.contains("uncharged") ? "venom helm"
-			: DpsCalculator.Bonuses.QUIVERS.contains(name) ? "quiver" : name;
+			: Calc.Bonuses.QUIVERS.contains(name) ? "quiver" : name;
 	}
 
 	private boolean setPiece(Gear item)
@@ -943,7 +943,7 @@ public class Optimizer
 				o.apply(top);
 				if (!protectedSetup(top))
 					continue;
-				double bound = metric(DpsCalculator.calculate(top, ctx));
+				double bound = metric(Calc.calculate(top, ctx));
 				if (bound <= 0 || bound >= floor - EPS - BOUND_MARGIN)
 					return true;
 			}
@@ -977,7 +977,7 @@ public class Optimizer
 			for (Option o : options)
 			{
 				o.apply(top);
-				double bound = protectedSetup(top) ? metric(DpsCalculator.calculate(top, ctx)) : 0;
+				double bound = protectedSetup(top) ? metric(Calc.calculate(top, ctx)) : 0;
 				// Gear rules can reject the imaginary items (the Gauntlet): then there is no bound.
 				if (bound <= 0 && protectedSetup(top))
 					bound = Double.POSITIVE_INFINITY;
@@ -1114,7 +1114,7 @@ public class Optimizer
 		}
 		// A lead starts from the weapon's and fixed gear's bonuses, so its sign is the worn total's.
 		double[] start = new double[totals.length];
-		DpsCalculator.Bonuses worn = DpsCalculator.Bonuses.of(l);
+		Calc.Bonuses worn = Calc.Bonuses.of(l);
 		int[] bonus = {0, worn.stab, worn.slash, worn.crush, worn.ranged, worn.magic};
 		for (int k = 0; k < totals.length; k++)
 		{
@@ -1196,7 +1196,7 @@ public class Optimizer
 				grown.removeIf(p ->
 				{
 					p.wear(top);
-					double bound = metric(DpsCalculator.calculate(top, ctx));
+					double bound = metric(Calc.calculate(top, ctx));
 					return bound > 0 && bound < floor - EPS - BOUND_MARGIN;
 				});
 			}
@@ -1227,7 +1227,7 @@ public class Optimizer
 			double ordinary = bestOption(frame, found.options);
 			if (ordinary < found.score * (1 - ALTERNATIVE_SHARE))
 				continue;
-			double spec = DpsCalculator.calculate(heldFor(frame, plan), specCtx).getPrimaryDps();
+			double spec = Calc.calculate(heldFor(frame, plan), specCtx).getPrimaryDps();
 			scores.add(new double[]{ordinary, spec});
 			loadouts.add(frame.copy());
 		}
@@ -1325,10 +1325,10 @@ public class Optimizer
 	/** Put locked items / empties in place. Locked slots are then left out of the search. */
 	private void applyLocks(Outfit l, Gear weapon, boolean firesAmmo)
 	{
-		for (Map.Entry<Slot, SlotLock> e : settings.getLocks().entrySet())
+		for (Map.Entry<Slot, Lock> e : settings.getLocks().entrySet())
 		{
 			Slot slot = e.getKey();
-			SlotLock lock = e.getValue();
+			Lock lock = e.getValue();
 			if (slot == Slot.WEAPON || (slot == Slot.SHIELD && weapon.isTwoHanded()))
 			{
 				continue;
@@ -1359,7 +1359,7 @@ public class Optimizer
 
 	private Dps calculate(Outfit l)
 	{
-		return protectedSetup(l) && withinWildernessRisk(l) ? DpsCalculator.calculate(l, ctx) : Dps.ZERO;
+		return protectedSetup(l) && withinWildernessRisk(l) ? Calc.calculate(l, ctx) : Dps.ZERO;
 	}
 
 	/** Mandatory protection and, when required, an ammunition recovery cape are enforced throughout the search. */
@@ -1477,8 +1477,8 @@ public class Optimizer
 	{
 		int hp = ctx.getTargetHitpoints();
 		// Ordinary attacks after each set of landed drains, shared by every draining candidate.
-		Map<SpecialAttacks, Dps> drainedOrdinary = new HashMap<>();
-		drainedOrdinary.put(SpecialAttacks.NONE, ordinary);
+		Map<Specials, Dps> drainedOrdinary = new HashMap<>();
+		drainedOrdinary.put(Specials.NONE, ordinary);
 		Specced best = null;
 		double bestScore = metric(ordinary);
 		for (Gear weapon : specWeapons(cls))
@@ -1524,7 +1524,7 @@ public class Optimizer
 					// Shown as the ordinary attacks after one landed spec of average damage.
 					int damage = (int) Math.round(opening.getAccuracy() > 0
 						? opening.getPrimaryDps() * opening.getExpectedSpeedTicks() * 0.6 / opening.getAccuracy() : 0);
-					drained = fight.ordinary(SpecialAttacks.NONE.landed(spec.getDrain(), damage));
+					drained = fight.ordinary(Specials.NONE.landed(spec.getDrain(), damage));
 				}
 				if (blend == null)
 				{
@@ -1550,22 +1550,22 @@ public class Optimizer
 
 	/** Ordinary and spec attacks once drains land; each state is calculated once. */
 	private SpecialRotation.Fight drainingFight(Outfit worn, Outfit held, Dps opening,
-		Map<SpecialAttacks, Dps> drainedOrdinary)
+		Map<Specials, Dps> drainedOrdinary)
 	{
-		Map<SpecialAttacks, Dps> specs = new HashMap<>();
-		specs.put(SpecialAttacks.NONE, opening);
+		Map<Specials, Dps> specs = new HashMap<>();
+		specs.put(Specials.NONE, opening);
 		return new SpecialRotation.Fight()
 		{
 			@Override
-			public Dps ordinary(SpecialAttacks drains)
+			public Dps ordinary(Specials drains)
 			{
-				return drainedOrdinary.computeIfAbsent(drains, d -> DpsCalculator.calculate(worn, ctx.withDrains(d)));
+				return drainedOrdinary.computeIfAbsent(drains, d -> Calc.calculate(worn, ctx.withDrains(d)));
 			}
 
 			@Override
-			public Dps spec(SpecialAttacks drains)
+			public Dps spec(Specials drains)
 			{
-				return specs.computeIfAbsent(drains, d -> DpsCalculator.calculate(held, specCtx.withDrains(d)));
+				return specs.computeIfAbsent(drains, d -> Calc.calculate(held, specCtx.withDrains(d)));
 			}
 		};
 	}
@@ -1611,7 +1611,7 @@ public class Optimizer
 			Dps r = specResults.get(probe);
 			if (r == null)
 			{
-				r = DpsCalculator.calculate(l, specCtx);
+				r = Calc.calculate(l, specCtx);
 				specResults.put(probe.copy(), r);
 			}
 			if (best == null || r.getPrimaryDps() > best.getResult().getPrimaryDps() + EPS
@@ -1696,14 +1696,14 @@ public class Optimizer
 	 */
 	private Set<Slot> fill(Outfit l)
 	{
-		boolean anyForced = settings.getLocks().values().stream().anyMatch(k -> k.getKind() == SlotLock.Kind.FILL);
+		boolean anyForced = settings.getLocks().values().stream().anyMatch(k -> k.getKind() == Lock.Kind.FILL);
 		if (settings.getFillMode() == FillMode.NONE && !anyForced)
 		{
 			return Collections.emptySet();
 		}
 		Gear weapon = l.getWeapon();
 		boolean firesAmmo = firesAmmoSlot(weapon);
-		Dps base = DpsCalculator.calculate(l, ctx);
+		Dps base = Calc.calculate(l, ctx);
 		double minDps = base.getDps() * (1 - Math.max(0, settings.getFillMarginPercent()) / 100) - EPS;
 		double basePrimary = primary(base);
 		ToDoubleFunction<Gear> metric = fillMetric(settings.getFillMode() == FillMode.NONE
@@ -1713,8 +1713,8 @@ public class Optimizer
 		long curCost = cost(l);
 		for (Slot slot : SLOTS)
 		{
-			SlotLock lock = settings.getLocks().get(slot);
-			boolean forced = lock != null && lock.getKind() == SlotLock.Kind.FILL;
+			Lock lock = settings.getLocks().get(slot);
+			boolean forced = lock != null && lock.getKind() == Lock.Kind.FILL;
 			if (slot == Slot.WEAPON || (slot == Slot.AMMO && firesAmmo) || (slot == Slot.SHIELD && weapon.isTwoHanded())
 				|| (lock != null && !forced) || (!forced && settings.getFillMode() == FillMode.NONE))
 			{
@@ -1738,7 +1738,7 @@ public class Optimizer
 					continue;
 				}
 				l.set(slot, cand);
-				Dps r = DpsCalculator.calculate(l, ctx);
+				Dps r = Calc.calculate(l, ctx);
 				boolean acceptable = forced || (r.getDps() >= minDps
 					&& (settings.getCalcMode() == CalcMode.DPS || primary(r) >= basePrimary - EPS));
 				if (acceptable && protectedSetup(l) && withinWildernessRisk(l))
@@ -1803,7 +1803,7 @@ public class Optimizer
 			return false;
 		Outfit with = without.copy();
 		with.set(slot, item);
-		return differs(DpsCalculator.calculate(with, specCtx), DpsCalculator.calculate(without, specCtx));
+		return differs(Calc.calculate(with, specCtx), Calc.calculate(without, specCtx));
 	}
 
 	/** The worn setup holding a spec plan's weapon, stance, spell, darts, off-hand and ammunition. */
@@ -1942,7 +1942,7 @@ public class Optimizer
 			Set<Gear> keep = new LinkedHashSet<>(nondominated(pool, stats));
 			for (Gear item : pool)
 			{
-				if (isSpecial(item) || DragonfireProtection.isProtectiveShield(item)
+				if (isSpecial(item) || Dragonfire.isProtectiveShield(item)
 					|| SlayerEquipment.isRequired(monster, settings, item)
 					|| recoveryRequired() && isAmmoRecoveryCape(item) && !outranked(item, pool))
 				{
@@ -2058,7 +2058,7 @@ public class Optimizer
 	private boolean plain(Gear item, Outfit trial)
 	{
 		Gear weapon = trial.getWeapon();
-		if (DragonfireProtection.isProtectiveShield(item) || SlayerEquipment.isRequired(monster, settings, item)
+		if (Dragonfire.isProtectiveShield(item) || SlayerEquipment.isRequired(monster, settings, item)
 			|| isAmmoRecoveryCape(item) && recoveryRequired()
 				&& firesRecoverableAmmo(weapon, boundClass))
 		{
@@ -2068,7 +2068,7 @@ public class Optimizer
 		String name = lower(item);
 		// Coloured slayer helmets ("hydra slayer helmet") have the effect without the special name.
 		if (!specialName(item.getLowerCombatName()) && !specialName(name) && !name.contains("max cape")
-			&& !DpsCalculator.isSlayerHelm(item))
+			&& !Calc.isSlayerHelm(item))
 		{
 			return true;
 		}
@@ -2099,7 +2099,7 @@ public class Optimizer
 		}
 		if (MAGIC_ONLY_GEAR.matches(name))
 		{
-			// Each needs its spellbook, spell or element (DpsCalculator's magic rules).
+			// Each needs its spellbook, spell or element (Calc's magic rules).
 			Spell spell = trial.getSpell();
 			String book = spell == null || spell.getSpellbook() == null ? "" : spell.getSpellbook().toLowerCase(Locale.ROOT);
 			String element = SpellRules.element(spell);
@@ -2133,7 +2133,7 @@ public class Optimizer
 			return !fixedTarget || monster.hasAttribute("vampyre (t1)") || monster.hasAttribute("vampyre (t2)")
 				|| monster.hasAttribute("vampyre (t3)");
 		}
-		if (DpsCalculator.isSlayerHelm(item))
+		if (Calc.isSlayerHelm(item))
 		{
 			return ctx.isOnTask();
 		}
@@ -2238,9 +2238,9 @@ public class Optimizer
 
 	private List<Gear> weapons(Combat cls)
 	{
-		SlotLock weaponLock = settings.getLocks().get(Slot.WEAPON);
-		SlotLock shieldLock = settings.getLocks().get(Slot.SHIELD);
-		boolean shieldTaken = shieldLock != null && shieldLock.getKind() != SlotLock.Kind.EMPTY;
+		Lock weaponLock = settings.getLocks().get(Slot.WEAPON);
+		Lock shieldLock = settings.getLocks().get(Slot.SHIELD);
+		boolean shieldTaken = shieldLock != null && shieldLock.getKind() != Lock.Kind.EMPTY;
 		List<Gear> out = new ArrayList<>();
 		List<Gear> byHand = new ArrayList<>();
 		for (Gear w : data.getItems(Slot.WEAPON))
@@ -2258,7 +2258,7 @@ public class Optimizer
 			if (weaponLock != null)
 			{
 				// Locks restrict the candidates but never bypass wear or availability rules.
-				if (weaponLock.getKind() != SlotLock.Kind.ITEM || w.getId() != weaponLock.getItemId()
+				if (weaponLock.getKind() != Lock.Kind.ITEM || w.getId() != weaponLock.getItemId()
 					|| settings.getExcluded().contains(w.getId()))
 				{
 					continue;
@@ -2347,8 +2347,8 @@ public class Optimizer
 	/** Whether the setup meets this search's fire protection rule: full protection, a fire shield, or none. */
 	private boolean fireProtects(Outfit l)
 	{
-		return isFireProtectionRequired() ? DragonfireProtection.protects(monster, l, settings, levels)
-			: !fireShieldRequired || DragonfireProtection.cutsBreath(monster, l);
+		return isFireProtectionRequired() ? Dragonfire.protects(monster, l, settings, levels)
+			: !fireShieldRequired || Dragonfire.cutsBreath(monster, l);
 	}
 
 	/**
@@ -2360,21 +2360,21 @@ public class Optimizer
 	{
 		if (fireProtectionRequired == null)
 		{
-			SlotLock lock = settings.getLocks().get(Slot.SHIELD);
-			SlotLock weaponLock = settings.getLocks().get(Slot.WEAPON);
-			Gear lockedWeapon = weaponLock == null || weaponLock.getKind() != SlotLock.Kind.ITEM ? null
+			Lock lock = settings.getLocks().get(Slot.SHIELD);
+			Lock weaponLock = settings.getLocks().get(Slot.WEAPON);
+			Gear lockedWeapon = weaponLock == null || weaponLock.getKind() != Lock.Kind.ITEM ? null
 				: data.getItem(Slot.WEAPON, weaponLock.getItemId());
 			boolean shieldFree = lockedWeapon == null || !lockedWeapon.isTwoHanded();
-			boolean possible = DragonfireProtection.protects(monster, (Gear) null, settings, levels);
+			boolean possible = Dragonfire.protects(monster, (Gear) null, settings, levels);
 			boolean shieldPossible = false;
 			for (Gear shield : data.getItems(Slot.SHIELD))
 			{
-				boolean wearable = shieldFree && usable(shield) && (lock == null || lock.getKind() == SlotLock.Kind.FILL
-					|| lock.getKind() == SlotLock.Kind.ITEM && lock.getItemId() == shield.getId());
-				possible |= wearable && DragonfireProtection.protects(monster, shield, settings, levels);
-				shieldPossible |= wearable && DragonfireProtection.cutsBreath(monster, shield);
+				boolean wearable = shieldFree && usable(shield) && (lock == null || lock.getKind() == Lock.Kind.FILL
+					|| lock.getKind() == Lock.Kind.ITEM && lock.getItemId() == shield.getId());
+				possible |= wearable && Dragonfire.protects(monster, shield, settings, levels);
+				shieldPossible |= wearable && Dragonfire.cutsBreath(monster, shield);
 			}
-			boolean applies = DragonfireProtection.applies(monster);
+			boolean applies = Dragonfire.applies(monster);
 			fireProtectionRequired = applies && possible;
 			fireShieldRequired = applies && !possible && shieldPossible;
 		}
@@ -2393,13 +2393,13 @@ public class Optimizer
 		if (recoveryRequired == null)
 		{
 			// A cape locked to anything else, or left empty, lifts the rule rather than blocking ranged.
-			SlotLock lock = settings.getLocks().get(Slot.CAPE);
+			Lock lock = settings.getLocks().get(Slot.CAPE);
 			recoveryRequired = false;
 			for (Gear cape : data.getItems(Slot.CAPE))
 			{
 				recoveryRequired |= settings.isRequireAtlatlAmmoRecovery() && isAmmoRecoveryCape(cape) && usable(cape)
-					&& (lock == null || lock.getKind() == SlotLock.Kind.FILL
-						|| lock.getKind() == SlotLock.Kind.ITEM && lock.getItemId() == cape.getId());
+					&& (lock == null || lock.getKind() == Lock.Kind.FILL
+						|| lock.getKind() == Lock.Kind.ITEM && lock.getItemId() == cape.getId());
 			}
 		}
 		return recoveryRequired;
@@ -2561,7 +2561,7 @@ public class Optimizer
 	}
 
 	/** Spells that pass every non-weapon gate and the spell filter, in data order. */
-	public static List<Spell> autocastSpells(GameData data, int magic, Monster monster, OptimizerSettings settings)
+	public static List<Spell> autocastSpells(Game data, int magic, Monster monster, Limits settings)
 	{
 		List<Spell> out = new ArrayList<>();
 		for (Spell spell : data.getSpells())
@@ -2592,7 +2592,7 @@ public class Optimizer
 
 	private List<Gear> compatibleAmmo(Gear weapon, boolean firesAmmoSlot)
 	{
-		SlotLock ammoLock = firesAmmoSlot ? settings.getLocks().get(Slot.AMMO) : null;
+		Lock ammoLock = firesAmmoSlot ? settings.getLocks().get(Slot.AMMO) : null;
 		List<Gear> listed = new ArrayList<>();
 		for (int id : weapon.getAmmunition())
 		{
@@ -2618,7 +2618,7 @@ public class Optimizer
 			{
 				continue;
 			}
-			if (ammoLock == null || ammoLock.getKind() == SlotLock.Kind.ITEM && ammoLock.getItemId() == a.getId())
+			if (ammoLock == null || ammoLock.getKind() == Lock.Kind.ITEM && ammoLock.getItemId() == a.getId())
 			{
 				out.add(a);
 			}
@@ -2639,7 +2639,7 @@ public class Optimizer
 	private boolean equipmentAllowed(Gear item)
 	{
 		return !settings.getExcluded().contains(item.getId())
-			&& CombatRules.equipmentAllowed(monster, item)
+			&& Rules.equipmentAllowed(monster, item)
 			&& (settings.isMembersItems() || !item.isMembers())
 			&& (settings.isDmmItems() || !item.isDmmEquipment())
 			&& (settings.isBetaItems() || !item.isBetaEquipment())
@@ -2696,8 +2696,8 @@ public class Optimizer
 	/** Whether the item is the one locked into its slot. */
 	private boolean locked(Gear item)
 	{
-		SlotLock lock = item.getSlot() == null ? null : settings.getLocks().get(item.getSlot());
-		return lock != null && lock.getKind() == SlotLock.Kind.ITEM && data.getItem(item.getSlot(), lock.getItemId()) == item;
+		Lock lock = item.getSlot() == null ? null : settings.getLocks().get(item.getSlot());
+		return lock != null && lock.getKind() == Lock.Kind.ITEM && data.getItem(item.getSlot(), lock.getItemId()) == item;
 	}
 
 	/**
@@ -2726,7 +2726,7 @@ public class Optimizer
 		{
 			return "you excluded it";
 		}
-		if (!CombatRules.equipmentAllowed(monster, item))
+		if (!Rules.equipmentAllowed(monster, item))
 		{
 			return "it can't be used against " + monster.getDisplayName();
 		}
@@ -2790,8 +2790,8 @@ public class Optimizer
 		{
 			return reason;
 		}
-		SlotLock shieldLock = settings.getLocks().get(Slot.SHIELD);
-		if (weapon.isTwoHanded() && shieldLock != null && shieldLock.getKind() != SlotLock.Kind.EMPTY)
+		Lock shieldLock = settings.getLocks().get(Slot.SHIELD);
+		if (weapon.isTwoHanded() && shieldLock != null && shieldLock.getKind() != Lock.Kind.EMPTY)
 		{
 			return "it's two-handed and the shield slot is locked";
 		}

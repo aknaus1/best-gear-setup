@@ -58,7 +58,7 @@ public class Monster
 	/** Derived from the name; cleared by {@link #setName}. */
 	private transient String lowerName;
 	/** Selected temporary boss state; set by the search, never by the API. */
-	private transient EncounterPhase phase = EncounterPhase.STANDARD;
+	private transient Phase phase = Phase.STANDARD;
 	/** Tombs of Amascut raid level applied to this target's defence roll; zero when unscaled. */
 	private transient int toaRaidLevel;
 
@@ -141,14 +141,14 @@ public class Monster
 		return lower;
 	}
 
-	public EncounterPhase getPhase()
+	public Phase getPhase()
 	{
-		return phase == null ? EncounterPhase.STANDARD : phase;
+		return phase == null ? Phase.STANDARD : phase;
 	}
 
 	public String getDisplayName()
 	{
-		return GameData.titleCase(getName());
+		return Game.titleCase(getName());
 	}
 
 	public boolean hasAttribute(String attribute)

@@ -1,14 +1,14 @@
 package com.bestgearsetup.calc;
 
 import static org.junit.Assert.assertEquals;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Combat;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Summary;
 import com.bestgearsetup.data.Slot;
-import com.bestgearsetup.data.WikiGameData;
-import com.bestgearsetup.data.WikiMonsters;
+import com.bestgearsetup.data.WikiData;
+import com.bestgearsetup.data.Monsters;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,13 +26,13 @@ public class NameRulesParityTest
 	@BeforeClass
 	public static void load() throws Exception
 	{
-		GameData data = WikiGameData.get(RuneLiteAPI.GSON).gameData(RuneLiteAPI.GSON);
+		Game data = WikiData.get(RuneLiteAPI.GSON).gameData(RuneLiteAPI.GSON);
 		items = new ArrayList<>();
 		for (Slot slot : Slot.values())
 		{
 			items.addAll(data.getItems(slot));
 		}
-		WikiMonsters wiki = WikiMonsters.get(RuneLiteAPI.GSON);
+		Monsters wiki = Monsters.get(RuneLiteAPI.GSON);
 		monsters = new ArrayList<>();
 		for (Summary summary : wiki.getSummaries())
 		{
@@ -120,7 +120,7 @@ public class NameRulesParityTest
 	public void nameListsAndTables()
 	{
 		List<String> names = names();
-		same("protective shields", items, LegacyNameRules::isProtectiveShield, DragonfireProtection::isProtectiveShield);
+		same("protective shields", items, LegacyNameRules::isProtectiveShield, Dragonfire::isProtectiveShield);
 		same("demonbane melee", names, LegacyNameRules::demonbaneMelee, n -> in("demonbane melee weapons", n));
 		same("abyssal", names, LegacyNameRules::abyssalWeapon, n -> in("abyssal weapons", n));
 		same("vampyrebane t3", names, n -> LegacyNameRules.vampyrebaneMelee(n, true), n -> in("vampyrebane melee weapons", n));
@@ -155,7 +155,7 @@ public class NameRulesParityTest
 		{
 			for (boolean karuulm : new boolean[]{false, true})
 			{
-				OptimizerSettings settings = OptimizerSettings.builder().kourendEliteDiary(diary).karuulmDungeon(karuulm).build();
+				Limits settings = Limits.builder().kourendEliteDiary(diary).karuulmDungeon(karuulm).build();
 				for (Monster m : monsters)
 				{
 					String where = m.getName() + " diary " + diary + " karuulm " + karuulm;

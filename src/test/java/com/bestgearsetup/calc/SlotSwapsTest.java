@@ -10,7 +10,7 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.OwnershipRules;
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Slot;
 import java.util.Arrays;
@@ -45,7 +45,7 @@ public class SlotSwapsTest
 	private final Gear excludedHelm = helm(206, "excluded helm", 80, 1_000);
 	private final Gear unwearableHelm = helm(207, "unwearable helm", 90, 1_000);
 	private final Set<Integer> owned = new HashSet<>(Arrays.asList(100, 101, 200, 201, 500));
-	private final CombatContext ctx = TestFactories.combatContext(monster(100, 20), PlayerLevels.maxed(), false, true, piety());
+	private final Context ctx = TestFactories.combatContext(monster(100, 20), Levels.maxed(), false, true, piety());
 
 	public SlotSwapsTest()
 	{
@@ -68,8 +68,8 @@ public class SlotSwapsTest
 
 	private Optimizer optimizer(Style.Type type, Gear... items)
 	{
-		GameData data = TestData.gameData(Arrays.asList(items), Collections.emptyList());
-		OptimizerSettings settings = OptimizerSettings.builder().mode(SearchMode.BUDGET).budget(10_000)
+		Game data = TestData.gameData(Arrays.asList(items), Collections.emptyList());
+		Limits settings = Limits.builder().mode(SearchMode.BUDGET).budget(10_000)
 			.styles(EnumSet.of(type)).excluded(Collections.singleton(excludedHelm.getId()))
 			.spellbooks(Collections.emptySet()).build();
 		return Optimizers.of(data, ctx, settings, owned::contains, Gear::getPrice);
@@ -139,8 +139,8 @@ public class SlotSwapsTest
 		Gear accurateHelm = item(208, "accurate helm", Slot.HEAD);
 		accurateHelm.setSlashBonus(300);
 		owned.add(accurateHelm.getId());
-		CombatContext tough = TestFactories.combatContext(monster(300, 300), PlayerLevels.maxed(), false, true, piety());
-		OptimizerSettings maxHit = OptimizerSettings.builder().mode(SearchMode.OWNED_ONLY).calcMode(CalcMode.MAX_HIT)
+		Context tough = TestFactories.combatContext(monster(300, 300), Levels.maxed(), false, true, piety());
+		Limits maxHit = Limits.builder().mode(SearchMode.OWNED_ONLY).calcMode(CalcMode.MAX_HIT)
 			.styles(EnumSet.of(Style.Type.SLASH)).spellbooks(Collections.emptySet()).build();
 		Setup found = Optimizers.of(TestData.gameData(Arrays.asList(sword, weakHelm), Collections.emptyList()), tough, maxHit,
 			owned::contains, Gear::getPrice).optimize(Combat.MELEE, () -> false, done -> { }).get(0);
@@ -161,7 +161,7 @@ public class SlotSwapsTest
 		// A fresh optimiser, as the panel builds one per tab after the search.
 		for (Setup swap : optimizer(Style.Type.SLASH, sword, ownedHelm, boughtHelm, dearHelm).swaps(found, Slot.HEAD, 4, ""))
 		{
-			Dps expected = DpsCalculator.calculate(swap.getLoadout(), ctx);
+			Dps expected = Calc.calculate(swap.getLoadout(), ctx);
 			assertEquals(expected.getDps(), swap.getDps().getDps(), 1e-9);
 			assertEquals(expected.getMaxHit(), swap.getDps().getMaxHit());
 			assertEquals(Combat.MELEE, swap.getCombatClass());

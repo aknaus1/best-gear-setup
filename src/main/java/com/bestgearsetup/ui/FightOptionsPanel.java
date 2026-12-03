@@ -1,7 +1,7 @@
 package com.bestgearsetup.ui;
 
 import com.bestgearsetup.*;
-import com.bestgearsetup.calc.RaidScaling;
+import com.bestgearsetup.calc.Scaling;
 import com.bestgearsetup.calc.WildernessTargets;
 import com.bestgearsetup.data.*;
 import com.google.gson.*;
@@ -77,18 +77,18 @@ class FightOptionsPanel extends JPanel
 	/** Dims the options this target or the options above them leave unused; every option stays in view. */
 	private void updateVisibility()
 	{
-		RaidScaling.Raid raid = RaidScaling.raid(target);
-		boolean raids = raid != RaidScaling.Raid.NONE;
-		String toa = raid == RaidScaling.Raid.TOA ? null : "Only for Tombs of Amascut";
+		Scaling.Raid raid = Scaling.raid(target);
+		boolean raids = raid != Scaling.Raid.NONE;
+		String toa = raid == Scaling.Raid.TOA ? null : "Only for Tombs of Amascut";
 		dim("autoRaid", raids ? null : "Only for raids");
 		dim("raidPartySize", raids ? null : "Only for raids");
 		dim("toaRaidLevel", toa);
-		dim("toaPathLevel", toa != null ? toa : RaidScaling.toaPath(target) ? null : "Only for the Tombs of Amascut path bosses");
-		dim("coxChallengeMode", raid == RaidScaling.Raid.COX ? null : "Only for Chambers of Xeric");
-		dim("miningLevel", raid == RaidScaling.Raid.COX && target.getName().contains("guardian") ? null
+		dim("toaPathLevel", toa != null ? toa : Scaling.toaPath(target) ? null : "Only for the Tombs of Amascut path bosses");
+		dim("coxChallengeMode", raid == Scaling.Raid.COX ? null : "Only for Chambers of Xeric");
+		dim("miningLevel", raid == Scaling.Raid.COX && target.getName().contains("guardian") ? null
 			: "Only for the Chambers of Xeric guardians");
 		dim("killsPerTrip", raids ? "Not for raids: the raid hands out supplies"
-			: TripSupplies.oneRun(target) ? "Not for this fight: it is one run" : null);
+			: Supplies.oneRun(target) ? "Not for this fight: it is one run" : null);
 		dim("aoeTargets", selected("aoe") ? null : "Turn on Enable AoE first");
 		dim("godItems", GodWarsProtection.gods(target).isEmpty() ? "Only for God Wars Dungeon bosses" : null);
 		boolean wilderness = selected("wilderness");

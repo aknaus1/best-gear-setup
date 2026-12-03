@@ -5,12 +5,12 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Slot;
-import com.bestgearsetup.data.WikiGameData;
-import com.bestgearsetup.data.WikiMonsters;
+import com.bestgearsetup.data.WikiData;
+import com.bestgearsetup.data.Monsters;
 import com.google.gson.Gson;
 import java.util.Arrays;
 import java.util.Collections;
@@ -28,15 +28,15 @@ public class SlayerEquipmentTest
 {
 	private static final Gson GSON = RuneLiteAPI.GSON;
 	private static final ToLongFunction<Gear> PRICE = item -> 100_000L;
-	private static final OptimizerSettings DEFAULTS = OptimizerSettings.builder().build();
-	private static GameData data;
-	private static WikiMonsters monsters;
+	private static final Limits DEFAULTS = Limits.builder().build();
+	private static Game data;
+	private static Monsters monsters;
 
 	@BeforeClass
 	public static void load() throws Exception
 	{
-		data = WikiGameData.get(GSON).gameData(GSON);
-		monsters = WikiMonsters.get(GSON);
+		data = WikiData.get(GSON).gameData(GSON);
+		monsters = Monsters.get(GSON);
 	}
 
 	private static Monster bundled(String name)
@@ -138,7 +138,7 @@ public class SlayerEquipmentTest
 	@Test
 	public void eliteKourendDiaryWaivesOnlyTheKaruulmBoots()
 	{
-		OptimizerSettings diary = DEFAULTS.toBuilder().kourendEliteDiary(true).build();
+		Limits diary = DEFAULTS.toBuilder().kourendEliteDiary(true).build();
 		Monster hydra = bundled("hydra");
 		assertTrue(SlayerEquipment.inKaruulm(hydra));
 		assertFalse(SlayerEquipment.applies(hydra, diary));
@@ -150,8 +150,8 @@ public class SlayerEquipmentTest
 	@Test
 	public void karuulmWyrmsRequireBootsUnlessEliteDiaryIsComplete()
 	{
-		OptimizerSettings karuulm = DEFAULTS.toBuilder().karuulmDungeon(true).build();
-		OptimizerSettings elite = karuulm.toBuilder().kourendEliteDiary(true).build();
+		Limits karuulm = DEFAULTS.toBuilder().karuulmDungeon(true).build();
+		Limits elite = karuulm.toBuilder().kourendEliteDiary(true).build();
 		for (String name : new String[]{"wyrm (attacking)", "wyrm (idle)", "shadow wyrm"})
 		{
 			Monster wyrm = named(name);
@@ -185,12 +185,12 @@ public class SlayerEquipmentTest
 		Set<Integer> owned = new HashSet<>(Arrays.asList(4587, 1704, 23037));
 		for (SearchMode mode : SearchMode.values())
 		{
-			OptimizerSettings settings = OptimizerSettings.builder().mode(mode).budget(10_000_000L)
+			Limits settings = Limits.builder().mode(mode).budget(10_000_000L)
 				.resultsPerClass(2).karuulmDungeon(true)
 				.spellbooks(Collections.singleton("standard")).build();
 			for (boolean onTask : new boolean[]{false, true})
 			{
-				CombatContext ctx = TestFactories.combatContext(wyrm, PlayerLevels.maxed(), onTask, true, TestData.piety());
+				Context ctx = TestFactories.combatContext(wyrm, Levels.maxed(), onTask, true, TestData.piety());
 				Optimizer optimizer = com.bestgearsetup.calc.Optimizers.of(data, ctx, settings, owned::contains, PRICE);
 				int found = 0;
 				for (Combat cls : Combat.values())
@@ -207,9 +207,9 @@ public class SlayerEquipmentTest
 				assertTrue(mode + " task=" + onTask, found > 0);
 			}
 		}
-		OptimizerSettings noBoots = OptimizerSettings.builder().mode(SearchMode.OWNED_ONLY)
+		Limits noBoots = Limits.builder().mode(SearchMode.OWNED_ONLY)
 			.karuulmDungeon(true).spellbooks(Collections.singleton("standard")).build();
-		CombatContext ctx = TestFactories.combatContext(wyrm, PlayerLevels.maxed(), false, true, TestData.piety());
+		Context ctx = TestFactories.combatContext(wyrm, Levels.maxed(), false, true, TestData.piety());
 		assertTrue(com.bestgearsetup.calc.Optimizers.of(data, ctx, noBoots, id -> id == 4587 || id == 1704, PRICE)
 			.optimize(Combat.MELEE, () -> false, done -> { }).isEmpty());
 	}
@@ -235,10 +235,10 @@ public class SlayerEquipmentTest
 		{
 			for (int targets : new int[]{1, 9})
 			{
-				OptimizerSettings settings = OptimizerSettings.builder().mode(mode).budget(10_000_000L)
+				Limits settings = Limits.builder().mode(mode).budget(10_000_000L)
 					.resultsPerClass(3)
 					.spellbooks(new HashSet<>(Arrays.asList("standard", "ancient"))).build();
-				CombatContext ctx = TestFactories.combatContext(dustDevil, PlayerLevels.maxed(), false, true, TestData.piety())
+				Context ctx = TestFactories.combatContext(dustDevil, Levels.maxed(), false, true, TestData.piety())
 					.withFightOptions(targets, 0);
 				Optimizer optimizer = com.bestgearsetup.calc.Optimizers.of(data, ctx, settings, owned::contains, PRICE);
 				int found = 0;
@@ -258,13 +258,13 @@ public class SlayerEquipmentTest
 	@Test
 	public void searchesAgainstEachSlotRuleWearTheRequiredItem()
 	{
-		OptimizerSettings settings = OptimizerSettings.builder().mode(SearchMode.UNLIMITED)
+		Limits settings = Limits.builder().mode(SearchMode.UNLIMITED)
 			.resultsPerClass(5).spellbooks(Collections.singleton("standard")).build();
 		for (String name : new String[]{"banshee", "aberrant spectre", "sourhog", "sourhog (a porcine of interest)",
 			"basilisk knight", "harpie bug swarm", "hydra"})
 		{
 			Monster target = bundled(name);
-			CombatContext ctx = TestFactories.combatContext(target, PlayerLevels.maxed(), false, true, TestData.piety());
+			Context ctx = TestFactories.combatContext(target, Levels.maxed(), false, true, TestData.piety());
 			Optimizer optimizer = com.bestgearsetup.calc.Optimizers.of(data, ctx, settings, id -> false, PRICE);
 			int found = 0;
 			for (Combat cls : Combat.values())
@@ -285,15 +285,15 @@ public class SlayerEquipmentTest
 	public void ownedOnlyWithoutProtectionFindsNothingAndOnTaskUsesASlayerHelmet()
 	{
 		Monster dustDevil = bundled("dust devil (smoke dungeon)");
-		OptimizerSettings owned = OptimizerSettings.builder().mode(SearchMode.OWNED_ONLY)
+		Limits owned = Limits.builder().mode(SearchMode.OWNED_ONLY)
 			.spellbooks(Collections.singleton("standard")).build();
-		CombatContext offTask = TestFactories.combatContext(dustDevil, PlayerLevels.maxed(), false, true, TestData.piety());
+		Context offTask = TestFactories.combatContext(dustDevil, Levels.maxed(), false, true, TestData.piety());
 		Set<Integer> noMask = new HashSet<>(Arrays.asList(4587, 1704));
 		assertTrue(com.bestgearsetup.calc.Optimizers.of(data, offTask, owned, noMask::contains, PRICE).optimize(Combat.MELEE, () -> false, done -> { })
 			.isEmpty());
 
-		CombatContext onTask = TestFactories.combatContext(dustDevil, PlayerLevels.maxed(), true, true, TestData.piety());
-		OptimizerSettings unlimited = owned.toBuilder().mode(SearchMode.UNLIMITED).build();
+		Context onTask = TestFactories.combatContext(dustDevil, Levels.maxed(), true, true, TestData.piety());
+		Limits unlimited = owned.toBuilder().mode(SearchMode.UNLIMITED).build();
 		Gear head = com.bestgearsetup.calc.Optimizers.of(data, onTask, unlimited, id -> false, PRICE).optimize(Combat.MELEE, () -> false, done -> { })
 			.get(0).getLoadout().get(Slot.HEAD);
 		assertTrue(head.getName().toLowerCase(Locale.ROOT).contains("slayer helmet"));
@@ -313,10 +313,10 @@ public class SlayerEquipmentTest
 			Slot slot = (Slot) c[1];
 			Gear wrong = item(slot, (String) c[2]);
 			Gear right = item(slot, (String) c[3]);
-			CombatContext ctx = TestFactories.combatContext(target, PlayerLevels.maxed(), false, true, TestData.piety());
-			for (SlotLock lock : new SlotLock[]{SlotLock.item(wrong.getId()), SlotLock.empty(), SlotLock.fill()})
+			Context ctx = TestFactories.combatContext(target, Levels.maxed(), false, true, TestData.piety());
+			for (Lock lock : new Lock[]{Lock.item(wrong.getId()), Lock.empty(), Lock.fill()})
 			{
-				OptimizerSettings settings = OptimizerSettings.builder().mode(SearchMode.UNLIMITED)
+				Limits settings = Limits.builder().mode(SearchMode.UNLIMITED)
 					.spellbooks(Collections.singleton("standard")).locks(Collections.singletonMap(slot, lock)).build();
 				Optimizer optimizer = com.bestgearsetup.calc.Optimizers.of(data, ctx, settings, id -> false, PRICE);
 				assertTrue(target.getName() + " " + lock, optimizer.optimize(Combat.RANGED, () -> false, done -> { }).isEmpty());
@@ -324,9 +324,9 @@ public class SlayerEquipmentTest
 				assertTrue(status.get(0).isBlocking());
 				assertTrue(status.get(0).getProblem().contains("requires"));
 			}
-			OptimizerSettings good = OptimizerSettings.builder().mode(SearchMode.UNLIMITED)
+			Limits good = Limits.builder().mode(SearchMode.UNLIMITED)
 				.spellbooks(Collections.singleton("standard"))
-				.locks(Collections.singletonMap(slot, SlotLock.item(right.getId()))).build();
+				.locks(Collections.singletonMap(slot, Lock.item(right.getId()))).build();
 			Optimizer optimizer = com.bestgearsetup.calc.Optimizers.of(data, ctx, good, id -> false, PRICE);
 			assertFalse(LockStatus.check(data, optimizer, good.getLocks()).get(0).isBlocking());
 			assertEquals(right, optimizer.optimize(Combat.RANGED, () -> false, done -> { }).get(0).getLoadout().get(slot));

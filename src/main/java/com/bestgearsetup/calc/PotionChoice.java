@@ -16,7 +16,7 @@ public final class PotionChoice
 
 	/** Boosted level for one skill from the best potion {@code available} accepts, plus raid supplies usable against
 	 * {@code target} (null for none). */
-	public static int boostedLevel(GameData data, String skill, int level, Predicate<Potion> available, Monster target)
+	public static int boostedLevel(Game data, String skill, int level, Predicate<Potion> available, Monster target)
 	{
 		Potion p = resolve(data, skill, level, available, target);
 		return p == null ? level : p.boost(level);
@@ -24,7 +24,7 @@ public final class PotionChoice
 
 	/** The best potion for a skill, or null for no boost; only potions {@code available} accepts, plus raid supplies
 	 * usable against {@code target} (null for none). */
-	public static Potion resolve(GameData data, String skill, int level, Predicate<Potion> available, Monster target)
+	public static Potion resolve(Game data, String skill, int level, Predicate<Potion> available, Monster target)
 	{
 		Potion best = null;
 		int bestLevel = level;
@@ -55,7 +55,7 @@ public final class PotionChoice
 			switch (attribute.toLowerCase(Locale.ROOT))
 			{
 				case "tombs of amascut":
-					if (!CombatRules.toa(target))
+					if (!Rules.toa(target))
 					{
 						return "only usable in the Tombs of Amascut";
 					}

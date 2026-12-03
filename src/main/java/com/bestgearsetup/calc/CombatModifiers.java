@@ -28,11 +28,11 @@ public class CombatModifiers
 	int soulreaperStacks;
 	@Builder.Default
 	int miningLevel = 99;
-	/** Account unlocks ({@code PrayerUnlocks}): an element's name means its fragment was broken, +2 base max hit to its spells. */
+	/** Account unlocks ({@code Unlocks}): an element's name means its fragment was broken, +2 base max hit to its spells. */
 	@Builder.Default
 	java.util.Set<String> unlocks = java.util.Set.of();
 
-	int playerHp(PlayerLevels levels)
+	int playerHp(Levels levels)
 	{
 		return currentHitpoints <= 0 ? levels.getHitpoints() : Math.min(currentHitpoints, levels.getHitpoints());
 	}

@@ -10,7 +10,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.OwnershipRules;
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Slot;
@@ -50,12 +50,12 @@ public class KillSpecialsTest
 		helm.setMeleeStr(5);
 	}
 
-	private List<Setup> run(OptimizerSettings.OptimizerSettingsBuilder settings, CombatModifiers modifiers)
+	private List<Setup> run(Limits.LimitsBuilder settings, CombatModifiers modifiers)
 	{
 		Monster target = monster(100, 20);
 		target.setHitpoints(300);
-		GameData data = TestData.gameData(Arrays.asList(sword, claws, helm), Collections.emptyList());
-		CombatContext ctx = TestFactories.combatContext(target, PlayerLevels.maxed(), false, true, piety()).withModifiers(modifiers);
+		Game data = TestData.gameData(Arrays.asList(sword, claws, helm), Collections.emptyList());
+		Context ctx = TestFactories.combatContext(target, Levels.maxed(), false, true, piety()).withModifiers(modifiers);
 		return com.bestgearsetup.calc.Optimizers.of(data, ctx, settings.spellbooks(Collections.singleton("standard")).build(),
 			owned::contains, Gear::getPrice).optimize(Combat.MELEE, () -> false, done -> { });
 	}
@@ -72,9 +72,9 @@ public class KillSpecialsTest
 		throw new AssertionError("no setup with " + weapon.getName());
 	}
 
-	private static OptimizerSettings.OptimizerSettingsBuilder unlimited()
+	private static Limits.LimitsBuilder unlimited()
 	{
-		return OptimizerSettings.builder().mode(SearchMode.UNLIMITED);
+		return Limits.builder().mode(SearchMode.UNLIMITED);
 	}
 
 	@Test
@@ -106,7 +106,7 @@ public class KillSpecialsTest
 	public void wildernessLimitCountsTheCarriedSpecWeapon()
 	{
 		// The worn sword and helm are cheap; the claws carried for the spec are the one expensive item.
-		OptimizerSettings.OptimizerSettingsBuilder wilderness = unlimited().killSpecials(true).wildernessRiskLimited(true)
+		Limits.LimitsBuilder wilderness = unlimited().killSpecials(true).wildernessRiskLimited(true)
 			.expensiveItemThreshold(1_000_000);
 		assertNull(withWeapon(run(wilderness.maxExpensiveItems(0), CombatModifiers.NONE), sword).getSpecial());
 		assertEquals(claws, withWeapon(run(wilderness.maxExpensiveItems(1), CombatModifiers.NONE), sword).getSpecial().getWeapon());
@@ -116,7 +116,7 @@ public class KillSpecialsTest
 	public void totalRiskCapCountsTheCarriedSpecWeapon()
 	{
 		// Nothing is expensive at 100m; the 40m claws carried for the spec are lost on death unless they are kept.
-		OptimizerSettings.OptimizerSettingsBuilder wilderness = unlimited().killSpecials(true).wildernessRiskLimited(true)
+		Limits.LimitsBuilder wilderness = unlimited().killSpecials(true).wildernessRiskLimited(true)
 			.expensiveItemThreshold(100_000_000).maxExpensiveItems(0);
 		assertNull(withWeapon(run(wilderness.maxTotalRisk(10_000_000), CombatModifiers.NONE), sword).getSpecial());
 		assertEquals(claws, withWeapon(run(wilderness.maxTotalRisk(50_000_000), CombatModifiers.NONE), sword).getSpecial().getWeapon());
@@ -135,8 +135,8 @@ public class KillSpecialsTest
 		owned.add(201);
 		Monster target = monster(100, 20);
 		target.setHitpoints(300);
-		GameData data = TestData.gameData(Arrays.asList(sword, claws, amulet), Collections.emptyList());
-		CombatContext ctx = TestFactories.combatContext(target, PlayerLevels.maxed(), false, true, piety());
+		Game data = TestData.gameData(Arrays.asList(sword, claws, amulet), Collections.emptyList());
+		Context ctx = TestFactories.combatContext(target, Levels.maxed(), false, true, piety());
 		Setup r = withWeapon(com.bestgearsetup.calc.Optimizers.of(data, ctx, unlimited().killSpecials(true).wildernessRiskLimited(true)
 			.expensiveItemThreshold(1_000_000).maxExpensiveItems(1).spellbooks(Collections.singleton("standard")).build(),
 			owned::contains, Gear::getPrice).optimize(Combat.MELEE, () -> false, done -> { }), sword);
@@ -153,8 +153,8 @@ public class KillSpecialsTest
 		amulet.setPrice(2_000_000);
 		Monster target = monster(100, 20);
 		target.setHitpoints(300);
-		GameData data = TestData.gameData(Arrays.asList(sword, claws, helm, amulet), Collections.emptyList());
-		CombatContext ctx = TestFactories.combatContext(target, PlayerLevels.maxed(), false, true, piety());
+		Game data = TestData.gameData(Arrays.asList(sword, claws, helm, amulet), Collections.emptyList());
+		Context ctx = TestFactories.combatContext(target, Levels.maxed(), false, true, piety());
 		List<List<Setup>> runs = new java.util.ArrayList<>();
 		for (int results : new int[]{1, 2})
 		{
@@ -178,19 +178,19 @@ public class KillSpecialsTest
 	@Test
 	public void specWeaponIsBoughtWithinTheBudget()
 	{
-		Setup affordable = withWeapon(run(OptimizerSettings.builder().mode(SearchMode.BUDGET)
+		Setup affordable = withWeapon(run(Limits.builder().mode(SearchMode.BUDGET)
 			.budget(50_000_000).killSpecials(true), CombatModifiers.NONE), sword);
 		assertEquals(claws, affordable.getSpecial().getWeapon());
 		assertEquals(40_000_000, affordable.getBuyCost());
 		assertEquals(40_000_000, affordable.getSpecial().getExtraCost());
 
-		Setup tooDear = withWeapon(run(OptimizerSettings.builder().mode(SearchMode.BUDGET)
+		Setup tooDear = withWeapon(run(Limits.builder().mode(SearchMode.BUDGET)
 			.budget(10_000_000).killSpecials(true), CombatModifiers.NONE), sword);
 		assertNull(tooDear.getSpecial());
 		assertEquals(0, tooDear.getBuyCost());
 
 		owned.add(claws.getId());
-		Setup ownedClaws = withWeapon(run(OptimizerSettings.builder().mode(SearchMode.OWNED_ONLY)
+		Setup ownedClaws = withWeapon(run(Limits.builder().mode(SearchMode.OWNED_ONLY)
 			.killSpecials(true), CombatModifiers.NONE), sword);
 		assertEquals(claws, ownedClaws.getSpecial().getWeapon());
 		assertEquals(0, ownedClaws.getBuyCost());
@@ -204,8 +204,8 @@ public class KillSpecialsTest
 		dearHelm.setPrice(20_000_000);
 		Monster target = monster(100, 20);
 		target.setHitpoints(300);
-		CombatContext ctx = TestFactories.combatContext(target, PlayerLevels.maxed(), false, true, piety());
-		OptimizerSettings settings = OptimizerSettings.builder().mode(SearchMode.BUDGET).budget(50_000_000).killSpecials(true)
+		Context ctx = TestFactories.combatContext(target, Levels.maxed(), false, true, piety());
+		Limits settings = Limits.builder().mode(SearchMode.BUDGET).budget(50_000_000).killSpecials(true)
 			.spellbooks(Collections.singleton("standard")).build();
 		// Found before the dear helm was on offer; the panel's swaps then come from a fresh optimiser.
 		Setup found = withWeapon(Optimizers.of(TestData.gameData(Arrays.asList(sword, claws, helm), Collections.emptyList()), ctx,
@@ -223,7 +223,7 @@ public class KillSpecialsTest
 	public void aWeaponWithItsOwnSpecNeedsNoSwitch()
 	{
 		owned.add(claws.getId());
-		Setup r = withWeapon(run(OptimizerSettings.builder().mode(SearchMode.OWNED_ONLY).killSpecials(true),
+		Setup r = withWeapon(run(Limits.builder().mode(SearchMode.OWNED_ONLY).killSpecials(true),
 			CombatModifiers.NONE), claws);
 		assertEquals(claws, r.getSpecial().getWeapon());
 		assertTrue(!r.getSpecial().isSwitch(r.getLoadout()));
@@ -264,9 +264,9 @@ public class KillSpecialsTest
 		Monster wyvern = monster(100, 20);
 		wyvern.setName("test wyvern");
 		wyvern.setHitpoints(300);
-		GameData data = TestData.gameData(Arrays.asList(sword, godsword, shield), Collections.emptyList());
-		CombatContext ctx = TestFactories.combatContext(wyvern, PlayerLevels.maxed(), false, true, piety());
-		OptimizerSettings.OptimizerSettingsBuilder settings = OptimizerSettings.builder().mode(SearchMode.OWNED_ONLY)
+		Game data = TestData.gameData(Arrays.asList(sword, godsword, shield), Collections.emptyList());
+		Context ctx = TestFactories.combatContext(wyvern, Levels.maxed(), false, true, piety());
+		Limits.LimitsBuilder settings = Limits.builder().mode(SearchMode.OWNED_ONLY)
 			.killSpecials(true).spellbooks(Collections.singleton("standard"));
 
 		// Wyvern breath needs the shield, which the godsword would take off.
@@ -287,9 +287,9 @@ public class KillSpecialsTest
 
 	private List<Setup> run(Monster target, SpecEnergy energy, DrainSpecs drains, Gear... items)
 	{
-		GameData data = TestData.gameData(Arrays.asList(items), Collections.emptyList());
-		CombatContext ctx = TestFactories.combatContext(target, PlayerLevels.maxed(), false, true, piety());
-		OptimizerSettings settings = OptimizerSettings.builder().mode(SearchMode.OWNED_ONLY).killSpecials(true)
+		Game data = TestData.gameData(Arrays.asList(items), Collections.emptyList());
+		Context ctx = TestFactories.combatContext(target, Levels.maxed(), false, true, piety());
+		Limits settings = Limits.builder().mode(SearchMode.OWNED_ONLY).killSpecials(true)
 			.specEnergy(energy).drainSpecs(drains).spellbooks(Collections.singleton("standard")).build();
 		return com.bestgearsetup.calc.Optimizers.of(data, ctx, settings, owned::contains, Gear::getPrice).optimize(Combat.MELEE,
 			() -> false, done -> { });
@@ -321,9 +321,9 @@ public class KillSpecialsTest
 		Outfit held = r.getLoadout().copy();
 		held.set(Slot.WEAPON, claws);
 		held.setStyle(r.getSpecial().getStyle());
-		CombatContext spec = TestFactories.combatContext(target(100, 300), PlayerLevels.maxed(), false, true, piety())
+		Context spec = TestFactories.combatContext(target(100, 300), Levels.maxed(), false, true, piety())
 			.withModifiers(CombatModifiers.builder().specialAttack(true).build());
-		assertTrue(r.getSpecial().getSpec().getMaxHit() > DpsCalculator.calculate(held, spec).getMaxHit());
+		assertTrue(r.getSpecial().getSpec().getMaxHit() > Calc.calculate(held, spec).getMaxHit());
 
 		// A one-handed main keeps its own off-hand.
 		Setup sword1h = withWeapon(run(target(100, 300), SpecEnergy.FULL_BAR, sword, claws, defender), sword);
@@ -451,9 +451,9 @@ public class KillSpecialsTest
 		bolts.setPrice(2_000);
 		crossbow.setAmmunition(Collections.singletonList(bolts.getId()));
 		owned.addAll(Arrays.asList(bow.getId(), arrows.getId(), crossbow.getId()));
-		GameData data = TestData.gameData(Arrays.asList(bow, arrows, crossbow, bolts), Collections.emptyList());
-		CombatContext ctx = TestFactories.combatContext(target(250, 600), PlayerLevels.maxed(), false, true, null);
-		OptimizerSettings.OptimizerSettingsBuilder settings = OptimizerSettings.builder().killSpecials(true)
+		Game data = TestData.gameData(Arrays.asList(bow, arrows, crossbow, bolts), Collections.emptyList());
+		Context ctx = TestFactories.combatContext(target(250, 600), Levels.maxed(), false, true, null);
+		Limits.LimitsBuilder settings = Limits.builder().killSpecials(true)
 			.specEnergy(SpecEnergy.FULL_BAR).spellbooks(Collections.singleton("standard"));
 
 		// The worn arrows don't fit the crossbow; its bolts go on with it, and are bought for the ammo count.

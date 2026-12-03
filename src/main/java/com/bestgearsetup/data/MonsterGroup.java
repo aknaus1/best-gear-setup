@@ -67,7 +67,7 @@ public final class MonsterGroup
 
 	public String getDisplayName()
 	{
-		return GameData.titleCase(name);
+		return Game.titleCase(name);
 	}
 
 	public boolean isBoss()

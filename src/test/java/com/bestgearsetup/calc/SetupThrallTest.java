@@ -5,7 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Monster;
 import java.util.Collections;
@@ -21,13 +21,13 @@ public class SetupThrallTest
 		Gear sword = TestData.weapon(100, "sword", "slash sword", 4, "chop,slash,aggressive");
 		sword.setSlashBonus(80);
 		sword.setMeleeStr(80);
-		GameData data = TestData.gameData(Collections.singletonList(sword), Collections.emptyList());
+		Game data = TestData.gameData(Collections.singletonList(sword), Collections.emptyList());
 		Monster monster = TestData.monster(100, 20);
 		monster.setHitpoints(100);
 		monster.setImmuneThrall(immuneThrall);
-		PlayerLevels levels = new PlayerLevels(99, 99, 99, 99, magic, 99, 99, 99);
-		CombatContext ctx = new CombatContext(monster, levels, false, 99, 99, 99, magic, null, thrallsEnabled);
-		OptimizerSettings settings = OptimizerSettings.builder().mode(SearchMode.UNLIMITED)
+		Levels levels = new Levels(99, 99, 99, 99, magic, 99, 99, 99);
+		Context ctx = new Context(monster, levels, false, 99, 99, 99, magic, null, thrallsEnabled);
+		Limits settings = Limits.builder().mode(SearchMode.UNLIMITED)
 			.styles(EnumSet.of(Style.Type.SLASH)).build();
 		List<Setup> results = com.bestgearsetup.calc.Optimizers.of(data, ctx, settings, id -> true, item -> 0)
 			.optimize(Combat.MELEE, () -> false, done -> { });

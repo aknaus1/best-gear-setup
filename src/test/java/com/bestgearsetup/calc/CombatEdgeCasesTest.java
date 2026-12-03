@@ -35,9 +35,9 @@ public class CombatEdgeCasesTest
 		return l;
 	}
 
-	private static CombatContext context(Monster m)
+	private static Context context(Monster m)
 	{
-		return TestFactories.combatContext(m, PlayerLevels.maxed(), false, false, null);
+		return TestFactories.combatContext(m, Levels.maxed(), false, false, null);
 	}
 
 	private static Outfit crossbow(String ammo)
@@ -56,13 +56,13 @@ public class CombatEdgeCasesTest
 	public void diamondProcsOnMissesAndDiaryScalesProcProbability()
 	{
 		Outfit l = crossbow("diamond bolts (e)");
-		CombatContext ctx = context(monster(100, 50));
-		EnchantedBolts.Result result = EnchantedBolts.calculate(l, ctx, Mitigation.unmitigated(), 0.25, 0, 20);
+		Context ctx = context(monster(100, 50));
+		Bolts.Result result = Bolts.calculate(l, ctx, Mitigation.unmitigated(), 0.25, 0, 20);
 		assertEquals(0.9 * 0.25 * ordinary(20) + 0.1 * ordinary(23), result.getAverage(), EPS);
 		assertEquals(0.325, result.getAccuracy(), EPS);
 		assertEquals(23, result.getMaximum());
 		ctx = ctx.withModifiers(CombatModifiers.builder().kandarinDiary(true).build());
-		result = EnchantedBolts.calculate(l, ctx, Mitigation.unmitigated(), 0.25, 0, 20);
+		result = Bolts.calculate(l, ctx, Mitigation.unmitigated(), 0.25, 0, 20);
 		assertEquals(0.89 * 0.25 * ordinary(20) + 0.11 * ordinary(23), result.getAverage(), EPS);
 	}
 
@@ -70,7 +70,7 @@ public class CombatEdgeCasesTest
 	public void opalAddsDamageEvenOnMissesWithoutTurningMissesAccurate()
 	{
 		Outfit l = crossbow("opal bolts (e)");
-		EnchantedBolts.Result result = EnchantedBolts.calculate(l, context(monster(100, 50)),
+		Bolts.Result result = Bolts.calculate(l, context(monster(100, 50)),
 			Mitigation.unmitigated(), 0.25, 0, 20);
 		assertEquals(0.95 * 0.25 * ordinary(20) + 0.05 * (0.25 * 19 + 0.75 * 9), result.getAverage(), EPS);
 		assertEquals(0.25, result.getAccuracy(), EPS);
@@ -80,7 +80,7 @@ public class CombatEdgeCasesTest
 	@Test
 	public void opalRetainsBoundedWardenDamageRolls()
 	{
-		EnchantedBolts.Result result = EnchantedBolts.calculate(crossbow("opal bolts (e)"), context(monster(100, 50)),
+		Bolts.Result result = Bolts.calculate(crossbow("opal bolts (e)"), context(monster(100, 50)),
 			Mitigation.unmitigated(), 1, 6, 11);
 		assertEquals(0.95 * 8.5 + 0.05 * 17.5, result.getAverage(), EPS);
 	}
@@ -91,16 +91,16 @@ public class CombatEdgeCasesTest
 		Monster m = monster(100, 50);
 		m.setHitpoints(1000);
 		Outfit l = crossbow("ruby bolts (e)");
-		CombatContext ctx = context(m);
-		EnchantedBolts.Result result = EnchantedBolts.calculate(l, ctx, Mitigation.unmitigated(), 0, 0, 20);
+		Context ctx = context(m);
+		Bolts.Result result = Bolts.calculate(l, ctx, Mitigation.unmitigated(), 0, 0, 20);
 		assertEquals(6, result.getAverage(), EPS);
 		assertEquals(0.06, result.getAccuracy(), EPS);
 		assertEquals(100, result.getMaximum());
 		ctx = ctx.withModifiers(CombatModifiers.builder().monsterHitpoints(100).currentHitpoints(10).build());
-		result = EnchantedBolts.calculate(l, ctx, Mitigation.unmitigated(), 0, 0, 20);
+		result = Bolts.calculate(l, ctx, Mitigation.unmitigated(), 0, 0, 20);
 		assertEquals(1.2, result.getAverage(), EPS);
 		assertEquals(20, result.getMaximum());
-		assertNull(EnchantedBolts.calculate(l, ctx.withModifiers(CombatModifiers.builder().currentHitpoints(9).build()),
+		assertNull(Bolts.calculate(l, ctx.withModifiers(CombatModifiers.builder().currentHitpoints(9).build()),
 			Mitigation.unmitigated(), 0.25, 0, 20));
 	}
 
@@ -111,9 +111,9 @@ public class CombatEdgeCasesTest
 		m.setHitpoints(1000);
 		Outfit l = crossbow("ruby dragon bolts (e)");
 		l.getWeapon().setName("zaryte crossbow");
-		assertEquals(110, EnchantedBolts.calculate(l, context(m), Mitigation.unmitigated(), 0, 0, 20).getMaximum());
+		assertEquals(110, Bolts.calculate(l, context(m), Mitigation.unmitigated(), 0, 0, 20).getMaximum());
 		l.get(Slot.AMMO).setName("diamond dragon bolts (e)");
-		assertEquals(25, EnchantedBolts.calculate(l, context(m), Mitigation.unmitigated(), 0, 0, 20).getMaximum());
+		assertEquals(25, Bolts.calculate(l, context(m), Mitigation.unmitigated(), 0, 0, 20).getMaximum());
 	}
 
 	@Test
@@ -123,7 +123,7 @@ public class CombatEdgeCasesTest
 		m.setHitpoints(1000);
 		m.setName("corporeal beast");
 		Outfit l = crossbow("ruby bolts (e)");
-		EnchantedBolts.Result result = EnchantedBolts.calculate(l, context(m), Mitigation.rule(m, l), 0.25, 0, 20);
+		Bolts.Result result = Bolts.calculate(l, context(m), Mitigation.rule(m, l), 0.25, 0, 20);
 		double halfMean = 0;
 		for (int roll = 0; roll <= 20; roll++)
 		{
@@ -131,7 +131,7 @@ public class CombatEdgeCasesTest
 		}
 		assertEquals(0.94 * 0.25 * halfMean / 21 + 6, result.getAverage(), EPS);
 		m.setName("zulrah");
-		result = EnchantedBolts.calculate(l, context(m), Mitigation.rule(m, l), 0, 0, 20);
+		result = Bolts.calculate(l, context(m), Mitigation.rule(m, l), 0, 0, 20);
 		assertEquals(0.06 * 47.5, result.getAverage(), EPS);
 		assertEquals(50, result.getMaximum());
 	}
@@ -139,14 +139,14 @@ public class CombatEdgeCasesTest
 	@Test
 	public void boltImmunitiesDoNotAddBlockedProcDamage()
 	{
-		assertNull(EnchantedBolts.calculate(crossbow("onyx bolts (e)"), context(monster(100, 50, "undead")),
+		assertNull(Bolts.calculate(crossbow("onyx bolts (e)"), context(monster(100, 50, "undead")),
 			Mitigation.unmitigated(), 0.25, 0, 20));
 		for (String tag : new String[]{"dragon", "fiery", "dragonfire immune"})
 		{
-			assertNull(EnchantedBolts.calculate(crossbow("dragonstone bolts (e)"), context(monster(100, 50, tag)),
+			assertNull(Bolts.calculate(crossbow("dragonstone bolts (e)"), context(monster(100, 50, tag)),
 				Mitigation.unmitigated(), 0.25, 0, 20));
 		}
-		assertNull(EnchantedBolts.calculate(crossbow("emerald bolts (e)"), context(monster(100, 50)),
+		assertNull(Bolts.calculate(crossbow("emerald bolts (e)"), context(monster(100, 50)),
 			Mitigation.unmitigated(), 0.25, 0, 20));
 	}
 
@@ -156,38 +156,38 @@ public class CombatEdgeCasesTest
 		Monster m = monster(100, 50, "demon");
 		m.setName("tormented demon (unshielded)");
 		Outfit l = loadout("rune warhammer", "blunt", "pummel,crush,aggressive");
-		Dps result = DpsCalculator.calculate(l, context(m));
+		Dps result = Calc.calculate(l, context(m));
 		assertEquals(1, result.getAccuracy(), EPS);
 		assertEquals(23, result.getAverageHit(), EPS);
 		assertEquals(37, result.getMaxHit());
 		assertEquals(4, result.getExpectedSpeedTicks(), EPS);
 		l.setStyle(Style.parse("slash,slash,aggressive"));
-		assertEquals(5, DpsCalculator.calculate(l, context(m)).getExpectedSpeedTicks(), EPS);
+		assertEquals(5, Calc.calculate(l, context(m)).getExpectedSpeedTicks(), EPS);
 		l = crossbow("rune bolts");
 		l.getWeapon().setAttackSpeed(6);
-		result = DpsCalculator.calculate(l, context(m));
+		result = Calc.calculate(l, context(m));
 		assertEquals(22.5, result.getAverageHit(), EPS);
 		assertEquals(4, result.getExpectedSpeedTicks(), EPS);
 		// Karil's crossbow is a crossbow, so heavy ranged like the others.
 		l = loadout("karil's crossbow", "crossbow", "accurate,ranged,accurate");
-		double karilSpeed = DpsCalculator.calculate(l, context(monster(100, 50, "demon"))).getExpectedSpeedTicks();
-		assertEquals(karilSpeed - 1, DpsCalculator.calculate(l, context(m)).getExpectedSpeedTicks(), EPS);
+		double karilSpeed = Calc.calculate(l, context(monster(100, 50, "demon"))).getExpectedSpeedTicks();
+		assertEquals(karilSpeed - 1, Calc.calculate(l, context(m)).getExpectedSpeedTicks(), EPS);
 		l = loadout("trident of the seas", "powered staff", "accurate,magic,accurate");
-		assertEquals(5, DpsCalculator.calculate(l, context(m)).getExpectedSpeedTicks(), EPS);
+		assertEquals(5, Calc.calculate(l, context(m)).getExpectedSpeedTicks(), EPS);
 		l = loadout("staff of fire", "staff", "spell,magic,magic");
 		Spell spell = new Spell();
 		spell.setName("fire wave");
 		spell.setSpellbook("standard");
 		spell.setMaxHit(20);
 		l.setSpell(spell);
-		result = DpsCalculator.calculate(l, context(m));
+		result = Calc.calculate(l, context(m));
 		assertEquals(19, result.getAverageHit(), EPS);
 		assertEquals(4, result.getExpectedSpeedTicks(), EPS);
 		// A broken fragment of burning fire adds 2 to fire spells' base max hit; water's doesn't.
 		int base = result.getMaxHit();
-		assertEquals(base + 2, DpsCalculator.calculate(l, context(m).withModifiers(CombatModifiers.builder()
+		assertEquals(base + 2, Calc.calculate(l, context(m).withModifiers(CombatModifiers.builder()
 			.unlocks(java.util.Set.of("fire")).build())).getMaxHit());
-		assertEquals(base, DpsCalculator.calculate(l, context(m).withModifiers(CombatModifiers.builder()
+		assertEquals(base, Calc.calculate(l, context(m).withModifiers(CombatModifiers.builder()
 			.unlocks(java.util.Set.of("water")).build())).getMaxHit());
 	}
 
@@ -195,12 +195,12 @@ public class CombatEdgeCasesTest
 	public void salamandersUseBuiltInMagicAndCannotSafespot()
 	{
 		Outfit l = loadout("black salamander", "salamander", "blaze,magic,magic");
-		assertEquals(24, DpsCalculator.calculate(l, context(monster(100, 50))).getMaxHit());
-		assertEquals(0, DpsCalculator.calculate(l, context(monster(100, 50)).withFightOptions(1, 2)).getDps(), EPS);
+		assertEquals(24, Calc.calculate(l, context(monster(100, 50))).getMaxHit());
+		assertEquals(0, Calc.calculate(l, context(monster(100, 50)).withFightOptions(1, 2)).getDps(), EPS);
 		Monster aviansie = monster(100, 50, "flying");
 		aviansie.setName("aviansie");
 		l.setStyle(Style.parse("scorch,slash,aggressive"));
-		assertTrue(DpsCalculator.calculate(l, context(aviansie)).getDps() > 0);
+		assertTrue(Calc.calculate(l, context(aviansie)).getDps() > 0);
 	}
 
 	@Test
@@ -210,7 +210,7 @@ public class CombatEdgeCasesTest
 		m.setId(14014);
 		Outfit l = loadout("dual macuahuitl", "blunt", "pummel,crush,aggressive");
 		l.getWeapon().setCrushBonus(101);
-		Dps result = DpsCalculator.calculate(l, context(m));
+		Dps result = Calc.calculate(l, context(m));
 		double a = result.getAccuracy();
 		double mean = 0;
 		for (int roll = 0; roll <= 14; roll++)
@@ -232,15 +232,15 @@ public class CombatEdgeCasesTest
 		Monster hunllef = monster(100, 50, "crystalline");
 		hunllef.setId(9021);
 		Gear activity = weapon(50002, "crystal staff (perfected)", "powered staff", 4, "accurate,magic,accurate");
-		assertFalse(CombatRules.equipmentAllowed(ordinary, activity));
-		assertTrue(CombatRules.equipmentAllowed(hunllef, activity));
-		assertFalse(CombatRules.equipmentAllowed(hunllef, weapon(50003, "tumeken's shadow", "powered staff", 5)));
+		assertFalse(Rules.equipmentAllowed(ordinary, activity));
+		assertTrue(Rules.equipmentAllowed(hunllef, activity));
+		assertFalse(Rules.equipmentAllowed(hunllef, weapon(50003, "tumeken's shadow", "powered staff", 5)));
 		Gear keris = weapon(50004, "keris partisan of amascut (inside toa)", "stab sword", 4);
-		assertFalse(CombatRules.equipmentAllowed(ordinary, keris));
-		assertTrue(CombatRules.equipmentAllowed(monster(100, 50, "tombs of amascut"), keris));
-		assertEquals(0, DpsCalculator.calculate(crossbow("rune bolts"), context(hunllef)).getDps(), EPS);
+		assertFalse(Rules.equipmentAllowed(ordinary, keris));
+		assertTrue(Rules.equipmentAllowed(monster(100, 50, "tombs of amascut"), keris));
+		assertEquals(0, Calc.calculate(crossbow("rune bolts"), context(hunllef)).getDps(), EPS);
 		Outfit uncharged = loadout("craw's bow (u)", "bow", "rapid,ranged,rapid");
-		assertEquals(0, DpsCalculator.calculate(uncharged, context(ordinary)).getDps(), EPS);
+		assertEquals(0, Calc.calculate(uncharged, context(ordinary)).getDps(), EPS);
 	}
 
 	@Test
@@ -261,7 +261,7 @@ public class CombatEdgeCasesTest
 		Monster half = MonsterStates.atHealth(m, 350);
 		assertEquals(180, half.getDefenceLevel());
 		assertEquals(315, half.getStrengthLevel());
-		assertEquals(180, SpecialAttacks.builder().dragonWarhammer(10).bandosGodswordDamage(1000).build()
+		assertEquals(180, Specials.builder().dragonWarhammer(10).bandosGodswordDamage(1000).build()
 			.apply(half).getDefenceLevel());
 		assertEquals(215, m.getDefenceLevel());
 		assertEquals(145, MonsterStates.atHealth(m, 1).getDefenceLevel());
@@ -272,17 +272,17 @@ public class CombatEdgeCasesTest
 	{
 		Monster m = monster(200, 50, "absorption");
 		m.setStrengthLevel(200);
-		assertEquals(200, SpecialAttacks.builder().dragonWarhammer(10).ayakDamage(100).build().apply(m).getDefenceLevel());
+		assertEquals(200, Specials.builder().dragonWarhammer(10).ayakDamage(100).build().apply(m).getDefenceLevel());
 		m = monster(200, 50);
 		m.setStrengthLevel(200);
 		m.setDefenceFloor(150);
-		Monster result = SpecialAttacks.builder().bandosGodswordDamage(1000).build().apply(m);
+		Monster result = Specials.builder().bandosGodswordDamage(1000).build().apply(m);
 		assertEquals(150, result.getDefenceLevel());
 		assertEquals(200, result.getStrengthLevel());
 		m.setDefMagic(50);
-		assertEquals(0, SpecialAttacks.builder().ayakDamage(100).build().apply(m).getDefMagic());
+		assertEquals(0, Specials.builder().ayakDamage(100).build().apply(m).getDefMagic());
 		m.setDefMagic(-20);
-		assertEquals(-20, SpecialAttacks.builder().ayakDamage(100).build().apply(m).getDefMagic());
+		assertEquals(-20, Specials.builder().ayakDamage(100).build().apply(m).getDefMagic());
 	}
 
 	@Test
@@ -290,7 +290,7 @@ public class CombatEdgeCasesTest
 	{
 		Monster m = monster(80, 50, "absorption", "tombs of amascut");
 		m.setName("akkha");
-		assertEquals(70, SpecialAttacks.builder().dragonWarhammer(10).build().apply(m).getDefenceLevel());
+		assertEquals(70, Specials.builder().dragonWarhammer(10).build().apply(m).getDefenceLevel());
 	}
 
 	@Test
@@ -300,11 +300,11 @@ public class CombatEdgeCasesTest
 		m.setName("eclipse moon (clone)");
 		m.setId(13014);
 		Outfit l = loadout("rune sword", "stab sword", "slash,slash,aggressive");
-		Dps result = DpsCalculator.calculate(l, context(m));
+		Dps result = Calc.calculate(l, context(m));
 		assertEquals(1, result.getAccuracy(), EPS);
 		assertEquals(24, result.getMaxHit());
 		assertEquals(300.0 / 29, result.getAverageHit(), EPS);
-		assertEquals(0, DpsCalculator.calculate(crossbow("rune bolts"), context(m)).getDps(), EPS);
+		assertEquals(0, Calc.calculate(crossbow("rune bolts"), context(m)).getDps(), EPS);
 	}
 
 	@Test
@@ -315,9 +315,9 @@ public class CombatEdgeCasesTest
 		l.set(Slot.HEAD, item(50005, "slayer helmet (i)", Slot.HEAD));
 		Monster m = monster(100, 50);
 		m.setMagicLevel(100);
-		CombatContext ctx = TestFactories.combatContext(m, PlayerLevels.maxed(), true, false, null);
+		Context ctx = TestFactories.combatContext(m, Levels.maxed(), true, false, null);
 		// Base 17 -> task 19 -> 131% Twisted bow multiplier = 24. Reversing order incorrectly gives 25.
-		assertEquals(24, DpsCalculator.calculate(l, ctx).getMaxHit());
+		assertEquals(24, Calc.calculate(l, ctx).getMaxHit());
 	}
 
 	@Test
@@ -331,12 +331,12 @@ public class CombatEdgeCasesTest
 		l.setSpell(spell);
 		Monster m = monster(100, 50);
 		m.setMagicLevel(100);
-		Dps baseline = DpsCalculator.calculate(l, context(m));
+		Dps baseline = Calc.calculate(l, context(m));
 		l.set(Slot.SHIELD, item(50006, "tome of water (empty)", Slot.SHIELD));
-		Dps empty = DpsCalculator.calculate(l, context(m));
+		Dps empty = Calc.calculate(l, context(m));
 		assertEquals(baseline.getDps(), empty.getDps(), EPS);
 		l.get(Slot.SHIELD).setName("tome of water");
-		assertTrue(DpsCalculator.calculate(l, context(m)).getDps() > empty.getDps());
+		assertTrue(Calc.calculate(l, context(m)).getDps() > empty.getDps());
 	}
 
 	@Test
@@ -355,7 +355,7 @@ public class CombatEdgeCasesTest
 			double twice = 1 - (defence + 2.0) * (2.0 * defence + 3) / (6 * (attack + 1) * (attack + 1));
 			expected += (defence == 12426 ? 0.75 : 0.25) * twice / (1 + twice - single);
 		}
-		assertEquals(expected, DpsCalculator.calculate(l, context(m)).getAccuracy(), EPS);
+		assertEquals(expected, Calc.calculate(l, context(m)).getAccuracy(), EPS);
 	}
 
 	@Test
@@ -365,6 +365,6 @@ public class CombatEdgeCasesTest
 		Monster m = monster(100, 50);
 		l.set(Slot.BODY, item(50009, "inquisitor's hauberk", Slot.BODY));
 		double expected = 1 - 12428.0 / (2 * (17723 + 1));
-		assertEquals(expected, DpsCalculator.calculate(l, context(m)).getAccuracy(), EPS);
+		assertEquals(expected, Calc.calculate(l, context(m)).getAccuracy(), EPS);
 	}
 }

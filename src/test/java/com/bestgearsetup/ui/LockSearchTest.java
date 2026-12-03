@@ -5,11 +5,11 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.BestGearSetupPlugin;
-import com.bestgearsetup.calc.SlotLock;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.calc.Lock;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Slot;
-import com.bestgearsetup.data.WikiGameData;
+import com.bestgearsetup.data.WikiData;
 import java.awt.Component;
 import java.awt.Container;
 import java.io.IOException;
@@ -36,13 +36,13 @@ public class LockSearchTest
 	@org.junit.Before public void trackTips() { HoverTextLengthTest.trackTips(); }
 	@org.junit.After public void tipsAreShort() throws Exception { HoverTextLengthTest.assertTrackedTipsShort(); }
 
-	private static final GameData DATA = load();
+	private static final Game DATA = load();
 
-	private static GameData load()
+	private static Game load()
 	{
 		try
 		{
-			return WikiGameData.get(RuneLiteAPI.GSON).gameData(RuneLiteAPI.GSON);
+			return WikiData.get(RuneLiteAPI.GSON).gameData(RuneLiteAPI.GSON);
 		}
 		catch (IOException e)
 		{
@@ -57,7 +57,7 @@ public class LockSearchTest
 		BestGearSetupPlugin plugin = new BestGearSetupPlugin()
 		{
 			@Override
-			public GameData getGameData()
+			public Game getGameData()
 			{
 				return DATA;
 			}
@@ -69,7 +69,7 @@ public class LockSearchTest
 			}
 
 			@Override
-			public Map<Slot, SlotLock> getLocks()
+			public Map<Slot, Lock> getLocks()
 			{
 				return new EnumMap<>(Slot.class);
 			}
@@ -123,7 +123,7 @@ public class LockSearchTest
 			}
 
 			@Override
-			public Map<Slot, SlotLock> getLocks()
+			public Map<Slot, Lock> getLocks()
 			{
 				return new EnumMap<>(Slot.class);
 			}
@@ -136,7 +136,7 @@ public class LockSearchTest
 		};
 		plugin.lockItem(lightbearer);
 		assertEquals("", writes.get("excluded"));
-		assertEquals(SlotLock.format(Collections.singletonMap(Slot.RING, SlotLock.item(lightbearer.getId()))),
+		assertEquals(Lock.format(Collections.singletonMap(Slot.RING, Lock.item(lightbearer.getId()))),
 			writes.get("locks"));
 	}
 

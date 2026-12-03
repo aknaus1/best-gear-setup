@@ -1,13 +1,13 @@
 package com.bestgearsetup.calc;
 
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Summary;
 import com.bestgearsetup.data.Slot;
-import com.bestgearsetup.data.WikiGameData;
-import com.bestgearsetup.data.WikiMonsters;
+import com.bestgearsetup.data.WikiData;
+import com.bestgearsetup.data.Monsters;
 import java.io.FileWriter;
 import java.io.PrintWriter;
 import java.util.Arrays;
@@ -38,8 +38,8 @@ public class SingleSearchBench
 		int part = Integer.parseInt(shard[0]);
 		int parts = Integer.parseInt(shard[1]);
 		boolean specs = Boolean.parseBoolean(System.getProperty("bgs.bench.specs", "true"));
-		GameData data = WikiGameData.get(RuneLiteAPI.GSON).gameData(RuneLiteAPI.GSON);
-		WikiMonsters wiki = WikiMonsters.get(RuneLiteAPI.GSON);
+		Game data = WikiData.get(RuneLiteAPI.GSON).gameData(RuneLiteAPI.GSON);
+		Monsters wiki = Monsters.get(RuneLiteAPI.GSON);
 		Set<String> seen = new HashSet<>();
 		int index = 0;
 		try (PrintWriter out = new PrintWriter(new FileWriter(path)))
@@ -53,14 +53,14 @@ public class SingleSearchBench
 				Monster m = wiki.monster(sum.getName());
 				if (m == null || m.getHitpoints() <= 0)
 					continue;
-				CombatContext ctx = TestFactories.combatContext(m, PlayerLevels.maxed(), false, true, null);
+				Context ctx = TestFactories.combatContext(m, Levels.maxed(), false, true, null);
 				for (SearchMode mode : new SearchMode[]{SearchMode.BUDGET, SearchMode.UNLIMITED})
 				{
 					for (Combat cls : Combat.values())
 					{
 						if (index++ % parts != part)
 							continue;
-						OptimizerSettings s = OptimizerSettings.builder().mode(mode).budget(10_000_000).killSpecials(specs)
+						Limits s = Limits.builder().mode(mode).budget(10_000_000).killSpecials(specs)
 							.spellbooks(new HashSet<>(Arrays.asList("standard", "arceuus", "ancient"))).build();
 						long t0 = System.nanoTime();
 						List<Setup> list = com.bestgearsetup.calc.Optimizers.of(data, ctx, s, id -> false, SingleSearchBench::price)
@@ -68,7 +68,7 @@ public class SingleSearchBench
 						long ms = (System.nanoTime() - t0) / 1_000_000;
 						out.printf(Locale.ROOT, "\"%s\",%s,%s,%d,%.12f,%.12f,\"%s\"%n", sum.getName(), mode, cls, ms,
 							list.isEmpty() ? 0 : list.get(0).getDps().getDps(),
-							list.isEmpty() ? 0 : DpsCalculator.calculate(list.get(0).getLoadout(), ctx).getDps(), describe(list));
+							list.isEmpty() ? 0 : Calc.calculate(list.get(0).getLoadout(), ctx).getDps(), describe(list));
 						out.flush();
 					}
 				}

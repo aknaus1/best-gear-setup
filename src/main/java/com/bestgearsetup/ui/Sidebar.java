@@ -44,7 +44,7 @@ public class Sidebar extends PluginPanel
 	final JPanel suggestions = new JPanel();
 	final JComboBox<Summary> versionBox = new JComboBox<>();
 	final JPanel versionRow = new JPanel(new BorderLayout(0, 2));
-	final JComboBox<EncounterPhase> phaseBox = new JComboBox<>();
+	final JComboBox<Phase> phaseBox = new JComboBox<>();
 	final JPanel phaseRow = new JPanel(new BorderLayout(0, 2));
 	private final JLabel monsterLabel = new JLabel();
 	final JButton wikiButton = new JButton("Wiki");
@@ -83,7 +83,7 @@ public class Sidebar extends PluginPanel
 	private final SpriteCache sprites;
 	private final SkillIconManager skillIcons;
 
-	private GameData data;
+	private Game data;
 	Summary selected;
 	/** The searched group of {@link #selected}; its variants fill the version list. */
 	private MonsterGroup selectedGroup;
@@ -633,7 +633,7 @@ public class Sidebar extends PluginPanel
 
 	// ------------------------------------------------------------ state updates (Swing thread)
 
-	public void onDataLoaded(GameData data)
+	public void onDataLoaded(Game data)
 	{
 		boolean first = this.data == null;
 		this.data = data;
@@ -779,22 +779,22 @@ public class Sidebar extends PluginPanel
 		syncing = true;
 		try
 		{
-			DefaultComboBoxModel<EncounterPhase> phases = new DefaultComboBoxModel<>();
-			phases.addElement(EncounterPhase.STANDARD);
+			DefaultComboBoxModel<Phase> phases = new DefaultComboBoxModel<>();
+			phases.addElement(Phase.STANDARD);
 			if (monster != null)
 			{
 				Monster target = FightOptionsPanel.targetOf(monster);
-				for (EncounterPhase phase : EncounterPhase.values())
+				for (Phase phase : Phase.values())
 				{
-					if (phase != EncounterPhase.STANDARD && EncounterPhases.applies(target, phase))
+					if (phase != Phase.STANDARD && EncounterPhases.applies(target, phase))
 					{
 						phases.addElement(phase);
 					}
 				}
 			}
 			phaseBox.setModel(phases);
-			EncounterPhase saved = config.encounterPhase();
-			phaseBox.setSelectedItem(phases.getIndexOf(saved) >= 0 ? saved : EncounterPhase.STANDARD);
+			Phase saved = config.encounterPhase();
+			phaseBox.setSelectedItem(phases.getIndexOf(saved) >= 0 ? saved : Phase.STANDARD);
 			phaseRow.setVisible(phases.getSize() > 1);
 		}
 		finally

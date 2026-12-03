@@ -1,7 +1,7 @@
 package com.bestgearsetup;
 
 import com.bestgearsetup.calc.*;
-import com.bestgearsetup.data.EncounterPhase;
+import com.bestgearsetup.data.Phase;
 import com.bestgearsetup.ui.Theme;
 import java.awt.Color;
 import net.runelite.client.config.*;
@@ -398,9 +398,9 @@ public interface Options extends Config
 
 	/** Boss phase: Temporary boss state; only the named boss changes. Edited by its own sidebar control, so it needs no label. */
 	@ConfigItem(keyName = PHASE_KEY, name = "", description = "", hidden = true)
-	default EncounterPhase encounterPhase()
+	default Phase encounterPhase()
 	{
-		return value("encounterPhase", EncounterPhase.STANDARD);
+		return value("encounterPhase", Phase.STANDARD);
 	}
 
 	@ConfigItem(keyName = "aoe", name = "Enable AoE", hidden = true,

@@ -4,10 +4,10 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Monster;
-import com.bestgearsetup.data.WikiGameData;
+import com.bestgearsetup.data.WikiData;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -17,19 +17,19 @@ import org.junit.Test;
 
 public class OptimizerProgressTest
 {
-	private static GameData data;
-	private static CombatContext context;
+	private static Game data;
+	private static Context context;
 
 	@BeforeClass
 	public static void load() throws Exception
 	{
-		data = WikiGameData.get(RuneLiteAPI.GSON).gameData(RuneLiteAPI.GSON);
-		context = TestFactories.combatContext(TestData.monster(100, 20), PlayerLevels.maxed(), false, true, null);
+		data = WikiData.get(RuneLiteAPI.GSON).gameData(RuneLiteAPI.GSON);
+		context = TestFactories.combatContext(TestData.monster(100, 20), Levels.maxed(), false, true, null);
 	}
 
 	private static List<Double> progress()
 	{
-		OptimizerSettings settings = OptimizerSettings.builder().mode(SearchMode.UNLIMITED)
+		Limits settings = Limits.builder().mode(SearchMode.UNLIMITED)
 			.spellbooks(Collections.emptySet()).build();
 		List<Double> seen = new ArrayList<>();
 		List<Setup> results = com.bestgearsetup.calc.Optimizers.of(data, context, settings, id -> false, Gear::getPrice)
@@ -58,8 +58,8 @@ public class OptimizerProgressTest
 		// Dusk takes melee damage only.
 		Monster dusk = TestData.monster(100, 20);
 		dusk.setId(7851);
-		CombatContext meleeOnly = TestFactories.combatContext(dusk, PlayerLevels.maxed(), false, true, null);
-		assertTrue(com.bestgearsetup.calc.Optimizers.of(data, meleeOnly, OptimizerSettings.builder().build(), id -> false, Gear::getPrice)
+		Context meleeOnly = TestFactories.combatContext(dusk, Levels.maxed(), false, true, null);
+		assertTrue(com.bestgearsetup.calc.Optimizers.of(data, meleeOnly, Limits.builder().build(), id -> false, Gear::getPrice)
 			.optimize(Combat.RANGED, () -> false, seen::add).isEmpty());
 		assertEquals(Collections.singletonList(1.0), seen);
 	}

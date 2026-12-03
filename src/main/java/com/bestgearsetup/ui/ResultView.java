@@ -78,7 +78,7 @@ class ResultView extends JPanel
 	private List<Setup> swaps;
 	/** Told the style tab the player clicks, so the panel can reopen it on the next recalculation. */
 	private final Consumer<Style.Type> onPick;
-	private List<TripSupplies.Supply> supplies = Collections.emptyList();
+	private List<Supplies.Supply> supplies = Collections.emptyList();
 	/** Each style's setups in the plain Best in slot search the tabs compare with; empty until it is done. */
 	private Map<Style.Type, List<Setup>> bestInSlot = Collections.emptyMap();
 	/** No GE is on, which that search ignores. */
@@ -190,7 +190,7 @@ class ResultView extends JPanel
 		List<Potion> potions = potionsFor(setup);
 		// The bank shows only the boosts the trip withdraws, as the Supplies line lists them.
 		if (results.getMonster() != null)
-			potions.removeIf(p -> !TripSupplies.takes(p, results.getMonster()));
+			potions.removeIf(p -> !Supplies.takes(p, results.getMonster()));
 		plugin.setBankHighlightedSetup(setup, potions, supplies);
 	}
 
@@ -317,7 +317,7 @@ class ResultView extends JPanel
 
 	private static String typeName(Style.Type type)
 	{
-		return GameData.titleCase(type.name().toLowerCase(Locale.ROOT));
+		return Game.titleCase(type.name().toLowerCase(Locale.ROOT));
 	}
 
 	/**
@@ -349,7 +349,7 @@ class ResultView extends JPanel
 			setPreferredSize(new Dimension(TAB_SIZE, TAB_SIZE));
 			// The comparison's search ignores No GE, so with it on the tip says it is Grand Exchange Best in slot.
 			setToolTipText(percent < 0 ? String.format(Locale.ROOT, "%s: %.2f DPS with %s", typeName(type), best.getDps().getDps(),
-				GameData.titleCase(best.getLoadout().getWeapon().getName()))
+				Game.titleCase(best.getLoadout().getWeapon().getName()))
 				: String.format(Locale.ROOT, "%s: %.2f DPS, %d%% of %s", typeName(type),
 				best.getDps().getDps(), percent, bestName()));
 			Sidebar.onClick(this, () ->
@@ -422,7 +422,7 @@ class ResultView extends JPanel
 		boolean poweredStaff = selected.getCombatClass() == Combat.MAGIC && l.getSpell() == null;
 		JPanel stats = statsBox(d, thrallFor(selected), runes, plugin != null && plugin.isSunfireRunes(), poweredStaff);
 		if (plugin != null)
-			addTripLines(stats, selected, TripSupplies.kills(results.getMonster(), plugin.getKillsPerTrip()), supplies);
+			addTripLines(stats, selected, Supplies.kills(results.getMonster(), plugin.getKillsPerTrip()), supplies);
 		collapsible(stats);
 		body.add(Sidebar.left(stats));
 		if (selected.getSpecial() != null)
@@ -538,7 +538,7 @@ class ResultView extends JPanel
 
 	private static String itemName(Gear item)
 	{
-		return item == null ? "empty" : GameData.titleCase(item.getName());
+		return item == null ? "empty" : Game.titleCase(item.getName());
 	}
 
 	private static String signed(double delta)
@@ -606,18 +606,18 @@ class ResultView extends JPanel
 	}
 
 	/** A trip's combat time, prayer use per kill and supplies (Kills per trip), then the overhead advice, below the setup's stats. */
-	void addTripLines(JPanel box, Setup setup, int kills, List<TripSupplies.Supply> supplies)
+	void addTripLines(JPanel box, Setup setup, int kills, List<Supplies.Supply> supplies)
 	{
 		int first = box.getComponentCount();
 		// Raid targets have no trip: the raid hands out its supplies. Their overhead advice still shows.
-		boolean trip = results.getMonster() == null || RaidScaling.raid(results.getMonster()) == RaidScaling.Raid.NONE;
-		double seconds = TripSupplies.killSeconds(setup, results) * kills;
+		boolean trip = results.getMonster() == null || Scaling.raid(results.getMonster()) == Scaling.Raid.NONE;
+		double seconds = Supplies.killSeconds(setup, results) * kills;
 		if (trip && kills > 1 && Double.isFinite(seconds))
 		{
 			line(box, "Trip combat: ~" + duration(seconds), "tripCombatTime",
 				Sidebar.tip("Kills per trip times TTK; no banking"));
 		}
-		double prayer = trip ? TripSupplies.prayerPerKill(setup, results) : 0;
+		double prayer = trip ? Supplies.prayerPerKill(setup, results) : 0;
 		if (prayer > 0)
 		{
 			line(box, "Prayer/kill: ~" + fmt(prayer, 1) + " points", "prayerPerKill",
@@ -626,8 +626,8 @@ class ResultView extends JPanel
 		if (supplies != null && !supplies.isEmpty())
 		{
 			line(box, "", "tripSupplies", Sidebar.tip("Bottles and food for one trip"))
-				.setText(Sidebar.html("Supplies: " + TripSupplies.summary(supplies), STAT_WRAP_WIDTH));
-			if (TripSupplies.usedSlots(setup, supplies) > TripSupplies.INVENTORY_SLOTS)
+				.setText(Sidebar.html("Supplies: " + Supplies.summary(supplies), STAT_WRAP_WIDTH));
+			if (Supplies.usedSlots(setup, supplies) > Supplies.INVENTORY_SLOTS)
 			{
 				line(box, "Doesn't fit one inventory: fewer kills per trip", "tripOverflow", null)
 					.setForeground(Theme.color("warning"));
@@ -640,7 +640,7 @@ class ResultView extends JPanel
 			if (need.getItems().isEmpty() && !need.covered(setup))
 			{
 				JLabel missing = line(box, "", "missingGodItem", Sidebar.tip("Not owned, excluded or not wearable in this search"));
-				missing.setText(Sidebar.html("No " + GameData.titleCase(need.getGod()) + " item: its followers will attack",
+				missing.setText(Sidebar.html("No " + Game.titleCase(need.getGod()) + " item: its followers will attack",
 					STAT_WRAP_WIDTH));
 				missing.setForeground(Theme.color("warning"));
 			}
@@ -739,7 +739,7 @@ class ResultView extends JPanel
 		{
 			if (item != null)
 			{
-				JLabel icon = itemIcon(item.getId(), 36, GameData.titleCase(item.getName()));
+				JLabel icon = itemIcon(item.getId(), 36, Game.titleCase(item.getName()));
 				// No slot: locks belong to the worn gear, so the spec items only offer Exclude and Mark as owned.
 				icon.setComponentPopupMenu(ItemMenus.create(item, null, false, plugin));
 				icons.add(icon);
@@ -752,7 +752,7 @@ class ResultView extends JPanel
 		String uses = newWeapon ? "switch" : plan.getOffhand() != null ? "add off-hand" : "same weapon";
 		Dps spec = plan.getSpec();
 		JLabel label = stat("<font color='#FF9F40'>" + Sidebar.escape(
-			GameData.titleCase(plan.getSpecial().getName())) + "</font> spec (" + plan.getSpecial().getEnergy() + "%)"
+			Game.titleCase(plan.getSpecial().getName())) + "</font> spec (" + plan.getSpecial().getEnergy() + "%)"
 			+ "<br>~" + fmt(plan.getSpecsPerKill(), 1) + " per kill, " + uses
 			+ "<br>Max " + spec.getMaxHit() + ", " + fmt(spec.getAccuracy() * 100, 1) + "% acc");
 		// The label already shows energy, specs per kill, max hit and accuracy; the icons show the spec weapon.
@@ -873,9 +873,9 @@ class ResultView extends JPanel
 		styleBox.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 3, 0, 0, Theme.color("styleEdge")),
 			new EmptyBorder(2, 6, 2, 6)));
 		Style style = l.getStyle();
-		String name = style == null ? "" : GameData.titleCase(style.getName());
-		String sub = style == null ? "" : GameData.titleCase(style.getType().name().toLowerCase(Locale.ROOT))
-			+ ", " + GameData.titleCase(style.getStance());
+		String name = style == null ? "" : Game.titleCase(style.getName());
+		String sub = style == null ? "" : Game.titleCase(style.getType().name().toLowerCase(Locale.ROOT))
+			+ ", " + Game.titleCase(style.getStance());
 		if (l.getSpell() != null)
 		{
 			name = l.getSpell().toString();
@@ -896,7 +896,7 @@ class ResultView extends JPanel
 		styleBox.add(styleLabel, BorderLayout.CENTER);
 		if (l.getSpell() != null)
 		{
-			String spell = GameData.titleCase(l.getSpell().getName());
+			String spell = Game.titleCase(l.getSpell().getName());
 			JPopupMenu menu = ItemMenus.of("Exclude " + spell, () -> plugin.setSpellRule(l.getSpell().getLowerName(), SpellRule.BLOCK));
 			styleBox.setComponentPopupMenu(menu);
 			styleLabel.setComponentPopupMenu(menu);
@@ -925,7 +925,7 @@ class ResultView extends JPanel
 		OffensivePrayer prayer = results.getPrayers().get(cls);
 		if (prayer != null)
 		{
-			String prayerName = GameData.titleCase(prayer.getName());
+			String prayerName = Game.titleCase(prayer.getName());
 			Integer spriteId = PrayerBook.SPRITES.get(prayer.getName().toLowerCase(Locale.ROOT));
 			JComponent icon = spriteId == null ? Sidebar.small(prayerName, YELLOW) : new SpriteIcon(spriteId, prayerName);
 			icon.setComponentPopupMenu(ItemMenus.of("Exclude " + prayerName, () -> plugin.setPrayerExcluded(prayer.getName(), true)));
@@ -951,7 +951,7 @@ class ResultView extends JPanel
 		}
 		for (Potion p : potionsFor(selected))
 		{
-			boosts.add(boostIcon(p.getId(), GameData.titleCase(p.getName()), GameData.titleCase(p.getName())));
+			boosts.add(boostIcon(p.getId(), Game.titleCase(p.getName()), Game.titleCase(p.getName())));
 		}
 		Antifire antifire = results.getAntifire();
 		if (antifire != null && antifire != Antifire.NONE)
@@ -960,7 +960,7 @@ class ResultView extends JPanel
 			icon.setName("antifireIcon");
 			boosts.add(icon);
 		}
-		TripSupplies.Supply cure = TripSupplies.cure(selected, results.getMonster());
+		Supplies.Supply cure = Supplies.cure(selected, results.getMonster());
 		if (cure != null)
 		{
 			JLabel icon = itemIcon(cure.getIds().get(0), 34, cure.getName() + " (the target "
@@ -1039,7 +1039,7 @@ class ResultView extends JPanel
 	{
 		SpecialPlan plan = r.getSpecial();
 		return pickRow(r.getLoadout().getWeapon(), fmt(r.getDps().getDps(), 2) + " dps<br>" + costNote(r), current,
-			plan == null ? "Show this setup" : "Show setup; specs with " + GameData.titleCase(plan.getWeapon().getName()),
+			plan == null ? "Show this setup" : "Show setup; specs with " + Game.titleCase(plan.getWeapon().getName()),
 			() -> select(selectedType, r));
 	}
 

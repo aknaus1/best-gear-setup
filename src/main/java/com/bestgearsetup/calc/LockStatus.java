@@ -9,7 +9,7 @@ import lombok.Value;
 public class LockStatus
 {
 	Slot slot;
-	SlotLock lock;
+	Lock lock;
 	/** The locked item; null for empty and fill locks, or an id missing from the bundled data. */
 	Gear item;
 	/** Why the lock could not be honoured, or null when it was applied. */
@@ -23,20 +23,20 @@ public class LockStatus
 	}
 
 	/** Check every lock against the search the optimizer was built for. */
-	public static List<LockStatus> check(GameData data, Optimizer optimizer, Map<Slot, SlotLock> locks)
+	public static List<LockStatus> check(Game data, Optimizer optimizer, Map<Slot, Lock> locks)
 	{
 		List<LockStatus> out = new ArrayList<>();
-		for (Map.Entry<Slot, SlotLock> e : locks.entrySet())
+		for (Map.Entry<Slot, Lock> e : locks.entrySet())
 		{
 			out.add(check(data, optimizer, e.getKey(), e.getValue()));
 		}
 		return out;
 	}
 
-	private static LockStatus check(GameData data, Optimizer optimizer, Slot slot, SlotLock lock)
+	private static LockStatus check(Game data, Optimizer optimizer, Slot slot, Lock lock)
 	{
 		String slotName = slot.getDisplayName().toLowerCase(Locale.ROOT);
-		Gear locked = lock.getKind() == SlotLock.Kind.ITEM ? data.getItem(slot, lock.getItemId()) : null;
+		Gear locked = lock.getKind() == Lock.Kind.ITEM ? data.getItem(slot, lock.getItemId()) : null;
 		String unprotected = optimizer.protectionLockReason(slot, locked);
 		if (unprotected != null)
 		{
@@ -66,7 +66,7 @@ public class LockStatus
 		{
 			return new LockStatus(slot, lock, item, problem, blocked);
 		}
-		String name = GameData.titleCase(item.getName());
+		String name = Game.titleCase(item.getName());
 		switch (slot)
 		{
 			case WEAPON:

@@ -17,15 +17,15 @@ public class GameDataLoader
 	private final Gson gson;
 
 	/** Monsters, equipment, spells, prayers and potions. */
-	public GameData loadGameData() throws IOException
+	public Game loadGameData() throws IOException
 	{
-		return WikiGameData.get(gson).gameData(gson);
+		return WikiData.get(gson).gameData(gson);
 	}
 
 	/** Full stats for the selected variant, as a copy the caller may adjust. */
 	public Monster getMonster(Summary summary) throws IOException
 	{
-		Monster monster = WikiMonsters.get(gson).monster(summary.getName());
+		Monster monster = Monsters.get(gson).monster(summary.getName());
 		if (monster == null)
 		{
 			throw new IOException("No bundled Wiki data for " + summary.getName());

@@ -15,7 +15,7 @@ public enum SupportSpell
 	THRALL;
 
 	/** The support spells the calculator applies to this loadout in this context. */
-	static Set<SupportSpell> assumed(Outfit loadout, CombatContext ctx)
+	static Set<SupportSpell> assumed(Outfit loadout, Context ctx)
 	{
 		Set<SupportSpell> spells = EnumSet.noneOf(SupportSpell.class);
 		if (markOfDarkness(loadout, ctx))
@@ -37,23 +37,23 @@ public enum SupportSpell
 	 * Thralls need the Magic level, a thrall type that can damage the target and can't be cast while autocasting a
 	 * non-Arceuus spell.
 	 */
-	static boolean thrall(Outfit loadout, CombatContext ctx)
+	static boolean thrall(Outfit loadout, Context ctx)
 	{
 		boolean usable = loadout.getSpell() == null || "arceuus".equalsIgnoreCase(loadout.getSpell().getSpellbook());
 		return ctx.getThrall() != null && usable && ctx.thrallTarget();
 	}
 
-	static boolean demonbane(Outfit loadout, CombatContext ctx)
+	static boolean demonbane(Outfit loadout, Context ctx)
 	{
 		return Mitigation.spell(loadout).contains("demonbane") && ctx.getMonster().hasAttribute("demon");
 	}
 
-	static boolean markOfDarkness(Outfit loadout, CombatContext ctx)
+	static boolean markOfDarkness(Outfit loadout, Context ctx)
 	{
 		return ctx.getModifiers().isMarkOfDarkness() && demonbane(loadout, ctx);
 	}
 
-	static boolean charge(Outfit loadout, CombatContext ctx)
+	static boolean charge(Outfit loadout, Context ctx)
 	{
 		if (!ctx.getModifiers().isCharge())
 		{

@@ -5,13 +5,13 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Summary;
 import com.bestgearsetup.data.Spell;
-import com.bestgearsetup.data.WikiGameData;
-import com.bestgearsetup.data.WikiMonsters;
+import com.bestgearsetup.data.WikiData;
+import com.bestgearsetup.data.Monsters;
 import com.google.gson.Gson;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -25,12 +25,12 @@ import org.junit.Test;
 public class SpellPruningTest
 {
 	private static final Gson GSON = RuneLiteAPI.GSON;
-	private static GameData data;
+	private static Game data;
 
 	@BeforeClass
 	public static void loadSnapshot() throws Exception
 	{
-		data = WikiGameData.get(GSON).gameData(GSON);
+		data = WikiData.get(GSON).gameData(GSON);
 	}
 
 	@After
@@ -92,9 +92,9 @@ public class SpellPruningTest
 	private static List<Setup> search(Monster monster, boolean preventManualCast, int aoeTargets, boolean prune)
 	{
 		Optimizer.pruneSpells = prune;
-		CombatContext ctx = TestFactories.combatContext(monster, PlayerLevels.maxed(), false, false, TestData.piety())
+		Context ctx = TestFactories.combatContext(monster, Levels.maxed(), false, false, TestData.piety())
 			.withFightOptions(aoeTargets, 0);
-		OptimizerSettings settings = OptimizerSettings.builder().mode(SearchMode.BUDGET).budget(Long.MAX_VALUE)
+		Limits settings = Limits.builder().mode(SearchMode.BUDGET).budget(Long.MAX_VALUE)
 			.preventManualCast(preventManualCast)
 			.spellbooks(new HashSet<>(Arrays.asList("standard", "ancient", "arceuus"))).build();
 		return com.bestgearsetup.calc.Optimizers.of(data, ctx, settings, id -> false, Gear::getPrice).optimize(Combat.MAGIC, () -> false, done -> { });
@@ -108,7 +108,7 @@ public class SpellPruningTest
 		{
 			Summary summary = data.matchNpc(npc, null, 0);
 			assertNotNull("npc " + npc, summary);
-			Monster monster = WikiMonsters.get(GSON).monster(summary.getName());
+			Monster monster = Monsters.get(GSON).monster(summary.getName());
 			for (int variant = 0; variant < 3; variant++)
 			{
 				boolean prevent = variant == 1;
