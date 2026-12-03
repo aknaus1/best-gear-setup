@@ -34,10 +34,15 @@ public interface Options extends Config
 
 	/**
 	 * A search snapshot returns its captured value; a plain config or RuneLite's own config proxy uses the declared
-	 * default. Private, so it is neither a config item nor routed through RuneLite's configuration handler.
+	 * default. Private, so it is neither a config item nor routed through RuneLite's configuration handler. A
+	 * {@link ConfigSettings.KeyReader} records the name, which is the setting's config key.
 	 */
 	private <T> T value(String name, T defaultValue)
 	{
+		if (this instanceof ConfigSettings.KeyReader)
+		{
+			((ConfigSettings.KeyReader) this).key = name;
+		}
 		return Assumptions.value(this, name, defaultValue);
 	}
 

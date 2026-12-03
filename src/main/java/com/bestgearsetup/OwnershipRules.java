@@ -2,12 +2,11 @@ package com.bestgearsetup;
 
 import com.bestgearsetup.data.*;
 import com.google.common.base.Suppliers;
-import com.google.gson.Gson;
+import com.google.gson.*;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.*;
 import java.util.function.Supplier;
-import net.runelite.api.gameval.ItemID;
 import net.runelite.client.game.ItemVariationMapping;
 
 /** Ownership identities are separate from RuneLite's resale and broad cosmetic families. */
@@ -60,45 +59,15 @@ public final class OwnershipRules
 			{
 				throw new UncheckedIOException(e);
 			}
-			group(ItemID.AMULET_OF_GLORY, ItemID.AMULET_OF_GLORY_1, ItemID.AMULET_OF_GLORY_2, ItemID.AMULET_OF_GLORY_3, ItemID.AMULET_OF_GLORY_4, ItemID.AMULET_OF_GLORY_5, ItemID.AMULET_OF_GLORY_6);
-			group(ItemID.TRAIL_AMULET_OF_GLORY, ItemID.TRAIL_AMULET_OF_GLORY_1, ItemID.TRAIL_AMULET_OF_GLORY_2, ItemID.TRAIL_AMULET_OF_GLORY_3, ItemID.TRAIL_AMULET_OF_GLORY_4, ItemID.TRAIL_AMULET_OF_GLORY_5, ItemID.TRAIL_AMULET_OF_GLORY_6);
-			group(ItemID.RING_OF_WEALTH, ItemID.RING_OF_WEALTH_5, ItemID.RING_OF_WEALTH_4, ItemID.RING_OF_WEALTH_3, ItemID.RING_OF_WEALTH_2, ItemID.RING_OF_WEALTH_1);
-			group(ItemID.RING_OF_WEALTH_I, ItemID.RING_OF_WEALTH_I5, ItemID.RING_OF_WEALTH_I4, ItemID.RING_OF_WEALTH_I3, ItemID.RING_OF_WEALTH_I2, ItemID.RING_OF_WEALTH_I1);
-			group(ItemID.TOTS_UNCHARGED, ItemID.TOTS_CHARGED); // Trident of the seas, uncharged/charged.
-			group(ItemID.TOXIC_TOTS_UNCHARGED, ItemID.TOXIC_TOTS_CHARGED); // Trident of the swamp, uncharged/charged.
-			group(ItemID.TOTS_I_UNCHARGED, ItemID.TOTS_I_CHARGED);
-			group(ItemID.TOXIC_TOTS_I_UNCHARGED, ItemID.TOXIC_TOTS_I_CHARGED);
-			group(ItemID.TOXIC_BLOWPIPE, ItemID.TOXIC_BLOWPIPE_LOADED); // Blowpipe, empty/loaded; ornaments retain their own identities.
-			group(ItemID.TOXIC_SOTD, ItemID.TOXIC_SOTD_CHARGED);
-			group(ItemID.SERPENTINE_HELM, ItemID.SERPENTINE_HELM_CHARGED);
-			group(ItemID.SERPENTINE_HELM_CYAN, ItemID.SERPENTINE_HELM_CHARGED_CYAN);
-			group(ItemID.SERPENTINE_HELM_RED, ItemID.SERPENTINE_HELM_CHARGED_RED);
-			group(ItemID.SANGUINESTI_STAFF_UNCHARGED, ItemID.SANGUINESTI_STAFF);
-			group(ItemID.SANGUINESTI_STAFF_UNCHARGED_OR, ItemID.SANGUINESTI_STAFF_OR);
-			group(ItemID.SCYTHE_OF_VITUR_UNCHARGED, ItemID.SCYTHE_OF_VITUR);
-			group(ItemID.SCYTHE_OF_VITUR_UNCHARGED_OR, ItemID.SCYTHE_OF_VITUR_OR);
-			group(ItemID.SCYTHE_OF_VITUR_UNCHARGED_BL, ItemID.SCYTHE_OF_VITUR_BL);
-			group(ItemID.TUMEKENS_SHADOW_UNCHARGED, ItemID.TUMEKENS_SHADOW);
-			group(ItemID.TOXIC_BLOWPIPE_ORNAMENT, ItemID.TOXIC_BLOWPIPE_LOADED_ORNAMENT);
-			group(ItemID.WILD_CAVE_CHAINMACE_UNCHARGED, ItemID.WILD_CAVE_CHAINMACE_CHARGED);
-			group(ItemID.WILD_CAVE_BOW_UNCHARGED, ItemID.WILD_CAVE_BOW_CHARGED);
-			group(ItemID.WILD_CAVE_SCEPTRE_UNCHARGED, ItemID.WILD_CAVE_SCEPTRE_CHARGED);
-			group(ItemID.WILD_CAVE_WEBWEAVER_UNCHARGED, ItemID.WILD_CAVE_WEBWEAVER_CHARGED);
-			group(ItemID.WILD_CAVE_URSINE_UNCHARGED, ItemID.WILD_CAVE_URSINE_CHARGED);
-			group(ItemID.WILD_CAVE_ACCURSED_UNCHARGED, ItemID.WILD_CAVE_ACCURSED_CHARGED);
-			group(ItemID.WILD_CAVE_ACCURSED_UNCHARGED_RECOL, ItemID.WILD_CAVE_ACCURSED_CHARGED_RECOL);
-			group(ItemID.WILD_CAVE_SCEPTRE_UNCHARGED_RECOL, ItemID.WILD_CAVE_SCEPTRE_CHARGED_RECOL);
-			group(ItemID.TOME_OF_FIRE_UNCHARGED, ItemID.TOME_OF_FIRE);
-			group(ItemID.TOME_OF_WATER_UNCHARGED, ItemID.TOME_OF_WATER);
-			group(ItemID.TOME_OF_EARTH_UNCHARGED, ItemID.TOME_OF_EARTH);
-		}
-
-		private void group(int base, int... variants)
-		{
-			states.put(base, base);
-			for (int variant : variants)
+			// Reviewed charge states sharing their base's identity; ornament blowpipes keep their own.
+			for (JsonElement row : Names.rows("ownership charge groups"))
 			{
-				states.put(variant, base);
+				JsonArray ids = row.getAsJsonArray();
+				int base = ids.get(0).getAsInt();
+				for (JsonElement id : ids)
+				{
+					states.put(id.getAsInt(), base);
+				}
 			}
 		}
 	}

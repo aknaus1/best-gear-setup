@@ -251,14 +251,14 @@ public class MitigationTest
 		assertEquals(30, Mitigation.rule(ice, arclight).maximum(30));
 		Monster tekton = monster(100, 20);
 		tekton.setId(7544);
-		assertFalse(Optimizer.classAllowed(tekton, Combat.RANGED));
-		assertTrue(Optimizer.classAllowed(tekton, Combat.MAGIC));
+		assertFalse(EncounterImmunities.classAllowed(tekton, Combat.RANGED));
+		assertTrue(EncounterImmunities.classAllowed(tekton, Combat.MAGIC));
 		assertEquals(1, Mitigation.rule(tekton, magic).maximum(4));
 		assertEquals(6, Mitigation.rule(tekton, magic).maximum(30));
 		Monster crystal = monster(100, 20, "melee only");
 		crystal.setId(7568);
-		assertTrue(Optimizer.classAllowed(crystal, Combat.MAGIC));
-		assertFalse(Optimizer.classAllowed(crystal, Combat.RANGED));
+		assertTrue(EncounterImmunities.classAllowed(crystal, Combat.MAGIC));
+		assertFalse(EncounterImmunities.classAllowed(crystal, Combat.RANGED));
 		assertEquals(10, Mitigation.rule(crystal, magic).maximum(30));
 	}
 
@@ -330,7 +330,7 @@ public class MitigationTest
 		Outfit trident = loadout("trident of the seas", "powered staff", "accurate,magic,accurate");
 		trident.set(Slot.AMMO, item(13280, "amethyst broad bolts", Slot.AMMO));
 		assertFalse(EncounterImmunities.attackAllowed(leafy, trident));
-		assertFalse(Optimizer.classAllowed(monster(100, 20, "magic only", "magic immune"), Combat.MAGIC));
+		assertFalse(EncounterImmunities.classAllowed(monster(100, 20, "magic only", "magic immune"), Combat.MAGIC));
 	}
 
 	@Test
@@ -355,8 +355,8 @@ public class MitigationTest
 	@Test
 	public void immunityTagsExcludeMagicRatherThanTreatingDefenceAsImmunity()
 	{
-		assertFalse(Optimizer.classAllowed(monster(1, 0, "magic immune"), Combat.MAGIC));
-		assertTrue(Optimizer.classAllowed(monster(999, 999), Combat.MAGIC));
-		assertTrue(Optimizer.classAllowed(monster(1, 0, "magic immune"), Combat.MELEE));
+		assertFalse(EncounterImmunities.classAllowed(monster(1, 0, "magic immune"), Combat.MAGIC));
+		assertTrue(EncounterImmunities.classAllowed(monster(999, 999), Combat.MAGIC));
+		assertTrue(EncounterImmunities.classAllowed(monster(1, 0, "magic immune"), Combat.MELEE));
 	}
 }

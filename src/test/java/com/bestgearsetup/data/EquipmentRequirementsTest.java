@@ -23,7 +23,34 @@ public class EquipmentRequirementsTest
 	 */
 	static boolean applyReviewed(EquipmentRequirements rules, Gear item)
 	{
-		return rules.resolve(item, id -> 0, id -> false).applyTo(item);
+		return applyTo(rules.resolve(item, id -> 0, id -> false), item);
+	}
+
+	/** Unresolved or review-only items must not become unrestricted in a local catalogue. */
+	static boolean isResolved(EquipmentRequirements.Resolution result)
+	{
+		return result.getSource() != EquipmentRequirements.Source.UNRESOLVED
+			&& result.getSource() != EquipmentRequirements.Source.REVIEW_REQUIRED;
+	}
+
+	/** Apply a resolved combat-skill vector, returning false without mutation for a gap. */
+	public static boolean applyTo(EquipmentRequirements.Resolution result, Gear item)
+	{
+		if (!isResolved(result))
+		{
+			return false;
+		}
+		Map<String, Integer> requirements = result.getRequirements();
+		item.setAttackReq(requirements.getOrDefault("attack", 1));
+		item.setDefenceReq(requirements.getOrDefault("defence", 1));
+		item.setStrengthReq(requirements.getOrDefault("strength", 1));
+		item.setHitpointsReq(requirements.getOrDefault("hitpoints", 1));
+		item.setRangedReq(requirements.getOrDefault("ranged", 1));
+		item.setPrayerReq(requirements.getOrDefault("prayer", 1));
+		item.setMagicReq(requirements.getOrDefault("magic", 1));
+		item.setSlayerReq(requirements.getOrDefault("slayer", 1));
+		item.setCombatReq(result.getCombat());
+		return true;
 	}
 
 	private final EquipmentRequirements rules = EquipmentRequirements.get();
@@ -74,7 +101,7 @@ public class EquipmentRequirementsTest
 		unknown.setAttackReq(75);
 		EquipmentRequirements.Resolution result = resolve(unknown);
 		assertEquals(EquipmentRequirements.Source.UNRESOLVED, result.getSource());
-		assertFalse(result.applyTo(unknown));
+		assertFalse(applyTo(result, unknown));
 		assertEquals(75, unknown.getAttackReq());
 	}
 
@@ -86,7 +113,7 @@ public class EquipmentRequirementsTest
 			435, 1, 437, 42, 191, 2, 613, 42, 579, 3, 614, 42,
 			610, 4, 615, 42, 611, 5, 616, 22, 612, 6, 617, 42);
 		assertEquals(EquipmentRequirements.Source.CACHE, result.getSource());
-		assertTrue(result.applyTo(voidTop));
+		assertTrue(applyTo(result, voidTop));
 		assertEquals(42, voidTop.getAttackReq());
 		assertEquals(42, voidTop.getDefenceReq());
 		assertEquals(42, voidTop.getStrengthReq());
@@ -95,7 +122,7 @@ public class EquipmentRequirementsTest
 		assertEquals(22, voidTop.getPrayerReq());
 		assertEquals(42, voidTop.getMagicReq());
 		Gear whip = item(4151, "abyssal whip", Slot.WEAPON);
-		assertTrue(resolve(whip, 434, 0, 436, 70, 435, 0, 437, 75).applyTo(whip));
+		assertTrue(applyTo(resolve(whip, 434, 0, 436, 70, 435, 0, 437, 75), whip));
 		assertEquals(75, whip.getAttackReq());
 	}
 
@@ -103,11 +130,11 @@ public class EquipmentRequirementsTest
 	public void partialInvalidAndUnmodelledParamsStayReviewOnly()
 	{
 		Gear gear = item(1, "unreviewed weapon", Slot.WEAPON);
-		assertFalse(resolve(gear, 436, 75).isResolved());
-		assertFalse(resolve(gear, 434, 0).isResolved());
-		assertFalse(resolve(gear, 434, -1, 436, 75).isResolved());
-		assertFalse(resolve(gear, 434, 0, 436, 100).isResolved());
-		assertFalse(resolve(gear, 434, 0, 436, 0).isResolved());
+		assertFalse(isResolved(resolve(gear, 436, 75)));
+		assertFalse(isResolved(resolve(gear, 434, 0)));
+		assertFalse(isResolved(resolve(gear, 434, -1, 436, 75)));
+		assertFalse(isResolved(resolve(gear, 434, 0, 436, 100)));
+		assertFalse(isResolved(resolve(gear, 434, 0, 436, 0)));
 		EquipmentRequirements.Resolution noncombat = resolve(gear, 434, 16, 436, 70);
 		assertEquals(Integer.valueOf(70), noncombat.getUnmodelledSkills().get(16));
 		assertEquals(EquipmentRequirements.Source.REVIEW_REQUIRED, noncombat.getSource());
@@ -195,7 +222,7 @@ public class EquipmentRequirementsTest
 		pegasian.setRangedReq(75);
 		EquipmentRequirements.Resolution result = resolve(pegasian, 434, 4, 436, 75, 435, 0, 437, 75);
 		assertEquals(EquipmentRequirements.Source.REVIEW_REQUIRED, result.getSource());
-		assertFalse(result.applyTo(pegasian));
+		assertFalse(applyTo(result, pegasian));
 		assertEquals(1, pegasian.getAttackReq());
 		assertEquals(75, pegasian.getDefenceReq());
 		assertFalse(applyReviewed(rules, item(3194, "steel halberd", Slot.WEAPON)));
@@ -207,7 +234,7 @@ public class EquipmentRequirementsTest
 		Gear gear = item(1303, "rune longsword", Slot.WEAPON);
 		EquipmentRequirements.Resolution result = resolve(gear, 434, 0, 436, 30, 435, 3, 437, 50);
 		assertEquals(EquipmentRequirements.Source.RULE_AND_CACHE, result.getSource());
-		assertTrue(result.applyTo(gear));
+		assertTrue(applyTo(result, gear));
 		assertEquals(40, gear.getAttackReq());
 		assertEquals(50, gear.getHitpointsReq());
 	}

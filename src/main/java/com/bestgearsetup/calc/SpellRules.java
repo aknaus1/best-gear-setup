@@ -1,6 +1,7 @@
 package com.bestgearsetup.calc;
 
 import com.bestgearsetup.data.Spell;
+import java.util.Arrays;
 
 /** Elemental spell scaling and equipment compatibility, independent of API max-hit snapshots. */
 final class SpellRules
@@ -8,6 +9,14 @@ final class SpellRules
 	private static final String[] ELEMENTS = {"water", "earth", "fire"};
 	private static final String[] STANDARD_TIERS = {"strike", "bolt", "blast", "wave", "surge"};
 	private static final String[] ANCIENT_TIERS = {"rush", "burst", "blitz", "barrage"};
+	/** Per standard tier: the Magic levels that raise the maximum, then the four maxima. */
+	private static final int[][] ELEMENTAL_MAXIMA = {
+		{5, 9, 13, 2, 4, 6, 8},
+		{23, 29, 35, 9, 10, 11, 12},
+		{47, 53, 59, 13, 14, 15, 16},
+		{65, 70, 75, 17, 18, 19, 20},
+		{85, 90, 95, 21, 22, 23, 24},
+	};
 
 	private SpellRules()
 	{
@@ -51,40 +60,18 @@ final class SpellRules
 		{
 			return spell.getMaxHit();
 		}
-		String tier = name.substring(name.indexOf(' ') + 1);
-		int[] thresholds;
-		int[] maxima;
-		switch (tier)
+		int tier = Arrays.asList(STANDARD_TIERS).indexOf(name.substring(name.indexOf(' ') + 1));
+		if (tier < 0)
 		{
-			case "strike":
-				thresholds = new int[]{5, 9, 13};
-				maxima = new int[]{2, 4, 6, 8};
-				break;
-			case "bolt":
-				thresholds = new int[]{23, 29, 35};
-				maxima = new int[]{9, 10, 11, 12};
-				break;
-			case "blast":
-				thresholds = new int[]{47, 53, 59};
-				maxima = new int[]{13, 14, 15, 16};
-				break;
-			case "wave":
-				thresholds = new int[]{65, 70, 75};
-				maxima = new int[]{17, 18, 19, 20};
-				break;
-			case "surge":
-				thresholds = new int[]{85, 90, 95};
-				maxima = new int[]{21, 22, 23, 24};
-				break;
-			default:
-				return spell.getMaxHit();
+			return spell.getMaxHit();
 		}
+		int[] row = ELEMENTAL_MAXIMA[tier];
 		int index = 0;
-		while (index < thresholds.length && magic >= thresholds[index])
+		while (index < 3 && magic >= row[index])
 		{
 			index++;
 		}
-		return maxima[index];
+		return row[3 + index];
 	}
 
 	/**

@@ -1,0 +1,49 @@
+{
+  "_about": "NPC ids used by the encounter rules, read by Mitigation.ids. Each list notes the rule it belongs to; names and tags are checked in code.",
+  "_toa": "Tombs of Amascut targets by id (Rules.toa); the toa tags also count.",
+  "toa": [
+    11719, 11721, 11724, 11725, 11726, 11730, 11732, 11733, 11750, 11751, 11752, 11753,
+    11754, 11755, 11756, 11757, 11758, 11761, 11762, 11763, 11764, 11778, 11779, 11780,
+    11789, 11790, 11791, 11792, 11793, 11794, 11795, 11796, 11797, 11798, 11799
+  ],
+  "_dusk and cyclopes": "Dusk and the Warriors' Guild cyclopes: melee only, immune to burns; Dusk also by name.",
+  "dusk and cyclopes": [
+    2137, 2138, 2139, 2140, 2141, 2142, 2463, 2464, 2465, 2466, 2467, 2468,
+    7851, 7854, 7855, 7882, 7883, 7886, 7887, 7888, 7889
+  ],
+  "_defence-based magic": "Targets whose Defence level, not Magic, defends against Magic, besides the ice demon, Seren and Verzik by name.",
+  "defence-based magic": [
+    8369, 8370, 8371, 8372, 8373, 8374, 9118, 10830, 10831, 10832, 10833, 10834,
+    10835, 10847, 10848, 10849, 10850, 10851, 10852, 11709, 11712
+  ],
+  "_verzik phase 1": "Verzik Vitur's first phase, also matched by name.",
+  "verzik phase 1": [
+    8369, 8370, 8371, 10830, 10831, 10832, 10847, 10848, 10849
+  ],
+  "_nightmare totems": "The Nightmare's and Phosani's totems, also matched by name.",
+  "nightmare totems": [
+    9434, 9435, 9437, 9438, 9440, 9441, 9443, 9444
+  ],
+  "_flying": "Flying targets and aviansies, besides the flying tag and the flying monsters name list.",
+  "flying": [
+    3162, 3163, 3164, 3165, 3169, 3170, 3171, 3172, 3173, 3174, 3175, 3176,
+    3177, 3178, 3179, 3180, 3181, 3182, 3183, 6492, 7037, 7850, 7852, 7853,
+    7884, 7885, 12443, 15623, 15635, 15697
+  ],
+  "_aviansies": "Aviansies, which only salamanders can attack with melee; also matched by name.",
+  "aviansies": [
+    3169, 3170, 3171, 3172, 3173, 3174, 3175, 3176, 3177, 3178, 3179, 3180,
+    3181, 3182, 3183, 6492, 7037, 12443, 15697
+  ],
+  "_tob entry": "Theatre of Blood entry-mode ids from the reference calculator, used only when the name does not identify the mode.",
+  "tob entry": [
+    10767, 10768, 10774, 10775, 10776, 10777, 10778, 10779, 10780, 10781, 10782, 10783,
+    10784, 10785, 10787, 10788, 10789, 10812, 10814, 10815, 10816, 10817, 10818, 10819,
+    10820, 10821, 10833, 10834, 10835, 10837, 10841, 10842, 10843, 10844, 10845, 10864,
+    10865
+  ],
+  "_cox magic defence": "Chambers of Xeric targets whose Magic level scales as a defensive level, besides Tekton, Olm's hands and those matched by name.",
+  "cox magic defence": [
+    7530, 7531, 7532, 7533, 7538, 7539, 7559
+  ]
+}

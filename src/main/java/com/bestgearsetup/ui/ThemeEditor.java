@@ -1,20 +1,15 @@
 package com.bestgearsetup.ui;
 
-import com.bestgearsetup.BestGearSetupPlugin;
-import com.bestgearsetup.Options;
+import com.bestgearsetup.*;
 import com.google.gson.*;
 import java.awt.*;
-import java.awt.datatransfer.DataFlavor;
-import java.awt.datatransfer.StringSelection;
-import java.awt.event.FocusAdapter;
-import java.awt.event.FocusEvent;
+import java.awt.datatransfer.*;
 import java.util.*;
 import java.util.List;
 import java.util.function.UnaryOperator;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.FontManager;
+import net.runelite.client.ui.*;
 import net.runelite.client.ui.components.ColorJButton;
 
 /**
@@ -61,8 +56,7 @@ class ThemeEditor extends JPanel
 	{
 		this.plugin = plugin;
 		this.config = config;
-		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-		setOpaque(false);
+		Sidebar.clearColumn(this);
 		JLabel intro = Controls.caption("<html><div style='width:170px'>Edits the Custom theme. Export copies it as "
 			+ "text to share; Import reads one from the clipboard.</div></html>");
 		add(spaced(intro));
@@ -85,9 +79,7 @@ class ThemeEditor extends JPanel
 		for (Map.Entry<String, JsonElement> option : Theme.CHOICES.entrySet())
 		{
 			String key = option.getKey();
-			List<String> options = new ArrayList<>();
-			option.getValue().getAsJsonArray().forEach(value -> options.add(value.getAsString()));
-			JComboBox<String> choice = new JComboBox<>(options.toArray(new String[0]));
+			JComboBox<String> choice = new JComboBox<>(Theme.strings(option.getValue().getAsJsonArray()).toArray(new String[0]));
 			Controls.field(choice);
 			choice.setRenderer(new DefaultListCellRenderer()
 			{
@@ -111,20 +103,16 @@ class ThemeEditor extends JPanel
 
 		add(spaced(Controls.caption("Preview")));
 		add(spaced(samples()));
-		Controls.checkBox(everyUse);
-		everyUse.setOpaque(false);
-		everyUse.setForeground(Color.WHITE);
-		everyUse.setFont(FontManager.getRunescapeSmallFont());
+		Sidebar.smallCheckBox(everyUse);
 		everyUse.setFocusable(false);
 		everyUse.setToolTipText("Also recolour every part that has the picked colour");
 		add(spaced(everyUse));
-		colours.setLayout(new BoxLayout(colours, BoxLayout.Y_AXIS));
-		colours.setOpaque(false);
+		Sidebar.clearColumn(colours);
 		add(spaced(colours));
 		add(spaced(contrast));
 		addLabels();
 
-		JPanel actions = clear(new GridLayout(2, 2, 4, 4));
+		JPanel actions = Sidebar.clearPanel(new GridLayout(2, 2, 4, 4));
 		JButton export = new JButton("Export");
 		JButton paste = new JButton("Import");
 		JButton reset = new JButton("Reset");
@@ -182,13 +170,13 @@ class ThemeEditor extends JPanel
 			for (String group : new String[]{"panel", "cards", "results", "details", from.get("primary"),
 				from.get("secondary"), from.get("wiki")})
 			{
-				GROUPS.getAsJsonArray(group).forEach(key ->
+				for (String key : Theme.strings(GROUPS.getAsJsonArray(group)))
 				{
-					if (listed.add(key.getAsString()))
+					if (listed.add(key))
 					{
-						keys.computeIfAbsent(group, g -> new ArrayList<>()).add(key.getAsString());
+						keys.computeIfAbsent(group, g -> new ArrayList<>()).add(key);
 					}
-				});
+				}
 			}
 			if (!(keys + "" + open).equals(shownKeys))
 			{
@@ -242,7 +230,7 @@ class ThemeEditor extends JPanel
 			boolean shown = open.contains(group);
 			JButton heading = new JButton(names.has(group) ? names.get(group).getAsString() : label(group) + " painter");
 			Controls.ghost(heading);
-			heading.setIcon(new Controls.Chevron(shown ? Controls.Chevron.DOWN : Controls.Chevron.RIGHT, (Color) null));
+			heading.setIcon(Controls.Chevron.fold(shown));
 			heading.setIconTextGap(6);
 			heading.setToolTipText((shown ? "Hide" : "Show") + " these colours");
 			heading.addActionListener(e ->
@@ -446,7 +434,7 @@ class ThemeEditor extends JPanel
 		Set<String> kept = new HashSet<>(Theme.LABELS);
 		for (String group : new String[]{"results", "ribbon"})
 		{
-			GROUPS.getAsJsonArray(group).forEach(key -> kept.add(key.getAsString()));
+			kept.addAll(Theme.strings(GROUPS.getAsJsonArray(group)));
 		}
 		JsonObject next = custom(key ->
 		{
@@ -514,11 +502,11 @@ class ThemeEditor extends JPanel
 	/** The main, ordinary and Wiki buttons and the result boxes, which Settings hides, in the panel's theme. */
 	private static JPanel samples()
 	{
-		JPanel samples = clear(new BorderLayout(0, 4));
+		JPanel samples = Sidebar.clearPanel(new BorderLayout(0, 4));
 		JButton main = new JButton("Main button");
 		Controls.primary(main);
 		samples.add(main, BorderLayout.NORTH);
-		JPanel boxes = clear(new GridLayout(1, 0, 3, 0));
+		JPanel boxes = Sidebar.clearPanel(new GridLayout(1, 0, 3, 0));
 		boxes.add(box("DPS", "dpsEdge", "text"));
 		boxes.add(box("Spec", "specEdge", "text"));
 		boxes.add(box("Owned", "costEdge", "owned"));
@@ -562,10 +550,8 @@ class ThemeEditor extends JPanel
 		Controls.ghost(heading);
 		heading.setIconTextGap(6);
 		heading.setToolTipText("Change the words on the panel's buttons");
-		labelRows.setLayout(new BoxLayout(labelRows, BoxLayout.Y_AXIS));
-		labelRows.setOpaque(false);
-		Runnable chevron = () -> heading.setIcon(new Controls.Chevron(labelRows.isVisible() ? Controls.Chevron.DOWN
-			: Controls.Chevron.RIGHT, (Color) null));
+		Sidebar.clearColumn(labelRows);
+		Runnable chevron = () -> heading.setIcon(Controls.Chevron.fold(labelRows.isVisible()));
 		labelRows.setVisible(false);
 		chevron.run();
 		heading.addActionListener(e ->
@@ -581,15 +567,7 @@ class ThemeEditor extends JPanel
 			JTextField field = new JTextField();
 			Controls.field(field);
 			field.setToolTipText("Leave empty for " + usual);
-			field.addActionListener(e -> relabel(key, field));
-			field.addFocusListener(new FocusAdapter()
-			{
-				@Override
-				public void focusLost(FocusEvent e)
-				{
-					relabel(key, field);
-				}
-			});
+			Sidebar.onCommit(field, () -> relabel(key, field));
 			labels.put(key, field);
 			labelRows.add(captioned(usual, field));
 		}
@@ -643,18 +621,10 @@ class ThemeEditor extends JPanel
 		swatch.setText(hex.toUpperCase(Locale.ROOT));
 	}
 
-	/** A see-through panel, so the settings panel's colour shows behind it. */
-	private static JPanel clear(LayoutManager layout)
-	{
-		JPanel panel = new JPanel(layout);
-		panel.setOpaque(false);
-		return panel;
-	}
-
 	/** {@code main} filling a row with {@code side} at its right. */
 	private static JPanel beside(JComponent main, JComponent side)
 	{
-		JPanel row = clear(new BorderLayout(4, 0));
+		JPanel row = Sidebar.clearPanel(new BorderLayout(4, 0));
 		row.add(main, BorderLayout.CENTER);
 		row.add(side, BorderLayout.EAST);
 		return row;
@@ -663,7 +633,7 @@ class ThemeEditor extends JPanel
 	/** A spaced row of {@code control} under its caption. */
 	private static JPanel captioned(String caption, JComponent control)
 	{
-		JPanel row = clear(new BorderLayout(4, 2));
+		JPanel row = Sidebar.clearPanel(new BorderLayout(4, 2));
 		row.add(Controls.caption(caption), BorderLayout.NORTH);
 		row.add(control, BorderLayout.CENTER);
 		return spaced(row);

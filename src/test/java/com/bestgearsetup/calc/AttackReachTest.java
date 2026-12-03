@@ -230,7 +230,7 @@ public class AttackReachTest
 		}
 		Monster zuk = monster(100, 20, "melee only");
 		zuk.setName("TzKal-Zuk (enraged)");
-		assertFalse(Optimizer.classAllowed(zuk, Combat.MELEE));
+		assertFalse(EncounterImmunities.classAllowed(zuk, Combat.MELEE));
 		Monster jadHealer = monster(100, 20);
 		jadHealer.setId(7705);
 		jadHealer.setName("Yt-HurKot");

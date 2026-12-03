@@ -92,7 +92,6 @@ public final class StatusEffects
 		int severity = 0;
 		double venom = 0;
 		boolean poisoned = option != WeaponPoison.NONE && poisonable(l);
-		boolean toxic = false;
 		switch (cls)
 		{
 			case MELEE:
@@ -101,25 +100,19 @@ public final class StatusEffects
 					poisonMiss *= 1 - accuracy / 4;
 					severity = Math.max(severity, option.getSeverity());
 				}
-				if (w.startsWith("abyssal tentacle"))
+				int own = w.startsWith("abyssal tentacle") ? 20 : w.equals("swamp lizard") ? 30 : 0;
+				if (own > 0)
 				{
 					poisonMiss *= 1 - accuracy / 4;
-					severity = Math.max(severity, 20);
-				}
-				if (w.equals("swamp lizard"))
-				{
-					poisonMiss *= 1 - accuracy / 4;
-					severity = Math.max(severity, 30);
+					severity = Math.max(severity, own);
 				}
 				if (w.startsWith("toxic staff of the dead"))
 				{
 					venom = serpentine ? 1 : 0.25;
-					toxic = true;
 				}
 				else if (w.startsWith("noxious halberd"))
 				{
 					venom = serpentine ? 0.5 : 1 / 3.0;
-					toxic = true;
 				}
 				break;
 			case RANGED:
@@ -140,7 +133,6 @@ public final class StatusEffects
 				if (w.startsWith("toxic blowpipe"))
 				{
 					venom = serpentine ? 1 : 0.25;
-					toxic = true;
 				}
 				break;
 			default:
@@ -156,12 +148,11 @@ public final class StatusEffects
 				if (w.startsWith("trident of the swamp") || w.startsWith("toxic staff of the dead") && l.getSpell() != null)
 				{
 					venom = serpentine ? 1 : 0.25;
-					toxic = true;
 				}
 				break;
 			}
 		}
-		if (serpentine && !toxic)
+		if (serpentine && venom == 0)
 		{
 			// Wiki: 1/6 with unpoisoned melee weapons, 1/2 with poisoned weapons; emerald bolts do not count.
 			venom = poisoned ? 0.5 : cls == Combat.MELEE ? 1 / 6.0 : 0;
@@ -271,7 +262,7 @@ public final class StatusEffects
 		}
 		double extraDps = extra / SECONDS_PER_TICK;
 		String note = String.format(Locale.ROOT, "%s +%.2f DPS %s", String.join(" + ", s.getNotes()), extraDps, when);
-		return r.withExtraDps(extraDps).withDetail(r.getMaxHitDetail() == null ? note : r.getMaxHitDetail() + "; " + note);
+		return r.withExtraDps(extraDps).withDetail(join(r.getMaxHitDetail(), note));
 	}
 
 	/** Expected cumulative damage over time for one fight. */

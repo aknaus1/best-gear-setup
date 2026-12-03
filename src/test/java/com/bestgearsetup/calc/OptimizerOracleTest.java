@@ -878,7 +878,7 @@ public class OptimizerOracleTest
 		Best search()
 		{
 			Best best = new Best();
-			if (!Optimizer.classAllowed(c.ctx.getMonster(), c.cls))
+			if (!EncounterImmunities.classAllowed(c.ctx.getMonster(), c.cls))
 			{
 				return best;
 			}

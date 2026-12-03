@@ -1,12 +1,16 @@
 package com.bestgearsetup.calc;
 
 import com.bestgearsetup.data.*;
-import java.util.Map;
+import com.google.gson.*;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** Per-hit encounter mitigation, applied after player damage bonuses and before thralls. */
 final class Mitigation
 {
+	private static final JsonObject IDS = Names.load("/com/bestgearsetup/monster-ids.json");
+	private static final int[] TOTEMS = ids("nightmare totems");
+	private static final int[] VERZIK_P1 = ids("verzik phase 1");
 	private static final Names.NameList DEMONBANE_MELEE = Names.list("demonbane melee weapons");
 	private static final Names.NameList ABYSSAL_WEAPONS = Names.list("abyssal weapons");
 	private static final Rule NONE = scaled(1, 1, false, null);
@@ -71,6 +75,24 @@ final class Mitigation
 			return 3;
 		}
 		return combatClass == Combat.RANGED && AttackReach.isKraken(monster) ? 7 : 1;
+	}
+
+	/** The NPC ids listed under this name in monster-ids.json, sorted for {@link #in}. */
+	static int[] ids(String key)
+	{
+		JsonArray list = IDS.getAsJsonArray(key);
+		int[] ids = new int[list.size()];
+		for (int i = 0; i < ids.length; i++)
+		{
+			ids[i] = list.get(i).getAsInt();
+		}
+		Arrays.sort(ids);
+		return ids;
+	}
+
+	static boolean in(int[] ids, Monster monster)
+	{
+		return Arrays.binarySearch(ids, monster.getId()) >= 0;
 	}
 
 	static boolean named(Monster monster, String target)
@@ -138,9 +160,7 @@ final class Mitigation
 
 	static boolean verzikP1(Monster monster)
 	{
-		int id = monster.getId();
-		return id >= 8369 && id <= 8371 || id >= 10830 && id <= 10832 || id >= 10847 && id <= 10849
-			|| named(monster, "verzik vitur") && monster.getLowerName().contains("(phase 1)");
+		return in(VERZIK_P1, monster) || named(monster, "verzik vitur") && monster.getLowerName().contains("(phase 1)");
 	}
 
 	static boolean tormented(Monster monster)
@@ -185,6 +205,12 @@ final class Mitigation
 		return item.isDmmEquipment() && name.startsWith("corrupted ") ? name.substring(10) : name;
 	}
 
+	/** Two detail notes joined by "; ", skipping a missing one. */
+	static String join(String first, String second)
+	{
+		return first == null ? second : second == null ? first : first + "; " + second;
+	}
+
 	static String spell(Outfit loadout)
 	{
 		return loadout.getSpell() == null ? "" : loadout.getSpell().getLowerName();
@@ -219,11 +245,11 @@ final class Mitigation
 			String detail = base.detail;
 			if (pillar)
 			{
-				detail = (detail == null ? "" : detail + "; ") + "Pillar: damage x1.3 per hit";
+				detail = join(detail, "Pillar: damage x1.3 per hit");
 			}
 			if (flat != 0)
 			{
-				detail = (detail == null ? "" : detail + "; ") + "Flat armour: " + flat + " per hit";
+				detail = join(detail, "Flat armour: " + flat + " per hit");
 			}
 			return new Rule(base.numerator, base.divisor, base.positiveMinimum, base.limit, base.offset,
 				base.reroll, detail, flat, base.outputMinimum, pillar ? 13 : 1, pillar ? 10 : 1);
@@ -233,7 +259,6 @@ final class Mitigation
 	private static Rule baseRule(Monster monster, Outfit loadout, Combat cls)
 	{
 		String weapon = lower(loadout.getWeapon());
-		int id = monster.getId();
 		if (hueyTail(monster))
 		{
 			Calc.Bonuses bonuses = Calc.Bonuses.of(loadout);
@@ -241,8 +266,7 @@ final class Mitigation
 				&& bonuses.crush > bonuses.stab && bonuses.crush > bonuses.slash;
 			return crush ? HUEY_CRUSH : SpellRules.element(loadout.getSpell()).equals("earth") ? HUEY_EARTH : HUEY_OTHER;
 		}
-		if (cls == Combat.MAGIC && (id == 9434 || id == 9435 || id == 9437 || id == 9438
-			|| id == 9440 || id == 9441 || id == 9443 || id == 9444 || named(monster, "nightmare totem")
+		if (cls == Combat.MAGIC && (in(TOTEMS, monster) || named(monster, "nightmare totem")
 			|| named(monster, "phosani's nightmare totem")))
 		{
 			return TOTEM;
