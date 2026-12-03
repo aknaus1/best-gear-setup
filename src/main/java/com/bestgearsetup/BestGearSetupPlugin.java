@@ -44,9 +44,6 @@ import net.runelite.client.util.Text;
 )
 public class BestGearSetupPlugin extends Plugin
 {
-	private static final String MENU_OPTION = "Best setup";
-	/** The Field Guide plugin, which shares lookups with this one through {@link PluginMessage}s. */
-	private static final String FIELD_GUIDE = "Field Guide";
 	/** The skills a potion can boost, each with the combat class whose potion setting applies to it. */
 	private static final String[] BOOST_SKILLS = {"attack", "strength", "ranged", "magic"};
 	private static final Combat[] BOOST_CLASSES = {Combat.MELEE, Combat.MELEE, Combat.RANGED, Combat.MAGIC};
@@ -927,7 +924,7 @@ public class BestGearSetupPlugin extends Plugin
 		}
 		// Added alongside Examine (index -1 places it just above), so it is never the left-click option.
 		client.getMenu().createMenuEntry(-1)
-			.setOption(MENU_OPTION)
+			.setOption("Best setup")
 			.setTarget(event.getTarget())
 			.setIdentifier(event.getIdentifier())
 			.setType(MenuAction.RUNELITE)
@@ -2144,7 +2141,8 @@ public class BestGearSetupPlugin extends Plugin
 	/** Whether the Field Guide plugin is installed and on, checked each time a result item's menu opens. */
 	public boolean fieldGuideActive()
 	{
-		return pluginOn(FIELD_GUIDE);
+		// Field Guide shares lookups with this plugin through PluginMessages.
+		return pluginOn("Field Guide");
 	}
 
 	/** Whether a plugin with this name is installed and on. */
