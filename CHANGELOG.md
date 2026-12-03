@@ -7,7 +7,7 @@ the Plugin Hub.
 
 ## Unreleased
 
-## 1.1.6 (in progress)
+## 1.1.6 (released 2026-12-02)
 
 - Items and setups with the same DPS now go to the higher prayer bonus, then the higher defence, then the cheaper
   one. Fill with Defence or Prayer puts that bonus first, and against a target whose max hit is at least a quarter
