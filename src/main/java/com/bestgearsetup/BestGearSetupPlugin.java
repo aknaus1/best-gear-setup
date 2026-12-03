@@ -1072,7 +1072,9 @@ public class BestGearSetupPlugin extends Plugin
 			List<String> detectedNotes = new ArrayList<>();
 			if (config.thrall())
 			{
-				Boolean kingdomDivided = readKingdomDivided();
+				// Thralls need A Kingdom Divided; logged out, the last known state is used.
+				Boolean kingdomDivided = readRemembered("kingdomDivided",
+					() -> Quest.A_KINGDOM_DIVIDED.getState(client) == QuestState.FINISHED);
 				detected.put("thrall", !Boolean.FALSE.equals(kingdomDivided));
 				if (kingdomDivided == null)
 				{
@@ -1220,15 +1222,6 @@ public class BestGearSetupPlugin extends Plugin
 	private Boolean readKourendEliteDiary()
 	{
 		return readRemembered("kourendEliteDiary", () -> client.getVarbitValue(VarbitID.KOUREND_DIARY_ELITE_COMPLETE) == 1);
-	}
-
-	/**
-	 * Whether A Kingdom Divided is complete (thralls need it): read while logged in and remembered for the
-	 * profile, so logged-out searches use the last known state. Null if never seen. Client thread only.
-	 */
-	private Boolean readKingdomDivided()
-	{
-		return readRemembered("kingdomDivided", () -> Quest.A_KINGDOM_DIVIDED.getState(client) == QuestState.FINISHED);
 	}
 
 	/** Client thread: the live answer while logged in, saved under the profile key; otherwise the saved one. */
