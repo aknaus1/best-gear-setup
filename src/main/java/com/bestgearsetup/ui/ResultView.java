@@ -512,7 +512,7 @@ class ResultView extends JPanel
 		if (was.getLoadedAmmo() != now.getLoadedAmmo())
 			changes.add(itemName(was.getLoadedAmmo()) + " to " + itemName(now.getLoadedAmmo()));
 		label.setToolTipText(html(String.join("<br>", changes), TIP_WRAP_WIDTH));
-		row.add(label, BorderLayout.CENTER);
+		row.add(label);
 		JLabel undo = small("Undo", Color.WHITE);
 		undo.setName("whatIfUndo");
 		undo.setToolTipText("Back to the setup the search found");
@@ -789,7 +789,7 @@ class ResultView extends JPanel
 		// The label already shows energy, specs per kill, max hit and accuracy; the icons show the spec weapon.
 		box.setToolTipText("Without specs: " + fmt(plan.getOrdinary().getDps(), 2) + " DPS"
 			+ (newWeapon ? "; switch weapons for it" : ""));
-		box.add(label, BorderLayout.CENTER);
+		box.add(label);
 		return box;
 	}
 
@@ -849,7 +849,7 @@ class ResultView extends JPanel
 		label.setHorizontalAlignment(JLabel.CENTER);
 		label.setToolTipText("Cost minus owned = to buy; " + (unpriced > 0 ? "unpriced left out"
 			: ammoCount > 0 ? "ammo x" + ammoCount + " included" : "ammo not counted"));
-		box.add(label, BorderLayout.CENTER);
+		box.add(label);
 		if (results.getDeathRisk() != null)
 		{
 			long risk = results.getDeathRisk().applyAsLong(selected);
@@ -916,7 +916,7 @@ class ResultView extends JPanel
 			int range = AttackReach.range(l.getWeapon(), style);
 			styleLabel.setToolTipText(range == 0 ? "Attack range unknown" : "Attack range: " + range + " tiles");
 		}
-		styleBox.add(styleLabel, BorderLayout.CENTER);
+		styleBox.add(styleLabel);
 		if (l.getSpell() != null)
 		{
 			String spell = Game.titleCase(l.getSpell().getName());
@@ -995,7 +995,7 @@ class ResultView extends JPanel
 				() -> plugin.setExcluded(id, true)), id, plugin));
 			boosts.add(icon);
 		}
-		row.add(boosts, BorderLayout.CENTER);
+		row.add(boosts);
 		return row;
 	}
 
@@ -1097,7 +1097,7 @@ class ResultView extends JPanel
 		if (item != null)
 			row.add(itemIcon(item.getId(), 36, null), BorderLayout.WEST);
 		JLabel name = small(itemName(item), Color.WHITE);
-		row.add(name, BorderLayout.CENTER);
+		row.add(name);
 		JLabel right = small("<html><div style='text-align:right'>" + note + "</div></html>", ColorScheme.LIGHT_GRAY_COLOR);
 		row.add(right, BorderLayout.EAST);
 		row.setToolTipText(tip);

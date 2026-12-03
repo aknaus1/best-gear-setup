@@ -130,7 +130,7 @@ public class Sidebar extends PluginPanel
 		title.setFont(FontManager.getRunescapeBoldFont());
 		title.setForeground(Color.WHITE);
 		JPanel titleRow = darkPanel(new BorderLayout());
-		titleRow.add(title, BorderLayout.CENTER);
+		titleRow.add(title);
 		badge(filterBadge);
 		filterBadge.setToolTipText("Bosses only; click to search all monsters");
 		filterBadge.addActionListener(e -> allButton.doClick());
@@ -142,7 +142,7 @@ public class Sidebar extends PluginPanel
 		help.setToolTipText("Getting started guide");
 		help.addActionListener(e -> showGuide(!tour.isVisible()));
 		JPanel badges = clearPanel(new BorderLayout(4, 0));
-		badges.add(filterBadge, BorderLayout.CENTER);
+		badges.add(filterBadge);
 		badges.add(help, BorderLayout.EAST);
 		titleRow.add(badges, BorderLayout.EAST);
 		content.add(left(titleRow));
@@ -166,7 +166,7 @@ public class Sidebar extends PluginPanel
 		});
 		JLayer<JPanel> layer = new JLayer<>(cards);
 		layer.setGlassPane(tour);
-		add(layer, BorderLayout.CENTER);
+		add(layer);
 
 		ButtonGroup filterGroup = new ButtonGroup();
 		for (JToggleButton button : new JToggleButton[]{bossesButton, allButton})
@@ -252,7 +252,7 @@ public class Sidebar extends PluginPanel
 		content.add(spacer(6));
 
 		JPanel targetRow = darkPanel(new BorderLayout(2, 0));
-		targetRow.add(monsterLabel, BorderLayout.CENTER);
+		targetRow.add(monsterLabel);
 		wikiButton.setEnabled(false);
 		wikiButton.setFocusable(false);
 		wikiButton.setToolTipText("Select a monster to open its Wiki page");
@@ -309,7 +309,7 @@ public class Sidebar extends PluginPanel
 		field(budgetField);
 		placeholder(budgetField, "e.g. 50m");
 		onCommit(budgetField, this::commitBudget);
-		budgetRow.add(budgetField, BorderLayout.CENTER);
+		budgetRow.add(budgetField);
 		secondary(useGpButton);
 		label(useGpButton, "gpLabel");
 		useGpButton.setMargin(new Insets(1, 6, 1, 6));
@@ -352,7 +352,7 @@ public class Sidebar extends PluginPanel
 		clearSearchButton.setToolTipText("Clear target, results, highlights and bank layout");
 		clearSearchButton.addActionListener(e -> plugin.clearGearSearch());
 		JPanel searchActions = clearPanel(new BorderLayout(4, 0));
-		searchActions.add(findButton, BorderLayout.CENTER);
+		searchActions.add(findButton);
 		searchActions.add(clearSearchButton, BorderLayout.EAST);
 		content.add(left(searchActions));
 		content.add(spacer(4));
@@ -500,7 +500,7 @@ public class Sidebar extends PluginPanel
 		field(box);
 		box.setToolTipText(tooltip);
 		row.add(label, BorderLayout.NORTH);
-		row.add(box, BorderLayout.CENTER);
+		row.add(box);
 		row.setVisible(false);
 		return left(row);
 	}
@@ -531,7 +531,7 @@ public class Sidebar extends PluginPanel
 		heading.setBorder(new EmptyBorder(4, 0, 0, 0));
 		header.add(heading, BorderLayout.SOUTH);
 		editor.add(header, BorderLayout.NORTH);
-		editor.add(scroll(body), BorderLayout.CENTER);
+		editor.add(scroll(body));
 		cards.add(editor, key);
 	}
 
@@ -932,7 +932,7 @@ public class Sidebar extends PluginPanel
 			notes.setName("searchDetails");
 			notes.setVisible(false);
 			details.add(toggle, BorderLayout.NORTH);
-			details.add(notes, BorderLayout.CENTER);
+			details.add(notes);
 			toggle.addActionListener(e ->
 			{
 				notes.setVisible(!notes.isVisible());
@@ -1113,7 +1113,7 @@ public class Sidebar extends PluginPanel
 		{
 			row.setToolTipText(versions + " versions; pick one after selecting");
 		}
-		row.add(name, BorderLayout.CENTER);
+		row.add(name);
 		row.add(level, BorderLayout.EAST);
 		onClick(row, () -> select(group, group.getPrimary(), true));
 		hover(row, () -> Theme.color("rowHover"), () -> Theme.color("well"));
@@ -1164,7 +1164,7 @@ public class Sidebar extends PluginPanel
 	static JPanel left(Component c)
 	{
 		JPanel p = darkPanel(new BorderLayout());
-		p.add(c, BorderLayout.CENTER);
+		p.add(c);
 		p.setMinimumSize(new Dimension(0, 0));
 		p.setAlignmentX(LEFT_ALIGNMENT);
 		return p;

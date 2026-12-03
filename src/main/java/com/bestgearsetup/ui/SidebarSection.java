@@ -53,7 +53,7 @@ class SidebarSection extends JPanel
 		content.setName(key + "Content");
 		Sidebar.clearColumn(content);
 		content.setBorder(new EmptyBorder(2, 6, 8, 6));
-		add(content, BorderLayout.CENTER);
+		add(content);
 		setExpanded(false);
 	}
 

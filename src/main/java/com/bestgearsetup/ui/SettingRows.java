@@ -266,7 +266,7 @@ final class SettingRows
 		JLabel label = Controls.caption(item.name());
 		label.setLabelFor(control);
 		row.add(label, BorderLayout.NORTH);
-		row.add(control, BorderLayout.CENTER);
+		row.add(control);
 		return spaced(row);
 	}
 
@@ -278,7 +278,7 @@ final class SettingRows
 		JLabel label = Sidebar.small(units == null ? item.name() : item.name() + " (" + units.value().trim() + ")", Color.WHITE);
 		label.setLabelFor(control);
 		label.setToolTipText(item.description());
-		row.add(label, BorderLayout.CENTER);
+		row.add(label);
 		row.add(control, BorderLayout.EAST);
 		return spaced(row);
 	}
