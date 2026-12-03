@@ -219,7 +219,7 @@ public class GodWarsProtectionTest
 		loadout.set(Slot.LEGS, item("bandos tassets"));
 		Setup setup = setup(loadout, null);
 		List<Supplies.Supply> supplies = Supplies.plan(setup, results, Collections.emptyList(), 1, true, id -> false,
-			Antifire.NONE);
+			Antifire.NONE, id -> false);
 		List<Supplies.Supply> godItems = supplies.stream().filter(s -> s.getName().endsWith(" item)")).collect(Collectors.toList());
 		assertEquals(1, godItems.size());
 		assertTrue(godItems.get(0).getName().endsWith("(Zamorak item)"));
@@ -231,7 +231,7 @@ public class GodWarsProtectionTest
 			Collections.emptyList(), Collections.emptyMap(), Collections.emptyMap(), false, Collections.emptyList(), false, false,
 			Collections.emptyList(), null, null, 0, 99, 99, Levels.maxed(), Collections.emptySet(), Antifire.NONE,
 			Collections.emptyList(), null, null);
-		assertTrue(Supplies.plan(setup, off, Collections.emptyList(), 1, true, id -> false, Antifire.NONE).stream()
+		assertTrue(Supplies.plan(setup, off, Collections.emptyList(), 1, true, id -> false, Antifire.NONE, id -> false).stream()
 			.noneMatch(s -> s.getName().endsWith(" item)")));
 	}
 }

@@ -107,10 +107,12 @@ class ResultView extends JPanel
 		tabs.setName("styleTabs");
 		tabs.setBackground(ColorScheme.DARK_GRAY_COLOR);
 		add(centred(tabs));
-		// Outside the rebuilt tabs and body, so the button that was pressed is still there to get the release.
+		// Beside the helmet in each rebuilt grid: the one button is moved into the new grid, so it still gets the release.
 		peekButton.setName("showBestInSlot");
 		peekButton.setFocusable(false);
-		peekButton.setVisible(false);
+		peekButton.setText("BiS");
+		peekButton.setMargin(new Insets(0, 0, 0, 0));
+		peekButton.setPreferredSize(new Dimension(EquipmentGrid.SLOT_SIZE - 6, 24));
 		// A themed button, painted and animated like the panel's others, and pressed in while held.
 		Controls.secondary(peekButton);
 		peekButton.addMouseListener(new MouseAdapter()
@@ -124,7 +126,7 @@ class ResultView extends JPanel
 					// Already set if a release went missing (focus lost while held): it still returns there.
 					if (peekReturn == null)
 						peekReturn = selected;
-					peekButton.setText(peekText());
+					peekButton.setToolTipText(peekText());
 					// show, not select: the bank keeps the found setup.
 					show(top.get(0));
 				}
@@ -137,7 +139,7 @@ class ResultView extends JPanel
 				{
 					Setup back = peekReturn;
 					peekReturn = null;
-					peekButton.setText(peekText());
+					peekButton.setToolTipText(peekText());
 					show(back);
 					// Swaps that arrived during the peek were dropped as another setup's.
 					if (swapSlot != null && swaps == null)
@@ -145,7 +147,6 @@ class ResultView extends JPanel
 				}
 			}
 		});
-		add(centred(peekButton));
 		swapSearch.setName("swapSearch");
 		Controls.search(swapSearch, 0, "Search items...", this::searchSwaps);
 		Sidebar.column(swapList);
@@ -282,8 +283,7 @@ class ResultView extends JPanel
 		{
 			tabs.add(new StyleTab(type, results.getByType().get(type).get(0), type == selectedType));
 		}
-		peekButton.setText(peekText());
-		peekButton.setVisible(bestInSlot.containsKey(selectedType));
+		peekButton.setToolTipText(peekText());
 		tabs.revalidate();
 		tabs.repaint();
 	}
@@ -295,6 +295,9 @@ class ResultView extends JPanel
 		this.noGe = noGe;
 		rebuildTabs();
 		Controls.restyle(tabs);
+		// The grid gains the hold button beside the helmet.
+		rebuildBody();
+		Controls.restyle(body);
 	}
 
 	/** The comparison's name: it ignores No GE, so with No GE on it is the Grand Exchange Best in slot. */
@@ -410,6 +413,7 @@ class ResultView extends JPanel
 		if (peekReturn == null && selected != searched)
 			body.add(Sidebar.left(whatIfRow()));
 		body.add(centred(new EquipmentGrid(selected, locksBySlot(), plugin, itemManager, sprites, ammoCount, open,
+			bestInSlot.containsKey(selectedType) ? peekButton : null,
 			this::pickSlot)));
 		if (open != null)
 			addSwaps();
@@ -960,12 +964,16 @@ class ResultView extends JPanel
 			icon.setName("antifireIcon");
 			boosts.add(icon);
 		}
-		Supplies.Supply cure = Supplies.cure(selected, results.getMonster());
+		Supplies.Supply cure = Supplies.cure(selected, results.getMonster(),
+			plugin.getExcluded()::contains);
 		if (cure != null)
 		{
 			JLabel icon = itemIcon(cure.getIds().get(0), 34, cure.getName() + " (the target "
 				+ ("venom".equals(results.getMonster().getPoisons()) ? "envenoms" : "poisons") + " you)");
 			icon.setName("cureIcon");
+			int id = cure.getIds().get(0);
+			icon.setComponentPopupMenu(ItemMenus.withFieldGuide(ItemMenus.of("Exclude " + cure.getName(),
+				() -> plugin.setExcluded(id, true)), id, plugin));
 			boosts.add(icon);
 		}
 		row.add(boosts, BorderLayout.CENTER);

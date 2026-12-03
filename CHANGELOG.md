@@ -14,10 +14,13 @@ the Plugin Hub.
 
 ## 1.1.5 (in progress)
 
+- Right-click the trip's anti-venom+ or superantipoison icon to exclude it; the trip then brings the next cure
+  (anti-venom, antidote++, anti-venom+), or none once all are excluded.
 - Getting started tour: the bank button's flash shows on every bank tab; RuneLite's item overlay left the
   drawing clipped to the item area when the tab's last item was cut off at its edge (the main tab, tabs 5 and 8).
-- **Hold to see Best in slot** is a themed button like the panel's others, reading *Showing Best in slot* while
-  held; the "Best in slot: x DPS" line above the grid is gone, since the stats below show it.
+- The Best in slot hold button is a small themed **BiS** button beside the helmet in the equipment grid, its hover
+  saying *Hold to see Best in slot* (*Showing Best in slot* while held), instead of a full-width row under the style
+  tabs; the "Best in slot: x DPS" line above the grid is gone, since the stats below show it.
 - Trouver-locked items such as the Infernal cape (l) need owning again: RuneLite prices them as a trouver parchment,
   so Owned + budget bought an earned cape for the parchment's price.
 - Slot swaps get a **Search items...** field: it lists the best items whose names match, among those that suit

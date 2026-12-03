@@ -62,21 +62,26 @@ class EquipmentGrid extends JPanel
 	/**
 	 * @param locks  how each locked slot affected the search that found this setup
 	 * @param open   the slot whose swaps are shown, or null
+	 * @param corner shown in the free cell right of the helmet (the Best in slot button), or null
 	 * @param onPick told the slot the player left-clicks
 	 */
 	EquipmentGrid(Setup result, Map<Slot, LockStatus> locks, BestGearSetupPlugin plugin, ItemManager itemManager,
-		SpriteCache sprites, int ammoCount, Slot open, Consumer<Slot> onPick)
+		SpriteCache sprites, int ammoCount, Slot open, JComponent corner, Consumer<Slot> onPick)
 	{
 		super(new GridLayout(5, 3, 6, 4));
 		setOpaque(false);
 		Outfit l = result.getLoadout();
 		Set<Slot> filled = result.getFilledSlots();
-		for (Slot slot : LAYOUT)
+		for (int cell = 0; cell < LAYOUT.length; cell++)
 		{
+			Slot slot = LAYOUT[cell];
 			if (slot == null)
 			{
-				JPanel empty = new JPanel();
+				JPanel empty = new JPanel(new GridBagLayout());
 				empty.setOpaque(false);
+				// Centred at its own size, so it doesn't stretch to the cell.
+				if (cell == 2 && corner != null)
+					empty.add(corner);
 				add(empty);
 				continue;
 			}
