@@ -23,16 +23,6 @@ import net.runelite.client.util.Text;
 final class LiveSpecs
 {
 	static final String AUTO_KEY = "autoSpecs";
-	/** Preparation keys this tracker fills, with each setting's upper bound. */
-	private static final Map<String, Integer> LIMITS = Map.of(
-		"specElderMaul", 10,
-		"specDwh", 10,
-		"specEmberlight", 20,
-		"specArclight", 20,
-		"specTonalztics", 20,
-		"specBgsDamage", 2000,
-		"specSeercullDamage", 2000,
-		"specAyakDamage", 2000);
 
 	private final Client client;
 	private final ClientThread clientThread;
@@ -214,7 +204,10 @@ final class LiveSpecs
 		}
 		landed.merge(used.key, used.amount(hit, target), Integer::sum);
 		Map<String, Object> values = new HashMap<>();
-		LIMITS.forEach((k, limit) -> values.put(k, Math.min(limit, landed.getOrDefault(k, 0))));
+		for (SpecWeapon spec : SpecWeapon.values())
+		{
+			values.put(spec.key, Math.min(spec.limit, landed.getOrDefault(spec.key, 0)));
+		}
 		snapshot = values;
 		changed.accept(targetName);
 	}
