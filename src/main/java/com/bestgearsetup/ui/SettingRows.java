@@ -32,6 +32,8 @@ final class SettingRows
 	private final Runnable onChange;
 	private final Map<String, Function<Options, Object>> settings = new LinkedHashMap<>();
 	private final Map<String, JComponent> controls = new HashMap<>();
+	/** Each dimmed row's own hover, to put back when it applies again. */
+	private final Map<String, String> tips = new HashMap<>();
 	private final Map<String, JPanel> rows = new HashMap<>();
 	private boolean syncing;
 
@@ -144,6 +146,28 @@ final class SettingRows
 		return rows.get(key);
 	}
 
+	/**
+	 * Dims a row that doesn't apply to this search, and its hover says why ({@code reason}); null brings it back with its
+	 * own hover. Dimmed rows stay in view, so options never come and go, and they don't count as changed.
+	 */
+	void dim(String key, String reason)
+	{
+		JComponent control = control(key);
+		if (!tips.containsKey(key))
+			tips.put(key, control.getToolTipText());
+		enable(rows.get(key), reason == null);
+		control.setToolTipText(reason == null ? tips.get(key) : reason);
+		rows.get(key).setToolTipText(reason);
+	}
+
+	private static void enable(Component c, boolean on)
+	{
+		c.setEnabled(on);
+		if (c instanceof Container)
+			for (Component child : ((Container) c).getComponents())
+				enable(child, on);
+	}
+
 	JComponent control(String key)
 	{
 		JComponent control = controls.get(key);
@@ -160,7 +184,7 @@ final class SettingRows
 	}
 
 	/**
-	 * How many rows under {@code within} show a value other than the setting's default. Rows hidden for this target
+	 * How many rows under {@code within} show a value other than the setting's default. Rows hidden or dimmed for this target
 	 * and controls the target forces (disabled) don't count; a collapsed card's rows do.
 	 */
 	int changed(Container within)

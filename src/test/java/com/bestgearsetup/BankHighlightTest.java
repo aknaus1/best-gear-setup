@@ -66,7 +66,7 @@ public class BankHighlightTest
 		loadout.set(Slot.WEAPON, item(4151));
 		plugin.setBankHighlightedSetup(new Setup(Combat.MELEE, loadout, null, 0, 0, java.util.Collections.emptySet(), java.util.Collections.emptySet(), null, null));
 		// No ItemManager is installed: these paths must stop before any cache or sprite lookup.
-		BestGearSetupBankOverlay overlay = new BestGearSetupBankOverlay(plugin, new Options() {}, null, view(false));
+		BestGearSetupBankOverlay overlay = new BestGearSetupBankOverlay(plugin, new Options() {}, null, view(false), null, null);
 		Graphics2D graphics = new BufferedImage(40, 40, BufferedImage.TYPE_INT_ARGB).createGraphics();
 		try
 		{
@@ -79,7 +79,7 @@ public class BankHighlightTest
 					return false;
 				}
 			};
-			new BestGearSetupBankOverlay(plugin, disabled, null, view(false)).renderItemOverlay(graphics, 4151,
+			new BestGearSetupBankOverlay(plugin, disabled, null, view(false), null, null).renderItemOverlay(graphics, 4151,
 				new WidgetItem(4151, 1, new Rectangle(0, 0, 36, 32), null, null));
 			plugin.setBankHighlightedSetup(null);
 			overlay.renderItemOverlay(graphics, 4151, new WidgetItem(4151, 1, new Rectangle(0, 0, 36, 32), null, null));
@@ -101,7 +101,7 @@ public class BankHighlightTest
 		Graphics2D graphics = new BufferedImage(40, 40, BufferedImage.TYPE_INT_ARGB).createGraphics();
 		try
 		{
-			new BestGearSetupBankOverlay(plugin, new Options() {}, null, view(true)).renderItemOverlay(graphics, 4151,
+			new BestGearSetupBankOverlay(plugin, new Options() {}, null, view(true), null, null).renderItemOverlay(graphics, 4151,
 				new WidgetItem(4151, 1, new Rectangle(0, 0, 36, 32), null, null));
 		}
 		finally

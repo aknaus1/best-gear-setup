@@ -41,6 +41,15 @@ public class ItemCostsTest
 		return ItemCosts.price(item, component -> prices.getOrDefault(component, 0L), NOT_TRADEABLE);
 	}
 
+	/** A trouver-locked earned item is not bought for the parchment: it needs owning, like the item it locks. */
+	@Test
+	public void lockedEarnedItemsAreNotBoughtForTheirParchment()
+	{
+		assertFalse(ItemCosts.hasTradableComponents(ItemID.INFERNAL_CAPE_TROUVER));
+		assertFalse(ItemCosts.hasTradableComponents(ItemID.TZHAAR_CAPE_FIRE_TROUVER));
+		assertEquals(0, price(ItemID.INFERNAL_CAPE_TROUVER, 0, ItemID.TROUVER_PARCHMENT, 400_000, ItemID.COINS, 1));
+	}
+
 	@Test
 	public void crystalArmourUsesOneThreeAndTwoSeedsIncludingRecolours()
 	{

@@ -9,6 +9,21 @@ the Plugin Hub.
 
 ## 1.1.5 (in progress)
 
+- Getting started tour: the bank button's flash shows on every bank tab; RuneLite's item overlay left the
+  drawing clipped to the item area when the tab's last item was cut off at its edge (the main tab, tabs 5 and 8).
+- **Hold to see Best in slot** is a themed button like the panel's others, reading *Showing Best in slot* while
+  held; the "Best in slot: x DPS" line above the grid is gone, since the stats below show it.
+- Trouver-locked items such as the Infernal cape (l) need owning again: RuneLite prices them as a trouver parchment,
+  so Owned + budget bought an earned cape for the parchment's price.
+- Slot swaps get a **Search items...** field: it lists the best items whose names match, among those that suit
+  the tab's combat style (nothing negative for its attack, and a bonus for it unless the item has none for any).
+- Bank gear layout: a cell for an item the bank doesn't hold shows it faded and outlined, with a hover saying it
+  isn't in your bank, instead of a blank space. A God Wars god no usable item covers says so in the trip lines.
+- Assumptions shows every option: those this target or the options above them leave unused are dimmed with a
+  hover saying why, instead of hidden (Raid scaling stays in view outside raids too). Dimmed options don't count as
+  changed.
+- Wilderness searches show **Risk: x lost on death** under the cost: value plus repair fee of the setup and its
+  spec items, at Grand Exchange prices, but for the *Expensive items allowed* most valuable.
 - Max total risk and the expensive-item limit value items at the Grand Exchange with No GE on too, so items bought for
   Tokkul or points no longer count as worth nothing on death.
 - Slot swaps: ranked and labelled by DPS whatever the search aims for (a Max hit search listed higher-max-hit items as

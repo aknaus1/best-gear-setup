@@ -2,6 +2,7 @@ package com.bestgearsetup;
 
 import com.bestgearsetup.calc.*;
 import com.bestgearsetup.data.*;
+import java.awt.Rectangle;
 import java.util.*;
 import java.util.function.Function;
 import javax.inject.Inject;
@@ -46,6 +47,8 @@ class BestGearSetupBankView
 	private final EventBus eventBus;
 	private final ClientThread clientThread;
 	private volatile Layout selection = Layout.EMPTY;
+	/** Layout cells nothing in the bank fills (an item not owned, or held elsewhere), with the item each is for. */
+	private volatile Map<Integer, Integer> missing = Collections.emptyMap();
 	private final Map<Widget, int[]> dragSettings = new IdentityHashMap<>();
 	/** Spare bank slots showing a repeated entry, with the real stack each repeats. */
 	private final Map<Widget, Widget> copies = new IdentityHashMap<>();
@@ -428,6 +431,16 @@ class BestGearSetupBankView
 				extras.get(layout.groups.get(key)).add(item);
 			}
 		}
+		Map<Integer, Integer> empty = new HashMap<>();
+		for (Map.Entry<Integer, Integer> cell : layout.cells.entrySet())
+		{
+			if (layout.primary.contains(cell.getKey()) && !occupied.contains(cell.getValue()))
+			{
+				empty.put(cell.getValue(), cell.getKey());
+				lastCell = Math.max(lastCell, cell.getValue());
+			}
+		}
+		missing = empty;
 		// Extra rows start below every placed cell; gear, spell items, boosts and food each begin a new row,
 		// and so does each potion type (every dose of one potion together, highest first). Spare foods share one row.
 		int next = Math.max(EXTRA_ROWS_START, (lastCell / 8 + 1) * 8);
@@ -463,6 +476,28 @@ class BestGearSetupBankView
 		bank.setScrollY(Math.max(0, Math.min(bank.getScrollY(), bank.getScrollHeight() - bank.getHeight())));
 		client.setVarcIntValue(VarClientID.BANK_SCROLLPOS, bank.getScrollY());
 		return bank.getScrollHeight();
+	}
+
+	/** Client thread. The canvas bounds of each layout cell nothing in the bank fills, with the item it is for. */
+	Map<Rectangle, Integer> missingCells()
+	{
+		Widget bank = itemArea();
+		if (bank == null || missing.isEmpty())
+		{
+			return Collections.emptyMap();
+		}
+		Map<Rectangle, Integer> cells = new LinkedHashMap<>();
+		Point origin = bank.getCanvasLocation();
+		missing.forEach((cell, id) -> cells.put(new Rectangle(origin.getX() + 51 + cell % 8 * 48,
+			origin.getY() + cell / 8 * 36 - bank.getScrollY(), 36, 32), id));
+		return cells;
+	}
+
+	/** Client thread. The bank's scrolling item area while the layout shows; null otherwise. */
+	Widget itemArea()
+	{
+		Widget bank = client.getWidget(InterfaceID.Bankmain.ITEMS);
+		return !isActive() || bank == null || bank.isHidden() ? null : bank;
 	}
 
 	/** The bank's unused item slots, after its real stacks and before the tab headings. */

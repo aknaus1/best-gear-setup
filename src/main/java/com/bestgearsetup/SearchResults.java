@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.ToLongFunction;
 import lombok.Value;
 
 /**
@@ -53,6 +54,8 @@ public class SearchResults
 	List<GodWarsProtection.Need> godItems;
 	/** A style tab's optimiser, as searched, for what-if swaps of its setups (search thread only); null when none. */
 	Function<Style.Type, Optimizer> recalculators;
+	/** GP a setup loses dying in the Wilderness, for its Risk line; null outside the Wilderness. */
+	ToLongFunction<Setup> deathRisk;
 
 	/** The target's overhead advice for a setup of this class without excluded prayers, or null when it has none. */
 	public Overheads.Advice overhead(Combat cls)

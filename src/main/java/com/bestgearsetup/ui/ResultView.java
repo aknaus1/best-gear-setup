@@ -20,6 +20,7 @@ import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.SkillIconManager;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
+import net.runelite.client.ui.components.IconTextField;
 import net.runelite.client.util.AsyncBufferedImage;
 
 /**
@@ -97,6 +98,9 @@ class ResultView extends JPanel
 	private final JButton peekButton = new JButton();
 	/** While the button is held, the setup to show again on release (found or tried on); null otherwise. */
 	private Setup peekReturn;
+	/** Searches the open slot's items by name; kept across rebuilds, and only the list under it is redrawn as it changes. */
+	private final IconTextField swapSearch = new IconTextField();
+	private final JPanel swapList = new JPanel();
 
 	/** @param kept the style tab to open on when these results have one; otherwise the best style */
 	ResultView(SearchResults results, BestGearSetupPlugin plugin, ItemManager itemManager, SpriteCache sprites,
@@ -119,7 +123,8 @@ class ResultView extends JPanel
 		peekButton.setName("showBestInSlot");
 		peekButton.setFocusable(false);
 		peekButton.setVisible(false);
-		Controls.ghost(peekButton);
+		// A themed button, painted and animated like the panel's others, and pressed in while held.
+		Controls.secondary(peekButton);
 		peekButton.addMouseListener(new MouseAdapter()
 		{
 			@Override
@@ -131,6 +136,7 @@ class ResultView extends JPanel
 					// Already set if a release went missing (focus lost while held): it still returns there.
 					if (peekReturn == null)
 						peekReturn = selected;
+					peekButton.setText(peekText());
 					// show, not select: the bank keeps the found setup.
 					show(top.get(0));
 				}
@@ -143,6 +149,7 @@ class ResultView extends JPanel
 				{
 					Setup back = peekReturn;
 					peekReturn = null;
+					peekButton.setText(peekText());
 					show(back);
 					// Swaps that arrived during the peek were dropped as another setup's.
 					if (swapSlot != null && swaps == null)
@@ -151,6 +158,10 @@ class ResultView extends JPanel
 			}
 		});
 		add(centred(peekButton));
+		swapSearch.setName("swapSearch");
+		Controls.search(swapSearch, 0, "Search items...", this::searchSwaps);
+		swapList.setLayout(new BoxLayout(swapList, BoxLayout.Y_AXIS));
+		swapList.setBackground(ColorScheme.DARK_GRAY_COLOR);
 		body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
 		body.setBackground(ColorScheme.DARK_GRAY_COLOR);
 		add(Sidebar.left(body));
@@ -210,7 +221,11 @@ class ResultView extends JPanel
 	private void pickSlot(Slot slot)
 	{
 		swapSlot = slot == swapSlot ? null : slot;
-		loadSwaps();
+		// Another slot starts unsearched; clearing the field works its swaps out.
+		if (swapSearch.getText().isEmpty())
+			loadSwaps();
+		else
+			swapSearch.setText("");
 		rebuildBody();
 	}
 
@@ -228,6 +243,7 @@ class ResultView extends JPanel
 		Setup shown = selected;
 		Slot slot = swapSlot;
 		Style.Type type = selectedType;
+		String search = swapSearch.getText();
 		swaps = results.getRecalculators() == null ? Collections.emptyList() : null;
 		if (slot == null || swaps != null)
 			return;
@@ -236,24 +252,37 @@ class ResultView extends JPanel
 			List<Setup> found = UNAVAILABLE;
 			try
 			{
-				found = results.getRecalculators().apply(type).swaps(shown, slot, SWAPS);
+				found = results.getRecalculators().apply(type).swaps(shown, slot, SWAPS, search);
 			}
 			finally
 			{
-				showSwaps(shown, slot, found);
+				showSwaps(shown, slot, search, found);
 			}
-		}, () -> showSwaps(shown, slot, UNAVAILABLE));
+		}, () -> showSwaps(shown, slot, search, UNAVAILABLE));
+	}
+
+	/** The search text changed: work the open slot's swaps out again and show that they are coming. */
+	private void searchSwaps()
+	{
+		if (swapSlot == null || selected == null)
+			return;
+		loadSwaps();
+		fillSwaps();
 	}
 
 	/** Shows swaps worked out for a slot, or {@link #UNAVAILABLE} when that failed, unless others were asked for since. */
-	private void showSwaps(Setup shown, Slot slot, List<Setup> found)
+	private void showSwaps(Setup shown, Slot slot, String search, List<Setup> found)
 	{
 		SwingUtilities.invokeLater(() ->
 		{
-			if (selected == shown && swapSlot == slot)
+			if (selected == shown && swapSlot == slot && search.equals(swapSearch.getText()))
 			{
 				swaps = found;
-				rebuildBody();
+				// Only the list, while it is in view, so the search field keeps the keyboard.
+				if (swapList.getParent() == body)
+					fillSwaps();
+				else
+					rebuildBody();
 			}
 		});
 	}
@@ -267,7 +296,7 @@ class ResultView extends JPanel
 		{
 			tabs.add(new StyleTab(type, results.getByType().get(type).get(0), type == selectedType));
 		}
-		peekButton.setText("Hold to see " + bestName());
+		peekButton.setText(peekText());
 		peekButton.setVisible(bestInSlot.containsKey(selectedType));
 		tabs.revalidate();
 		tabs.repaint();
@@ -286,6 +315,12 @@ class ResultView extends JPanel
 	private String bestName()
 	{
 		return (noGe ? "GE " : "") + "Best in slot";
+	}
+
+	/** The hold button's words: what holding it shows, or that it is showing it. */
+	private String peekText()
+	{
+		return (peekReturn == null ? "Hold to see " : "Showing ") + bestName();
 	}
 
 	/** {@code dps} as a whole percentage of {@code best}, at most 100; -1 when there is no best to compare with. */
@@ -390,14 +425,8 @@ class ResultView extends JPanel
 		body.add(spacer(6));
 		// The open swaps belong to the setup shown before the peek, so they wait for the release.
 		Slot open = peekReturn == null ? swapSlot : null;
-		if (peekReturn != null)
-		{
-			JLabel peek = new JLabel(bestName() + ": " + fmt(d.getDps(), 2) + " DPS");
-			peek.setName("peekLabel");
-			Sidebar.setSmall(peek, Theme.color("accent"));
-			body.add(Sidebar.left(peek));
-		}
-		else if (selected != searched)
+		// While held, the button says what is shown; its DPS is in the stats below.
+		if (peekReturn == null && selected != searched)
 			body.add(Sidebar.left(whatIfRow()));
 		body.add(centred(new EquipmentGrid(selected, locksBySlot(), plugin, itemManager, sprites, ammoCount, open,
 			this::pickSlot)));
@@ -486,31 +515,49 @@ class ResultView extends JPanel
 	/** The open slot's swaps under the grid: better items above the one worn, worse below, each a what-if to click. */
 	private void addSwaps()
 	{
-		Outfit l = selected.getLoadout();
-		Gear worn = swapItem(l);
 		body.add(heading(swapSlot.getDisplayName() + " swaps"));
+		body.add(Sidebar.left(swapSearch));
+		body.add(swapList);
+		fillSwaps();
+	}
+
+	/** The swaps list itself: searched or not, better items above the one worn and worse below. */
+	private void fillSwaps()
+	{
+		swapList.removeAll();
+		Gear worn = swapItem(selected.getLoadout());
+		boolean searched = !swapSearch.getText().trim().isEmpty();
 		if (swaps == null || swaps == UNAVAILABLE)
 		{
 			JLabel working = new JLabel(swaps == null ? "Working out swaps..." : "Swaps unavailable");
 			Sidebar.setSmall(working, ColorScheme.LIGHT_GRAY_COLOR);
-			body.add(Sidebar.left(working));
-			return;
+			swapList.add(Sidebar.left(working));
 		}
+		else
+		{
+			addSwapRows(worn, searched);
+		}
+		swapList.revalidate();
+		swapList.repaint();
+	}
+
+	private void addSwapRows(Gear worn, boolean searched)
+	{
 		boolean wornShown = false;
 		for (Setup swap : swaps)
 		{
 			double delta = swap.getDps().getDps() - selected.getDps().getDps();
 			if (!wornShown && delta < 0)
 			{
-				body.add(pickRow(worn, "current", true, null, null));
+				swapList.add(pickRow(worn, "current", true, null, null));
 				wornShown = true;
 			}
 			Gear item = swapItem(swap.getLoadout());
-			body.add(pickRow(item, signed(delta) + " dps<br>" + costNote(swap), false,
+			swapList.add(pickRow(item, signed(delta) + " dps<br>" + costNote(swap), false,
 				fmt(swap.getDps().getDps(), 2) + " DPS with " + itemName(item) + " instead", () -> tryOn(swap)));
 		}
 		if (!wornShown)
-			body.add(pickRow(worn, swaps.isEmpty() ? "no other item<br>changes the result" : "current", true, null, null));
+			swapList.add(pickRow(worn, swaps.isEmpty() ? (searched ? "no item for this style<br>matches the search" : "no other item<br>changes the result") : "current", true, null, null));
 	}
 
 	/** The item the open slot shows: a blowpipe's darts in the ammo slot. */
@@ -614,6 +661,18 @@ class ResultView extends JPanel
 			{
 				line(box, "Doesn't fit one inventory: fewer kills per trip", "tripOverflow", null)
 					.setForeground(Theme.color("warning"));
+			}
+		}
+		// A god no usable item covers has nothing in the supplies or the bank layout, so say so here.
+		for (GodWarsProtection.Need need : results.getGodItems() == null ? Collections.<GodWarsProtection.Need>emptyList()
+			: results.getGodItems())
+		{
+			if (need.getItems().isEmpty() && !need.covered(setup))
+			{
+				JLabel missing = line(box, "", "missingGodItem", Sidebar.tip("Not owned, excluded or not wearable in this search"));
+				missing.setText(Sidebar.html("No " + GameData.titleCase(need.getGod()) + " item: its followers will attack",
+					STAT_WRAP_WIDTH));
+				missing.setForeground(Theme.color("warning"));
 			}
 		}
 		divide(box, first);
@@ -799,6 +858,16 @@ class ResultView extends JPanel
 		label.setToolTipText("Cost minus owned = to buy; " + (unpriced > 0 ? "unpriced left out"
 			: ammoCount > 0 ? "ammo x" + ammoCount + " included" : "ammo not counted"));
 		box.add(label, BorderLayout.CENTER);
+		if (results.getDeathRisk() != null)
+		{
+			long risk = results.getDeathRisk().applyAsLong(selected);
+			JLabel line = stat("Risk: <font color='#FFD24D'>" + (risk == Long.MAX_VALUE ? "unknown" : Budget.format(risk))
+				+ "</font> lost on death");
+			line.setName("wildernessRisk");
+			line.setHorizontalAlignment(JLabel.CENTER);
+			line.setToolTipText("Value plus repair fees, minus items kept on death");
+			box.add(line, BorderLayout.SOUTH);
+		}
 		return box;
 	}
 

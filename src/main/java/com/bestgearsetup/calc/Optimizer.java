@@ -324,14 +324,26 @@ public class Optimizer
 	 */
 	public List<Setup> swaps(Setup setup, Slot slot, int count)
 	{
+		return swaps(setup, slot, count, "");
+	}
+
+	/**
+	 * Like {@link #swaps(Setup, Slot, int)}; with a {@code search}, only the items whose names contain it that suit the
+	 * setup's combat style, the best {@code count} of them whichever side of the worn item they fall.
+	 */
+	public List<Setup> swaps(Setup setup, Slot slot, int count, String search)
+	{
 		Combat cls = setup.getCombatClass();
 		bind(cls);
 		Outfit worn = setup.getLoadout();
 		double current = calculate(worn).getDps();
+		String query = search.trim().toLowerCase(Locale.ROOT);
 		List<Found> above = new ArrayList<>();
 		List<Found> below = new ArrayList<>();
 		for (Gear item : swapCandidates(worn, slot, cls))
 		{
+			if (!query.isEmpty() && (!item.getName().toLowerCase(Locale.ROOT).contains(query) || !suits(item, cls)))
+				continue;
 			Outfit l = item == worn.get(slot) || item == worn.getLoadedAmmo() ? null : swapped(worn, slot, item, cls);
 			double score = l == null ? 0 : calculate(l).getDps();
 			if (score > 0 && Math.abs(score - current) > EPS)
@@ -341,7 +353,10 @@ public class Optimizer
 		below.sort(Comparator.comparingDouble((Found f) -> -f.getScore()).thenComparingLong(Found::getCost));
 		distinctScores(above);
 		distinctScores(below);
-		int fromAbove = Math.min(above.size(), Math.max(count / 2, count - below.size()));
+		// A search shows its best matches: every better one first, from the best down.
+		if (!query.isEmpty())
+			Collections.reverse(above);
+		int fromAbove = Math.min(above.size(), query.isEmpty() ? Math.max(count / 2, count - below.size()) : count);
 		List<Found> chosen = new ArrayList<>(above.subList(0, fromAbove));
 		chosen.addAll(below.subList(0, Math.min(below.size(), count - fromAbove)));
 		List<Setup> out = new ArrayList<>();
@@ -349,6 +364,19 @@ public class Optimizer
 			out.add(swapped(setup, f.getLoadout(), cls, slot));
 		out.sort(Comparator.comparingDouble((Setup r) -> -r.getDps().getDps()));
 		return out;
+	}
+
+	/**
+	 * Whether gear suits the combat style: nothing below zero for its attack, and some bonus for it unless the item has
+	 * none for any style (a prayer or defence piece). Melee armour has no place in a magic search.
+	 */
+	static boolean suits(Gear item, Combat cls)
+	{
+		int melee = Math.max(item.getStabBonus(), Math.max(item.getSlashBonus(), item.getCrushBonus()));
+		boolean[] offence = {melee > 0 || item.getMeleeStr() > 0, item.getRangedBonus() > 0 || item.getRangedStr() > 0,
+			item.getMagicBonus() > 0 || item.getMagicStr() > 0};
+		int attack = cls == Combat.MELEE ? melee : cls == Combat.RANGED ? item.getRangedBonus() : item.getMagicBonus();
+		return attack >= 0 && (offence[cls.ordinal()] || !(offence[0] || offence[1] || offence[2]));
 	}
 
 	/** The per-class state {@link #optimize} sets, for recalculations outside a search. */
@@ -2989,9 +3017,37 @@ public class Optimizer
 	/** GP lost dying with the loadouts carried together: every item's risk value but the most valuable ones kept. */
 	long lostOnDeath(Outfit... loadouts)
 	{
-		long[] values = riskValues(loadouts);
+		return lost(riskValues(loadouts), settings.getMaxExpensiveItems());
+	}
+
+	/**
+	 * GP a found setup loses dying in the Wilderness, its spec items included: each item's {@code price} plus repair
+	 * fee, but for the {@code kept} most valuable; {@link Long#MAX_VALUE} when an item lost has no price.
+	 */
+	public static long lostOnDeath(Setup setup, int kept, ToLongFunction<Gear> price)
+	{
+		Map<Integer, Gear> items = new HashMap<>();
+		Outfit l = setup.getLoadout();
+		for (Slot slot : SLOTS)
+			if (l.get(slot) != null)
+				items.put(l.get(slot).getId(), l.get(slot));
+		SpecialPlan special = setup.getSpecial();
+		if (special != null)
+			for (Gear item : Arrays.asList(special.getWeapon(), special.getOffhand(), special.getAmmo()))
+				if (item != null)
+					items.put(item.getId(), item);
+		return lost(items.values().stream().mapToLong(item ->
+		{
+			long value = price.applyAsLong(item);
+			return ItemCosts.isKnown(value) ? value + ItemCosts.pvpRepairCost(item) : Long.MAX_VALUE;
+		}).map(v -> -v).sorted().map(v -> -v).toArray(), kept);
+	}
+
+	/** The sum of the risk values (highest first) after the {@code kept} most valuable. */
+	private static long lost(long[] values, int kept)
+	{
 		long lost = 0;
-		for (int i = Math.max(0, settings.getMaxExpensiveItems()); i < values.length; i++)
+		for (int i = Math.max(0, kept); i < values.length; i++)
 		{
 			if (values[i] == Long.MAX_VALUE)
 				return Long.MAX_VALUE;

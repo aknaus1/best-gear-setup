@@ -42,18 +42,18 @@ public class FightOptionsPanelTest
 		{
 			FightOptionsPanel panel = new FightOptionsPanel(plugin, new Options() {},
 				com.bestgearsetup.ConfigItemsForTests.items());
-			assertFalse(control(panel, "limitWildernessRiskRow").isVisible());
-			assertFalse(control(panel, "maxExpensiveItemsRow").isVisible());
-			assertFalse(control(panel, "expensiveItemThresholdRow").isVisible());
-			assertFalse(control(panel, "maxTotalRiskRow").isVisible());
+			assertFalse(control(panel, "limitWildernessRiskRow").isEnabled());
+			assertFalse(control(panel, "maxExpensiveItemsRow").isEnabled());
+			assertFalse(control(panel, "expensiveItemThresholdRow").isEnabled());
+			assertFalse(control(panel, "maxTotalRiskRow").isEnabled());
 			assertTrue(writes.isEmpty());
 			((JCheckBox) control(panel, "wilderness")).doClick();
-			assertTrue(control(panel, "limitWildernessRiskRow").isVisible());
-			assertFalse(control(panel, "maxExpensiveItemsRow").isVisible());
+			assertTrue(control(panel, "limitWildernessRiskRow").isEnabled());
+			assertFalse(control(panel, "maxExpensiveItemsRow").isEnabled());
 			((JCheckBox) control(panel, "limitWildernessRisk")).doClick();
-			assertTrue(control(panel, "maxExpensiveItemsRow").isVisible());
-			assertTrue(control(panel, "expensiveItemThresholdRow").isVisible());
-			assertTrue(control(panel, "maxTotalRiskRow").isVisible());
+			assertTrue(control(panel, "maxExpensiveItemsRow").isEnabled());
+			assertTrue(control(panel, "expensiveItemThresholdRow").isEnabled());
+			assertTrue(control(panel, "maxTotalRiskRow").isEnabled());
 			assertEquals(3, ((JSpinner) control(panel, "maxExpensiveItems")).getValue());
 			JTextField totalRisk = (JTextField) control(panel, "maxTotalRisk");
 			assertEquals("0", totalRisk.getText());
@@ -68,10 +68,10 @@ public class FightOptionsPanelTest
 			assertEquals(0, writes.get("maxExpensiveItems"));
 			assertEquals("500k", writes.get("expensiveItemThreshold"));
 			((JCheckBox) control(panel, "wilderness")).doClick();
-			assertFalse(control(panel, "limitWildernessRiskRow").isVisible());
-			assertFalse(control(panel, "maxExpensiveItemsRow").isVisible());
-			assertFalse(control(panel, "expensiveItemThresholdRow").isVisible());
-			assertFalse(control(panel, "maxTotalRiskRow").isVisible());
+			assertFalse(control(panel, "limitWildernessRiskRow").isEnabled());
+			assertFalse(control(panel, "maxExpensiveItemsRow").isEnabled());
+			assertFalse(control(panel, "expensiveItemThresholdRow").isEnabled());
+			assertFalse(control(panel, "maxTotalRiskRow").isEnabled());
 			assertEquals("500k", threshold.getText());
 		});
 	}
@@ -106,40 +106,44 @@ public class FightOptionsPanelTest
 		{
 			FightOptionsPanel panel = new FightOptionsPanel(plugin, config, com.bestgearsetup.ConfigItemsForTests.items());
 			panel.setTarget(target("wolf"));
-			assertFalse(control(panel, "raidScalingSection").getParent().isVisible());
+			// Every option stays in view: what this target doesn't use is dimmed, its hover saying why.
+			assertTrue(control(panel, "raidScalingSection").getParent().isVisible());
+			assertTrue(control(panel, "toaRaidLevelRow").isVisible());
+			assertFalse(control(panel, "toaRaidLevelRow").isEnabled());
+			assertEquals("Only for Tombs of Amascut", ((javax.swing.JComponent) control(panel, "toaRaidLevel")).getToolTipText());
 			assertTrue(control(panel, "protectionSection") == null);
 			for (String key : Arrays.asList("toaRaidLevel", "toaPathLevel", "raidPartySize", "coxChallengeMode",
 				"miningLevel", "aoeTargets", "forinthrySurge"))
 			{
-				assertFalse(key, control(panel, key + "Row").isVisible());
+				assertFalse(key, control(panel, key + "Row").isEnabled());
 			}
-			assertTrue(control(panel, "killsPerTripRow").isVisible());
+			assertTrue(control(panel, "killsPerTripRow").isEnabled());
 			// One run is the trip in wave and challenge fights, and a raid hands out its own supplies.
 			panel.setTarget(target("tztok-jad"));
-			assertFalse(control(panel, "killsPerTripRow").isVisible());
+			assertFalse(control(panel, "killsPerTripRow").isEnabled());
 			panel.setTarget(target("kephri", "tombs of amascut"));
-			assertFalse(control(panel, "killsPerTripRow").isVisible());
+			assertFalse(control(panel, "killsPerTripRow").isEnabled());
 			assertTrue(control(panel, "raidScalingSection").getParent().isVisible());
-			assertTrue(control(panel, "toaRaidLevelRow").isVisible());
-			assertTrue(control(panel, "toaPathLevelRow").isVisible());
-			assertTrue(control(panel, "raidPartySizeRow").isVisible());
-			assertFalse(control(panel, "coxChallengeModeRow").isVisible());
+			assertTrue(control(panel, "toaRaidLevelRow").isEnabled());
+			assertTrue(control(panel, "toaPathLevelRow").isEnabled());
+			assertTrue(control(panel, "raidPartySizeRow").isEnabled());
+			assertFalse(control(panel, "coxChallengeModeRow").isEnabled());
 			panel.setTarget(target("elidinis' warden", "tombs of amascut"));
-			assertTrue(control(panel, "toaRaidLevelRow").isVisible());
-			assertFalse(control(panel, "toaPathLevelRow").isVisible());
+			assertTrue(control(panel, "toaRaidLevelRow").isEnabled());
+			assertFalse(control(panel, "toaPathLevelRow").isEnabled());
 			panel.setTarget(target("guardian", "xerician"));
-			assertTrue(control(panel, "miningLevelRow").isVisible());
-			assertTrue(control(panel, "coxChallengeModeRow").isVisible());
-			assertFalse(control(panel, "toaRaidLevelRow").isVisible());
+			assertTrue(control(panel, "miningLevelRow").isEnabled());
+			assertTrue(control(panel, "coxChallengeModeRow").isEnabled());
+			assertFalse(control(panel, "toaRaidLevelRow").isEnabled());
 			panel.setTarget(target("vorkath", "dragon"));
 			assertTrue(control(panel, "protectionSection") == null);
-			assertFalse(control(panel, "raidScalingSection").getParent().isVisible());
+			assertTrue(control(panel, "raidScalingSection").getParent().isVisible());
 			assertTrue(control(panel, "antifireRow") == null);
 			// The boss phase is picked below the monster search instead.
 			assertTrue(control(panel, "encounterPhaseRow") == null);
 			assertTrue(writes.isEmpty());
 			((JCheckBox) control(panel, "aoe")).doClick();
-			assertTrue(control(panel, "aoeTargetsRow").isVisible());
+			assertTrue(control(panel, "aoeTargetsRow").isEnabled());
 		});
 	}
 
@@ -185,10 +189,10 @@ public class FightOptionsPanelTest
 			JButton toggle = (JButton) control(panel, "preparationToggle");
 			assertEquals("Pre-fight preparation (1)", toggle.getText());
 			assertEquals(2, ((JSpinner) control(panel, "specDwh")).getValue());
-			assertFalse("Tome only applies with Vulnerability", control(panel, "specTomeOfWaterRow").isVisible());
+			assertFalse("Tome only applies with Vulnerability", control(panel, "specTomeOfWaterRow").isEnabled());
 			((JCheckBox) control(panel, "specVulnerability")).doClick();
 			assertEquals(true, writes.get("specVulnerability"));
-			assertTrue(control(panel, "specTomeOfWaterRow").isVisible());
+			assertTrue(control(panel, "specTomeOfWaterRow").isEnabled());
 			assertEquals("Pre-fight preparation (2)", toggle.getText());
 			((JSpinner) control(panel, "specBgsDamage")).setValue(40);
 			assertEquals(40, writes.get("specBgsDamage"));
@@ -264,13 +268,13 @@ public class FightOptionsPanelTest
 			panel.setTarget(target("mammoth"));
 			assertTrue(wilderness.isSelected());
 			assertFalse("The search forces it, so it can't be turned off", wilderness.isEnabled());
-			assertTrue(control(panel, "limitWildernessRiskRow").isVisible());
+			assertTrue(control(panel, "limitWildernessRiskRow").isEnabled());
 			panel.setTarget(target("revenant knight"));
-			assertTrue(control(panel, "forinthrySurgeRow").isVisible());
+			assertTrue(control(panel, "forinthrySurgeRow").isEnabled());
 			panel.setTarget(target("wolf"));
 			assertFalse("Back to the saved value", wilderness.isSelected());
 			assertTrue(wilderness.isEnabled());
-			assertFalse(control(panel, "limitWildernessRiskRow").isVisible());
+			assertFalse(control(panel, "limitWildernessRiskRow").isEnabled());
 			assertTrue(writes.isEmpty());
 		});
 	}
