@@ -225,7 +225,7 @@ class BankView
 	/** Client thread: switch from any bank tab/search into a temporary equipment tab. */
 	boolean show()
 	{
-		Widget bank = client.getWidget(InterfaceID.Bankmain.ITEMS);
+		Widget bank = items();
 		// The store is closed server-side by its button; plugins may not click it, and leaving it open behind
 		// the layout would stop deposits working (as in Bank Tags).
 		if (bank == null || bank.isHidden() || isPotionStoreOpen() || bank.getOnInvTransmitListener() == null
@@ -258,7 +258,7 @@ class BankView
 		{
 			clear();
 		}
-		else if (isActive())
+		else if (active)
 		{
 			bankSearch.layoutBank();
 		}
@@ -267,9 +267,8 @@ class BankView
 	/** Client thread: release our view and restore normal bank search and dragging. */
 	void clear()
 	{
-		boolean reset = isActive();
-		active = false;
-		restoreDragging();
+		boolean reset = active;
+		deactivate();
 		if (reset)
 		{
 			bankSearch.layoutBank();
@@ -285,7 +284,7 @@ class BankView
 	@Subscribe(priority = -1)
 	public void onScriptCallbackEvent(ScriptCallbackEvent event)
 	{
-		if (!isActive() || client.getWidget(InterfaceID.Bankmain.ITEMS) == null)
+		if (!active || items() == null)
 		{
 			return;
 		}
@@ -321,8 +320,7 @@ class BankView
 		if (event.getScriptId() == ScriptID.BANKMAIN_SEARCH_TOGGLE)
 		{
 			// Let a normal search open on its first click, without rebuilding inside the script VM.
-			active = false;
-			restoreDragging();
+			deactivate();
 		}
 		else if (event.getScriptId() == ScriptID.BANKMAIN_BUILD)
 		{
@@ -333,7 +331,7 @@ class BankView
 				active = false;
 			}
 		}
-		else if (event.getScriptId() == ScriptID.BANKMAIN_FINISHBUILDING && isActive())
+		else if (event.getScriptId() == ScriptID.BANKMAIN_FINISHBUILDING && active)
 		{
 			int height = arrangeItems();
 			if (height >= 0)
@@ -348,7 +346,7 @@ class BankView
 	@Subscribe(priority = -1)
 	public void onScriptPostFired(ScriptPostFired event)
 	{
-		if (event.getScriptId() != ScriptID.BANKMAIN_FINISHBUILDING || !isActive())
+		if (event.getScriptId() != ScriptID.BANKMAIN_FINISHBUILDING || !active)
 		{
 			return;
 		}
@@ -361,7 +359,7 @@ class BankView
 
 	private int arrangeItems()
 	{
-		Widget bank = client.getWidget(InterfaceID.Bankmain.ITEMS);
+		Widget bank = items();
 		if (bank == null || bank.getChildren() == null)
 		{
 			return -1;
@@ -482,11 +480,17 @@ class BankView
 		return cells;
 	}
 
+	/** The bank's scrolling item area, or null while the bank is closed. */
+	private Widget items()
+	{
+		return client.getWidget(InterfaceID.Bankmain.ITEMS);
+	}
+
 	/** Client thread. The bank's scrolling item area while the layout shows; null otherwise. */
 	Widget itemArea()
 	{
-		Widget bank = client.getWidget(InterfaceID.Bankmain.ITEMS);
-		return !isActive() || bank == null || bank.isHidden() ? null : bank;
+		Widget bank = items();
+		return !active || bank == null || bank.isHidden() ? null : bank;
 	}
 
 	/** The bank's unused item slots, after its real stacks and before the tab headings. */
@@ -541,6 +545,13 @@ class BankView
 		item.setDragDeadTime(Integer.MAX_VALUE);
 	}
 
+	/** Leaves the layout: the bank's own tabs and searches take over. */
+	private void deactivate()
+	{
+		active = false;
+		restoreDragging();
+	}
+
 	/** Restores dragging and empties the spare slots showing repeated entries. */
 	private void restoreDragging()
 	{
@@ -564,7 +575,7 @@ class BankView
 	public void onMenuOptionClicked(MenuOptionClicked event)
 	{
 		// A repeated entry's game-built op names its spare slot; point it at the real stack, as Bank Tags does.
-		if (isActive() && event.getParam1() == InterfaceID.Bankmain.ITEMS)
+		if (active && event.getParam1() == InterfaceID.Bankmain.ITEMS)
 		{
 			for (Map.Entry<Widget, Widget> copy : copies.entrySet())
 			{
@@ -579,8 +590,7 @@ class BankView
 		if (option.startsWith("View tab") || option.startsWith("View tag tab")
 			|| option.equals("View all items") || option.startsWith("Potion store"))
 		{
-			active = false;
-			restoreDragging();
+			deactivate();
 		}
 	}
 
@@ -594,7 +604,7 @@ class BankView
 		// After bankmain_init, where Bank Tags opens its remembered tab; retried until the bank can take a layout.
 		clientThread.invokeLater(() ->
 		{
-			Widget bank = client.getWidget(InterfaceID.Bankmain.ITEMS);
+			Widget bank = items();
 			if (bank != null && (bank.isHidden() || bank.getOnInvTransmitListener() == null))
 			{
 				return false;
@@ -613,8 +623,7 @@ class BankView
 		if (event.getGroupId() == InterfaceID.BANKMAIN && event.isUnload())
 		{
 			reopen = active;
-			active = false;
-			restoreDragging();
+			deactivate();
 		}
 	}
 }
