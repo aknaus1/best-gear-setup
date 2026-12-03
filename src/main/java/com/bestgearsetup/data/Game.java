@@ -6,6 +6,7 @@ import com.google.gson.Gson;
 import java.util.*;
 import java.util.function.IntFunction;
 import java.util.function.IntPredicate;
+import java.util.stream.Stream;
 import lombok.Getter;
 
 /**
@@ -162,15 +163,7 @@ public class Game
 	 */
 	static boolean isExcluded(Gear item)
 	{
-		if (item.isLeagueEquipment())
-		{
-			return true;
-		}
-		if (item.getId() <= 0)
-		{
-			return true;
-		}
-		return EXCLUDED.matches(item.getName().toLowerCase(Locale.ROOT));
+		return item.isLeagueEquipment() || item.getId() <= 0 || EXCLUDED.matches(item.getName().toLowerCase(Locale.ROOT));
 	}
 
 	private void buildPrayers(Map<String, List<Prayer>> byCategory)
@@ -218,14 +211,7 @@ public class Game
 
 	private static boolean isGamePrayer(String name)
 	{
-		for (net.runelite.api.Prayer prayer : net.runelite.api.Prayer.values())
-		{
-			if (prayer.name().replace('_', ' ').equalsIgnoreCase(name))
-			{
-				return true;
-			}
-		}
-		return false;
+		return Arrays.stream(net.runelite.api.Prayer.values()).anyMatch(p -> p.name().replace('_', ' ').equalsIgnoreCase(name));
 	}
 
 	private static List<OffensivePrayer> toOffensive(List<Prayer> list)
@@ -351,13 +337,7 @@ public class Game
 		return name.toLowerCase(Locale.ROOT).replaceFirst("(\\s*\\([^()]*\\))+$", "").trim();
 	}
 
-	/** Case-insensitive substring search over all equipment names, one entry per item id. */
-	public List<Gear> searchItems(String query, int limit)
-	{
-		return searchItems(query, limit, null);
-	}
-
-	/** As {@link #searchItems(String, int)}, limited to one equipment slot (null for every slot). */
+	/** Case-insensitive substring search over equipment names, one entry per item id, in one slot (null for every slot). */
 	public List<Gear> searchItems(String query, int limit, Slot only)
 	{
 		String q = query == null ? "" : query.toLowerCase(Locale.ROOT).trim();
@@ -431,21 +411,7 @@ public class Game
 				candidates[tier] = m;
 			}
 		}
-		for (Summary candidate : normal)
-		{
-			if (candidate != null)
-			{
-				return candidate;
-			}
-		}
-		for (Summary candidate : special)
-		{
-			if (candidate != null)
-			{
-				return candidate;
-			}
-		}
-		return null;
+		return Stream.of(normal, special).flatMap(Arrays::stream).filter(Objects::nonNull).findFirst().orElse(null);
 	}
 
 	/**
@@ -483,15 +449,7 @@ public class Game
 	/** 0 for an exact match, 1 for a prefix, 2 for a substring, 3 for none. */
 	private static int matchRank(String name, String q)
 	{
-		if (name.equals(q))
-		{
-			return 0;
-		}
-		if (name.startsWith(q))
-		{
-			return 1;
-		}
-		return name.contains(q) ? 2 : 3;
+		return name.equals(q) ? 0 : name.startsWith(q) ? 1 : name.contains(q) ? 2 : 3;
 	}
 
 	/**
@@ -500,17 +458,7 @@ public class Game
 	 */
 	public MonsterGroup groupOf(Summary monster, boolean bossesOnly)
 	{
-		if (bossesOnly)
-		{
-			for (MonsterGroup group : bossGroups)
-			{
-				if (group.contains(monster))
-				{
-					return group;
-				}
-			}
-		}
-		for (MonsterGroup group : groups)
+		for (MonsterGroup group : bossesOnly ? Iterables.concat(bossGroups, groups) : groups)
 		{
 			if (group.contains(monster))
 			{

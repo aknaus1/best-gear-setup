@@ -194,12 +194,6 @@ public final class EquipmentRequirements
 			this.combat = combat;
 		}
 
-		/** Unresolved or review-only items must not become unrestricted in a local catalogue. */
-		public boolean isResolved()
-		{
-			return source != Source.UNRESOLVED && source != Source.REVIEW_REQUIRED;
-		}
-
 		/**
 		 * Raise the item's levels to any stricter level this resolution states, never lowering one. Used for
 		 * the live cache over the bundled snapshot, whose levels already include the reviewed rules.
@@ -223,25 +217,6 @@ public final class EquipmentRequirements
 		{
 			return new int[]{item.getAttackReq(), item.getDefenceReq(), item.getStrengthReq(), item.getHitpointsReq(),
 				item.getRangedReq(), item.getPrayerReq(), item.getMagicReq(), item.getSlayerReq(), item.getCombatReq()};
-		}
-
-		/** Apply a resolved combat-skill vector, returning false without mutation for a gap. */
-		public boolean applyTo(Gear item)
-		{
-			if (!isResolved())
-			{
-				return false;
-			}
-			item.setAttackReq(requirements.getOrDefault("attack", 1));
-			item.setDefenceReq(requirements.getOrDefault("defence", 1));
-			item.setStrengthReq(requirements.getOrDefault("strength", 1));
-			item.setHitpointsReq(requirements.getOrDefault("hitpoints", 1));
-			item.setRangedReq(requirements.getOrDefault("ranged", 1));
-			item.setPrayerReq(requirements.getOrDefault("prayer", 1));
-			item.setMagicReq(requirements.getOrDefault("magic", 1));
-			item.setSlayerReq(requirements.getOrDefault("slayer", 1));
-			item.setCombatReq(combat);
-			return true;
 		}
 	}
 

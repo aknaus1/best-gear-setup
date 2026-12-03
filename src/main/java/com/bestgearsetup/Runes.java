@@ -8,7 +8,6 @@ import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.runelite.api.gameval.ItemID;
-import net.runelite.api.gameval.SpriteID;
 
 /**
  * The rune types a setup's combat and support spells consume, less any the equipped staff or tome
@@ -32,7 +31,8 @@ final class Runes
 	private static final List<String> RUNE_NAMES = List.of("air", "water", "earth", "fire", "mind", "chaos", "death",
 		"blood", "soul", "wrath", "cosmic");
 	private static final Map<String, Map<Integer, Integer>> SPELLS = new HashMap<>();
-	private static final Map<String, Integer> SPRITES = new HashMap<>();
+	/** Spellbook icons of the combat spells. */
+	private static final Map<String, Integer> SPRITES = Names.exact("spell sprites");
 	/** Rune pouches, best first; the bank can't see the runes inside them. */
 	static final List<Integer> POUCHES = Collections.unmodifiableList(Arrays.asList(ItemID.DIVINE_RUNE_POUCH,
 		ItemID.DIVINE_RUNE_POUCH_TROUVER, ItemID.BH_RUNE_POUCH, ItemID.BH_RUNE_POUCH_TROUVER));
@@ -63,60 +63,6 @@ final class Runes
 			}
 			STAFF_ELEMENTS.put(row.getAsJsonArray().get(0).getAsString(), runes);
 		}
-		// Standard spellbook
-		SPRITES.put("wind strike", SpriteID.Magicon.WIND_STRIKE);
-		SPRITES.put("water strike", SpriteID.Magicon.WATER_STRIKE);
-		SPRITES.put("earth strike", SpriteID.Magicon.EARTH_STRIKE);
-		SPRITES.put("fire strike", SpriteID.Magicon.FIRE_STRIKE);
-		SPRITES.put("wind bolt", SpriteID.Magicon.WIND_BOLT);
-		SPRITES.put("water bolt", SpriteID.Magicon.WATER_BOLT);
-		SPRITES.put("earth bolt", SpriteID.Magicon.EARTH_BOLT);
-		SPRITES.put("fire bolt", SpriteID.Magicon.FIRE_BOLT);
-		SPRITES.put("wind blast", SpriteID.Magicon.WIND_BLAST);
-		SPRITES.put("water blast", SpriteID.Magicon.WATER_BLAST);
-		SPRITES.put("earth blast", SpriteID.Magicon.EARTH_BLAST);
-		SPRITES.put("fire blast", SpriteID.Magicon.FIRE_BLAST);
-		SPRITES.put("wind wave", SpriteID.Magicon.WIND_WAVE);
-		SPRITES.put("water wave", SpriteID.Magicon.WATER_WAVE);
-		SPRITES.put("earth wave", SpriteID.Magicon.EARTH_WAVE);
-		SPRITES.put("fire wave", SpriteID.Magicon.FIRE_WAVE);
-		SPRITES.put("wind surge", SpriteID.Magicon2.WIND_SURGE);
-		SPRITES.put("water surge", SpriteID.Magicon2.WATER_SURGE);
-		SPRITES.put("earth surge", SpriteID.Magicon2.EARTH_SURGE);
-		SPRITES.put("fire surge", SpriteID.Magicon2.FIRE_SURGE);
-		SPRITES.put("crumble undead", SpriteID.Magicon.CRUMBLE_UNDEAD);
-		SPRITES.put("iban blast", SpriteID.Magicon.IBAN_BLAST);
-		SPRITES.put("magic dart", SpriteID.Magicon2.MAGIC_DART);
-		SPRITES.put("saradomin strike", SpriteID.Magicon.SARADOMIN_STRIKE);
-		SPRITES.put("claws of guthix", SpriteID.Magicon.CLAWS_OF_GUTHIX);
-		SPRITES.put("flames of zamorak", SpriteID.Magicon.FLAMES_OF_ZAMORAK);
-
-		// Ancient spellbook
-		SPRITES.put("smoke rush", SpriteID.Magicon2.SMOKE_RUSH);
-		SPRITES.put("shadow rush", SpriteID.Magicon2.SHADOW_RUSH);
-		SPRITES.put("blood rush", SpriteID.Magicon2.BLOOD_RUSH);
-		SPRITES.put("ice rush", SpriteID.Magicon2.ICE_RUSH);
-		SPRITES.put("smoke burst", SpriteID.Magicon2.SMOKE_BURST);
-		SPRITES.put("shadow burst", SpriteID.Magicon2.SHADOW_BURST);
-		SPRITES.put("blood burst", SpriteID.Magicon2.BLOOD_BURST);
-		SPRITES.put("ice burst", SpriteID.Magicon2.ICE_BURST);
-		SPRITES.put("smoke blitz", SpriteID.Magicon2.SMOKE_BLITZ);
-		SPRITES.put("shadow blitz", SpriteID.Magicon2.SHADOW_BLITZ);
-		SPRITES.put("blood blitz", SpriteID.Magicon2.BLOOD_BLITZ);
-		SPRITES.put("ice blitz", SpriteID.Magicon2.ICE_BLITZ);
-		SPRITES.put("smoke barrage", SpriteID.Magicon2.SMOKE_BARRAGE);
-		SPRITES.put("shadow barrage", SpriteID.Magicon2.SHADOW_BARRAGE);
-		SPRITES.put("blood barrage", SpriteID.Magicon2.BLOOD_BARRAGE);
-		SPRITES.put("ice barrage", SpriteID.Magicon2.ICE_BARRAGE);
-
-		// Arceuus spellbook
-		SPRITES.put("ghostly grasp", SpriteID.MagicNecroOn.GHOSTLY_GRASP);
-		SPRITES.put("skeletal grasp", SpriteID.MagicNecroOn.SKELETAL_GRASP);
-		SPRITES.put("undead grasp", SpriteID.MagicNecroOn.UNDEAD_GRASP);
-		SPRITES.put("inferior demonbane", SpriteID.MagicNecroOn.INFERIOR_DEMONBANE);
-		SPRITES.put("superior demonbane", SpriteID.MagicNecroOn.SUPERIOR_DEMONBANE);
-		SPRITES.put("dark demonbane", SpriteID.MagicNecroOn.DARK_DEMONBANE);
-
 		SUBSTITUTES.put(AIR, Arrays.asList(ItemID.MISTRUNE, ItemID.DUSTRUNE, ItemID.SMOKERUNE));
 		SUBSTITUTES.put(WATER, Arrays.asList(ItemID.MISTRUNE, ItemID.MUDRUNE, ItemID.STEAMRUNE));
 		SUBSTITUTES.put(EARTH, Arrays.asList(ItemID.DUSTRUNE, ItemID.MUDRUNE, ItemID.LAVARUNE));
@@ -124,7 +70,6 @@ final class Runes
 			ItemID.LAVARUNE));
 		SUBSTITUTES.put(SOUL, Collections.singletonList(ItemID.AETHERRUNE));
 		SUBSTITUTES.put(COSMIC, Collections.singletonList(ItemID.AETHERRUNE));
-
 	}
 
 	private Runes()
