@@ -145,6 +145,10 @@ the Plugin Hub.
   empty field puts back the usual words. The labels are saved, exported and imported with Custom, kept by Start
   from and Surprise me, and the Getting started guide names the buttons by them. Export now escapes quotes in theme
   values.
+- Archive Guardian attacks for the "Target's attacks" defence fill: flying, its ranged rocks at the tank (up to
+  50+, its main attack, weighted double), the melee slam when someone steps under it and the enraged magic hyper beam
+  (99+), where the Wiki infobox gave only crush; grounded, its landing slam (up to 30 beside it). Its prayer notes
+  mention both slams.
 
 ## 1.1.4 (released 2026-11-25)
 
