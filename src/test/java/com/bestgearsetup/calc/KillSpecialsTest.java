@@ -197,6 +197,29 @@ public class KillSpecialsTest
 	}
 
 	@Test
+	public void aWhatIfSwapTheBudgetCantCoverKeepsTheSpecial()
+	{
+		Gear dearHelm = item(201, "dear helm", Slot.HEAD);
+		dearHelm.setMeleeStr(25);
+		dearHelm.setPrice(20_000_000);
+		Monster target = monster(100, 20);
+		target.setHitpoints(300);
+		CombatContext ctx = TestFactories.combatContext(target, PlayerLevels.maxed(), false, true, piety());
+		OptimizerSettings settings = OptimizerSettings.builder().mode(SearchMode.BUDGET).budget(50_000_000).killSpecials(true)
+			.spellbooks(Collections.singleton("standard")).build();
+		// Found before the dear helm was on offer; the panel's swaps then come from a fresh optimiser.
+		Setup found = withWeapon(Optimizers.of(TestData.gameData(Arrays.asList(sword, claws, helm), Collections.emptyList()), ctx,
+			settings, owned::contains, Gear::getPrice).optimize(Combat.MELEE, () -> false, done -> { }), sword);
+		assertEquals(claws, found.getSpecial().getWeapon());
+		// The helm and the claws together are over budget, but the what-if keeps the found setup's special.
+		Setup swap = Optimizers.of(TestData.gameData(Arrays.asList(sword, claws, helm, dearHelm), Collections.emptyList()), ctx,
+			settings, owned::contains, Gear::getPrice).swaps(found, Slot.HEAD, 4).get(0);
+		assertEquals(dearHelm, swap.getLoadout().get(Slot.HEAD));
+		assertEquals(claws, swap.getSpecial().getWeapon());
+		assertTrue(swap.getDps().getDps() > found.getDps().getDps());
+	}
+
+	@Test
 	public void aWeaponWithItsOwnSpecNeedsNoSwitch()
 	{
 		owned.add(claws.getId());

@@ -122,6 +122,7 @@ public class ThemeTest
 		assertEquals(null, Theme.check("{\"wiki\": \"ribbon\", \"sparkles\": \"lots\", \"card\": \"#123456\"}"));
 		assertTrue("JSON with no theme keys isn't a theme", Theme.check("{}").contains("isn't a theme"));
 		assertTrue(Theme.check("{\"sparkles\": \"lots\"}").contains("isn't a theme"));
+		assertTrue("a note alone isn't a theme", Theme.check("{\"_comment\": \"hello\"}").contains("isn't a theme"));
 		assertEquals("an export of a Custom that is all Classic has only its comment", null,
 			Theme.check(Theme.export(Theme.CUSTOM)));
 	}
@@ -468,6 +469,31 @@ public class ThemeTest
 			}
 		}
 		return found;
+	}
+
+	@Test
+	public void restylesKeepTheBackButtonsFontAndRecolourTheWarnings() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() ->
+		{
+			Sidebar panel = sidebar();
+			Monster monster = new Monster();
+			monster.setName("Vorkath");
+			Map<Style.Type, List<Setup>> byType = new EnumMap<>(Style.Type.class);
+			byType.put(Style.Type.SLASH, Collections.singletonList(setup("Dragon hunter lance", 13)));
+			panel.showResults(com.bestgearsetup.TestResults.of(monster, 750, byType, Collections.emptyList(), Collections.emptyMap(),
+				Collections.emptyMap(), false, Collections.emptyList(), false, false, Collections.singletonList("Careful")));
+			Theme.setCustom("{\"warning\": \"#123456\"}");
+			Theme.use(Theme.CUSTOM);
+			panel.applyTheme();
+			assertEquals(new Color(0x123456), all(panel).stream().filter(c -> "assumptionWarnings".equals(c.getName())).findFirst()
+				.get().getForeground());
+			List<java.awt.Component> backs = new java.util.ArrayList<>();
+			all(panel).stream().filter(c -> c.getName() != null && c.getName().endsWith("Back")).forEach(backs::add);
+			assertEquals(3, backs.size());
+			for (java.awt.Component back : backs)
+				assertEquals(back.getName(), Controls.plain(net.runelite.client.ui.FontManager.getRunescapeFont()), back.getFont());
+		});
 	}
 
 	@Test

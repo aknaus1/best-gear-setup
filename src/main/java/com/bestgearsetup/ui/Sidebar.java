@@ -23,6 +23,8 @@ public class Sidebar extends PluginPanel
 {
 	/** The shown results' view, whose trip supplies follow supply-only settings. */
 	ResultView resultView;
+	/** The shown results' warnings, recoloured with the theme; null when there are none. */
+	private JLabel assumptionWarnings;
 	/** The style tab picked for the current target, kept across recalculations; null opens on the best style. */
 	Style.Type pickedStyle;
 	private static final int MAX_SUGGESTIONS = 10;
@@ -544,7 +546,7 @@ public class Sidebar extends PluginPanel
 		back.setName(key + "Back");
 		Controls.secondary(back);
 		Controls.label(back, "backLabel");
-		back.setFont(Controls.plain(FontManager.getRunescapeFont()));
+		Controls.builtFont(back, Controls.plain(FontManager.getRunescapeFont()));
 		back.setHorizontalAlignment(SwingConstants.LEFT);
 		back.setIcon(new Controls.Chevron(Controls.Chevron.LEFT, "accent"));
 		back.setIconTextGap(6);
@@ -933,12 +935,14 @@ public class Sidebar extends PluginPanel
 		}
 		setStatus(status.toString());
 
+		assumptionWarnings = null;
 		if (!found.getWarnings().isEmpty())
 		{
 			JLabel warnings = new JLabel(html(found.getWarnings().stream().map(Sidebar::escape)
 				.collect(Collectors.joining("<br>"))));
 			warnings.setName("assumptionWarnings");
 			setSmall(warnings, Theme.color("warning"));
+			assumptionWarnings = warnings;
 			resultsPanel.add(left(warnings));
 			resultsPanel.add(spacer(4));
 		}
@@ -1018,6 +1022,8 @@ public class Sidebar extends PluginPanel
 		Controls.restyle(this);
 		tour.relabel();
 		statusLabel.setForeground(statusError ? ERROR_COLOR : Theme.color("muted"));
+		if (assumptionWarnings != null)
+			assumptionWarnings.setForeground(Theme.color("warning"));
 		refreshSupplies();
 		revalidate();
 		repaint();

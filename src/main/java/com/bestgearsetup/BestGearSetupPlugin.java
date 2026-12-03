@@ -142,6 +142,8 @@ public class BestGearSetupPlugin extends Plugin
 	volatile GameData gameData;
 	volatile Future<?> search;
 	final AtomicInteger searchGeneration = new AtomicInteger();
+	/** Work {@link #offThread} queued for the search thread. */
+	private final Queue<Runnable> recalculations = new ConcurrentLinkedQueue<>();
 	/** Bumped on startup and shutdown so loading work queued by an earlier run cannot publish into this one. */
 	final AtomicInteger lifecycle = new AtomicInteger();
 	private volatile Map<Integer, Long> prices = Collections.emptyMap();
@@ -277,8 +279,14 @@ public class BestGearSetupPlugin extends Plugin
 		{
 			requestGameData();
 		}
-		// Field Guide answers if it's running; if it starts later, its "ready" asks again.
-		askFieldGuideForShops();
+	}
+
+	/** Field Guide answers if it's running, once this plugin can hear it; if it starts later, its "ready" asks again. */
+	@Subscribe
+	public void onPluginChanged(PluginChanged event)
+	{
+		if (event.getPlugin() == this && event.isLoaded())
+			askFieldGuideForShops();
 	}
 
 	private void askFieldGuideForShops()
@@ -1168,7 +1176,8 @@ public class BestGearSetupPlugin extends Plugin
 			{ detectedNotes.add("Antifire: none owned, so an antifire potion is assumed against dragonfire."); }
 			Options settled = Assumptions.capture(assumptions, Collections.singletonMap("antifire", antifire));
 			search = executor.submit(() -> runSearch(data, summary, levels, rememberedLevels, prayerUnlocks,
-				eliteDiary, karuulmDungeon, mining, quotes, geQuotes, owned, quantities, generation, settled, liveRaid, detectedNotes, epoch, false));
+				eliteDiary, karuulmDungeon, mining, quotes, geQuotes, shops, owned, quantities, generation, settled, liveRaid,
+				detectedNotes, epoch, false));
 		});
 	}
 
@@ -1293,11 +1302,13 @@ public class BestGearSetupPlugin extends Plugin
 	/**
 	 * @param comparison whether this is the Best in slot search the shown results are compared with: its tabs go to
 	 * the style tabs' percentages, and a failure is only logged, as the shown results stay valid
-	 * @param geQuotes the Grand Exchange prices that comparison searches with; {@code quotes} without No GE's shop prices
+	 * @param geQuotes the Grand Exchange prices that comparison searches with, and Wilderness risk values;
+	 * {@code quotes} without No GE's shop prices
+	 * @param shops No GE's shop stock as {@code quotes} were priced with it, or null
 	 */
 	void runSearch(GameData data, Summary summary, PlayerLevels knownLevels, boolean rememberedLevels,
 		Set<String> prayerUnlocks, Boolean kourendElite, boolean karuulmDungeon, int mining, Map<Integer, Long> quotes,
-		Map<Integer, Long> geQuotes, Set<Integer> owned,
+		Map<Integer, Long> geQuotes, ShopStock shops, Set<Integer> owned,
 		Map<Integer, Long> quantities, int generation, Options config, LiveRaid liveRaid, List<String> detectedNotes, long epoch,
 		boolean comparison)
 	{
@@ -1317,7 +1328,7 @@ public class BestGearSetupPlugin extends Plugin
 
 			boolean eliteDiary = Boolean.TRUE.equals(kourendElite);
 			OptimizerSettings settings = buildSettings(config).toBuilder().kourendEliteDiary(eliteDiary)
-				.karuulmDungeon(karuulmDungeon).build();
+				.karuulmDungeon(karuulmDungeon).shopStock(shopStock(config, shops)).build();
 			Map<Combat, OffensivePrayer> prayers = new EnumMap<>(Combat.class);
 			Predicate<String> available = PrayerUnlocks.available(prayerUnlocks, config.excludedPrayers());
 			for (Combat cls : Combat.values())
@@ -1358,11 +1369,17 @@ public class BestGearSetupPlugin extends Plugin
 			SearchInputs inputs = SearchInputs.of(data, summary.getName(), levels, boosted, prayerUnlocks, eliteDiary,
 				karuulmDungeon, mining, liveRaid.maxCombat, quotes, owned, quantities, config);
 			List<List<Setup>> tabs = new ArrayList<>();
-			Function<Style.Type, Optimizer> optimizer = type -> new Optimizer(data, ctx,
-				settings.toBuilder().styles(EnumSet.of(type)).build(), owned::contains, id -> quantities.getOrDefault(id, 0L),
-				item -> price(quotes, item));
+			Function<Style.Type, Optimizer> optimizer = type ->
+			{
+				Optimizer o = new Optimizer(data, ctx, settings.toBuilder().styles(EnumSet.of(type)).build(), owned::contains,
+					id -> quantities.getOrDefault(id, 0L), item -> price(quotes, item));
+				o.setRiskPriceFn(item -> price(geQuotes, item));
+				return o;
+			};
 			for (int i = 0; i < types.size() && !cancelled.getAsBoolean(); i++)
 			{
+				if (comparison)
+					recalculate();
 				int tab = i;
 				Style.Type type = types.get(i);
 				DoubleConsumer done = fraction -> progress.update(tab, fraction);
@@ -1447,7 +1464,7 @@ public class BestGearSetupPlugin extends Plugin
 				// Best in slot search the style tabs compare with. Ownership only breaks ties there, so it is
 				// searched without any, and its cached tabs survive gear changes.
 				runSearch(data, summary, knownLevels, rememberedLevels, prayerUnlocks, kourendElite, karuulmDungeon, mining,
-					geQuotes, geQuotes, Collections.emptySet(), Collections.emptyMap(), generation, bestInSlot(config), liveRaid,
+					geQuotes, geQuotes, null, Collections.emptySet(), Collections.emptyMap(), generation, bestInSlot(config), liveRaid,
 					detectedNotes, epoch, true);
 			}
 		}
@@ -1505,23 +1522,33 @@ public class BestGearSetupPlugin extends Plugin
 		return found;
 	}
 
-	/** Runs calculator work for the shown results on the search thread, after any search in progress. */
-	public void offThread(Runnable work)
+	/**
+	 * Runs calculator work for the shown results on the search thread, after any search in progress but between the
+	 * Best in slot comparison's tabs; once a newer search starts, {@code dropped} runs instead.
+	 */
+	public void offThread(Runnable work, Runnable dropped)
 	{
 		if (executor != null)
 		{
-			executor.submit(() ->
+			int generation = searchGeneration.get();
+			recalculations.add(() -> (generation == searchGeneration.get() ? work : dropped).run());
+			executor.submit(this::recalculate);
+		}
+	}
+
+	private void recalculate()
+	{
+		for (Runnable work; (work = recalculations.poll()) != null; )
+		{
+			try
 			{
-				try
-				{
-					work.run();
-				}
-				catch (RuntimeException | Error e)
-				{
-					// Would otherwise vanish inside the executor's Future.
-					log.warn("Recalculation failed", e);
-				}
-			});
+				work.run();
+			}
+			catch (RuntimeException | Error e)
+			{
+				// Would otherwise vanish inside the executor's Future.
+				log.warn("Recalculation failed", e);
+			}
 		}
 	}
 

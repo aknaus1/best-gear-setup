@@ -5,6 +5,7 @@ import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.awt.geom.Point2D;
 import java.awt.image.BufferedImage;
+import java.util.Locale;
 import javax.swing.*;
 import javax.swing.border.Border;
 import javax.swing.event.ChangeListener;
@@ -79,6 +80,13 @@ final class Controls
 		button.putClientProperty(KIND, "secondary");
 		button.setFont(plain(FontManager.getRunescapeSmallFont()));
 		button.setMargin(new Insets(3, 6, 3, 6));
+		skin(button);
+	}
+
+	/** Sets the font a styled (not minor) button is built with, which themes with the default button font keep. */
+	static void builtFont(AbstractButton button, Font font)
+	{
+		button.putClientProperty(BUILT_FONT, font);
 		skin(button);
 	}
 
@@ -810,6 +818,7 @@ final class Controls
 			g.setColor(scale(rim, .8f));
 			int k = corner();
 			g.fill(outline(0, 0, w, h, k));
+			Shape clip = g.getClip();
 			g.clip(outline(1, 1, w - 2, h - 2, Math.max(0, k - 1)));
 			if (!on)
 			{
@@ -880,7 +889,7 @@ final class Controls
 				g.setColor(ribbon ? alpha(0, .4f) : alpha(mix(Theme.color("ember"), Color.WHITE, .3f), .9f * hv));
 				g.drawLine(inset, h - 2, w - inset - 1, h - 2);
 			}
-			g.setClip(null);
+			g.setClip(clip);
 			g.setColor(!on ? scale(mix(bottom, new Color(0x202020), .8f), .75f)
 				: b.isFocusPainted() && b.hasFocus() ? Theme.color("focus") : mix(rim, Theme.color(m + "HoverRim"), hv));
 			g.draw(outline(0, 0, w - 1, h - 1, k));
@@ -896,7 +905,7 @@ final class Controls
 			if (ribbon)
 			{
 				// The banner's capitals with a dark edge, centred on the band
-				text = text.toUpperCase();
+				text = text.toUpperCase(Locale.ROOT);
 				FontMetrics fm = g.getFontMetrics();
 				int bx = (b.getWidth() - fm.stringWidth(text)) / 2 + shift;
 				int by = BANNER_TOP + (b.getHeight() - BANNER_TOP - 1 - fm.getHeight()) / 2 + fm.getAscent() + shift;

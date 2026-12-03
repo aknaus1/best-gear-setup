@@ -350,6 +350,46 @@ public class SearchInputsTest
 			key(BestGearSetupPlugin.bestInSlot(config("budget", "50m")), Collections.emptySet(), Collections.emptyMap()));
 	}
 
+	/**
+	 * Recalculations for the shown results (what-if swaps) run between the Best in slot comparison's tabs rather than
+	 * after all of it, and are dropped once a newer search starts.
+	 */
+	@Test
+	public void recalculationsRunBetweenComparisonTabsAndNotForAnOlderSearch()
+	{
+		List<String> order = new ArrayList<>();
+		BestGearSetupPlugin plugin = new BestGearSetupPlugin()
+		{
+			@Override
+			List<Setup> searchTab(SearchInputs key, long epoch, BooleanSupplier cancelled, DoubleConsumer progress,
+				Supplier<List<Setup>> search)
+			{
+				order.add("tab");
+				if (order.size() == 1)
+					offThread(() -> order.add("swaps"), () -> order.add("dropped"));
+				return super.searchTab(key, epoch, cancelled, progress, search);
+			}
+		};
+		java.util.concurrent.ExecutorService executor = mock(java.util.concurrent.ExecutorService.class);
+		plugin.executor = executor;
+		plugin.api = new GameDataLoader(RuneLiteAPI.GSON);
+		plugin.config = new Options() { };
+		plugin.panel = mock(Sidebar.class);
+		Map<String, Object> settings = new HashMap<>();
+		for (String style : Arrays.asList("styleStab", "styleSlash", "styleCrush", "styleMagic", "styleAtlatl"))
+			settings.put(style, false);
+		settings.put("mode", SearchMode.BUDGET);
+		search(plugin, data.matchNpc(8061, "Vorkath", 732), settings);
+		assertEquals(Arrays.asList("tab", "swaps", "tab"), order);
+
+		org.mockito.ArgumentCaptor<Runnable> queued = org.mockito.ArgumentCaptor.forClass(Runnable.class);
+		plugin.offThread(() -> order.add("stale"), () -> order.add("dropped"));
+		plugin.searchGeneration.incrementAndGet();
+		verify(executor, times(2)).submit(queued.capture());
+		queued.getValue().run();
+		assertEquals(Arrays.asList("tab", "swaps", "tab", "dropped"), order);
+	}
+
 	/** The Best in slot comparison has one key for every gear source, No GE or not: Best in slot's, without ownership. */
 	@Test
 	public void bestInSlotComparisonKeyIgnoresGearSourceAndNoGe()
@@ -390,7 +430,7 @@ public class SearchInputsTest
 
 	private static void search(BestGearSetupPlugin plugin, Summary target, Map<String, Object> settings)
 	{
-		plugin.runSearch(data, target, null, false, null, null, false, 99, prices, prices, Collections.singleton(WHIP),
+		plugin.runSearch(data, target, null, false, null, null, false, 99, prices, prices, null, Collections.singleton(WHIP),
 			Collections.emptyMap(), plugin.searchGeneration.get(), config(settings), new LiveRaid(), new ArrayList<>(),
 			plugin.tabCache.epoch(), false);
 	}
