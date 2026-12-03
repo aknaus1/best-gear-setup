@@ -15,6 +15,7 @@ import javax.swing.plaf.basic.BasicButtonUI;
 import lombok.RequiredArgsConstructor;
 import net.runelite.client.ui.*;
 import net.runelite.client.ui.components.*;
+import net.runelite.client.util.ImageUtil;
 
 /**
  * Shared look for the sidebar's inputs and buttons. RuneLite's look and feel is FlatLaf, so most styling is
@@ -70,18 +71,16 @@ final class Controls
 	/** The one main action in view. */
 	static void primary(AbstractButton button)
 	{
-		button.putClientProperty(KIND, "primary");
 		button.setFont(plain(FontManager.getRunescapeFont()));
-		skin(button);
+		skin(button, "primary");
 	}
 
 	/** Ordinary buttons. */
 	static void secondary(AbstractButton button)
 	{
-		button.putClientProperty(KIND, "secondary");
 		button.setFont(plain(FontManager.getRunescapeSmallFont()));
 		button.setMargin(new Insets(3, 6, 3, 6));
-		skin(button);
+		skin(button, "secondary");
 	}
 
 	/** Sets the font a styled (not minor) button is built with, which themes with the default button font keep. */
@@ -94,8 +93,7 @@ final class Controls
 	/** The Wiki link: a small ordinary button, or the theme's ribbon. */
 	static void wiki(AbstractButton button)
 	{
-		button.putClientProperty(KIND, "wiki");
-		skin(button);
+		skin(button, "wiki");
 	}
 
 	/** Puts the theme's words for {@code key} on a button, as {@link #restyle} does again at each theme change. */
@@ -184,6 +182,13 @@ final class Controls
 		c.putClientProperty(ROLE, new int[]{-1, -1});
 	}
 
+	/** Marks a button as one of the styled kinds and styles it. */
+	private static void skin(AbstractButton button, String kind)
+	{
+		button.putClientProperty(KIND, kind);
+		skin(button);
+	}
+
 	private static void skin(AbstractButton button)
 	{
 		String kind = (String) button.getClientProperty(KIND);
@@ -258,8 +263,7 @@ final class Controls
 	/** A small status tag, e.g. the active Bosses filter: orange outline and text. */
 	static void badge(AbstractButton button)
 	{
-		button.putClientProperty(KIND, "badge");
-		skinMinor(button);
+		themed(button, "badge");
 		button.setFont(plain(FontManager.getRunescapeSmallFont()));
 		button.setMargin(new Insets(0, 4, 0, 4));
 	}
@@ -267,8 +271,7 @@ final class Controls
 	/** A text-only button such as Back or a disclosure toggle: no chrome until hovered. */
 	static void ghost(AbstractButton button)
 	{
-		button.putClientProperty(KIND, "ghost");
-		skinMinor(button);
+		themed(button, "ghost");
 		button.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 		button.setFont(plain(FontManager.getRunescapeSmallFont()));
 		button.setHorizontalAlignment(SwingConstants.LEFT);
@@ -278,8 +281,7 @@ final class Controls
 	/** The header of a collapsible card: the whole bar is the click target and lightens on hover. */
 	static void cardHeader(AbstractButton button)
 	{
-		button.putClientProperty(KIND, "header");
-		skin(button);
+		skin(button, "header");
 		button.setHorizontalAlignment(SwingConstants.LEFT);
 		button.setMargin(new Insets(5, 6, 5, 6));
 		button.setIconTextGap(7);
@@ -299,8 +301,7 @@ final class Controls
 	/** A clickable row in a suggestion list, matching the monster search rows; it keeps its own padding border. */
 	static void listRow(AbstractButton button)
 	{
-		button.putClientProperty(KIND, "row");
-		skinMinor(button);
+		themed(button, "row");
 		button.setHorizontalAlignment(SwingConstants.LEFT);
 	}
 
@@ -484,9 +485,7 @@ final class Controls
 	/** A caption above a control. */
 	static JLabel caption(String text)
 	{
-		JLabel label = new JLabel(text);
-		Sidebar.setSmall(label, ColorScheme.LIGHT_GRAY_COLOR);
-		return label;
+		return Sidebar.small(text, ColorScheme.LIGHT_GRAY_COLOR);
 	}
 
 	static String hex(Color color)
@@ -540,17 +539,13 @@ final class Controls
 		g.dispose();
 	}
 
-	private static BufferedImage woodGrain;
+	/** A tile of wood grain, dark streaks with paler rings, to lay over any wood colour. */
+	private static final BufferedImage WOOD_GRAIN = ImageUtil.loadImageResource(Controls.class, "/com/bestgearsetup/wood-grain.png");
 
-	/** Fills {@code w} by {@code h} with tiles of wood grain, dark streaks with paler rings, laid over any wood colour. */
+	/** Fills {@code w} by {@code h} with tiles of wood grain. */
 	private static void woodGrain(Graphics2D g, int w, int h)
 	{
-		woodGrain = texture(woodGrain, 96, 16, 0, (x, y) ->
-		{
-			double v = Math.sin((x + 5 * Math.sin(y * .7 + x * .065)) * .065 * Math.PI * 2 / 6 + y * 1.3);
-			return v > .55 ? (int) ((v - .55) / .45 * 70) << 24 : v < -.88 ? 0x10FFFFFF : 0;
-		});
-		g.setPaint(new TexturePaint(woodGrain, new Rectangle(0, 0, 96, 16)));
+		g.setPaint(new TexturePaint(WOOD_GRAIN, new Rectangle(0, 0, 96, 16)));
 		g.fillRect(0, 0, w, h);
 	}
 
@@ -961,7 +956,7 @@ final class Controls
 			g.drawLine(w - TAIL - 2, BANNER_TOP, w - TAIL - 2, tailBottom);
 			g.setPaint(new GradientPaint(0, BANNER_TOP, scale(top, lift), 0, h, scale(bottom, lift)));
 			g.fill(band);
-			g.setColor(alpha(Color.WHITE.getRGB(), .1f * (1 - pr)));
+			g.setColor(white(.1f * (1 - pr)));
 			g.drawLine(band.x + 1, band.y + 1, band.x + band.width - 2, band.y + 1);
 			Area shape = new Area(left);
 			shape.add(new Area(right));
@@ -993,11 +988,11 @@ final class Controls
 			{
 				// Facets: a lit wedge on the left, a pale band, a shaded wedge on the right
 				g.setColor(white(.14f + .08f * hv));
-				g.fillPolygon(new int[]{0, w * 35 / 100, w * 15 / 100, 0}, new int[]{0, 0, h, h}, 4);
+				wedge(g, h, 0, w * 35 / 100, w * 15 / 100, 0);
 				g.setColor(white(.08f));
-				g.fillPolygon(new int[]{w * 55 / 100, w * 68 / 100, w * 50 / 100, w * 37 / 100}, new int[]{0, 0, h, h}, 4);
+				wedge(g, h, w * 55 / 100, w * 68 / 100, w * 50 / 100, w * 37 / 100);
 				g.setColor(alpha(0, .14f));
-				g.fillPolygon(new int[]{w * 80 / 100, w, w, w * 66 / 100}, new int[]{0, 0, h, h}, 4);
+				wedge(g, h, w * 80 / 100, w, w, w * 66 / 100);
 				shine(g, w, white(.5f * (1 - pr)));
 				if (sweep >= 0)
 				{
@@ -1042,7 +1037,7 @@ final class Controls
 					{
 						float x = ((phase / 18 + i * w / 3f) % (w + 30)) - 15;
 						g.setPaint(new GradientPaint(x - 14, 0, alpha(0xFFE08A, 0), x, h, alpha(0xFFE08A, .28f)));
-						g.fillPolygon(new int[]{(int) x - 14, (int) x + 6, (int) x + 16, (int) x - 4}, new int[]{0, 0, h, h}, 4);
+						wedge(g, h, (int) x - 14, (int) x + 6, (int) x + 16, (int) x - 4);
 					}
 				}
 				g.setStroke(new BasicStroke(1f));
@@ -1064,7 +1059,8 @@ final class Controls
 					float t = ((phase / 22 + i * 53) % (h + 8)) / (h + 8);
 					int x = (int) ((i * 73 % 97) / 97f * (w - 4)) + 2 + (int) (2 * Math.sin(phase / 300 + i));
 					g.setColor(alpha(Theme.color("moltenEmber"), hv * (1 - t)));
-					g.fillRect(x, (int) (h - t * (h + 4)), i % 3 == 0 ? 2 : 1, i % 3 == 0 ? 2 : 1);
+					int size = i % 3 == 0 ? 2 : 1;
+					g.fillRect(x, (int) (h - t * (h + 4)), size, size);
 				}
 				shine(g, w, white(.08f * (1 - pr)));
 			}
@@ -1158,6 +1154,12 @@ final class Controls
 		{
 			g.setColor(color);
 			g.drawLine(2, 1, w - 3, 1);
+		}
+
+		/** A band from the top edge to the bottom, through the top two {@code xs} then the bottom two. */
+		private static void wedge(Graphics2D g, int h, int... xs)
+		{
+			g.fillPolygon(xs, new int[]{0, 0, h, h}, 4);
 		}
 
 		private static float ease(float t)

@@ -47,7 +47,7 @@ class FightOptionsPanel extends JPanel
 			}
 			add(Sidebar.left(section));
 		}
-		wildernessTip = control("wilderness").getToolTipText();
+		wildernessTip = settingRows.control("wilderness").getToolTipText();
 		refresh();
 	}
 
@@ -89,18 +89,18 @@ class FightOptionsPanel extends JPanel
 			: "Only for the Chambers of Xeric guardians");
 		dim("killsPerTrip", raids ? "Not for raids: the raid hands out supplies"
 			: Supplies.oneRun(target) ? "Not for this fight: it is one run" : null);
-		dim("aoeTargets", selected("aoe") ? null : "Turn on Enable AoE first");
+		dim("aoeTargets", settingRows.selected("aoe") ? null : "Turn on Enable AoE first");
 		dim("godItems", GodWarsProtection.gods(target).isEmpty() ? "Only for God Wars Dungeon bosses" : null);
-		boolean wilderness = selected("wilderness");
+		boolean wilderness = settingRows.selected("wilderness");
 		dim("limitWildernessRisk", wilderness ? null : "Turn on In Wilderness first");
 		String risk = !wilderness ? "Turn on In Wilderness and Limit expensive items first"
-			: selected("limitWildernessRisk") ? null : "Turn on Limit expensive items first";
+			: settingRows.selected("limitWildernessRisk") ? null : "Turn on Limit expensive items first";
 		dim("maxExpensiveItems", risk);
 		dim("expensiveItemThreshold", risk);
 		dim("maxTotalRisk", risk);
 		dim("forinthrySurge", !target.getName().contains("revenant") ? "Only for revenants"
 			: wilderness ? null : "Turn on In Wilderness first");
-		dim("specTomeOfWater", selected("specVulnerability") ? null : "Turn on Vulnerability first");
+		dim("specTomeOfWater", settingRows.selected("specVulnerability") ? null : "Turn on Vulnerability first");
 		accordion.summarise(settingRows);
 		revalidate();
 		repaint();
@@ -111,23 +111,13 @@ class FightOptionsPanel extends JPanel
 		settingRows.dim(key, reason);
 	}
 
-	private JComponent control(String key)
-	{
-		return settingRows.control(key);
-	}
-
-	private boolean selected(String key)
-	{
-		return settingRows.selected(key);
-	}
-
 	/** Synchronise saved values without triggering another search. */
 	void refresh()
 	{
 		settingRows.refresh();
 		// The search turns Wilderness on for these targets whatever is saved, so show that instead.
 		boolean wildernessOnly = WildernessTargets.only(target.getName());
-		JCheckBox wilderness = (JCheckBox) control("wilderness");
+		JCheckBox wilderness = (JCheckBox) settingRows.control("wilderness");
 		wilderness.setEnabled(!wildernessOnly);
 		wilderness.setToolTipText(wildernessOnly ? "Always on: this target is only in the Wilderness." : wildernessTip);
 		if (wildernessOnly)

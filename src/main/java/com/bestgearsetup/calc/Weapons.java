@@ -21,11 +21,7 @@ public final class Weapons
 	/** Weapons with external ammunition fire what is in the ammo slot. */
 	public static boolean firesAmmoSlot(Gear weapon)
 	{
-		if (weapon == null || weapon.getAmmunition().isEmpty())
-		{
-			return false;
-		}
-		return !loadsAmmo(weapon);
+		return weapon != null && !weapon.getAmmunition().isEmpty() && !loadsAmmo(weapon);
 	}
 
 	/** Built-in magic damage of a salamander; tar is required separately by the optimizer. */
@@ -45,13 +41,8 @@ public final class Weapons
 	/** Consumable ammunition includes zero-bonus atlatl darts and salamander tar. */
 	public static boolean isAmmunition(Gear item)
 	{
-		if (item == null)
-		{
-			return false;
-		}
-		String name = lower(item);
-		return item.getRangedStr() > 0 || item.getRangedBonus() > 0 || name.equals("atlatl dart")
-			|| name.endsWith(" tar");
+		return item != null && (item.getRangedStr() > 0 || item.getRangedBonus() > 0 || lower(item).equals("atlatl dart")
+			|| lower(item).endsWith(" tar"));
 	}
 
 	/**
@@ -200,11 +191,7 @@ public final class Weapons
 	/** Ava's devices and their assembler cape variants, plus charged or uncharged Dizana's quivers and max cape. */
 	public static boolean isAmmoRecoveryCape(Gear item)
 	{
-		if (item == null || item.getSlot() != Slot.CAPE)
-		{
-			return false;
-		}
-		return RECOVERY_CAPES.matches(item.getLowerCombatName());
+		return item != null && item.getSlot() == Slot.CAPE && RECOVERY_CAPES.matches(item.getLowerCombatName());
 	}
 
 	/**

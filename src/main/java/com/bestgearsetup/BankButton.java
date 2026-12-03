@@ -86,12 +86,7 @@ class BankButton
 		boolean available = view.hasSelection();
 		if (!available)
 		{
-			if (background != null)
-			{
-				background.setHidden(true);
-				background.clearActions();
-				icon.setHidden(true);
-			}
+			hide();
 			lastAvailable = false;
 			return;
 		}
@@ -198,14 +193,22 @@ class BankButton
 		return background == null || background.isHidden() ? null : background.getBounds();
 	}
 
-	private void remove()
+	private void hide()
 	{
 		if (background != null)
 		{
 			background.setHidden(true);
 			background.clearActions();
-			background.setOnOpListener((Object[]) null);
 			icon.setHidden(true);
+		}
+	}
+
+	private void remove()
+	{
+		hide();
+		if (background != null)
+		{
+			background.setOnOpListener((Object[]) null);
 		}
 		parent = background = icon = null;
 	}

@@ -44,9 +44,6 @@ import net.runelite.client.util.Text;
 )
 public class BestGearSetupPlugin extends Plugin
 {
-	private static final String MENU_OPTION = "Best setup";
-	/** The Field Guide plugin, which shares lookups with this one through {@link PluginMessage}s. */
-	private static final String FIELD_GUIDE = "Field Guide";
 	/** The skills a potion can boost, each with the combat class whose potion setting applies to it. */
 	private static final String[] BOOST_SKILLS = {"attack", "strength", "ranged", "magic"};
 	private static final Combat[] BOOST_CLASSES = {Combat.MELEE, Combat.MELEE, Combat.RANGED, Combat.MAGIC};
@@ -755,7 +752,7 @@ public class BestGearSetupPlugin extends Plugin
 			return;
 		}
 		SearchMode mode = searchMode;
-		Set<Integer> now = ownedItems.snapshot(mode);
+		Set<Integer> now = ownedItems.capture(mode).getIds();
 		if (before != now && gearOwnershipDiffers(before, now, gearIds))
 		{
 			searchOwned = now;
@@ -764,7 +761,7 @@ public class BestGearSetupPlugin extends Plugin
 		}
 		// Compare with the last observed supply, not the search's: unrelated container events (food, potions)
 		// must not keep pushing back the refresh of a stack that has already settled.
-		Map<Integer, Long> quantities = ownedItems.quantitySnapshot(mode);
+		Map<Integer, Long> quantities = ownedItems.capture(mode).getQuantities();
 		Map<Integer, Long> observed = observedQuantities;
 		if (supplyDiffers(observed != null ? observed : searchQuantities, quantities, consumableIds, searchAmmoCount))
 		{
@@ -788,7 +785,7 @@ public class BestGearSetupPlugin extends Plugin
 	/** Swing thread: the stack has settled; search again if it still differs from the one the results used. */
 	void refreshSupply()
 	{
-		Map<Integer, Long> now = ownedItems.quantitySnapshot(searchMode);
+		Map<Integer, Long> now = ownedItems.capture(searchMode).getQuantities();
 		if (searchOwned != null && supplyDiffers(searchQuantities, now, consumableIds, searchAmmoCount))
 		{
 			searchQuantities = now;
@@ -927,7 +924,7 @@ public class BestGearSetupPlugin extends Plugin
 		}
 		// Added alongside Examine (index -1 places it just above), so it is never the left-click option.
 		client.getMenu().createMenuEntry(-1)
-			.setOption(MENU_OPTION)
+			.setOption("Best setup")
 			.setTarget(event.getTarget())
 			.setIdentifier(event.getIdentifier())
 			.setType(MenuAction.RUNELITE)
@@ -1072,7 +1069,9 @@ public class BestGearSetupPlugin extends Plugin
 			List<String> detectedNotes = new ArrayList<>();
 			if (config.thrall())
 			{
-				Boolean kingdomDivided = readKingdomDivided();
+				// Thralls need A Kingdom Divided; logged out, the last known state is used.
+				Boolean kingdomDivided = readRemembered("kingdomDivided",
+					() -> Quest.A_KINGDOM_DIVIDED.getState(client) == QuestState.FINISHED);
 				detected.put("thrall", !Boolean.FALSE.equals(kingdomDivided));
 				if (kingdomDivided == null)
 				{
@@ -1220,15 +1219,6 @@ public class BestGearSetupPlugin extends Plugin
 	private Boolean readKourendEliteDiary()
 	{
 		return readRemembered("kourendEliteDiary", () -> client.getVarbitValue(VarbitID.KOUREND_DIARY_ELITE_COMPLETE) == 1);
-	}
-
-	/**
-	 * Whether A Kingdom Divided is complete (thralls need it): read while logged in and remembered for the
-	 * profile, so logged-out searches use the last known state. Null if never seen. Client thread only.
-	 */
-	private Boolean readKingdomDivided()
-	{
-		return readRemembered("kingdomDivided", () -> Quest.A_KINGDOM_DIVIDED.getState(client) == QuestState.FINISHED);
 	}
 
 	/** Client thread: the live answer while logged in, saved under the profile key; otherwise the saved one. */
@@ -2151,7 +2141,8 @@ public class BestGearSetupPlugin extends Plugin
 	/** Whether the Field Guide plugin is installed and on, checked each time a result item's menu opens. */
 	public boolean fieldGuideActive()
 	{
-		return pluginOn(FIELD_GUIDE);
+		// Field Guide shares lookups with this plugin through PluginMessages.
+		return pluginOn("Field Guide");
 	}
 
 	/** Whether a plugin with this name is installed and on. */

@@ -197,17 +197,7 @@ public final class SpecialAttack
 
 	private static int[] ints(JsonObject row, String key, int... fallback)
 	{
-		if (!row.has(key))
-		{
-			return fallback;
-		}
-		JsonArray values = row.getAsJsonArray(key);
-		int[] out = new int[values.size()];
-		for (int i = 0; i < out.length; i++)
-		{
-			out[i] = values.get(i).getAsInt();
-		}
-		return out;
+		return row.has(key) ? Mitigation.ints(row.getAsJsonArray(key)) : fallback;
 	}
 
 	/** Spec energy needed per attack; zero for Soulreaper, which spends stacks instead. */

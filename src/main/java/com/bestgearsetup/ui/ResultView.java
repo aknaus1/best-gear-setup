@@ -19,6 +19,8 @@ import net.runelite.client.game.*;
 import net.runelite.client.ui.*;
 import net.runelite.client.ui.components.IconTextField;
 import net.runelite.client.util.AsyncBufferedImage;
+import static com.bestgearsetup.ui.Sidebar.*;
+import static com.bestgearsetup.ui.Controls.*;
 
 /**
  * Search result: one tab per attack type (showing that style's best weapon), the worn
@@ -62,7 +64,7 @@ class ResultView extends JPanel
 	private final SearchResults results;
 	/** Result tabs, highest DPS first. */
 	private final List<Style.Type> tabOrder = new ArrayList<>();
-	private final JPanel tabs = Sidebar.darkPanel(new GridLayout(0, 5, 2, 2));
+	private final JPanel tabs = darkPanel(new GridLayout(0, 5, 2, 2));
 	private final JPanel body = new JPanel();
 
 	private Style.Type selectedType;
@@ -105,7 +107,7 @@ class ResultView extends JPanel
 		this.sprites = sprites;
 		this.skillIcons = skillIcons;
 		this.ammoCount = ammoCount;
-		Sidebar.column(this);
+		column(this);
 
 		tabs.setName("styleTabs");
 		add(centred(tabs));
@@ -115,7 +117,7 @@ class ResultView extends JPanel
 		peekButton.setMargin(new Insets(0, 0, 0, 0));
 		peekButton.setPreferredSize(new Dimension(EquipmentGrid.SLOT_SIZE - 6, 24));
 		// A themed button, painted and animated like the panel's others, and pressed in while held.
-		Controls.secondary(peekButton);
+		secondary(peekButton);
 		peekButton.addMouseListener(new MouseAdapter()
 		{
 			@Override
@@ -149,10 +151,10 @@ class ResultView extends JPanel
 			}
 		});
 		swapSearch.setName("swapSearch");
-		Controls.search(swapSearch, 0, "Search items...", this::searchSwaps);
-		Sidebar.column(swapList);
-		Sidebar.column(body);
-		add(Sidebar.left(body));
+		search(swapSearch, 0, "Search items...", this::searchSwaps);
+		column(swapList);
+		column(body);
+		add(left(body));
 
 		tabOrder.addAll(results.getByType().keySet());
 		tabOrder.sort(Comparator.comparingDouble((Style.Type t) -> -results.getByType().get(t).get(0).getDps().getDps()));
@@ -204,7 +206,7 @@ class ResultView extends JPanel
 			loadPeek();
 		supplies = plugin.tripSupplies(setup, results, potionsFor(setup));
 		rebuildBody();
-		Controls.restyle(this);
+		restyle(this);
 	}
 
 	/** Opens the slot's swaps under the grid, or closes them when they are open. */
@@ -326,10 +328,10 @@ class ResultView extends JPanel
 		peekFor = null;
 		loadPeek();
 		rebuildTabs();
-		Controls.restyle(tabs);
+		restyle(tabs);
 		// The grid gains the hold button beside the helmet.
 		rebuildBody();
-		Controls.restyle(body);
+		restyle(body);
 	}
 
 	/** The comparison's name: it ignores No GE, so with No GE on it is the Grand Exchange Best in slot. */
@@ -387,7 +389,7 @@ class ResultView extends JPanel
 				Game.titleCase(best.getLoadout().getWeapon().getName()))
 				: String.format(Locale.ROOT, "%s: %.2f DPS, %d%% of %s", typeName(type),
 				best.getDps().getDps(), percent, bestName()));
-			Sidebar.onClick(this, () ->
+			onClick(this, () ->
 			{
 				onPick.accept(type);
 				select(type, best);
@@ -443,14 +445,14 @@ class ResultView extends JPanel
 		Slot open = peekReturn == null ? swapSlot : null;
 		// While held, the button says what is shown; its DPS is in the stats below.
 		if (peekReturn == null && selected != searched)
-			body.add(Sidebar.left(whatIfRow()));
+			body.add(left(whatIfRow()));
 		body.add(centred(new EquipmentGrid(selected, locksBySlot(), plugin, itemManager, sprites, ammoCount, open,
 			bestInSlot.containsKey(selectedType) ? peekButton : null,
 			this::pickSlot)));
 		if (open != null)
 			addSwaps();
 		body.add(spacer(6));
-		body.add(Sidebar.left(styleRow(l)));
+		body.add(left(styleRow(l)));
 		body.add(spacer(6));
 
 		RuneUse runes = RuneUse.of(selected, results.getMonster().getHitpoints(),
@@ -460,14 +462,14 @@ class ResultView extends JPanel
 		if (plugin != null)
 			addTripLines(stats, selected, Supplies.kills(results.getMonster(), plugin.getKillsPerTrip()), supplies);
 		collapsible(stats);
-		body.add(Sidebar.left(stats));
+		body.add(left(stats));
 		if (selected.getSpecial() != null)
 		{
 			body.add(spacer(4));
-			body.add(Sidebar.left(specBox(selected.getSpecial(), l)));
+			body.add(left(specBox(selected.getSpecial(), l)));
 		}
 		body.add(spacer(4));
-		body.add(Sidebar.left(costBox(l, selected.getSpecial())));
+		body.add(left(costBox(l, selected.getSpecial())));
 
 		List<Setup> others = results.getByType().getOrDefault(selectedType, Collections.emptyList());
 		if (others.size() > 1)
@@ -475,7 +477,7 @@ class ResultView extends JPanel
 			body.add(heading(typeName(selectedType) + " setups"));
 			for (Setup r : others)
 			{
-				body.add(Sidebar.left(alternativeRow(r, r == searched)));
+				body.add(left(alternativeRow(r, r == searched)));
 			}
 		}
 		body.revalidate();
@@ -488,15 +490,15 @@ class ResultView extends JPanel
 		header.setFont(FontManager.getRunescapeBoldFont());
 		header.setForeground(Theme.color("accent"));
 		header.setBorder(new EmptyBorder(8, 0, 2, 0));
-		return Sidebar.left(header);
+		return left(header);
 	}
 
 	/** "What-if: +0.42 DPS" against the found setup, naming the swaps on hover, with Undo back to it. */
 	private JPanel whatIfRow()
 	{
-		JPanel row = Sidebar.darkPanel(new BorderLayout(6, 0));
+		JPanel row = darkPanel(new BorderLayout(6, 0));
 		row.setBorder(new EmptyBorder(0, 0, 4, 0));
-		JLabel label = Sidebar.small("What-if: " + signed(selected.getDps().getDps() - searched.getDps().getDps()) + " DPS",
+		JLabel label = small("What-if: " + signed(selected.getDps().getDps() - searched.getDps().getDps()) + " DPS",
 			Theme.color("accent"));
 		label.setName("whatIf");
 		List<String> changes = new ArrayList<>();
@@ -509,12 +511,12 @@ class ResultView extends JPanel
 		}
 		if (was.getLoadedAmmo() != now.getLoadedAmmo())
 			changes.add(itemName(was.getLoadedAmmo()) + " to " + itemName(now.getLoadedAmmo()));
-		label.setToolTipText(Sidebar.html(String.join("<br>", changes), TIP_WRAP_WIDTH));
-		row.add(label, BorderLayout.CENTER);
-		JLabel undo = Sidebar.small("Undo", Color.WHITE);
+		label.setToolTipText(html(String.join("<br>", changes), TIP_WRAP_WIDTH));
+		row.add(label);
+		JLabel undo = small("Undo", Color.WHITE);
 		undo.setName("whatIfUndo");
 		undo.setToolTipText("Back to the setup the search found");
-		Sidebar.onClick(undo, () -> tryOn(searched));
+		onClick(undo, () -> tryOn(searched));
 		row.add(undo, BorderLayout.EAST);
 		return row;
 	}
@@ -523,7 +525,7 @@ class ResultView extends JPanel
 	private void addSwaps()
 	{
 		body.add(heading(swapSlot.getDisplayName() + " swaps"));
-		body.add(Sidebar.left(swapSearch));
+		body.add(left(swapSearch));
 		body.add(swapList);
 		fillSwaps();
 	}
@@ -536,8 +538,8 @@ class ResultView extends JPanel
 		boolean searched = !swapSearch.getText().trim().isEmpty();
 		if (swaps == null || swaps == UNAVAILABLE)
 		{
-			JLabel working = Sidebar.small(swaps == null ? "Working out swaps..." : "Swaps unavailable", ColorScheme.LIGHT_GRAY_COLOR);
-			swapList.add(Sidebar.left(working));
+			JLabel working = small(swaps == null ? "Working out swaps..." : "Swaps unavailable", ColorScheme.LIGHT_GRAY_COLOR);
+			swapList.add(left(working));
 		}
 		else
 		{
@@ -596,31 +598,31 @@ class ResultView extends JPanel
 	JPanel statsBox(Dps d, Thrall thrall, RuneUse runes, boolean sunfire, boolean poweredStaff)
 	{
 		// One column, each row only as tall as its own text, so a wrapped max-hit note doesn't stretch every row
-		JPanel box = Controls.framed(new GridBagLayout(), 2, 4, Theme.color("dpsEdge"));
+		JPanel box = framed(new GridBagLayout(), 2, 4, Theme.color("dpsEdge"));
 		String max = d.getMaxHit() + (d.getMaxHitDetail() == null ? "" : " (" + d.getMaxHitDetail() + ")");
 		double ttk = d.getPrimaryDps() > 0 ? results.getStartingHitpoints() / d.getPrimaryDps() : 0;
 		boolean area = d.getTargetsHit() > 1;
-		line(box, "<b>" + (area ? "Total DPS: " : "DPS: ") + fmt(d.getDps(), 2) + "</b>", null, null);
+		line(box, "<b>" + (area ? "Total DPS: " : "DPS: ") + fmt(d.getDps(), 2) + "</b>");
 		if (thrall != null)
 		{
 			line(box, "Incl. thrall: +" + fmt(thrall.getDps(), 2), "thrallDps",
 				thrall.displayName(thrallType()) + ": max " + thrall.getMaxHit() + ", always hits");
 		}
 		String maxText = (area ? "Primary max: " : "Max hit: ") + max;
-		JLabel maxHit = line(box, maxText, null, null);
+		JLabel maxHit = line(box, maxText);
 		if (d.getMaxHitDetail() != null)
 		{
 			// A fixed width gives the long note its wrapped height; an unsized label only reports one line
-			maxHit.setText(Sidebar.html(maxText, STAT_WRAP_WIDTH));
+			maxHit.setText(html(maxText, STAT_WRAP_WIDTH));
 		}
-		line(box, "Accuracy: " + fmt(d.getAccuracy() * 100, 1) + "%", null, null);
-		line(box, (area ? "Avg attack: " : "Avg hit: ") + fmt(d.getAverageHit(), 2), null, null);
-		line(box, "Speed: " + fmt(d.getExpectedSpeedTicks() * 0.6, 2) + "s", null, null);
+		line(box, "Accuracy: " + fmt(d.getAccuracy() * 100, 1) + "%");
+		line(box, (area ? "Avg attack: " : "Avg hit: ") + fmt(d.getAverageHit(), 2));
+		line(box, "Speed: " + fmt(d.getExpectedSpeedTicks() * 0.6, 2) + "s");
 		line(box, "TTK: ~" + fmt(ttk, ttk < 9.95 ? 1 : 0) + "s", null, "Enemy hitpoints / DPS, ignoring overkill");
 		if (area)
 		{
-			line(box, "Primary DPS: " + fmt(d.getPrimaryDps(), 2), null, null);
-			line(box, "Enemies hit: " + d.getTargetsHit(), null, null);
+			line(box, "Primary DPS: " + fmt(d.getPrimaryDps(), 2));
+			line(box, "Enemies hit: " + d.getTargetsHit());
 		}
 		double kph = results.getMonster().getHitpoints() > 0 ? d.getDps() * 3600 / results.getMonster().getHitpoints() : 0;
 		line(box, "Est. KPH: " + fmt(kph, 1), null, "DPS / enemy HP; continuous combat, no downtime");
@@ -651,18 +653,18 @@ class ResultView extends JPanel
 		if (trip && kills > 1 && Double.isFinite(seconds))
 		{
 			line(box, "Trip combat: ~" + duration(seconds), "tripCombatTime",
-				Sidebar.tip("Kills per trip times TTK; no banking"));
+				tip("Kills per trip times TTK; no banking"));
 		}
 		double prayer = trip ? Supplies.prayerPerKill(setup, results) : 0;
 		if (prayer > 0)
 		{
 			line(box, "Prayer/kill: ~" + fmt(prayer, 1) + " points", "prayerPerKill",
-				Sidebar.tip("Offensive prayer and the overhead below"));
+				tip("Offensive prayer and the overhead below"));
 		}
 		if (supplies != null && !supplies.isEmpty())
 		{
-			line(box, "", "tripSupplies", Sidebar.tip("Bottles and food for one trip"))
-				.setText(Sidebar.html("Supplies: " + Supplies.summary(supplies), STAT_WRAP_WIDTH));
+			line(box, "", "tripSupplies", tip("Bottles and food for one trip"))
+				.setText(html("Supplies: " + Supplies.summary(supplies), STAT_WRAP_WIDTH));
 			if (Supplies.usedSlots(setup, supplies) > Supplies.INVENTORY_SLOTS)
 			{
 				line(box, "Doesn't fit one inventory: fewer kills per trip", "tripOverflow", null)
@@ -675,8 +677,8 @@ class ResultView extends JPanel
 		{
 			if (need.getItems().isEmpty() && !need.covered(setup))
 			{
-				JLabel missing = line(box, "", "missingGodItem", Sidebar.tip("Not owned, excluded or not wearable in this search"));
-				missing.setText(Sidebar.html("No " + Game.titleCase(need.getGod()) + " item: its followers will attack",
+				JLabel missing = line(box, "", "missingGodItem", tip("Not owned, excluded or not wearable in this search"));
+				missing.setText(html("No " + Game.titleCase(need.getGod()) + " item: its followers will attack",
 					STAT_WRAP_WIDTH));
 				missing.setForeground(Theme.color("warning"));
 			}
@@ -686,7 +688,7 @@ class ResultView extends JPanel
 		if (advice != null)
 		{
 			int at = box.getComponentCount();
-			line(box, "", "protectionPrayer", Sidebar.tip("Static advice from the Wiki")).setText(Sidebar.html(
+			line(box, "", "protectionPrayer", tip("Static advice from the Wiki")).setText(html(
 				overheadText(advice), STAT_WRAP_WIDTH));
 			divide(box, at);
 		}
@@ -701,8 +703,8 @@ class ResultView extends JPanel
 		String note = advice.getNote().startsWith(advice.summary()) ? advice.getNote().substring(advice.summary().length())
 			: ": " + advice.getNote();
 		String excluded = advice.getExcluded().stream().map(Overheads.Overhead::toString).collect(Collectors.joining(" and "));
-		return "<b>Overhead: " + Sidebar.escape(advice.summary()) + "</b>" + Sidebar.escape(note)
-			+ (excluded.isEmpty() ? "" : "<br>" + Sidebar.escape(excluded) + " excluded in Rules.");
+		return "<b>Overhead: " + escape(advice.summary()) + "</b>" + escape(note)
+			+ (excluded.isEmpty() ? "" : "<br>" + escape(excluded) + " excluded in Rules.");
 	}
 
 	/** Shows only the box's first (DPS) line until it is clicked; another click hides the rest again. */
@@ -710,13 +712,13 @@ class ResultView extends JPanel
 	{
 		JLabel head = (JLabel) box.getComponent(0);
 		head.setName("statsToggle");
-		Sidebar.hand(head);
+		hand(head);
 		head.setToolTipText("Show or hide details and overhead advice");
 		head.setHorizontalTextPosition(SwingConstants.LEFT);
 		head.setIconTextGap(6);
 		Runnable show = () ->
 		{
-			head.setIcon(Controls.Chevron.fold(statsOpen));
+			head.setIcon(Chevron.fold(statsOpen));
 			for (int i = 1; i < box.getComponentCount(); i++)
 				box.getComponent(i).setVisible(statsOpen);
 			box.revalidate();
@@ -761,9 +763,9 @@ class ResultView extends JPanel
 	/** The special attack mixed into the kill: its weapon, energy, uses per kill and one spec's stats. */
 	private JPanel specBox(SpecialPlan plan, Outfit worn)
 	{
-		JPanel box = Controls.framed(new BorderLayout(6, 0), 3, 3, Theme.color("specEdge"));
+		JPanel box = framed(new BorderLayout(6, 0), 3, 3, Theme.color("specEdge"));
 		boolean newWeapon = plan.getWeapon() != worn.getWeapon();
-		JPanel icons = Sidebar.clearPanel(new GridLayout(1, 0, 2, 0));
+		JPanel icons = clearPanel(new GridLayout(1, 0, 2, 0));
 		for (Gear item : new Gear[]{plan.getWeapon(), plan.getOffhand(), plan.getAmmo()})
 		{
 			if (item != null)
@@ -780,14 +782,14 @@ class ResultView extends JPanel
 		}
 		String uses = newWeapon ? "switch" : plan.getOffhand() != null ? "add off-hand" : "same weapon";
 		Dps spec = plan.getSpec();
-		JLabel label = stat("<font color='#FF9F40'>" + Sidebar.escape(
+		JLabel label = stat("<font color='#FF9F40'>" + escape(
 			Game.titleCase(plan.getSpecial().getName())) + "</font> spec (" + plan.getSpecial().getEnergy() + "%)"
 			+ "<br>~" + fmt(plan.getSpecsPerKill(), 1) + " per kill, " + uses
 			+ "<br>Max " + spec.getMaxHit() + ", " + fmt(spec.getAccuracy() * 100, 1) + "% acc");
 		// The label already shows energy, specs per kill, max hit and accuracy; the icons show the spec weapon.
 		box.setToolTipText("Without specs: " + fmt(plan.getOrdinary().getDps(), 2) + " DPS"
 			+ (newWeapon ? "; switch weapons for it" : ""));
-		box.add(label, BorderLayout.CENTER);
+		box.add(label);
 		return box;
 	}
 
@@ -836,10 +838,10 @@ class ResultView extends JPanel
 		long buy = total - ownedValue;
 		String unknown = unpriced == 0 ? "" : " + <font color='#FF6B6B'>" + unpriced + " unpriced</font>";
 		List<String> other = otherCurrencyCosts(l, special);
-		String elsewhere = other.isEmpty() ? "" : " + " + Sidebar.escape(String.join(" + ", other));
+		String elsewhere = other.isEmpty() ? "" : " + " + escape(String.join(" + ", other));
 
-		JPanel box = Controls.framed(new BorderLayout(), 3, 3, Theme.color("costEdge"));
-		String owned = Controls.hex(Theme.color("owned"));
+		JPanel box = framed(new BorderLayout(), 3, 3, Theme.color("costEdge"));
+		String owned = hex(Theme.color("owned"));
 		JLabel label = stat("Cost: <font color='" + owned + "'>" + Budget.format(total) + "</font>" + unknown
 			+ " (own <font color='" + owned + "'>" + Budget.format(ownedValue) + "</font>)<br>To buy: <font color='"
 			+ (buy == 0 && unpriced == 0 && other.isEmpty() ? "#FFFFFF" : "#FFD24D") + "'>" + Budget.format(buy)
@@ -847,7 +849,7 @@ class ResultView extends JPanel
 		label.setHorizontalAlignment(JLabel.CENTER);
 		label.setToolTipText("Cost minus owned = to buy; " + (unpriced > 0 ? "unpriced left out"
 			: ammoCount > 0 ? "ammo x" + ammoCount + " included" : "ammo not counted"));
-		box.add(label, BorderLayout.CENTER);
+		box.add(label);
 		if (results.getDeathRisk() != null)
 		{
 			long risk = results.getDeathRisk().applyAsLong(selected);
@@ -885,12 +887,12 @@ class ResultView extends JPanel
 
 	private JPanel styleRow(Outfit l)
 	{
-		JPanel row = Sidebar.darkPanel(new BorderLayout(6, 0));
+		JPanel row = darkPanel(new BorderLayout(6, 0));
 
 		JPanel styleBox = new JPanel(new BorderLayout(0, 0));
 		// A red edge like the game's selected combat style, on the same dark box as the stats.
 		styleBox.setBackground(Theme.color("boxFill"));
-		Controls.ownColours(styleBox);
+		ownColours(styleBox);
 		styleBox.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 3, 0, 0, Theme.color("styleEdge")),
 			new EmptyBorder(2, 6, 2, 6)));
 		Style style = l.getStyle();
@@ -906,15 +908,15 @@ class ResultView extends JPanel
 		{
 			name = "Built-in spell";
 		}
-		JLabel styleLabel = stat("<center><font color='#FF9F40'>" + Sidebar.escape(name)
-			+ "</font><br>" + Sidebar.escape(sub) + "</center>");
+		JLabel styleLabel = stat("<center><font color='#FF9F40'>" + escape(name)
+			+ "</font><br>" + escape(sub) + "</center>");
 		styleLabel.setHorizontalAlignment(JLabel.CENTER);
 		if (style != null)
 		{
 			int range = AttackReach.range(l.getWeapon(), style);
 			styleLabel.setToolTipText(range == 0 ? "Attack range unknown" : "Attack range: " + range + " tiles");
 		}
-		styleBox.add(styleLabel, BorderLayout.CENTER);
+		styleBox.add(styleLabel);
 		if (l.getSpell() != null)
 		{
 			String spell = Game.titleCase(l.getSpell().getName());
@@ -936,7 +938,7 @@ class ResultView extends JPanel
 		}
 		row.add(styleBox, BorderLayout.NORTH);
 
-		JPanel boosts = Sidebar.darkPanel(new GridLayout(0, 5, 2, 0));
+		JPanel boosts = darkPanel(new GridLayout(0, 5, 2, 0));
 		Combat cls = selected.getCombatClass();
 		Overheads.Advice advice = results.overhead(cls);
 		if (advice != null)
@@ -948,7 +950,7 @@ class ResultView extends JPanel
 		{
 			String prayerName = Game.titleCase(prayer.getName());
 			Integer spriteId = PrayerBook.SPRITES.get(prayer.getName().toLowerCase(Locale.ROOT));
-			JComponent icon = spriteId == null ? Sidebar.small(prayerName, YELLOW) : new SpriteIcon(spriteId, prayerName);
+			JComponent icon = spriteId == null ? small(prayerName, YELLOW) : new SpriteIcon(spriteId, prayerName);
 			icon.setComponentPopupMenu(ItemMenus.of("Exclude " + prayerName, () -> plugin.setPrayerExcluded(prayer.getName(), true)));
 			boosts.add(icon);
 		}
@@ -985,15 +987,12 @@ class ResultView extends JPanel
 			plugin.getExcluded()::contains);
 		if (cure != null)
 		{
-			JLabel icon = itemIcon(cure.getIds().get(0), 34, cure.getName() + " (the target "
+			JLabel icon = boostIcon(cure.getIds().get(0), cure.getName(), cure.getName() + " (the target "
 				+ ("venom".equals(results.getMonster().getPoisons()) ? "envenoms" : "poisons") + " you)");
 			icon.setName("cureIcon");
-			int id = cure.getIds().get(0);
-			icon.setComponentPopupMenu(ItemMenus.withFieldGuide(ItemMenus.of("Exclude " + cure.getName(),
-				() -> plugin.setExcluded(id, true)), id, plugin));
 			boosts.add(icon);
 		}
-		row.add(boosts, BorderLayout.CENTER);
+		row.add(boosts);
 		return row;
 	}
 
@@ -1006,7 +1005,7 @@ class ResultView extends JPanel
 		Integer sprite = advice.getPrayer() == null ? null : PrayerBook.SPRITES.get(advice.getPrayer().toString().toLowerCase(Locale.ROOT));
 		SpriteIcon icon = new SpriteIcon(sprite == null ? SpriteID.Staticons.PRAYER : sprite, null);
 		icon.setName("overheadIcon");
-		icon.setToolTipText(Sidebar.html(overheadText(advice), TIP_WRAP_WIDTH));
+		icon.setToolTipText(html(overheadText(advice), TIP_WRAP_WIDTH));
 		JPopupMenu menu = new JPopupMenu();
 		for (Overheads.Overhead o : advice.getSwitches())
 			ItemMenus.add(menu, "Exclude " + o, () -> plugin.setPrayerExcluded(o.toString(), true));
@@ -1074,7 +1073,7 @@ class ResultView extends JPanel
 		// No GE: items bought with other currencies cost 0 coins, so the row isn't "owned" while it buys them.
 		boolean elsewhere = !otherCurrencyCosts(r.getLoadout(), r.getSpecial()).isEmpty();
 		return r.getBuyCost() == 0 && r.getUnpricedItems() == 0 && !elsewhere
-			? "<font color='" + Controls.hex(Theme.color("owned")) + "'>owned</font>"
+			? "<font color='" + hex(Theme.color("owned")) + "'>owned</font>"
 			: "<font color='#FFD24D'>" + Budget.format(r.getBuyCost()) + (r.getUnpricedItems() > 0 ? "+?" : "")
 			+ (elsewhere ? " + shop" : "") + "</font>";
 	}
@@ -1088,23 +1087,23 @@ class ResultView extends JPanel
 		JPanel row = new JPanel(new BorderLayout(4, 0));
 		Color bg = Theme.color(current ? "rowCurrent" : "rowFill");
 		row.setBackground(bg);
-		Controls.ownColours(row);
+		ownColours(row);
 		row.setBorder(current ? BorderFactory.createCompoundBorder(
 			BorderFactory.createMatteBorder(0, 2, 0, 0, Theme.color("accent")), new EmptyBorder(1, 0, 1, 4))
 			: new EmptyBorder(1, 2, 1, 4));
 		if (item != null)
 			row.add(itemIcon(item.getId(), 36, null), BorderLayout.WEST);
-		JLabel name = Sidebar.small(itemName(item), Color.WHITE);
-		row.add(name, BorderLayout.CENTER);
-		JLabel right = Sidebar.small("<html><div style='text-align:right'>" + note + "</div></html>", ColorScheme.LIGHT_GRAY_COLOR);
+		JLabel name = small(itemName(item), Color.WHITE);
+		row.add(name);
+		JLabel right = small("<html><div style='text-align:right'>" + note + "</div></html>", ColorScheme.LIGHT_GRAY_COLOR);
 		row.add(right, BorderLayout.EAST);
 		row.setToolTipText(tip);
 		if (onClick != null)
 		{
-			Sidebar.onClick(row, onClick);
-			Sidebar.hover(row, () -> ColorScheme.DARK_GRAY_HOVER_COLOR, () -> bg);
+			onClick(row, onClick);
+			hover(row, () -> ColorScheme.DARK_GRAY_HOVER_COLOR, () -> bg);
 		}
-		JPanel wrap = Sidebar.left(row);
+		JPanel wrap = left(row);
 		wrap.setBorder(new EmptyBorder(1, 0, 1, 0));
 		return wrap;
 	}
@@ -1153,9 +1152,14 @@ class ResultView extends JPanel
 	/** A full-width row with {@code c} centred at its preferred size. */
 	private static JPanel centred(Component c)
 	{
-		JPanel row = Sidebar.darkPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
+		JPanel row = darkPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
 		row.add(c);
-		return Sidebar.left(row);
+		return left(row);
+	}
+
+	private static JLabel line(JPanel box, String html)
+	{
+		return line(box, html, null, null);
 	}
 
 	/** Adds a statistics line under the last, with its test name and hover text when not null. */
@@ -1188,11 +1192,6 @@ class ResultView extends JPanel
 
 	private static Component spacer(int h)
 	{
-		JPanel p = new JPanel();
-		p.setOpaque(false);
-		p.setPreferredSize(new Dimension(1, h));
-		p.setMaximumSize(new Dimension(Integer.MAX_VALUE, h));
-		p.setAlignmentX(LEFT_ALIGNMENT);
-		return p;
+		return strut(clearPanel(new FlowLayout()), h);
 	}
 }

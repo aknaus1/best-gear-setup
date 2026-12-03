@@ -45,6 +45,11 @@
     "arclight*", "ivandis flail*", "rod of ivandis*", "blisterwood*", "hallowed flail*"
   ],
   "broad ammunition": ["broad *", "amethyst broad *", "seeking broad *"],
+  "defence floors": {
+    "_about": "Defence level that specials cannot drain below, after the name rules in Rules.defenceFloor.",
+    "nex (*)": 250, "araxxor (*)": 90, "the hueycoatl (*)": 120, "yama (*)": 145, "doom of mokhaiotl (*)": 60
+  },
+  "tfa drain-capped bosses": ["archive guardian (*)", "bork (*)", "ezekiel (*)", "moia (*)", "xarth (*)"],
   "vampyrebane damage percent": {
     "_about": "Damage against vampyres, as a percentage; other weapons deal 110% against tier 1 vampyres when silver.",
     "blisterwood flail*": 125, "hallowed flail*": 125, "blisterwood stake*": 125, "sunspear": 150,
@@ -174,6 +179,8 @@
     "smoke ancient sceptre": 200000, "ice ancient sceptre": 200000, "shadow ancient sceptre": 200000, "dizana's quiver": 270000,
     "blessed dizana's quiver": 400000, "dizana's max cape": 400000
   },
+  "main-game deadman item ids": ["29605", "29607", "29609", "29611", "29613", "29615", "29617"],
+  "blighted deadman item ids": ["28531", "28534", "28537", "28540", "28543", "28545", "28547", "29599", "29602"],
   "league equipment": [
     "the dogsword (*)", "drygore blowpipe (*)", "amulet of the monarchs (*)", "emperor ring (*)", "devil's element (*)", "nature's reprisal (*)",
     "gloves of the damned (*)", "crystal blessing (*)", "sunlight spear (*)", "sunlit bracers (*)", "thunder khopesh (*)", "thousand-dragon ward (*)"

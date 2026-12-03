@@ -63,7 +63,6 @@ public enum SupportSpell
 		String god = spell.equals("saradomin strike") ? "saradomin" : spell.equals("claws of guthix") ? "guthix"
 			: spell.equals("flames of zamorak") ? "zamorak" : "";
 		String cape = Mitigation.lower(loadout.get(Slot.CAPE));
-		return !god.isEmpty() && (cape.equals(god + " cape") || cape.equals("imbued " + god + " cape")
-			|| cape.equals(god + " max cape") || cape.equals("imbued " + god + " max cape"));
+		return !god.isEmpty() && cape.matches("(imbued )?" + god + "( max)? cape");
 	}
 }

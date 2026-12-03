@@ -19,25 +19,27 @@ final class Runes
 	private static final int WATER = ItemID.WATERRUNE;
 	private static final int EARTH = ItemID.EARTHRUNE;
 	private static final int FIRE = ItemID.FIRERUNE;
-	private static final int MIND = ItemID.MINDRUNE;
-	private static final int CHAOS = ItemID.CHAOSRUNE;
-	private static final int DEATH = ItemID.DEATHRUNE;
-	private static final int BLOOD = ItemID.BLOODRUNE;
 	private static final int SOUL = ItemID.SOULRUNE;
-	private static final int WRATH = ItemID.WRATHRUNE;
 	private static final int COSMIC = ItemID.COSMICRUNE;
 	/** The base runes, in the order results list them, and their short names. */
-	static final List<Integer> RUNES = List.of(AIR, WATER, EARTH, FIRE, MIND, CHAOS, DEATH, BLOOD, SOUL, WRATH, COSMIC);
+	static final List<Integer> RUNES = List.of(AIR, WATER, EARTH, FIRE, ItemID.MINDRUNE, ItemID.CHAOSRUNE, ItemID.DEATHRUNE,
+		ItemID.BLOODRUNE, SOUL, ItemID.WRATHRUNE, COSMIC);
 	private static final List<String> RUNE_NAMES = List.of("air", "water", "earth", "fire", "mind", "chaos", "death",
 		"blood", "soul", "wrath", "cosmic");
 	private static final Map<String, Map<Integer, Integer>> SPELLS = new HashMap<>();
 	/** Spellbook icons of the combat spells. */
 	private static final Map<String, Integer> SPRITES = Names.exact("spell sprites");
 	/** Rune pouches, best first; the bank can't see the runes inside them. */
-	static final List<Integer> POUCHES = Collections.unmodifiableList(Arrays.asList(ItemID.DIVINE_RUNE_POUCH,
-		ItemID.DIVINE_RUNE_POUCH_TROUVER, ItemID.BH_RUNE_POUCH, ItemID.BH_RUNE_POUCH_TROUVER));
+	static final List<Integer> POUCHES = List.of(ItemID.DIVINE_RUNE_POUCH, ItemID.DIVINE_RUNE_POUCH_TROUVER,
+		ItemID.BH_RUNE_POUCH, ItemID.BH_RUNE_POUCH_TROUVER);
 	private static final Map<String, Map<Integer, Integer>> SUPPORT = new HashMap<>();
-	private static final Map<Integer, List<Integer>> SUBSTITUTES = new HashMap<>();
+	private static final Map<Integer, List<Integer>> SUBSTITUTES = Map.of(
+		AIR, List.of(ItemID.MISTRUNE, ItemID.DUSTRUNE, ItemID.SMOKERUNE),
+		WATER, List.of(ItemID.MISTRUNE, ItemID.MUDRUNE, ItemID.STEAMRUNE),
+		EARTH, List.of(ItemID.DUSTRUNE, ItemID.MUDRUNE, ItemID.LAVARUNE),
+		FIRE, List.of(ItemID.SUNFIRERUNE, ItemID.SMOKERUNE, ItemID.STEAMRUNE, ItemID.LAVARUNE),
+		SOUL, List.of(ItemID.AETHERRUNE),
+		COSMIC, List.of(ItemID.AETHERRUNE));
 	private static final Map<String, List<Integer>> STAFF_ELEMENTS = new HashMap<>();
 	// "air battlestaff", "mystic dust staff", "staff of fire"; sceptres and other staves supply nothing.
 	private static final Pattern ELEMENTAL_STAFF = Pattern.compile("(?:mystic )?(\\w+) (?:battle)?staff\\b.*");
@@ -63,13 +65,6 @@ final class Runes
 			}
 			STAFF_ELEMENTS.put(row.getAsJsonArray().get(0).getAsString(), runes);
 		}
-		SUBSTITUTES.put(AIR, Arrays.asList(ItemID.MISTRUNE, ItemID.DUSTRUNE, ItemID.SMOKERUNE));
-		SUBSTITUTES.put(WATER, Arrays.asList(ItemID.MISTRUNE, ItemID.MUDRUNE, ItemID.STEAMRUNE));
-		SUBSTITUTES.put(EARTH, Arrays.asList(ItemID.DUSTRUNE, ItemID.MUDRUNE, ItemID.LAVARUNE));
-		SUBSTITUTES.put(FIRE, Arrays.asList(ItemID.SUNFIRERUNE, ItemID.SMOKERUNE, ItemID.STEAMRUNE,
-			ItemID.LAVARUNE));
-		SUBSTITUTES.put(SOUL, Collections.singletonList(ItemID.AETHERRUNE));
-		SUBSTITUTES.put(COSMIC, Collections.singletonList(ItemID.AETHERRUNE));
 	}
 
 	private Runes()
@@ -134,12 +129,10 @@ final class Runes
 	static double runeSaveChance(Outfit loadout)
 	{
 		String weapon = name(loadout == null ? null : loadout.get(Slot.WEAPON));
-		if ("kodai wand".equals(weapon))
-		{
-			return 0.15;
-		}
 		switch (weapon)
 		{
+			case "kodai wand":
+				return 0.15;
 			case "staff of the dead":
 			case "toxic staff of the dead":
 			case "staff of light":
