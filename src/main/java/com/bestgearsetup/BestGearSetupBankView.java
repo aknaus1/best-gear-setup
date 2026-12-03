@@ -8,6 +8,7 @@ import java.util.function.Function;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import lombok.AccessLevel;
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import net.runelite.api.*;
 import net.runelite.api.events.*;
@@ -55,6 +56,7 @@ class BestGearSetupBankView
 	private final Map<Widget, int[]> dragSettings = new IdentityHashMap<>();
 	/** Spare bank slots showing a repeated entry, with the real stack each repeats. */
 	private final Map<Widget, Widget> copies = new IdentityHashMap<>();
+	@Getter(AccessLevel.PACKAGE)
 	private boolean active;
 	/** The layout was showing when the bank last closed, so it opens again with the bank. */
 	private boolean reopen;
@@ -277,11 +279,6 @@ class BestGearSetupBankView
 	boolean hasSelection()
 	{
 		return !selection.isEmpty();
-	}
-
-	boolean isActive()
-	{
-		return active;
 	}
 
 	// Run after the other bank views so this temporary tab owns its results while selected.

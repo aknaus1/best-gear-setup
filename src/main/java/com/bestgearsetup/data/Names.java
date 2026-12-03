@@ -4,6 +4,8 @@ import com.google.gson.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Item and monster name lists and name-keyed values bundled in name-lists.json, matched against lower-case names.
@@ -220,16 +222,11 @@ public final class Names
 	}
 
 	/** Whole numbers keyed by name pattern; the first matching pattern gives the value. */
+	@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 	public static final class NameTable
 	{
 		private final List<NameList> patterns;
 		private final List<Integer> values;
-
-		private NameTable(List<NameList> patterns, List<Integer> values)
-		{
-			this.patterns = patterns;
-			this.values = values;
-		}
 
 		public int get(String name, int fallback)
 		{

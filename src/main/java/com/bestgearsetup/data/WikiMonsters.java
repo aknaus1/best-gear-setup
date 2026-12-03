@@ -3,18 +3,25 @@ package com.bestgearsetup.data;
 import com.google.gson.Gson;
 import java.io.IOException;
 import java.util.*;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Monster stats from the bundled OSRS Wiki snapshot (tools/wiki_monsters.py), in the plugin's monster
  * schema. Nothing is downloaded at runtime. Variants are keyed by name because several share an NPC id.
  */
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class WikiMonsters
 {
 	private static final String RESOURCE = "/com/bestgearsetup/wiki-monsters.json.gz";
 	private static volatile WikiMonsters instance;
 
+	@Getter
 	private final List<Summary> summaries;
 	private final Map<String, Monster> byName;
+	/** Snapshot date (yyyy-mm-dd). */
+	@Getter
 	private final String retrieved;
 
 	/** The snapshot as written by the tool. */
@@ -28,19 +35,6 @@ public final class WikiMonsters
 	private static final class Entry extends Monster
 	{
 		private List<Integer> ids;
-	}
-
-	private WikiMonsters(List<Summary> summaries, Map<String, Monster> byName, String retrieved)
-	{
-		this.summaries = summaries;
-		this.byName = byName;
-		this.retrieved = retrieved;
-	}
-
-	/** Snapshot date (yyyy-mm-dd). */
-	public String getRetrieved()
-	{
-		return retrieved;
 	}
 
 	public static WikiMonsters get(Gson gson) throws IOException
@@ -86,11 +80,6 @@ public final class WikiMonsters
 			}
 			return new WikiMonsters(Collections.unmodifiableList(summaries), byName, WikiGameData.date(root.retrievedUtc));
 		});
-	}
-
-	public List<Summary> getSummaries()
-	{
-		return summaries;
 	}
 
 	/** A copy of the variant's stats, or null when the name is not in the snapshot. */

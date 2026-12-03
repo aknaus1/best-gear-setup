@@ -2,6 +2,8 @@ package com.bestgearsetup;
 
 import java.util.*;
 import java.util.function.Consumer;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import net.runelite.api.*;
 import net.runelite.api.coords.WorldArea;
 import net.runelite.api.events.*;
@@ -18,6 +20,7 @@ import net.runelite.client.util.Text;
  * RuneLite's Special Attack Counter does, using only the game API, so they keep working whatever that plugin does;
  * party members' arrive through {@link PartySpecs} when it is available. Client thread only, except {@link #overrides}.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class LiveSpecs
 {
 	static final String AUTO_KEY = "autoSpecs";
@@ -52,14 +55,6 @@ final class LiveSpecs
 	private boolean specXp;
 	private int hitsplatTick;
 	private final List<Hitsplat> hitsplats = new ArrayList<>();
-
-	LiveSpecs(Client client, ClientThread clientThread, Options config, Consumer<String> changed)
-	{
-		this.client = client;
-		this.clientThread = clientThread;
-		this.config = config;
-		this.changed = changed;
-	}
 
 	/**
 	 * The preparation values for a search of this monster: every tracked special, so planned ones that did not

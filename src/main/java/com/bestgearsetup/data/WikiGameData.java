@@ -6,18 +6,26 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.function.Function;
 import java.util.zip.GZIPInputStream;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Equipment, weapons, spells, prayers and potions from the bundled OSRS Wiki snapshot
  * (tools/wiki_equipment.py), in the plugin's JSON schema. Nothing is downloaded at runtime. Wear
  * requirements are already combined from cache parameters, Wiki text and the reviewed rule table.
  */
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class WikiGameData
 {
 	private static final String RESOURCE = "/com/bestgearsetup/wiki-gamedata.json.gz";
 	private static volatile WikiGameData instance;
 
+	/** The shared bundled equipment catalogue, without monsters; callers must not modify it. */
+	@Getter
 	private final GameData equipment;
+	/** Snapshot date (yyyy-mm-dd). */
+	@Getter
 	private final String retrieved;
 
 	/** The snapshot as written by the tool: equipment by slot, weapons, spells, prayers and potions. */
@@ -29,12 +37,6 @@ public final class WikiGameData
 		private List<Spell> spells;
 		private Map<String, List<Prayer>> prayers;
 		private Map<String, List<Potion>> potions;
-	}
-
-	private WikiGameData(GameData equipment, String retrieved)
-	{
-		this.equipment = equipment;
-		this.retrieved = retrieved;
 	}
 
 	/** The catalogue if something has already loaded it, otherwise null; never loads. */
@@ -99,17 +101,5 @@ public final class WikiGameData
 	public GameData gameData(Gson gson) throws IOException
 	{
 		return equipment.withMonsters(gson, WikiMonsters.get(gson).getSummaries());
-	}
-
-	/** The shared bundled equipment catalogue, without monsters; callers must not modify it. */
-	public GameData getEquipment()
-	{
-		return equipment;
-	}
-
-	/** Snapshot date (yyyy-mm-dd). */
-	public String getRetrieved()
-	{
-		return retrieved;
 	}
 }
