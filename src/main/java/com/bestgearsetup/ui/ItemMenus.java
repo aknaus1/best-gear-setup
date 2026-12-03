@@ -13,8 +13,6 @@ import javax.swing.event.*;
  */
 final class ItemMenus
 {
-	static final String FIELD_GUIDE_OPTION = "Look up in Field Guide";
-
 	private ItemMenus()
 	{
 	}
@@ -74,10 +72,9 @@ final class ItemMenus
 	/** Adds "Look up in Field Guide" for the item, shown only while that plugin is on as the menu opens. */
 	static JPopupMenu withFieldGuide(JPopupMenu menu, int itemId, BestGearSetupPlugin plugin)
 	{
-		JMenuItem lookUp = new JMenuItem(FIELD_GUIDE_OPTION);
+		JMenuItem lookUp = menu.add("Look up in Field Guide");
 		lookUp.addActionListener(e -> plugin.lookUpInFieldGuide(itemId));
 		lookUp.setVisible(false);
-		menu.add(lookUp);
 		menu.addPopupMenuListener(new PopupMenuListener()
 		{
 			@Override
@@ -109,8 +106,6 @@ final class ItemMenus
 
 	static void add(JPopupMenu menu, String text, Runnable action)
 	{
-		JMenuItem mi = new JMenuItem(text);
-		mi.addActionListener(e -> action.run());
-		menu.add(mi);
+		menu.add(text).addActionListener(e -> action.run());
 	}
 }
