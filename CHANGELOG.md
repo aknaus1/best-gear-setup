@@ -7,6 +7,11 @@ the Plugin Hub.
 
 ## Unreleased
 
+- More code size cuts with no visible change (about -5.9k tokens, under the Plugin Hub's 200k review cap
+  again): NPC id lists, phase notes, staff penalties, spell icons and charge-state groups as JSON data, each setting's
+  key read from its getter, shared helpers in the optimizer, calculator and side panel, test-only code moved into
+  the tests, and more wildcard imports.
+
 ## 1.1.6 (released 2026-12-02)
 
 - Items and setups with the same DPS now go to the higher prayer bonus, then the higher defence, then the cheaper
