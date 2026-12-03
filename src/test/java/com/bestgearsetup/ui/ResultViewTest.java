@@ -453,13 +453,12 @@ public class ResultViewTest
 			assertTrue(button.isVisible());
 			assertEquals("Hold to see GE Best in slot", button.getText());
 			press(button);
-			assertEquals("GE Best in slot: 8.00 DPS", ((JLabel) all(view).stream()
-				.filter(c -> "peekLabel".equals(c.getName())).findFirst().get()).getText());
+			assertEquals("Showing GE Best in slot", button.getText());
 			assertTrue(shownDps(view).contains("DPS: 8.00"));
 			for (java.awt.event.MouseListener l : button.getMouseListeners())
 				l.mouseReleased(new java.awt.event.MouseEvent(button, java.awt.event.MouseEvent.MOUSE_RELEASED, 0, 0, 1, 1, 1, false));
 			assertTrue(shownDps(view).contains("DPS: 5.00"));
-			assertTrue("the label goes", all(view).stream().noneMatch(c -> "peekLabel".equals(c.getName())));
+			assertEquals("Hold to see GE Best in slot", button.getText());
 			org.mockito.Mockito.verify(plugin, org.mockito.Mockito.never())
 				.setBankHighlightedSetup(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
 		});
@@ -486,7 +485,7 @@ public class ResultViewTest
 			press(button);
 			view.refreshSupplies();
 			assertTrue(shownDps(view).contains("DPS: 5.00"));
-			assertTrue(all(view).stream().noneMatch(c -> "peekLabel".equals(c.getName())));
+			assertEquals("Hold to see Best in slot", button.getText());
 			press(button);
 			Component stab = all(view).stream().filter(c -> c instanceof javax.swing.JComponent
 				&& String.valueOf(((javax.swing.JComponent) c).getToolTipText()).startsWith("Stab:")).findFirst().get();

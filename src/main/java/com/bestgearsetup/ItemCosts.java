@@ -112,11 +112,17 @@ public final class ItemCosts
 		return OwnershipRules.identity(itemId);
 	}
 
-	/** RuneLite's tradable-component mappings for the item or its variation base; null if it has none. */
+	/**
+	 * RuneLite's tradable-component mappings for the item or its variation base; null if it has none. A trouver-locked
+	 * item maps to the parchment (and its coin refund) only, which would make an earned item such as the infernal
+	 * cape (l) buyable for the parchment's price: it counts as its unlocked item instead.
+	 */
 	private static Collection<ItemMapping> mappings(int itemId, int base)
 	{
 		Collection<ItemMapping> mappings = ItemMapping.map(itemId);
-		return mappings == null && base != itemId ? ItemMapping.map(base) : mappings;
+		mappings = mappings == null && base != itemId ? ItemMapping.map(base) : mappings;
+		return mappings == null || mappings.stream().anyMatch(m -> m.getTradeableItem() == ItemID.TROUVER_PARCHMENT)
+			? null : mappings;
 	}
 
 	/** Price of an item that cannot be bought without a component that has no current quote. */

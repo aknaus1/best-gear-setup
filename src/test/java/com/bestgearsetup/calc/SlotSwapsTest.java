@@ -111,6 +111,28 @@ public class SlotSwapsTest
 		assertEquals(Arrays.asList(dearHelm, ownedHelm), items(two, Slot.HEAD));
 	}
 
+	/** A search lists the best matching items for the tab's style, whichever side of the worn one they fall. */
+	@Test
+	public void searchedSwapsListTheBestMatchesThatSuitTheStyle()
+	{
+		Gear mageHelm = helm(208, "mage helm", 0, 1_000);
+		mageHelm.setMagicBonus(6);
+		mageHelm.setMeleeStr(0);
+		Gear plateHelm = helm(209, "plate helm", 2, 1_000);
+		plateHelm.setMagicBonus(-6);
+		Optimizer optimizer = optimizer(Style.Type.SLASH, sword, weakHelm, ownedHelm, boughtHelm, dearHelm, bestHelm, mageHelm,
+			plateHelm);
+		Setup found = optimizer.optimize(Combat.MELEE, () -> false, done -> { }).get(0);
+		assertEquals(Arrays.asList(bestHelm, dearHelm), items(optimizer.swaps(found, Slot.HEAD, 2, " HELM"), Slot.HEAD));
+		assertEquals(Collections.singletonList(weakHelm), items(optimizer.swaps(found, Slot.HEAD, 4, "weak"), Slot.HEAD));
+		// Melee: a magic helm has nothing for it; a plate helm's negative magic bonus doesn't matter here.
+		assertTrue(optimizer.swaps(found, Slot.HEAD, 4, "mage").isEmpty());
+		assertEquals(Collections.singletonList(plateHelm), items(optimizer.swaps(found, Slot.HEAD, 4, "plate"), Slot.HEAD));
+		assertTrue(Optimizer.suits(mageHelm, Combat.MAGIC));
+		assertTrue(!Optimizer.suits(plateHelm, Combat.MAGIC));
+		assertTrue(Optimizer.suits(item(210, "holy symbol", Slot.NECK), Combat.MAGIC));
+	}
+
 	@Test
 	public void swapsAreRankedByDpsUnderAnotherSearchAim()
 	{

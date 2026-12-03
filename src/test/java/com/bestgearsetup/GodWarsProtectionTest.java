@@ -214,7 +214,7 @@ public class GodWarsProtectionTest
 		List<GodWarsProtection.Need> needs = needs(graardor);
 		SearchResults results = new SearchResults(graardor, graardor.getHitpoints(), Collections.<Style.Type, List<Setup>>emptyMap(),
 			Collections.emptyList(), Collections.emptyMap(), Collections.emptyMap(), false, Collections.emptyList(), false, false,
-			Collections.emptyList(), null, null, 0, 99, 99, PlayerLevels.maxed(), Collections.emptySet(), Antifire.NONE, needs, null);
+			Collections.emptyList(), null, null, 0, 99, 99, PlayerLevels.maxed(), Collections.emptySet(), Antifire.NONE, needs, null, null);
 		Outfit loadout = new Outfit();
 		loadout.set(Slot.LEGS, item("bandos tassets"));
 		Setup setup = setup(loadout, null);
@@ -230,7 +230,7 @@ public class GodWarsProtectionTest
 		SearchResults off = new SearchResults(graardor, graardor.getHitpoints(), Collections.<Style.Type, List<Setup>>emptyMap(),
 			Collections.emptyList(), Collections.emptyMap(), Collections.emptyMap(), false, Collections.emptyList(), false, false,
 			Collections.emptyList(), null, null, 0, 99, 99, PlayerLevels.maxed(), Collections.emptySet(), Antifire.NONE,
-			Collections.emptyList(), null);
+			Collections.emptyList(), null, null);
 		assertTrue(TripSupplies.plan(setup, off, Collections.emptyList(), 1, true, id -> false, Antifire.NONE).stream()
 			.noneMatch(s -> s.getName().endsWith(" item)")));
 	}

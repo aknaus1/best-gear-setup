@@ -19,7 +19,6 @@ class FightOptionsPanel extends JPanel
 	private final SettingRows settingRows;
 	/** Each card's heading counts its changed options; the total marks the Assumptions button. */
 	final SidebarSection.Accordion accordion = new SidebarSection.Accordion(true);
-	private final SidebarSection raidSection;
 	private final String wildernessTip;
 	private Monster target = new Monster();
 
@@ -42,7 +41,7 @@ class FightOptionsPanel extends JPanel
 		addRows(trip, "killsPerTrip", "specEnergy", "fillFood");
 		trip.setExpanded(true);
 		add(Sidebar.left(trip));
-		raidSection = accordion.create("raidScaling", "Raid scaling");
+		SidebarSection raidSection = accordion.create("raidScaling", "Raid scaling");
 		addRows(raidSection, "autoRaid", "raidPartySize", "toaRaidLevel", "toaPathLevel", "coxChallengeMode", "miningLevel");
 		add(Sidebar.left(raidSection));
 		SidebarSection preparationSection = accordion.create("preparation", "Pre-fight preparation");
@@ -83,27 +82,41 @@ class FightOptionsPanel extends JPanel
 		return target;
 	}
 
+	/** Dims the options this target or the options above them leave unused; every option stays in view. */
 	private void updateVisibility()
 	{
 		RaidScaling.Raid raid = RaidScaling.raid(target);
-		raidSection.getParent().setVisible(raid != RaidScaling.Raid.NONE);
-		settingRows.row("raidPartySize").setVisible(raid != RaidScaling.Raid.NONE);
-		settingRows.row("toaRaidLevel").setVisible(raid == RaidScaling.Raid.TOA);
-		settingRows.row("toaPathLevel").setVisible(raid == RaidScaling.Raid.TOA && RaidScaling.toaPath(target));
-		settingRows.row("coxChallengeMode").setVisible(raid == RaidScaling.Raid.COX);
-		settingRows.row("miningLevel").setVisible(raid == RaidScaling.Raid.COX && target.getName().contains("guardian"));
-		settingRows.row("killsPerTrip").setVisible(raid == RaidScaling.Raid.NONE && !TripSupplies.oneRun(target));
-		settingRows.row("aoeTargets").setVisible(selected("aoe"));
-		settingRows.row("godItems").setVisible(!GodWarsProtection.gods(target).isEmpty());
-		settingRows.row("limitWildernessRisk").setVisible(selected("wilderness"));
-		boolean riskLimited = selected("wilderness") && selected("limitWildernessRisk");
-		settingRows.row("maxExpensiveItems").setVisible(riskLimited);
-		settingRows.row("expensiveItemThreshold").setVisible(riskLimited);
-		settingRows.row("maxTotalRisk").setVisible(riskLimited);
-		settingRows.row("forinthrySurge").setVisible(target.getName().contains("revenant") && selected("wilderness"));
-		settingRows.row("specTomeOfWater").setVisible(selected("specVulnerability"));
+		boolean raids = raid != RaidScaling.Raid.NONE;
+		String toa = raid == RaidScaling.Raid.TOA ? null : "Only for Tombs of Amascut";
+		dim("autoRaid", raids ? null : "Only for raids");
+		dim("raidPartySize", raids ? null : "Only for raids");
+		dim("toaRaidLevel", toa);
+		dim("toaPathLevel", toa != null ? toa : RaidScaling.toaPath(target) ? null : "Only for the Tombs of Amascut path bosses");
+		dim("coxChallengeMode", raid == RaidScaling.Raid.COX ? null : "Only for Chambers of Xeric");
+		dim("miningLevel", raid == RaidScaling.Raid.COX && target.getName().contains("guardian") ? null
+			: "Only for the Chambers of Xeric guardians");
+		dim("killsPerTrip", raids ? "Not for raids: the raid hands out supplies"
+			: TripSupplies.oneRun(target) ? "Not for this fight: it is one run" : null);
+		dim("aoeTargets", selected("aoe") ? null : "Turn on Enable AoE first");
+		dim("godItems", GodWarsProtection.gods(target).isEmpty() ? "Only for God Wars Dungeon bosses" : null);
+		boolean wilderness = selected("wilderness");
+		dim("limitWildernessRisk", wilderness ? null : "Turn on In Wilderness first");
+		String risk = !wilderness ? "Turn on In Wilderness and Limit expensive items first"
+			: selected("limitWildernessRisk") ? null : "Turn on Limit expensive items first";
+		dim("maxExpensiveItems", risk);
+		dim("expensiveItemThreshold", risk);
+		dim("maxTotalRisk", risk);
+		dim("forinthrySurge", !target.getName().contains("revenant") ? "Only for revenants"
+			: wilderness ? null : "Turn on In Wilderness first");
+		dim("specTomeOfWater", selected("specVulnerability") ? null : "Turn on Vulnerability first");
 		accordion.summarise(settingRows);
 		revalidate();
+		repaint();
+	}
+
+	private void dim(String key, String reason)
+	{
+		settingRows.dim(key, reason);
 	}
 
 	private JComponent control(String key)

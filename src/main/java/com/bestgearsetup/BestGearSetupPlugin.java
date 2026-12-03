@@ -1454,7 +1454,10 @@ public class BestGearSetupPlugin extends Plugin
 				scaled.getDefenceLevel(), levels.getMagic(), ctx.getMagic(), levels, PrayerUnlocks.excluded(config.excludedPrayers()),
 				fireProtected && DragonfireProtection.takesPotion(monster) ? settings.getAntifire() : Antifire.NONE, godItems,
 				// One per tab, built on first use by the search thread; the what-if swaps of each tab share it.
-				type -> recalculators.computeIfAbsent(type, optimizer));
+				type -> recalculators.computeIfAbsent(type, optimizer),
+				// At Grand Exchange value, as the Wilderness limits count it; the kept items are "Expensive items allowed".
+				!ctx.getModifiers().isWilderness() ? null
+					: setup -> Optimizer.lostOnDeath(setup, settings.getMaxExpensiveItems(), item -> price(geQuotes, item)));
 			// Loads the overhead notes here rather than on the Swing thread when the first result is shown.
 			Overheads.recommend(monster, Combat.MELEE);
 			onPanel(generation, p -> p.showResults(found));
