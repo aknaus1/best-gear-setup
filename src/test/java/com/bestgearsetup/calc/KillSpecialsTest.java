@@ -197,6 +197,38 @@ public class KillSpecialsTest
 	}
 
 	@Test
+	public void aTiedPrayerItemNeverCostsTheSpecWeaponsBudget()
+	{
+		// The prayer helm ties the owned helm on DPS, but buying both it and the claws is over budget: the claws win.
+		Gear prayerHelm = item(202, "prayer helm", Slot.HEAD);
+		prayerHelm.setMeleeStr(5);
+		prayerHelm.setPrayerBonus(3);
+		prayerHelm.setPrice(20_000_000);
+		Monster target = monster(100, 20);
+		target.setHitpoints(300);
+		Game data = TestData.gameData(Arrays.asList(sword, claws, helm, prayerHelm), Collections.emptyList());
+		Context ctx = TestFactories.combatContext(target, Levels.maxed(), false, true, piety());
+		java.util.function.LongFunction<Setup> run = budget -> withWeapon(com.bestgearsetup.calc.Optimizers.of(data, ctx,
+			Limits.builder().mode(SearchMode.BUDGET).budget(budget).killSpecials(true)
+				.spellbooks(Collections.singleton("standard")).build(), owned::contains, Gear::getPrice)
+			.optimize(Combat.MELEE, () -> false, done -> { }), sword);
+		Setup tight = run.apply(50_000_000);
+		assertEquals(helm, tight.getLoadout().get(Slot.HEAD));
+		assertEquals(claws, tight.getSpecial().getWeapon());
+		assertEquals(40_000_000, tight.getBuyCost());
+		// With room for both, the tie still goes to prayer.
+		Setup roomy = run.apply(70_000_000);
+		assertEquals(prayerHelm, roomy.getLoadout().get(Slot.HEAD));
+		assertEquals(claws, roomy.getSpecial().getWeapon());
+		// Owned, it costs nothing: worn with the claws on the tight budget.
+		owned.add(prayerHelm.getId());
+		Setup ownedHelm = run.apply(50_000_000);
+		assertEquals(prayerHelm, ownedHelm.getLoadout().get(Slot.HEAD));
+		assertEquals(claws, ownedHelm.getSpecial().getWeapon());
+		assertEquals(40_000_000, ownedHelm.getBuyCost());
+	}
+
+	@Test
 	public void aWhatIfSwapTheBudgetCantCoverKeepsTheSpecial()
 	{
 		Gear dearHelm = item(201, "dear helm", Slot.HEAD);

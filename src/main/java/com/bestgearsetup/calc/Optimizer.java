@@ -338,10 +338,29 @@ public class Optimizer
 		return false;
 	}
 
-	/** The found equipment filled, with the kill's specials; null when it deals no damage. */
+	/**
+	 * The found equipment filled, with the kill's specials; null when it deals no damage. Tie swaps ({@link #fill})
+	 * are undone when the setup without them does better with its specials: a dearer tied item can leave no budget or
+	 * risk allowance for the spec weapon. Owned items cost nothing, so only bought ones can.
+	 */
 	private Setup finish(Outfit l, Combat cls)
 	{
+		Outfit untied = l.copy();
 		Set<Slot> filled = fill(l);
+		boolean tied = false;
+		for (Slot slot : SLOTS)
+		{
+			if (filled.contains(slot))
+				untied.set(slot, l.get(slot));
+			tied |= untied.get(slot) != l.get(slot);
+		}
+		Setup r = finished(l, cls, filled);
+		Setup u = tied && plansSpecials() ? finished(untied, cls, filled) : null;
+		return faster(u, r) ? u : r;
+	}
+
+	private Setup finished(Outfit l, Combat cls, Set<Slot> filled)
+	{
 		Dps dps = calculate(l);
 		return dps.getDps() <= 0 || !withinWildernessRisk(l) ? null : withSpecial(l, cls, filled, dps);
 	}
