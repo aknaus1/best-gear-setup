@@ -37,25 +37,14 @@ class ResultView extends JPanel
 	private static final Color YELLOW = new Color(0xFF, 0xD2, 0x4D);
 
 	/** One named spell sprite per thrall type; the tooltip names the tier. */
-	private static final Map<Thrall.Type, Integer> THRALL_SPRITES = new EnumMap<>(Thrall.Type.class);
-
-	static
-	{
-		THRALL_SPRITES.put(Thrall.Type.GHOSTLY, SpriteID.MagicNecroOn.RESURRECT_LESSER_GHOST);
-		THRALL_SPRITES.put(Thrall.Type.SKELETAL, SpriteID.MagicNecroOn.RESURRECT_SUPERIOR_SKELETON);
-		THRALL_SPRITES.put(Thrall.Type.ZOMBIFIED, SpriteID.MagicNecroOn.RESURRECT_GREATER_ZOMBIE);
-	}
+	private static final Map<Thrall.Type, Integer> THRALL_SPRITES = Map.of(
+		Thrall.Type.GHOSTLY, SpriteID.MagicNecroOn.RESURRECT_LESSER_GHOST,
+		Thrall.Type.SKELETAL, SpriteID.MagicNecroOn.RESURRECT_SUPERIOR_SKELETON,
+		Thrall.Type.ZOMBIFIED, SpriteID.MagicNecroOn.RESURRECT_GREATER_ZOMBIE);
 
 	/** Item icons for the melee styles and the atlatl (white weapons, eclipse atlatl). */
-	private static final Map<Style.Type, Integer> TAB_ITEM_ICONS = new EnumMap<>(Style.Type.class);
-
-	static
-	{
-		TAB_ITEM_ICONS.put(Style.Type.STAB, ItemID.WHITE_DAGGER);
-		TAB_ITEM_ICONS.put(Style.Type.SLASH, ItemID.WHITE_SCIMITAR);
-		TAB_ITEM_ICONS.put(Style.Type.CRUSH, ItemID.WHITE_WARHAMMER);
-		TAB_ITEM_ICONS.put(Style.Type.ATLATL, ItemID.ECLIPSE_ATLATL);
-	}
+	private static final Map<Style.Type, Integer> TAB_ITEM_ICONS = Map.of(Style.Type.STAB, ItemID.WHITE_DAGGER,
+		Style.Type.SLASH, ItemID.WHITE_SCIMITAR, Style.Type.CRUSH, ItemID.WHITE_WARHAMMER, Style.Type.ATLATL, ItemID.ECLIPSE_ATLATL);
 
 	private static final int TAB_SIZE = 32;
 	/** Swaps shown around the item worn: the nearest better and worse ones. */
@@ -89,7 +78,7 @@ class ResultView extends JPanel
 	private List<Setup> swaps;
 	/** Told the style tab the player clicks, so the panel can reopen it on the next recalculation. */
 	private final Consumer<Style.Type> onPick;
-	private List<TripSupplies.Supply> supplies = Collections.emptyList();
+	private List<Supplies.Supply> supplies = Collections.emptyList();
 	/** Each style's setups in the plain Best in slot search the tabs compare with; empty until it is done. */
 	private Map<Style.Type, List<Setup>> bestInSlot = Collections.emptyMap();
 	/** No GE is on, which that search ignores. */
@@ -113,8 +102,7 @@ class ResultView extends JPanel
 		this.sprites = sprites;
 		this.skillIcons = skillIcons;
 		this.ammoCount = ammoCount;
-		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-		setBackground(ColorScheme.DARK_GRAY_COLOR);
+		Sidebar.column(this);
 
 		tabs.setName("styleTabs");
 		tabs.setBackground(ColorScheme.DARK_GRAY_COLOR);
@@ -161,10 +149,8 @@ class ResultView extends JPanel
 		});
 		swapSearch.setName("swapSearch");
 		Controls.search(swapSearch, 0, "Search items...", this::searchSwaps);
-		swapList.setLayout(new BoxLayout(swapList, BoxLayout.Y_AXIS));
-		swapList.setBackground(ColorScheme.DARK_GRAY_COLOR);
-		body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
-		body.setBackground(ColorScheme.DARK_GRAY_COLOR);
+		Sidebar.column(swapList);
+		Sidebar.column(body);
 		add(Sidebar.left(body));
 
 		tabOrder.addAll(results.getByType().keySet());
@@ -205,7 +191,7 @@ class ResultView extends JPanel
 		List<Potion> potions = potionsFor(setup);
 		// The bank shows only the boosts the trip withdraws, as the Supplies line lists them.
 		if (results.getMonster() != null)
-			potions.removeIf(p -> !TripSupplies.takes(p, results.getMonster()));
+			potions.removeIf(p -> !Supplies.takes(p, results.getMonster()));
 		plugin.setBankHighlightedSetup(setup, potions, supplies);
 	}
 
@@ -334,7 +320,7 @@ class ResultView extends JPanel
 
 	private static String typeName(Style.Type type)
 	{
-		return GameData.titleCase(type.name().toLowerCase(Locale.ROOT));
+		return Game.titleCase(type.name().toLowerCase(Locale.ROOT));
 	}
 
 	/**
@@ -364,20 +350,15 @@ class ResultView extends JPanel
 				icon = skillIcons.getSkillImage(type == Style.Type.MAGIC ? Skill.MAGIC : Skill.RANGED);
 			}
 			setPreferredSize(new Dimension(TAB_SIZE, TAB_SIZE));
-			setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 			// The comparison's search ignores No GE, so with it on the tip says it is Grand Exchange Best in slot.
 			setToolTipText(percent < 0 ? String.format(Locale.ROOT, "%s: %.2f DPS with %s", typeName(type), best.getDps().getDps(),
-				GameData.titleCase(best.getLoadout().getWeapon().getName()))
+				Game.titleCase(best.getLoadout().getWeapon().getName()))
 				: String.format(Locale.ROOT, "%s: %.2f DPS, %d%% of %s", typeName(type),
 				best.getDps().getDps(), percent, bestName()));
-			addMouseListener(new MouseAdapter()
+			Sidebar.onClick(this, () ->
 			{
-				@Override
-				public void mouseClicked(MouseEvent e)
-				{
-					onPick.accept(type);
-					select(type, best);
-				}
+				onPick.accept(type);
+				select(type, best);
 			});
 		}
 
@@ -445,7 +426,7 @@ class ResultView extends JPanel
 		boolean poweredStaff = selected.getCombatClass() == Combat.MAGIC && l.getSpell() == null;
 		JPanel stats = statsBox(d, thrallFor(selected), runes, plugin != null && plugin.isSunfireRunes(), poweredStaff);
 		if (plugin != null)
-			addTripLines(stats, selected, TripSupplies.kills(results.getMonster(), plugin.getKillsPerTrip()), supplies);
+			addTripLines(stats, selected, Supplies.kills(results.getMonster(), plugin.getKillsPerTrip()), supplies);
 		collapsible(stats);
 		body.add(Sidebar.left(stats));
 		if (selected.getSpecial() != null)
@@ -481,12 +462,11 @@ class ResultView extends JPanel
 	/** "What-if: +0.42 DPS" against the found setup, naming the swaps on hover, with Undo back to it. */
 	private JPanel whatIfRow()
 	{
-		JPanel row = new JPanel(new BorderLayout(6, 0));
-		row.setBackground(ColorScheme.DARK_GRAY_COLOR);
+		JPanel row = Sidebar.darkPanel(new BorderLayout(6, 0));
 		row.setBorder(new EmptyBorder(0, 0, 4, 0));
-		JLabel label = new JLabel("What-if: " + signed(selected.getDps().getDps() - searched.getDps().getDps()) + " DPS");
+		JLabel label = Sidebar.small("What-if: " + signed(selected.getDps().getDps() - searched.getDps().getDps()) + " DPS",
+			Theme.color("accent"));
 		label.setName("whatIf");
-		Sidebar.setSmall(label, Theme.color("accent"));
 		List<String> changes = new ArrayList<>();
 		Outfit was = searched.getLoadout();
 		Outfit now = selected.getLoadout();
@@ -499,19 +479,10 @@ class ResultView extends JPanel
 			changes.add(itemName(was.getLoadedAmmo()) + " to " + itemName(now.getLoadedAmmo()));
 		label.setToolTipText(Sidebar.html(String.join("<br>", changes), TIP_WRAP_WIDTH));
 		row.add(label, BorderLayout.CENTER);
-		JLabel undo = new JLabel("Undo");
+		JLabel undo = Sidebar.small("Undo", Color.WHITE);
 		undo.setName("whatIfUndo");
-		Sidebar.setSmall(undo, Color.WHITE);
-		undo.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		undo.setToolTipText("Back to the setup the search found");
-		undo.addMouseListener(new MouseAdapter()
-		{
-			@Override
-			public void mouseClicked(MouseEvent e)
-			{
-				tryOn(searched);
-			}
-		});
+		Sidebar.onClick(undo, () -> tryOn(searched));
 		row.add(undo, BorderLayout.EAST);
 		return row;
 	}
@@ -533,8 +504,7 @@ class ResultView extends JPanel
 		boolean searched = !swapSearch.getText().trim().isEmpty();
 		if (swaps == null || swaps == UNAVAILABLE)
 		{
-			JLabel working = new JLabel(swaps == null ? "Working out swaps..." : "Swaps unavailable");
-			Sidebar.setSmall(working, ColorScheme.LIGHT_GRAY_COLOR);
+			JLabel working = Sidebar.small(swaps == null ? "Working out swaps..." : "Swaps unavailable", ColorScheme.LIGHT_GRAY_COLOR);
 			swapList.add(Sidebar.left(working));
 		}
 		else
@@ -572,7 +542,7 @@ class ResultView extends JPanel
 
 	private static String itemName(Gear item)
 	{
-		return item == null ? "empty" : GameData.titleCase(item.getName());
+		return item == null ? "empty" : Game.titleCase(item.getName());
 	}
 
 	private static String signed(double delta)
@@ -594,7 +564,7 @@ class ResultView extends JPanel
 	JPanel statsBox(Dps d, Thrall thrall, RuneUse runes, boolean sunfire, boolean poweredStaff)
 	{
 		// One column, each row only as tall as its own text, so a wrapped max-hit note doesn't stretch every row
-		JPanel box = box(new GridBagLayout(), 2, 4, Theme.color("dpsEdge"));
+		JPanel box = Controls.framed(new GridBagLayout(), 2, 4, Theme.color("dpsEdge"));
 		String max = d.getMaxHit() + (d.getMaxHitDetail() == null ? "" : " (" + d.getMaxHitDetail() + ")");
 		double ttk = d.getPrimaryDps() > 0 ? results.getStartingHitpoints() / d.getPrimaryDps() : 0;
 		boolean area = d.getTargetsHit() > 1;
@@ -640,18 +610,18 @@ class ResultView extends JPanel
 	}
 
 	/** A trip's combat time, prayer use per kill and supplies (Kills per trip), then the overhead advice, below the setup's stats. */
-	void addTripLines(JPanel box, Setup setup, int kills, List<TripSupplies.Supply> supplies)
+	void addTripLines(JPanel box, Setup setup, int kills, List<Supplies.Supply> supplies)
 	{
 		int first = box.getComponentCount();
 		// Raid targets have no trip: the raid hands out its supplies. Their overhead advice still shows.
-		boolean trip = results.getMonster() == null || RaidScaling.raid(results.getMonster()) == RaidScaling.Raid.NONE;
-		double seconds = TripSupplies.killSeconds(setup, results) * kills;
+		boolean trip = results.getMonster() == null || Scaling.raid(results.getMonster()) == Scaling.Raid.NONE;
+		double seconds = Supplies.killSeconds(setup, results) * kills;
 		if (trip && kills > 1 && Double.isFinite(seconds))
 		{
 			line(box, "Trip combat: ~" + duration(seconds), "tripCombatTime",
 				Sidebar.tip("Kills per trip times TTK; no banking"));
 		}
-		double prayer = trip ? TripSupplies.prayerPerKill(setup, results) : 0;
+		double prayer = trip ? Supplies.prayerPerKill(setup, results) : 0;
 		if (prayer > 0)
 		{
 			line(box, "Prayer/kill: ~" + fmt(prayer, 1) + " points", "prayerPerKill",
@@ -660,8 +630,8 @@ class ResultView extends JPanel
 		if (supplies != null && !supplies.isEmpty())
 		{
 			line(box, "", "tripSupplies", Sidebar.tip("Bottles and food for one trip"))
-				.setText(Sidebar.html("Supplies: " + TripSupplies.summary(supplies), STAT_WRAP_WIDTH));
-			if (TripSupplies.usedSlots(setup, supplies) > TripSupplies.INVENTORY_SLOTS)
+				.setText(Sidebar.html("Supplies: " + Supplies.summary(supplies), STAT_WRAP_WIDTH));
+			if (Supplies.usedSlots(setup, supplies) > Supplies.INVENTORY_SLOTS)
 			{
 				line(box, "Doesn't fit one inventory: fewer kills per trip", "tripOverflow", null)
 					.setForeground(Theme.color("warning"));
@@ -674,7 +644,7 @@ class ResultView extends JPanel
 			if (need.getItems().isEmpty() && !need.covered(setup))
 			{
 				JLabel missing = line(box, "", "missingGodItem", Sidebar.tip("Not owned, excluded or not wearable in this search"));
-				missing.setText(Sidebar.html("No " + GameData.titleCase(need.getGod()) + " item: its followers will attack",
+				missing.setText(Sidebar.html("No " + Game.titleCase(need.getGod()) + " item: its followers will attack",
 					STAT_WRAP_WIDTH));
 				missing.setForeground(Theme.color("warning"));
 			}
@@ -708,7 +678,7 @@ class ResultView extends JPanel
 	{
 		JLabel head = (JLabel) box.getComponent(0);
 		head.setName("statsToggle");
-		head.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+		Sidebar.hand(head);
 		head.setToolTipText("Show or hide details and overhead advice");
 		head.setHorizontalTextPosition(SwingConstants.LEFT);
 		head.setIconTextGap(6);
@@ -766,15 +736,14 @@ class ResultView extends JPanel
 	/** The special attack mixed into the kill: its weapon, energy, uses per kill and one spec's stats. */
 	private JPanel specBox(SpecialPlan plan, Outfit worn)
 	{
-		JPanel box = box(new BorderLayout(6, 0), 3, 3, Theme.color("specEdge"));
+		JPanel box = Controls.framed(new BorderLayout(6, 0), 3, 3, Theme.color("specEdge"));
 		boolean newWeapon = plan.getWeapon() != worn.getWeapon();
-		JPanel icons = new JPanel(new GridLayout(1, 0, 2, 0));
-		icons.setOpaque(false);
+		JPanel icons = Sidebar.clearPanel(new GridLayout(1, 0, 2, 0));
 		for (Gear item : new Gear[]{plan.getWeapon(), plan.getOffhand(), plan.getAmmo()})
 		{
 			if (item != null)
 			{
-				JLabel icon = itemIcon(item.getId(), 36, GameData.titleCase(item.getName()));
+				JLabel icon = itemIcon(item.getId(), 36, Game.titleCase(item.getName()));
 				// No slot: locks belong to the worn gear, so the spec items only offer Exclude and Mark as owned.
 				icon.setComponentPopupMenu(ItemMenus.create(item, null, false, plugin));
 				icons.add(icon);
@@ -787,7 +756,7 @@ class ResultView extends JPanel
 		String uses = newWeapon ? "switch" : plan.getOffhand() != null ? "add off-hand" : "same weapon";
 		Dps spec = plan.getSpec();
 		JLabel label = stat("<font color='#FF9F40'>" + Sidebar.escape(
-			GameData.titleCase(plan.getSpecial().getName())) + "</font> spec (" + plan.getSpecial().getEnergy() + "%)"
+			Game.titleCase(plan.getSpecial().getName())) + "</font> spec (" + plan.getSpecial().getEnergy() + "%)"
 			+ "<br>~" + fmt(plan.getSpecsPerKill(), 1) + " per kill, " + uses
 			+ "<br>Max " + spec.getMaxHit() + ", " + fmt(spec.getAccuracy() * 100, 1) + "% acc");
 		// The label already shows energy, specs per kill, max hit and accuracy; the icons show the spec weapon.
@@ -852,7 +821,7 @@ class ResultView extends JPanel
 		List<String> other = otherCurrencyCosts(l, special);
 		String elsewhere = other.isEmpty() ? "" : " + " + Sidebar.escape(String.join(" + ", other));
 
-		JPanel box = box(new BorderLayout(), 3, 3, Theme.color("costEdge"));
+		JPanel box = Controls.framed(new BorderLayout(), 3, 3, Theme.color("costEdge"));
 		String owned = Controls.hex(Theme.color("owned"));
 		JLabel label = stat("Cost: <font color='" + owned + "'>" + Budget.format(total) + "</font>" + unknown
 			+ " (own <font color='" + owned + "'>" + Budget.format(ownedValue) + "</font>)<br>To buy: <font color='"
@@ -899,8 +868,7 @@ class ResultView extends JPanel
 
 	private JPanel styleRow(Outfit l)
 	{
-		JPanel row = new JPanel(new BorderLayout(6, 0));
-		row.setBackground(ColorScheme.DARK_GRAY_COLOR);
+		JPanel row = Sidebar.darkPanel(new BorderLayout(6, 0));
 
 		JPanel styleBox = new JPanel(new BorderLayout(0, 0));
 		// A red edge like the game's selected combat style, on the same dark box as the stats.
@@ -909,9 +877,9 @@ class ResultView extends JPanel
 		styleBox.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 3, 0, 0, Theme.color("styleEdge")),
 			new EmptyBorder(2, 6, 2, 6)));
 		Style style = l.getStyle();
-		String name = style == null ? "" : GameData.titleCase(style.getName());
-		String sub = style == null ? "" : GameData.titleCase(style.getType().name().toLowerCase(Locale.ROOT))
-			+ ", " + GameData.titleCase(style.getStance());
+		String name = style == null ? "" : Game.titleCase(style.getName());
+		String sub = style == null ? "" : Game.titleCase(style.getType().name().toLowerCase(Locale.ROOT))
+			+ ", " + Game.titleCase(style.getStance());
 		if (l.getSpell() != null)
 		{
 			name = l.getSpell().toString();
@@ -932,7 +900,7 @@ class ResultView extends JPanel
 		styleBox.add(styleLabel, BorderLayout.CENTER);
 		if (l.getSpell() != null)
 		{
-			String spell = GameData.titleCase(l.getSpell().getName());
+			String spell = Game.titleCase(l.getSpell().getName());
 			JPopupMenu menu = ItemMenus.of("Exclude " + spell, () -> plugin.setSpellRule(l.getSpell().getLowerName(), SpellRule.BLOCK));
 			styleBox.setComponentPopupMenu(menu);
 			styleLabel.setComponentPopupMenu(menu);
@@ -951,8 +919,7 @@ class ResultView extends JPanel
 		}
 		row.add(styleBox, BorderLayout.NORTH);
 
-		JPanel boosts = new JPanel(new GridLayout(0, 5, 2, 0));
-		boosts.setBackground(ColorScheme.DARK_GRAY_COLOR);
+		JPanel boosts = Sidebar.darkPanel(new GridLayout(0, 5, 2, 0));
 		Combat cls = selected.getCombatClass();
 		Overheads.Advice advice = results.overhead(cls);
 		if (advice != null)
@@ -962,9 +929,9 @@ class ResultView extends JPanel
 		OffensivePrayer prayer = results.getPrayers().get(cls);
 		if (prayer != null)
 		{
-			String prayerName = GameData.titleCase(prayer.getName());
+			String prayerName = Game.titleCase(prayer.getName());
 			Integer spriteId = PrayerBook.SPRITES.get(prayer.getName().toLowerCase(Locale.ROOT));
-			JComponent icon = spriteId == null ? textChip(prayerName) : new SpriteIcon(spriteId, prayerName);
+			JComponent icon = spriteId == null ? Sidebar.small(prayerName, YELLOW) : new SpriteIcon(spriteId, prayerName);
 			icon.setComponentPopupMenu(ItemMenus.of("Exclude " + prayerName, () -> plugin.setPrayerExcluded(prayer.getName(), true)));
 			boosts.add(icon);
 		}
@@ -988,21 +955,16 @@ class ResultView extends JPanel
 		}
 		for (Potion p : potionsFor(selected))
 		{
-			JLabel icon = itemIcon(p.getId(), 34, GameData.titleCase(p.getName()));
-			icon.setComponentPopupMenu(ItemMenus.withFieldGuide(ItemMenus.of("Exclude " + GameData.titleCase(p.getName()),
-				() -> plugin.setExcluded(p.getId(), true)), p.getId(), plugin));
-			boosts.add(icon);
+			boosts.add(boostIcon(p.getId(), Game.titleCase(p.getName()), Game.titleCase(p.getName())));
 		}
 		Antifire antifire = results.getAntifire();
 		if (antifire != null && antifire != Antifire.NONE)
 		{
-			JLabel icon = itemIcon(antifire.getItemId(), 34, antifire + " (assumed against dragonfire)");
+			JLabel icon = boostIcon(antifire.getItemId(), antifire.toString(), antifire + " (assumed against dragonfire)");
 			icon.setName("antifireIcon");
-			icon.setComponentPopupMenu(ItemMenus.withFieldGuide(ItemMenus.of("Exclude " + antifire,
-				() -> plugin.setExcluded(antifire.getItemId(), true)), antifire.getItemId(), plugin));
 			boosts.add(icon);
 		}
-		TripSupplies.Supply cure = TripSupplies.cure(selected, results.getMonster(),
+		Supplies.Supply cure = Supplies.cure(selected, results.getMonster(),
 			plugin.getExcluded()::contains);
 		if (cure != null)
 		{
@@ -1085,7 +1047,7 @@ class ResultView extends JPanel
 	{
 		SpecialPlan plan = r.getSpecial();
 		return pickRow(r.getLoadout().getWeapon(), fmt(r.getDps().getDps(), 2) + " dps<br>" + costNote(r), current,
-			plan == null ? "Show this setup" : "Show setup; specs with " + GameData.titleCase(plan.getWeapon().getName()),
+			plan == null ? "Show this setup" : "Show setup; specs with " + Game.titleCase(plan.getWeapon().getName()),
 			() -> select(selectedType, r));
 	}
 
@@ -1115,16 +1077,14 @@ class ResultView extends JPanel
 			: new EmptyBorder(1, 2, 1, 4));
 		if (item != null)
 			row.add(itemIcon(item.getId(), 36, null), BorderLayout.WEST);
-		JLabel name = new JLabel(itemName(item));
-		Sidebar.setSmall(name, Color.WHITE);
+		JLabel name = Sidebar.small(itemName(item), Color.WHITE);
 		row.add(name, BorderLayout.CENTER);
-		JLabel right = new JLabel("<html><div style='text-align:right'>" + note + "</div></html>");
-		Sidebar.setSmall(right, ColorScheme.LIGHT_GRAY_COLOR);
+		JLabel right = Sidebar.small("<html><div style='text-align:right'>" + note + "</div></html>", ColorScheme.LIGHT_GRAY_COLOR);
 		row.add(right, BorderLayout.EAST);
 		row.setToolTipText(tip);
 		if (onClick != null)
 		{
-			row.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+			Sidebar.hand(row);
 			row.addMouseListener(new MouseAdapter()
 			{
 				@Override
@@ -1149,6 +1109,15 @@ class ResultView extends JPanel
 		JPanel wrap = Sidebar.left(row);
 		wrap.setBorder(new EmptyBorder(1, 0, 1, 0));
 		return wrap;
+	}
+
+	/** A boost's icon, whose menu excludes it and can look it up in Field Guide. */
+	private JLabel boostIcon(int itemId, String name, String tip)
+	{
+		JLabel icon = itemIcon(itemId, 34, tip);
+		icon.setComponentPopupMenu(ItemMenus.withFieldGuide(ItemMenus.of("Exclude " + name,
+			() -> plugin.setExcluded(itemId, true)), itemId, plugin));
+		return icon;
 	}
 
 	/** An item's icon, {@code width} wide, with hover text when not null. */
@@ -1183,26 +1152,12 @@ class ResultView extends JPanel
 		}
 	}
 
-	/** A dark box with a coloured edge, padded 6px at the sides. */
-	private static JPanel box(LayoutManager layout, int top, int bottom, Color edge)
-	{
-		return Controls.framed(layout, top, bottom, edge);
-	}
-
 	/** A full-width row with {@code c} centred at its preferred size. */
 	private static JPanel centred(Component c)
 	{
-		JPanel row = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
-		row.setBackground(ColorScheme.DARK_GRAY_COLOR);
+		JPanel row = Sidebar.darkPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
 		row.add(c);
 		return Sidebar.left(row);
-	}
-
-	private static JLabel textChip(String text)
-	{
-		JLabel l = new JLabel(text);
-		Sidebar.setSmall(l, YELLOW);
-		return l;
 	}
 
 	/** Adds a statistics line under the last, with its test name and hover text when not null. */

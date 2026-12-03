@@ -1,7 +1,7 @@
 package com.bestgearsetup.calc;
 
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Summary;
@@ -75,7 +75,7 @@ final class TestData
 		return p;
 	}
 
-	static GameData gameData(List<Gear> items, List<Spell> spells)
+	static Game gameData(List<Gear> items, List<Spell> spells)
 	{
 		Map<String, List<Gear>> bySlot = new HashMap<>();
 		List<Gear> weapons = new ArrayList<>();
@@ -90,7 +90,7 @@ final class TestData
 				bySlot.computeIfAbsent(i.getSlot().getApiKey(), k -> new ArrayList<>()).add(i);
 			}
 		}
-		return new GameData(Collections.<Summary>emptyList(), bySlot, weapons, spells,
+		return new Game(Collections.<Summary>emptyList(), bySlot, weapons, spells,
 			Collections.<String, List<Prayer>>emptyMap(), null);
 	}
 }

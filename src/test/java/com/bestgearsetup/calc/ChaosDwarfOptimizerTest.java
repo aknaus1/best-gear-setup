@@ -5,12 +5,12 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.OwnershipRules;
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Slot;
-import com.bestgearsetup.data.WikiGameData;
-import com.bestgearsetup.data.WikiMonsters;
+import com.bestgearsetup.data.WikiData;
+import com.bestgearsetup.data.Monsters;
 import com.google.gson.Gson;
 import java.util.Arrays;
 import java.util.Collections;
@@ -26,8 +26,8 @@ import org.junit.Test;
 /** A capped atlatl search must be able to leave the full Eclipse set for stronger mixed equipment. */
 public class ChaosDwarfOptimizerTest
 {
-	private static GameData data;
-	private static CombatContext context;
+	private static Game data;
+	private static Context context;
 	private static final Set<Integer> OWNED = new HashSet<>(Arrays.asList(
 		10828, 6570, 1725, 29280, 2497, 7462, 29286, 11773, 29000, 28991,
 		29035, 29031, 29033, 29047, 29043, 29045, 776, 22114, 13239, 6585, 1704, 3105));
@@ -37,7 +37,7 @@ public class ChaosDwarfOptimizerTest
 	{
 		Gson gson = RuneLiteAPI.GSON;
 		OwnershipRules.init(gson);
-		data = WikiGameData.get(gson).gameData(gson);
+		data = WikiData.get(gson).gameData(gson);
 		// The live client adds charged/degraded entries with their own identities and prices.
 		data.addVariantItems(gson, id ->
 		{
@@ -52,8 +52,8 @@ public class ChaosDwarfOptimizerTest
 				default: return null;
 			}
 		}, id -> false);
-		Monster monster = WikiMonsters.get(gson).monster(data.matchNpc(291, null, 0).getName());
-		context = TestFactories.combatContext(monster, new PlayerLevels(82, 87, 80, 81, 76, 76, 87, 68),
+		Monster monster = Monsters.get(gson).monster(data.matchNpc(291, null, 0).getName());
+		context = TestFactories.combatContext(monster, new Levels(82, 87, 80, 81, 76, 76, 87, 68),
 			false, false, null).withModifiers(CombatModifiers.builder().wilderness(true).build());
 	}
 
@@ -69,9 +69,9 @@ public class ChaosDwarfOptimizerTest
 			|| name.equals("primordial boots") || name.equals("amulet of fury") ? 1_000_000 : 1_000;
 	}
 
-	private static OptimizerSettings settings()
+	private static Limits settings()
 	{
-		return OptimizerSettings.builder().mode(SearchMode.OWNED_ONLY)
+		return Limits.builder().mode(SearchMode.OWNED_ONLY)
 			.styles(Collections.singleton(Style.Type.ATLATL)).spellbooks(Collections.emptySet())
 			.wildernessRiskLimited(true).maxExpensiveItems(4).expensiveItemThreshold(100_000).build();
 	}
@@ -109,12 +109,12 @@ public class ChaosDwarfOptimizerTest
 		}
 	}
 
-	private static CombatContext crushContext()
+	private static Context crushContext()
 	{
 		return context.withModifiers(CombatModifiers.builder().wilderness(true).markOfDarkness(true).miningLevel(70).build());
 	}
 
-	private static OptimizerSettings crushSettings()
+	private static Limits crushSettings()
 	{
 		return settings().toBuilder().styles(Collections.singleton(Style.Type.CRUSH)).build();
 	}
@@ -148,7 +148,7 @@ public class ChaosDwarfOptimizerTest
 		// they were while the search compared the stances (with the Glory their strength does count).
 		Outfit searched = l.copy();
 		searched.set(Slot.FEET, data.getItem(Slot.FEET, 3105));
-		double both = DpsCalculator.calculate(searched, crushContext()).getDps();
+		double both = Calc.calculate(searched, crushContext()).getDps();
 		Outfit glory = searched.copy();
 		glory.set(Slot.NECK, data.getItem(Slot.NECK, 1704));
 		Outfit accurate = searched.copy();
@@ -162,19 +162,19 @@ public class ChaosDwarfOptimizerTest
 				trapped.setStyle(style);
 			}
 		}
-		double trap = DpsCalculator.calculate(trapped, crushContext()).getDps();
-		assertTrue(DpsCalculator.calculate(glory, crushContext()).getDps() < trap);
-		assertTrue(DpsCalculator.calculate(accurate, crushContext()).getDps() < trap);
+		double trap = Calc.calculate(trapped, crushContext()).getDps();
+		assertTrue(Calc.calculate(glory, crushContext()).getDps() < trap);
+		assertTrue(Calc.calculate(accurate, crushContext()).getDps() < trap);
 		assertTrue(both > trap);
 	}
 
 	@Test
 	public void damageSeedHonoursLockedSlotsAndZeroPurchaseBudget()
 	{
-		Map<Slot, SlotLock> locks = new EnumMap<>(Slot.class);
-		locks.put(Slot.HEAD, SlotLock.item(29035));
-		locks.put(Slot.CAPE, SlotLock.item(22114));
-		OptimizerSettings locked = settings().toBuilder().mode(SearchMode.BUDGET).budget(0)
+		Map<Slot, Lock> locks = new EnumMap<>(Slot.class);
+		locks.put(Slot.HEAD, Lock.item(29035));
+		locks.put(Slot.CAPE, Lock.item(22114));
+		Limits locked = settings().toBuilder().mode(SearchMode.BUDGET).budget(0)
 			.locks(locks).build();
 		Optimizer optimizer = com.bestgearsetup.calc.Optimizers.of(data, context, locked, OWNED::contains, ChaosDwarfOptimizerTest::price);
 		Setup result = optimizer.optimize(Combat.RANGED, () -> false, done -> { }).get(0);

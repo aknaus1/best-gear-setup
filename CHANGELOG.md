@@ -9,6 +9,10 @@ the Plugin Hub.
 
 ## 1.1.5 (in progress)
 
+- Code size cuts with no visible change (about -3.3k tokens, back under the Plugin Hub's 200k review cap): shared
+  Swing and painting helpers, unreachable Wiki-ribbon paint code removed, the Rules and Assumptions card words in
+  JSON, test-only code moved into the tests, more Lombok, and shorter type names (`TripSupplies` to `Supplies`,
+  `DpsCalculator` to `Calc`, `BestGearSetupBankView` to `BankView` and others).
 - Right-click the trip's anti-venom+ or superantipoison icon to exclude it; the trip then brings the next cure
   (anti-venom, antidote++, anti-venom+), or none once all are excluded.
 - Getting started tour: the bank button's flash shows on every bank tab; RuneLite's item overlay left the

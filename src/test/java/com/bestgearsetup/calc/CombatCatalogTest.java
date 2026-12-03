@@ -4,14 +4,14 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Summary;
 import com.bestgearsetup.data.Slot;
 import com.bestgearsetup.data.Spell;
-import com.bestgearsetup.data.WikiGameData;
-import com.bestgearsetup.data.WikiMonsters;
+import com.bestgearsetup.data.WikiData;
+import com.bestgearsetup.data.Monsters;
 import com.google.gson.Gson;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -27,14 +27,14 @@ public class CombatCatalogTest
 	private static final Gson GSON = RuneLiteAPI.GSON;
 	/** Offline stand-in for live prices: every tradeable item costs 1m. */
 	private static final ToLongFunction<Gear> PRICE = item -> item.isTradeable() ? 1_000_000L : 0;
-	private static GameData data;
-	private static WikiMonsters monsters;
+	private static Game data;
+	private static Monsters monsters;
 
 	@BeforeClass
 	public static void loadSnapshot() throws Exception
 	{
-		data = WikiGameData.get(GSON).gameData(GSON);
-		monsters = WikiMonsters.get(GSON);
+		data = WikiData.get(GSON).gameData(GSON);
+		monsters = Monsters.get(GSON);
 	}
 
 	private static Monster target(int npcId)
@@ -102,9 +102,9 @@ public class CombatCatalogTest
 		return l;
 	}
 
-	private static OptimizerSettings budget(long gp, int results)
+	private static Limits budget(long gp, int results)
 	{
-		return OptimizerSettings.builder().mode(SearchMode.BUDGET).budget(gp)
+		return Limits.builder().mode(SearchMode.BUDGET).budget(gp)
 			.resultsPerClass(results)
 			.spellbooks(new HashSet<>(Arrays.asList("standard", "ancient", "arceuus"))).build();
 	}
@@ -129,8 +129,8 @@ public class CombatCatalogTest
 				Outfit l = loadout(weapon, style);
 				for (int id : new int[]{13011, 13012, 13013, 11753, 11755, 7223, 7550, 7584, 12223})
 				{
-					CombatContext ctx = TestFactories.combatContext(target(id), PlayerLevels.maxed(), false, false, null);
-					sane(DpsCalculator.calculate(l, ctx));
+					Context ctx = TestFactories.combatContext(target(id), Levels.maxed(), false, false, null);
+					sane(Calc.calculate(l, ctx));
 					calculations++;
 				}
 			}
@@ -149,11 +149,11 @@ public class CombatCatalogTest
 		{
 			Monster monster = monsters.monster(summary.getName());
 			assertNotNull(summary.getName(), monster);
-			CombatContext ctx = TestFactories.combatContext(monster, PlayerLevels.maxed(), false, false, null);
+			Context ctx = TestFactories.combatContext(monster, Levels.maxed(), false, false, null);
 			for (Gear weapon : weapons)
 			{
 				Style style = Style.parse(weapon.getStyles().get(0));
-				sane(DpsCalculator.calculate(loadout(weapon, style), ctx));
+				sane(Calc.calculate(loadout(weapon, style), ctx));
 			}
 		}
 	}
@@ -164,7 +164,7 @@ public class CombatCatalogTest
 		for (int id : new int[]{13011, 11753, 7223})
 		{
 			Monster monster = target(id);
-			CombatContext ctx = TestFactories.combatContext(monster, PlayerLevels.maxed(), false, true, null);
+			Context ctx = TestFactories.combatContext(monster, Levels.maxed(), false, true, null);
 			for (Combat cls : Combat.values())
 			{
 				List<Setup> results = com.bestgearsetup.calc.Optimizers.of(data, ctx, budget(20_000_000, 1), itemId -> false, PRICE)
@@ -178,7 +178,7 @@ public class CombatCatalogTest
 						Gear item = result.getLoadout().get(slot);
 						if (item != null)
 						{
-							assertTrue(CombatRules.equipmentAllowed(monster, item));
+							assertTrue(Rules.equipmentAllowed(monster, item));
 							assertFalse(item.isDmmEquipment());
 							assertFalse(item.isBetaEquipment());
 							assertFalse(item.isBountyHunterEquipment());
@@ -193,12 +193,12 @@ public class CombatCatalogTest
 	public void healthDependentAndRaidScaledSearchesStaySane()
 	{
 		Monster vardorvis = target(12223);
-		Monster akkha = RaidScaling.apply(target(11789),
-			RaidScaling.Settings.builder().partySize(3).toaRaidLevel(300).toaPathLevel(2).build());
+		Monster akkha = Scaling.apply(target(11789),
+			Scaling.Settings.builder().partySize(3).toaRaidLevel(300).toaPathLevel(2).build());
 		assertTrue(akkha.getHitpoints() > 400);
 		for (Monster monster : new Monster[]{vardorvis, akkha})
 		{
-			CombatContext ctx = TestFactories.combatContext(monster, PlayerLevels.maxed(), false, true, null)
+			Context ctx = TestFactories.combatContext(monster, Levels.maxed(), false, true, null)
 				.withHealthStates(hp -> MonsterStates.atHealth(monster, hp));
 			for (Combat cls : Combat.values())
 			{
@@ -229,9 +229,9 @@ public class CombatCatalogTest
 				Outfit l = loadout(weapon, style);
 				for (int id : new int[]{13011, 11753, 7584, 12223, 7550})
 				{
-					CombatContext ctx = TestFactories.combatContext(target(id), PlayerLevels.maxed(), false, true, null)
+					Context ctx = TestFactories.combatContext(target(id), Levels.maxed(), false, true, null)
 						.withModifiers(spec);
-					Dps r = DpsCalculator.calculate(l, ctx);
+					Dps r = Calc.calculate(l, ctx);
 					sane(r);
 					if (r.getDps() > 0)
 					{
@@ -245,7 +245,7 @@ public class CombatCatalogTest
 		assertTrue(scored.contains("dark bow"));
 		assertFalse(scored.contains("scythe of vitur"));
 
-		CombatContext ctx = TestFactories.combatContext(target(12223), PlayerLevels.maxed(), false, true, null).withModifiers(spec);
+		Context ctx = TestFactories.combatContext(target(12223), Levels.maxed(), false, true, null).withModifiers(spec);
 		for (Combat cls : Combat.values())
 		{
 			for (Setup result : com.bestgearsetup.calc.Optimizers.of(data, ctx, budget(200_000_000, 3), itemId -> false, PRICE)
@@ -263,7 +263,7 @@ public class CombatCatalogTest
 		CombatModifiers poison = CombatModifiers.builder().weaponPoison(WeaponPoison.POISON_PLUS_PLUS).build();
 		for (int id : new int[]{415, 2267, 12223})
 		{
-			CombatContext ctx = TestFactories.combatContext(target(id), PlayerLevels.maxed(), false, true, null).withModifiers(poison);
+			Context ctx = TestFactories.combatContext(target(id), Levels.maxed(), false, true, null).withModifiers(poison);
 			for (Combat cls : Combat.values())
 			{
 				for (Setup result : com.bestgearsetup.calc.Optimizers.of(data, ctx, budget(100_000_000, 1), itemId -> false, PRICE)

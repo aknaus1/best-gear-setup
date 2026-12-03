@@ -22,7 +22,7 @@ final class EncounterImmunities
 		int id = monster.getId();
 		boolean dusk = id == 7851 || id == 7854 || id == 7855 || id == 7882 || id == 7883
 			|| id >= 7886 && id <= 7889 || named(monster, "dusk");
-		if (CombatRules.eclipseClone(monster) || dusk || guardian(monster)
+		if (Rules.eclipseClone(monster) || dusk || guardian(monster)
 			|| id >= 2463 && id <= 2468 || id >= 2137 && id <= 2142)
 		{
 			return cls == Combat.MELEE;
@@ -59,10 +59,10 @@ final class EncounterImmunities
 		}
 		String weapon = lower(loadout.getWeapon());
 		String ammo = lower(loadout.get(Slot.AMMO));
-		boolean gauntlet = CombatRules.gauntlet(monster);
+		boolean gauntlet = Rules.gauntlet(monster);
 		for (Slot slot : SLOTS)
 		{
-			if (loadout.get(slot) != null && !CombatRules.equipmentAllowed(monster, gauntlet, loadout.get(slot)))
+			if (loadout.get(slot) != null && !Rules.equipmentAllowed(monster, gauntlet, loadout.get(slot)))
 			{
 				return false;
 			}
@@ -76,7 +76,7 @@ final class EncounterImmunities
 		{
 			return false;
 		}
-		if (CombatRules.phase(monster, EncounterPhase.MOKHAIOTL_SHIELDED) && !demonbane(loadout))
+		if (Rules.phase(monster, Phase.MOKHAIOTL_SHIELDED) && !demonbane(loadout))
 		{
 			// The shield blocks everything except demonbane attacks.
 			return false;

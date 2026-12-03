@@ -11,7 +11,7 @@ import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.OwnershipRules;
 import com.bestgearsetup.data.Combat;
 import com.bestgearsetup.data.EquipmentRequirements;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Slot;
 import com.google.gson.Gson;
@@ -41,11 +41,11 @@ public class EquipmentFiltersTest
 		sword.setMeleeStr(80);
 	}
 
-	private List<Setup> run(OptimizerSettings.OptimizerSettingsBuilder builder, Gear... gear)
+	private List<Setup> run(Limits.LimitsBuilder builder, Gear... gear)
 	{
-		GameData data = TestData.gameData(Arrays.asList(gear), Collections.emptyList());
-		CombatContext ctx = TestFactories.combatContext(monster(100, 20), PlayerLevels.maxed(), false, true, piety());
-		OptimizerSettings settings = builder.mode(SearchMode.UNLIMITED)
+		Game data = TestData.gameData(Arrays.asList(gear), Collections.emptyList());
+		Context ctx = TestFactories.combatContext(monster(100, 20), Levels.maxed(), false, true, piety());
+		Limits settings = builder.mode(SearchMode.UNLIMITED)
 			.spellbooks(Collections.singleton("standard")).resultsPerClass(1).build();
 		// Even owned equipment must obey category filters.
 		return com.bestgearsetup.calc.Optimizers.of(data, ctx, settings, id -> true, Gear::getPrice)
@@ -58,8 +58,8 @@ public class EquipmentFiltersTest
 		Gear bh = weapon(24617, "vesta's blighted longsword", "slash sword", 4, "slash,slash,aggressive");
 		bh.setSlashBonus(150);
 		bh.setMeleeStr(150);
-		assertEquals(sword, run(OptimizerSettings.builder(), sword, bh).get(0).getLoadout().getWeapon());
-		assertEquals(bh, run(OptimizerSettings.builder().bountyHunterItems(true), sword, bh)
+		assertEquals(sword, run(Limits.builder(), sword, bh).get(0).getLoadout().getWeapon());
+		assertEquals(bh, run(Limits.builder().bountyHunterItems(true), sword, bh)
 			.get(0).getLoadout().getWeapon());
 	}
 
@@ -73,11 +73,11 @@ public class EquipmentFiltersTest
 		beta.setMeleeStr(10);
 		members.setMeleeStr(10);
 		members.setMembers(true);
-		Setup defaults = run(OptimizerSettings.builder(), sword, dmm, beta, members).get(0);
+		Setup defaults = run(Limits.builder(), sword, dmm, beta, members).get(0);
 		assertNull(defaults.getLoadout().get(Slot.BODY));
 		assertNull(defaults.getLoadout().get(Slot.HEAD));
 		assertEquals(members, defaults.getLoadout().get(Slot.RING));
-		Setup enabled = run(OptimizerSettings.builder().dmmItems(true).betaItems(true).membersItems(false),
+		Setup enabled = run(Limits.builder().dmmItems(true).betaItems(true).membersItems(false),
 			sword, dmm, beta, members).get(0);
 		assertEquals(dmm, enabled.getLoadout().get(Slot.BODY));
 		assertEquals(beta, enabled.getLoadout().get(Slot.HEAD));
@@ -88,9 +88,9 @@ public class EquipmentFiltersTest
 	public void disabledCategoryCannotBypassFiltersThroughWeaponLock()
 	{
 		Gear bh = weapon(24617, "vesta's blighted longsword", "slash sword", 4, "slash,slash,aggressive");
-		Map<Slot, SlotLock> locks = Collections.singletonMap(Slot.WEAPON, SlotLock.item(bh.getId()));
-		assertTrue(run(OptimizerSettings.builder().locks(locks), sword, bh).isEmpty());
-		assertEquals(bh, run(OptimizerSettings.builder().bountyHunterItems(true).locks(locks), sword, bh)
+		Map<Slot, Lock> locks = Collections.singletonMap(Slot.WEAPON, Lock.item(bh.getId()));
+		assertTrue(run(Limits.builder().locks(locks), sword, bh).isEmpty());
+		assertEquals(bh, run(Limits.builder().bountyHunterItems(true).locks(locks), sword, bh)
 			.get(0).getLoadout().getWeapon());
 	}
 
@@ -99,10 +99,10 @@ public class EquipmentFiltersTest
 	{
 		Gear dmm = item(22616, "vesta's chainbody (dmm)", Slot.BODY);
 		dmm.setMeleeStr(10);
-		Map<Slot, SlotLock> locks = new EnumMap<>(Slot.class);
-		locks.put(Slot.BODY, SlotLock.item(dmm.getId()));
-		assertNull(run(OptimizerSettings.builder().locks(locks), sword, dmm).get(0).getLoadout().get(Slot.BODY));
-		assertEquals(dmm, run(OptimizerSettings.builder().dmmItems(true).locks(locks), sword, dmm)
+		Map<Slot, Lock> locks = new EnumMap<>(Slot.class);
+		locks.put(Slot.BODY, Lock.item(dmm.getId()));
+		assertNull(run(Limits.builder().locks(locks), sword, dmm).get(0).getLoadout().get(Slot.BODY));
+		assertEquals(dmm, run(Limits.builder().dmmItems(true).locks(locks), sword, dmm)
 			.get(0).getLoadout().get(Slot.BODY));
 	}
 
@@ -112,19 +112,19 @@ public class EquipmentFiltersTest
 		Gear mask = item(8921, "black mask", Slot.HEAD);
 		mask.setMeleeStr(50);
 		// As in the bundled snapshot: 10 Defence, 20 Strength and 40 combat.
-		EquipmentRequirements.get().applyReviewed(mask);
-		GameData data = TestData.gameData(Arrays.asList(sword, mask), Collections.emptyList());
-		PlayerLevels levels = new PlayerLevels(1, 20, 10, 1, 1, 1, 10, 1);
+		EquipmentRequirements.get().resolve(mask, id -> 0, id -> false).applyTo(mask);
+		Game data = TestData.gameData(Arrays.asList(sword, mask), Collections.emptyList());
+		Levels levels = new Levels(1, 20, 10, 1, 1, 1, 10, 1);
 		// Large boosts may change damage, but must not grant permission to equip the mask.
-		CombatContext ctx = new CombatContext(monster(1, 0), levels, false, 99, 99, 99, 99, piety(), false);
-		OptimizerSettings settings = OptimizerSettings.builder().mode(SearchMode.UNLIMITED)
+		Context ctx = new Context(monster(1, 0), levels, false, 99, 99, 99, 99, piety(), false);
+		Limits settings = Limits.builder().mode(SearchMode.UNLIMITED)
 			.build();
 		List<Setup> results = com.bestgearsetup.calc.Optimizers.of(data, ctx, settings, id -> true, Gear::getPrice)
 			.optimize(Combat.MELEE, () -> false, done -> { });
 		assertFalse(results.isEmpty());
 		assertNull(results.get(0).getLoadout().get(Slot.HEAD));
-		OptimizerSettings locked = settings.toBuilder()
-			.locks(Collections.singletonMap(Slot.HEAD, SlotLock.item(mask.getId()))).build();
+		Limits locked = settings.toBuilder()
+			.locks(Collections.singletonMap(Slot.HEAD, Lock.item(mask.getId()))).build();
 		List<Setup> lockedResults = com.bestgearsetup.calc.Optimizers.of(data, ctx, locked, id -> true, Gear::getPrice)
 			.optimize(Combat.MELEE, () -> false, done -> { });
 		assertFalse(lockedResults.isEmpty());
@@ -136,12 +136,12 @@ public class EquipmentFiltersTest
 	{
 		sword.setAttackReq(70);
 		sword.setPrice(1000);
-		GameData data = TestData.gameData(Collections.singletonList(sword), Collections.emptyList());
-		OptimizerSettings settings = OptimizerSettings.builder().mode(SearchMode.OWNED_ONLY)
-			.locks(Collections.singletonMap(Slot.WEAPON, SlotLock.item(sword.getId()))).build();
-		PlayerLevels low = new PlayerLevels(1, 99, 99, 99, 99, 99, 99, 99);
-		CombatContext lowContext = TestFactories.combatContext(monster(100, 20), low, false, true, piety());
-		CombatContext maxed = TestFactories.combatContext(monster(100, 20), PlayerLevels.maxed(), false, true, piety());
+		Game data = TestData.gameData(Collections.singletonList(sword), Collections.emptyList());
+		Limits settings = Limits.builder().mode(SearchMode.OWNED_ONLY)
+			.locks(Collections.singletonMap(Slot.WEAPON, Lock.item(sword.getId()))).build();
+		Levels low = new Levels(1, 99, 99, 99, 99, 99, 99, 99);
+		Context lowContext = TestFactories.combatContext(monster(100, 20), low, false, true, piety());
+		Context maxed = TestFactories.combatContext(monster(100, 20), Levels.maxed(), false, true, piety());
 		assertTrue(com.bestgearsetup.calc.Optimizers.of(data, lowContext, settings, id -> true, Gear::getPrice)
 			.optimize(Combat.MELEE, () -> false, done -> { }).isEmpty());
 		// Owned items only and Inventory + equipped only wear an unowned lock, priced as a purchase.
@@ -182,12 +182,12 @@ public class EquipmentFiltersTest
 		arrow.setRangedStr(60);
 		arrow.setRangedReq(90);
 		arrow.setPrice(1000);
-		GameData data = TestData.gameData(Arrays.asList(bow, arrow), Collections.emptyList());
-		OptimizerSettings settings = OptimizerSettings.builder().mode(SearchMode.OWNED_ONLY)
-			.locks(Collections.singletonMap(Slot.AMMO, SlotLock.item(arrow.getId()))).build();
-		PlayerLevels low = new PlayerLevels(99, 99, 99, 1, 99, 99, 99, 99);
-		CombatContext lowContext = TestFactories.combatContext(monster(100, 20), low, false, true, piety());
-		CombatContext maxed = TestFactories.combatContext(monster(100, 20), PlayerLevels.maxed(), false, true, piety());
+		Game data = TestData.gameData(Arrays.asList(bow, arrow), Collections.emptyList());
+		Limits settings = Limits.builder().mode(SearchMode.OWNED_ONLY)
+			.locks(Collections.singletonMap(Slot.AMMO, Lock.item(arrow.getId()))).build();
+		Levels low = new Levels(99, 99, 99, 1, 99, 99, 99, 99);
+		Context lowContext = TestFactories.combatContext(monster(100, 20), low, false, true, piety());
+		Context maxed = TestFactories.combatContext(monster(100, 20), Levels.maxed(), false, true, piety());
 		assertTrue(com.bestgearsetup.calc.Optimizers.of(data, lowContext, settings, id -> true, Gear::getPrice)
 			.optimize(Combat.RANGED, () -> false, done -> { }).isEmpty());
 		// Owned items only and Inventory + equipped only use unowned locked ammunition, priced as a purchase.

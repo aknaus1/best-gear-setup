@@ -38,9 +38,9 @@ public final class SpecialRotation
 	/** The fight's ordinary attacks and special attack once some drains have landed. */
 	public interface Fight
 	{
-		Dps ordinary(SpecialAttacks drains);
+		Dps ordinary(Specials drains);
 
-		Dps spec(SpecialAttacks drains);
+		Dps spec(Specials drains);
 	}
 
 	/**
@@ -95,7 +95,7 @@ public final class SpecialRotation
 	public static Blend draining(Fight fight, SpecialAttack.Drain drain, int energy, int targetHp, SpecEnergy mode,
 		double regen, boolean allMiss)
 	{
-		Dps start = fight.ordinary(SpecialAttacks.NONE);
+		Dps start = fight.ordinary(Specials.NONE);
 		if (energy <= 0 || targetHp <= 0 || start.getPrimaryDps() <= 0)
 		{
 			return null;
@@ -104,13 +104,13 @@ public final class SpecialRotation
 		double[] r;
 		if (mode == SpecEnergy.FULL_BAR)
 		{
-			r = new DrainKill(fight, drain, energy, regen, allMiss).path(barSpecs, SpecialAttacks.NONE, targetHp);
+			r = new DrainKill(fight, drain, energy, regen, allMiss).path(barSpecs, Specials.NONE, targetHp);
 		}
 		else
 		{
 			// The regenerated energy banked over one kill opens the next; a fraction is a spec on some kills. A
 			// bar holds only so many specs, so energy regenerated beyond it is spent during the kill instead.
-			double specSeconds = fight.spec(SpecialAttacks.NONE).getExpectedSpeedTicks() * SECONDS_PER_TICK;
+			double specSeconds = fight.spec(Specials.NONE).getExpectedSpeedTicks() * SECONDS_PER_TICK;
 			r = new double[]{targetHp / start.getPrimaryDps(), 0};
 			for (int i = 0; i < REGEN_ITERATIONS; i++)
 			{
@@ -121,10 +121,10 @@ public final class SpecialRotation
 				DrainKill kill = new DrainKill(fight, drain, energy, midFight, allMiss);
 				int whole = (int) opening;
 				double fraction = opening - whole;
-				r = kill.path(whole, SpecialAttacks.NONE, targetHp);
+				r = kill.path(whole, Specials.NONE, targetHp);
 				if (fraction > 0)
 				{
-					double[] more = kill.path(whole + 1, SpecialAttacks.NONE, targetHp);
+					double[] more = kill.path(whole + 1, Specials.NONE, targetHp);
 					r = new double[]{r[0] + fraction * (more[0] - r[0]), r[1] + fraction * (more[1] - r[1])};
 				}
 			}
@@ -151,7 +151,7 @@ public final class SpecialRotation
 		private final boolean allMiss;
 
 		/** {seconds, specs} with the given opening specs still to throw and HP left. */
-		double[] path(int left, SpecialAttacks drains, double hp)
+		double[] path(int left, Specials drains, double hp)
 		{
 			if (left <= 0)
 			{
@@ -197,7 +197,7 @@ public final class SpecialRotation
 		 * The rest of the kill at the drained stats, speccing for damage on any energy regenerated meanwhile
 		 * (drains from those specs are not applied).
 		 */
-		private double[] remainder(SpecialAttacks drains, double hp)
+		private double[] remainder(Specials drains, double hp)
 		{
 			double ordinary = fight.ordinary(drains).getPrimaryDps();
 			if (midFightRegen > 0)

@@ -9,7 +9,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.OwnershipRules;
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Slot;
@@ -90,32 +90,32 @@ public class OptimizerConstraintsTest
 		items = new ArrayList<>(Arrays.asList(whip, stabSword, godsword, strongHelm, tankHelm, prayerHelm, tankBoots, membersRing));
 	}
 
-	private Setup best(OptimizerSettings.OptimizerSettingsBuilder b)
+	private Setup best(Limits.LimitsBuilder b)
 	{
 		return best(b, monster(100, 20));
 	}
 
-	private Setup best(OptimizerSettings.OptimizerSettingsBuilder b, Monster target)
+	private Setup best(Limits.LimitsBuilder b, Monster target)
 	{
 		List<Setup> r = run(b, target, false);
 		return r.isEmpty() ? null : r.get(0);
 	}
 
-	private List<Setup> run(OptimizerSettings.OptimizerSettingsBuilder b, Monster target, boolean thrall)
+	private List<Setup> run(Limits.LimitsBuilder b, Monster target, boolean thrall)
 	{
-		GameData data = TestData.gameData(items, Collections.emptyList());
-		CombatContext base = TestFactories.combatContext(target, PlayerLevels.maxed(), false, true, piety());
-		CombatContext ctx = new CombatContext(target, PlayerLevels.maxed(), false, base.getAttack(), base.getStrength(),
+		Game data = TestData.gameData(items, Collections.emptyList());
+		Context base = TestFactories.combatContext(target, Levels.maxed(), false, true, piety());
+		Context ctx = new Context(target, Levels.maxed(), false, base.getAttack(), base.getStrength(),
 			base.getRanged(), base.getMagic(), piety(), thrall);
-		OptimizerSettings settings = b.mode(SearchMode.UNLIMITED)
+		Limits settings = b.mode(SearchMode.UNLIMITED)
 			.spellbooks(Collections.singleton("standard"))
 			.build();
 		return com.bestgearsetup.calc.Optimizers.of(data, ctx, settings, id -> false, Gear::getPrice).optimize(Combat.MELEE, () -> false, done -> { });
 	}
 
-	private static OptimizerSettings.OptimizerSettingsBuilder settings()
+	private static Limits.LimitsBuilder settings()
 	{
-		return OptimizerSettings.builder();
+		return Limits.builder();
 	}
 
 	@Test
@@ -129,8 +129,8 @@ public class OptimizerConstraintsTest
 	@Test
 	public void weaponLockForcesWeapon()
 	{
-		Map<Slot, SlotLock> locks = new EnumMap<>(Slot.class);
-		locks.put(Slot.WEAPON, SlotLock.item(4151));
+		Map<Slot, Lock> locks = new EnumMap<>(Slot.class);
+		locks.put(Slot.WEAPON, Lock.item(4151));
 		Setup r = best(settings().locks(locks));
 		assertEquals(whip, r.getLoadout().getWeapon());
 	}
@@ -138,8 +138,8 @@ public class OptimizerConstraintsTest
 	@Test
 	public void emptyLockAndExclusion()
 	{
-		Map<Slot, SlotLock> locks = new EnumMap<>(Slot.class);
-		locks.put(Slot.HEAD, SlotLock.empty());
+		Map<Slot, Lock> locks = new EnumMap<>(Slot.class);
+		locks.put(Slot.HEAD, Lock.empty());
 		assertNull(best(settings().locks(locks)).getLoadout().get(Slot.HEAD));
 
 		Setup r = best(settings().excluded(new HashSet<>(Arrays.asList(11804, 100))));
@@ -152,8 +152,8 @@ public class OptimizerConstraintsTest
 	{
 		Gear shield = item(400, "shield", Slot.SHIELD);
 		items.add(shield);
-		Map<Slot, SlotLock> locks = new EnumMap<>(Slot.class);
-		locks.put(Slot.SHIELD, SlotLock.item(400));
+		Map<Slot, Lock> locks = new EnumMap<>(Slot.class);
+		locks.put(Slot.SHIELD, Lock.item(400));
 		Setup r = best(settings().locks(locks));
 		assertEquals(whip, r.getLoadout().getWeapon());
 		assertEquals(shield, r.getLoadout().get(Slot.SHIELD));
@@ -180,8 +180,8 @@ public class OptimizerConstraintsTest
 	public void experienceFilter()
 	{
 		// Only the whip's controlled style gives defence; defence XP off must never pick it.
-		Map<Slot, SlotLock> locks = new EnumMap<>(Slot.class);
-		locks.put(Slot.WEAPON, SlotLock.item(4151));
+		Map<Slot, Lock> locks = new EnumMap<>(Slot.class);
+		locks.put(Slot.WEAPON, Lock.item(4151));
 		Setup noDef = best(settings().locks(locks).defenceXp(false));
 		assertEquals("accurate", noDef.getLoadout().getStyle().getStance());
 
@@ -216,9 +216,9 @@ public class OptimizerConstraintsTest
 		strengthHelm.setMeleeStr(30);
 		Gear defenceHelm = item(504, "tank helm", Slot.HEAD);
 		defenceHelm.setSlashDef(100);
-		GameData data = TestData.gameData(Arrays.asList(fast, slow, strengthHelm, defenceHelm), Collections.emptyList());
-		CombatContext ctx = TestFactories.combatContext(monster(100, 20), PlayerLevels.maxed(), false, true, piety());
-		OptimizerSettings settings = settings().mode(SearchMode.UNLIMITED).fillMode(FillMode.DEFENCE)
+		Game data = TestData.gameData(Arrays.asList(fast, slow, strengthHelm, defenceHelm), Collections.emptyList());
+		Context ctx = TestFactories.combatContext(monster(100, 20), Levels.maxed(), false, true, piety());
+		Limits settings = settings().mode(SearchMode.UNLIMITED).fillMode(FillMode.DEFENCE)
 			.fillMarginPercent(15).resultsPerClass(2).build();
 		List<Setup> before = com.bestgearsetup.calc.Optimizers.of(data, ctx, settings.toBuilder().fillMode(FillMode.NONE).build(),
 			id -> true, Gear::getPrice).optimize(Combat.MELEE, () -> false, done -> { });
@@ -238,8 +238,8 @@ public class OptimizerConstraintsTest
 	@Test
 	public void forcedFillAndPrayerFill()
 	{
-		Map<Slot, SlotLock> locks = new EnumMap<>(Slot.class);
-		locks.put(Slot.HEAD, SlotLock.fill());
+		Map<Slot, Lock> locks = new EnumMap<>(Slot.class);
+		locks.put(Slot.HEAD, Lock.fill());
 		Setup r = best(settings().locks(locks).fillMode(FillMode.PRAYER));
 		assertEquals(prayerHelm, r.getLoadout().get(Slot.HEAD));
 		assertTrue(r.getFilledSlots().contains(Slot.HEAD));
@@ -268,9 +268,9 @@ public class OptimizerConstraintsTest
 		Gear cheapArrow = item(701, "cheap arrow", Slot.AMMO);
 		cheapArrow.setRangedStr(10);
 		cheapArrow.setPrice(10);
-		GameData data = TestData.gameData(Arrays.asList(bow, goodArrow, cheapArrow), Collections.emptyList());
-		CombatContext ctx = TestFactories.combatContext(monster(100, 20), PlayerLevels.maxed(), false, true, piety());
-		OptimizerSettings.OptimizerSettingsBuilder b = OptimizerSettings.builder().mode(SearchMode.BUDGET).budget(200_000)
+		Game data = TestData.gameData(Arrays.asList(bow, goodArrow, cheapArrow), Collections.emptyList());
+		Context ctx = TestFactories.combatContext(monster(100, 20), Levels.maxed(), false, true, piety());
+		Limits.LimitsBuilder b = Limits.builder().mode(SearchMode.BUDGET).budget(200_000)
 			.spellbooks(Collections.singleton("standard"));
 
 		Setup ignoreAmmo = com.bestgearsetup.calc.Optimizers.of(data, ctx, b.build(), id -> id == 600, Gear::getPrice)
@@ -300,9 +300,9 @@ public class OptimizerConstraintsTest
 		Gear atlatl = weapon(29000, "eclipse atlatl", "bow", 4, "rapid,ranged,rapid");
 		atlatl.setRangedBonus(87);
 		atlatl.setMeleeStr(40);
-		GameData data = TestData.gameData(Arrays.asList(bow, atlatl), Collections.emptyList());
-		CombatContext ctx = TestFactories.combatContext(monster(100, 20), PlayerLevels.maxed(), false, true, piety());
-		OptimizerSettings.OptimizerSettingsBuilder b = OptimizerSettings.builder().mode(SearchMode.UNLIMITED)
+		Game data = TestData.gameData(Arrays.asList(bow, atlatl), Collections.emptyList());
+		Context ctx = TestFactories.combatContext(monster(100, 20), Levels.maxed(), false, true, piety());
+		Limits.LimitsBuilder b = Limits.builder().mode(SearchMode.UNLIMITED)
 			.spellbooks(Collections.singleton("standard"));
 
 		List<Setup> ranged = com.bestgearsetup.calc.Optimizers.of(data, ctx, b.styles(EnumSet.of(Style.Type.RANGED)).build(),

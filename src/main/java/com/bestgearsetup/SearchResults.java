@@ -45,7 +45,7 @@ public class SearchResults
 	/** Boosted Magic level used to time thralls. */
 	int boostedMagic;
 	/** Base levels searched with, which time a trip's boost and prayer restore doses; null when not known. */
-	PlayerLevels levels;
+	Levels levels;
 	/** Lower-case names of the prayers excluded in Rules. */
 	Set<String> excludedPrayers;
 	/** The antifire assumed against this target's breath; NONE when it needs none or all are excluded. */

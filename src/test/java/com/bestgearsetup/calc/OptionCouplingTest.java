@@ -4,11 +4,11 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.OwnershipRules;
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Slot;
-import com.bestgearsetup.data.WikiGameData;
-import com.bestgearsetup.data.WikiMonsters;
+import com.bestgearsetup.data.WikiData;
+import com.bestgearsetup.data.Monsters;
 import com.google.gson.Gson;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -29,21 +29,21 @@ import org.junit.Test;
  */
 public class OptionCouplingTest
 {
-	private static GameData catalogue;
-	private static WikiMonsters monsters;
+	private static Game catalogue;
+	private static Monsters monsters;
 
 	@BeforeClass
 	public static void load() throws Exception
 	{
 		Gson gson = RuneLiteAPI.GSON;
 		OwnershipRules.init(gson);
-		catalogue = WikiGameData.get(gson).gameData(gson);
-		monsters = WikiMonsters.get(gson);
+		catalogue = WikiData.get(gson).gameData(gson);
+		monsters = Monsters.get(gson);
 	}
 
 	/** One bank: {item id, acquisition price, owned (1) or not (0)} per row. */
-	private static Setup best(String monster, PlayerLevels levels, boolean potions, boolean prayers,
-		boolean wilderness, OptimizerSettings settings, Combat cls, long[][] bank)
+	private static Setup best(String monster, Levels levels, boolean potions, boolean prayers,
+		boolean wilderness, Limits settings, Combat cls, long[][] bank)
 	{
 		List<Gear> items = new ArrayList<>();
 		Map<Integer, Long> prices = new HashMap<>();
@@ -63,8 +63,8 @@ public class OptionCouplingTest
 				owned.add(id);
 			}
 		}
-		GameData data = TestData.gameData(items, catalogue.getSpells());
-		CombatContext ctx = TestFactories.combatContext(monsters.monster(monster), levels, false, potions,
+		Game data = TestData.gameData(items, catalogue.getSpells());
+		Context ctx = TestFactories.combatContext(monsters.monster(monster), levels, false, potions,
 			prayers ? TestData.piety() : null).withModifiers(CombatModifiers.builder().wilderness(wilderness).build());
 		Optimizer optimizer = com.bestgearsetup.calc.Optimizers.of(data, ctx, settings, owned::contains, item -> prices.get(item.getId()));
 		Setup result = optimizer.optimize(cls, () -> false, done -> { }).get(0);
@@ -74,10 +74,10 @@ public class OptionCouplingTest
 		return result;
 	}
 
-	private static OptimizerSettings.OptimizerSettingsBuilder settings(Style.Type tab)
+	private static Limits.LimitsBuilder settings(Style.Type tab)
 	{
 		// These pin how autocast spells couple with gear; manual casting would let the staves cast anything.
-		return OptimizerSettings.builder().styles(Collections.singleton(tab)).preventManualCast(true)
+		return Limits.builder().styles(Collections.singleton(tab)).preventManualCast(true)
 			.spellbooks(new HashSet<>(Arrays.asList("standard", "ancient", "arceuus")));
 	}
 
@@ -85,7 +85,7 @@ public class OptionCouplingTest
 	public void stanceChangesWithTwoSlots()
 	{
 		// Aggressive only beats accurate once the cape comes off and Glory replaces Strength.
-		Setup r = best("fire giant (level 86)", new PlayerLevels(71, 77, 69, 72, 95, 97, 89, 92), true, false,
+		Setup r = best("fire giant (level 86)", new Levels(71, 77, 69, 72, 95, 97, 89, 92), true, false,
 			false, settings(Style.Type.CRUSH).mode(SearchMode.BUDGET).budget(5_000_000).build(), Combat.MELEE,
 			new long[][]{
 				{6760, 100_001, 1}, {4153, 99_999, 1}, {4081, 100_000, 1}, {10588, 12_000, 1}, {1725, 100_001, 1},
@@ -101,7 +101,7 @@ public class OptionCouplingTest
 	public void spellChangesWithTwoSlots()
 	{
 		// Fire Wave needs the Tome of fire, which takes the one expensive allowance and the legs' place.
-		Setup r = best("chaos dwarf", new PlayerLevels(90, 64, 82, 74, 71, 94, 75, 60), true, true, true,
+		Setup r = best("chaos dwarf", new Levels(90, 64, 82, 74, 71, 94, 75, 60), true, true, true,
 			settings(Style.Type.MAGIC).mode(SearchMode.BUDGET).budget(5_000_000).wildernessRiskLimited(true)
 				.maxExpensiveItems(1).expensiveItemThreshold(100_000).excluded(Collections.singleton(4675)).build(),
 			Combat.MAGIC, new long[][]{
@@ -118,9 +118,9 @@ public class OptionCouplingTest
 	@Test
 	public void trialTakesItsBestSpell()
 	{
-		CombatContext ctx = TestFactories.combatContext(monsters.monster("chaos dwarf"), new PlayerLevels(69, 73, 81, 64, 60, 67, 88, 61),
+		Context ctx = TestFactories.combatContext(monsters.monster("chaos dwarf"), new Levels(69, 73, 81, 64, 60, 67, 88, 61),
 			false, false, null).withModifiers(CombatModifiers.builder().wilderness(true).build());
-		OptimizerSettings settings = settings(Style.Type.MAGIC).mode(SearchMode.UNLIMITED).build();
+		Limits settings = settings(Style.Type.MAGIC).mode(SearchMode.UNLIMITED).build();
 		Gear staff = catalogue.getItem(Slot.WEAPON, 6563);
 		Optimizer optimizer = com.bestgearsetup.calc.Optimizers.of(catalogue, ctx, settings, id -> true, item -> 0);
 		Map<String, String> best = new HashMap<>();
@@ -146,7 +146,7 @@ public class OptionCouplingTest
 				{
 					l.setStyle(autocast);
 					l.setSpell(spell);
-					double dps = DpsCalculator.calculate(l, ctx).getDps();
+					double dps = Calc.calculate(l, ctx).getDps();
 					if (dps > expected)
 					{
 						expected = dps;
@@ -158,7 +158,7 @@ public class OptionCouplingTest
 			double score = optimizer.scoreWithBestOption(l, Combat.MAGIC);
 			assertEquals(expected, score, 1e-12);
 			assertEquals(expectedSpell, l.getSpell().getName());
-			assertEquals(score, DpsCalculator.calculate(l, ctx).getDps(), 1e-12);
+			assertEquals(score, Calc.calculate(l, ctx).getDps(), 1e-12);
 			best.put(shield == 20714 ? "tome" : "ward", expectedSpell);
 		}
 		// The best spell depends on the shield, so neither can be chosen before the other.
@@ -170,9 +170,9 @@ public class OptionCouplingTest
 	public void spellChangesWithOneSlot()
 	{
 		// Fire Blast loses with the Malediction ward and the Tome of fire loses with Wind Blast; together they win.
-		Map<Slot, SlotLock> locks = new EnumMap<>(Slot.class);
-		locks.put(Slot.NECK, SlotLock.empty());
-		Setup r = best("chaos dwarf", new PlayerLevels(69, 73, 81, 64, 60, 67, 88, 61), false, false, true,
+		Map<Slot, Lock> locks = new EnumMap<>(Slot.class);
+		locks.put(Slot.NECK, Lock.empty());
+		Setup r = best("chaos dwarf", new Levels(69, 73, 81, 64, 60, 67, 88, 61), false, false, true,
 			settings(Style.Type.MAGIC).mode(SearchMode.UNLIMITED).wildernessRiskLimited(true).maxExpensiveItems(2)
 				.expensiveItemThreshold(100_000).attackXp(false).ammoCount(1_000).locks(locks).build(),
 			Combat.MAGIC, new long[][]{

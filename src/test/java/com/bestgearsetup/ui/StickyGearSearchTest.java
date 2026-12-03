@@ -8,14 +8,14 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import com.bestgearsetup.BestGearSetupPlugin;
 import com.bestgearsetup.OwnedItems;
-import com.bestgearsetup.calc.SlotLock;
+import com.bestgearsetup.calc.Lock;
 import com.bestgearsetup.calc.SpellFilter;
 import com.bestgearsetup.calc.SpellRule;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Slot;
 import com.bestgearsetup.data.Spell;
-import com.bestgearsetup.data.WikiGameData;
+import com.bestgearsetup.data.WikiData;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.event.KeyEvent;
@@ -44,14 +44,14 @@ public class StickyGearSearchTest
 	@org.junit.Before public void trackTips() { HoverTextLengthTest.trackTips(); }
 	@org.junit.After public void tipsAreShort() throws Exception { HoverTextLengthTest.assertTrackedTipsShort(); }
 
-	private static final GameData DATA = load();
+	private static final Game DATA = load();
 	private static final Gear BERSERKER = DATA.searchItems("berserker ring", 2, Slot.RING).get(0);
 	private static final Gear BERSERKER_I = DATA.searchItems("berserker ring", 2, Slot.RING).get(1);
 	private static final Gear LIGHTBEARER = DATA.searchItems("lightbearer", 1, Slot.RING).get(0);
 	private static final String BERSERKER_BUTTON = titled(BERSERKER) + " (Ring)";
 	private static final String BERSERKER_I_BUTTON = titled(BERSERKER_I) + " (Ring)";
 
-	private final Map<Slot, SlotLock> locks = new EnumMap<>(Slot.class);
+	private final Map<Slot, Lock> locks = new EnumMap<>(Slot.class);
 	private final Set<Integer> excluded = new LinkedHashSet<>();
 	private final Set<Integer> manual = new LinkedHashSet<>();
 	private final List<Gear> lockCalls = new ArrayList<>();
@@ -62,7 +62,7 @@ public class StickyGearSearchTest
 	private final BestGearSetupPlugin plugin = new BestGearSetupPlugin()
 	{
 		@Override
-		public GameData getGameData()
+		public Game getGameData()
 		{
 			return DATA;
 		}
@@ -74,7 +74,7 @@ public class StickyGearSearchTest
 		}
 
 		@Override
-		public Map<Slot, SlotLock> getLocks()
+		public Map<Slot, Lock> getLocks()
 		{
 			return new EnumMap<>(locks);
 		}
@@ -84,7 +84,7 @@ public class StickyGearSearchTest
 		{
 			lockCalls.add(item);
 			excluded.remove(item.getId());
-			locks.put(item.getSlot(), SlotLock.item(item.getId()));
+			locks.put(item.getSlot(), Lock.item(item.getId()));
 		}
 
 		@Override
@@ -144,11 +144,11 @@ public class StickyGearSearchTest
 		}
 	};
 
-	private static GameData load()
+	private static Game load()
 	{
 		try
 		{
-			return WikiGameData.get(RuneLiteAPI.GSON).gameData(RuneLiteAPI.GSON);
+			return WikiData.get(RuneLiteAPI.GSON).gameData(RuneLiteAPI.GSON);
 		}
 		catch (IOException e)
 		{
@@ -272,7 +272,7 @@ public class StickyGearSearchTest
 	@Test
 	public void lockSuggestionsDropAnItemLockedBefore() throws Exception
 	{
-		locks.put(Slot.RING, SlotLock.item(BERSERKER.getId()));
+		locks.put(Slot.RING, Lock.item(BERSERKER.getId()));
 		run(() ->
 		{
 			ConstraintsPanel panel = new ConstraintsPanel(plugin, null, null);
@@ -295,7 +295,7 @@ public class StickyGearSearchTest
 		{
 			ConstraintsPanel panel = new ConstraintsPanel(plugin, null, null);
 			Container suggestions = container(panel, "lockSuggestions");
-			for (SlotLock lock : new SlotLock[]{SlotLock.empty(), SlotLock.fill()})
+			for (Lock lock : new Lock[]{Lock.empty(), Lock.fill()})
 			{
 				locks.put(Slot.RING, lock);
 				field(panel, "lockSearch").setText("");
@@ -406,7 +406,7 @@ public class StickyGearSearchTest
 			Container suggestions = container(panel, "lockSuggestions");
 			field(panel, "lockSearch").setText("berserker ring");
 			assertNotNull("Other matches stay listed", exact(suggestions, BERSERKER_BUTTON));
-			locks.put(Slot.RING, SlotLock.item(BERSERKER.getId()));
+			locks.put(Slot.RING, Lock.item(BERSERKER.getId()));
 			panel.refresh();
 			assertNull("A lock made elsewhere hides the item", exact(suggestions, BERSERKER_BUTTON));
 			assertNotNull("Other matches stay listed", exact(suggestions, BERSERKER_I_BUTTON));
@@ -437,7 +437,7 @@ public class StickyGearSearchTest
 	@Test
 	public void lockTooltipOffersToLockAnUnlockedSlot() throws Exception
 	{
-		locks.put(Slot.HEAD, SlotLock.empty());
+		locks.put(Slot.HEAD, Lock.empty());
 		run(() ->
 		{
 			ConstraintsPanel panel = new ConstraintsPanel(plugin, null, null);
@@ -450,7 +450,7 @@ public class StickyGearSearchTest
 	@Test
 	public void lockTooltipNamesTheItemBeingReplaced() throws Exception
 	{
-		locks.put(Slot.RING, SlotLock.item(BERSERKER.getId()));
+		locks.put(Slot.RING, Lock.item(BERSERKER.getId()));
 		run(() ->
 		{
 			ConstraintsPanel panel = new ConstraintsPanel(plugin, null, null);
@@ -469,7 +469,7 @@ public class StickyGearSearchTest
 	@Test
 	public void lockTooltipNamesAKeepEmptyLock() throws Exception
 	{
-		locks.put(Slot.RING, SlotLock.empty());
+		locks.put(Slot.RING, Lock.empty());
 		run(() ->
 		{
 			ConstraintsPanel panel = new ConstraintsPanel(plugin, null, null);
@@ -482,7 +482,7 @@ public class StickyGearSearchTest
 	@Test
 	public void lockTooltipNamesAnAlwaysFillLock() throws Exception
 	{
-		locks.put(Slot.RING, SlotLock.fill());
+		locks.put(Slot.RING, Lock.fill());
 		run(() ->
 		{
 			ConstraintsPanel panel = new ConstraintsPanel(plugin, null, null);
@@ -495,14 +495,14 @@ public class StickyGearSearchTest
 	@Test
 	public void replacingALockStillLocksTheNewItem() throws Exception
 	{
-		locks.put(Slot.RING, SlotLock.item(BERSERKER.getId()));
+		locks.put(Slot.RING, Lock.item(BERSERKER.getId()));
 		run(() ->
 		{
 			ConstraintsPanel panel = new ConstraintsPanel(plugin, null, null);
 			field(panel, "lockSearch").setText("lightbearer");
 			button(container(panel, "lockSuggestions"), "Lightbearer").doClick();
 			assertEquals(List.of(LIGHTBEARER), lockCalls);
-			assertEquals(SlotLock.item(LIGHTBEARER.getId()), locks.get(Slot.RING));
+			assertEquals(Lock.item(LIGHTBEARER.getId()), locks.get(Slot.RING));
 		});
 	}
 
@@ -599,7 +599,7 @@ public class StickyGearSearchTest
 
 	private static String titled(Gear item)
 	{
-		return GameData.titleCase(item.getName());
+		return Game.titleCase(item.getName());
 	}
 
 	/** Run on the event thread, rethrowing an assertion failure as itself. */

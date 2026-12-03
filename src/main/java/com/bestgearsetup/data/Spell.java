@@ -25,19 +25,7 @@ public class Spell
 	{
 		if (weaponIds == null)
 		{
-			Set<Integer> ids = new HashSet<>();
-			for (String s : spellWeapons == null ? Collections.<String>emptyList() : spellWeapons)
-			{
-				try
-				{
-					ids.add(Integer.parseInt(s.trim()));
-				}
-				catch (NumberFormatException ignored)
-				{
-					// skip malformed ids
-				}
-			}
-			weaponIds = ids;
+			weaponIds = Names.ids(spellWeapons == null ? Collections.<String>emptyList() : spellWeapons, new HashSet<>());
 		}
 		return weaponIds.contains(weaponId);
 	}
@@ -68,6 +56,6 @@ public class Spell
 	@Override
 	public String toString()
 	{
-		return GameData.titleCase(getName());
+		return Game.titleCase(getName());
 	}
 }

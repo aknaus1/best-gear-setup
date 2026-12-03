@@ -19,6 +19,6 @@ public class Prayer
 	@Override
 	public String toString()
 	{
-		return GameData.titleCase(name == null ? "" : name);
+		return Game.titleCase(name == null ? "" : name);
 	}
 }

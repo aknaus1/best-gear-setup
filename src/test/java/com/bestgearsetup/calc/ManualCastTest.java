@@ -9,7 +9,7 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.OwnershipRules;
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Slot;
 import com.bestgearsetup.data.Spell;
@@ -26,7 +26,7 @@ import org.junit.Test;
 
 public class ManualCastTest
 {
-	private final CombatContext ctx = TestFactories.combatContext(monster(100, 20), PlayerLevels.maxed(), false, true, piety());
+	private final Context ctx = TestFactories.combatContext(monster(100, 20), Levels.maxed(), false, true, piety());
 	private Gear bow;
 	private Gear staff;
 	private Spell fireBolt;
@@ -66,7 +66,7 @@ public class ManualCastTest
 		return s;
 	}
 
-	private List<Setup> magic(OptimizerSettings.OptimizerSettingsBuilder settings, IntPredicate owned,
+	private List<Setup> magic(Limits.LimitsBuilder settings, IntPredicate owned,
 		Gear... weapons)
 	{
 		return com.bestgearsetup.calc.Optimizers.of(TestData.gameData(Arrays.asList(weapons), Arrays.asList(fireBolt, iceBarrage)), ctx,
@@ -75,16 +75,16 @@ public class ManualCastTest
 			.optimize(Combat.MAGIC, () -> false, done -> { });
 	}
 
-	private static OptimizerSettings.OptimizerSettingsBuilder settings()
+	private static Limits.LimitsBuilder settings()
 	{
-		return OptimizerSettings.builder().mode(SearchMode.UNLIMITED);
+		return Limits.builder().mode(SearchMode.UNLIMITED);
 	}
 
 	@Test
 	public void weaponLockedToABowStillCastsByHand()
 	{
 		List<Setup> results = magic(settings().locks(Collections.singletonMap(Slot.WEAPON,
-			SlotLock.item(bow.getId()))), id -> true, bow, staff);
+			Lock.item(bow.getId()))), id -> true, bow, staff);
 		assertFalse(results.isEmpty());
 		Outfit l = results.get(0).getLoadout();
 		assertSame(bow, l.getWeapon());
@@ -116,7 +116,7 @@ public class ManualCastTest
 	public void preventingManualCastingKeepsOnlyAutocast()
 	{
 		assertTrue(magic(settings().preventManualCast(true).locks(Collections.singletonMap(Slot.WEAPON,
-			SlotLock.item(bow.getId()))), id -> true, bow, staff).isEmpty());
+			Lock.item(bow.getId()))), id -> true, bow, staff).isEmpty());
 		Outfit l = magic(settings().preventManualCast(true), id -> true, bow, staff).get(0).getLoadout();
 		assertSame(staff, l.getWeapon());
 		assertEquals(fireBolt, l.getSpell());
@@ -128,7 +128,7 @@ public class ManualCastTest
 	{
 		Gear ibans = weapon(1409, "iban's staff", "staff", 5, "bash,crush,accurate", "spell,magic,magic");
 		Spell ibanBlast = spell("Iban Blast", "standard", 25, 50, ibans.getId());
-		OptimizerSettings s = settings().spellbooks(new HashSet<>(Arrays.asList("standard", "ancient")))
+		Limits s = settings().spellbooks(new HashSet<>(Arrays.asList("standard", "ancient")))
 			.styles(EnumSet.allOf(Style.Type.class)).resultsPerClass(10).build();
 		// The staff of air has the higher Magic bonus, but can't cast Iban Blast by hand.
 		List<Setup> results = com.bestgearsetup.calc.Optimizers.of(TestData.gameData(Arrays.asList(bow, staff, ibans),
@@ -160,10 +160,10 @@ public class ManualCastTest
 		Gear zamorak = weapon(2417, "zamorak staff", "staff", 5, "bash,crush,accurate", "spell,magic,magic");
 		Spell flames = spell("Flames of Zamorak", "standard", 20, 60, zamorak.getId());
 		fireBolt = spell("Fire Bolt", "standard", 12, 35, staff.getId(), zamorak.getId());
-		OptimizerSettings.OptimizerSettingsBuilder s = settings().locks(Collections.singletonMap(Slot.WEAPON,
-			SlotLock.item(zamorak.getId()))).spellbooks(new HashSet<>(Arrays.asList("standard", "ancient")))
+		Limits.LimitsBuilder s = settings().locks(Collections.singletonMap(Slot.WEAPON,
+			Lock.item(zamorak.getId()))).spellbooks(new HashSet<>(Arrays.asList("standard", "ancient")))
 			.styles(EnumSet.allOf(Style.Type.class));
-		GameData data = TestData.gameData(Arrays.asList(bow, staff, zamorak), Arrays.asList(fireBolt, flames));
+		Game data = TestData.gameData(Arrays.asList(bow, staff, zamorak), Arrays.asList(fireBolt, flames));
 		Outfit l = com.bestgearsetup.calc.Optimizers.of(data, ctx, s.build(), id -> true, Gear::getPrice)
 			.optimize(Combat.MAGIC, () -> false, done -> { }).get(0).getLoadout();
 		assertEquals(flames, l.getSpell());
@@ -185,9 +185,9 @@ public class ManualCastTest
 		l.set(Slot.WEAPON, harmonised);
 		l.setSpell(crumble);
 		l.setStyle(Style.MANUAL_CAST);
-		assertEquals(5, DpsCalculator.calculate(l, ctx).getAttackSpeedTicks());
+		assertEquals(5, Calc.calculate(l, ctx).getAttackSpeedTicks());
 		l.setStyle(Style.parse("spell,magic,magic"));
-		assertEquals(4, DpsCalculator.calculate(l, ctx).getAttackSpeedTicks());
+		assertEquals(4, Calc.calculate(l, ctx).getAttackSpeedTicks());
 	}
 
 	@Test

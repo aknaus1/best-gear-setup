@@ -3,9 +3,9 @@ package com.bestgearsetup.calc;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Slot;
-import com.bestgearsetup.data.WikiGameData;
+import com.bestgearsetup.data.WikiData;
 import com.google.gson.Gson;
 import java.util.Arrays;
 import java.util.Collections;
@@ -18,10 +18,10 @@ import org.junit.Test;
 /** Salve damage and ownership rules for Strength-scaling ranged attacks against undead. */
 public class AtlatlSalveTest
 {
-	private static GameData data;
-	private static final CombatContext CONTEXT = TestFactories.combatContext(TestData.monster(30, 0, "undead"),
-		new PlayerLevels(82, 87, 80, 81, 76, 76, 87, 68), true, false, null);
-	private static final OptimizerSettings SETTINGS = OptimizerSettings.builder()
+	private static Game data;
+	private static final Context CONTEXT = TestFactories.combatContext(TestData.monster(30, 0, "undead"),
+		new Levels(82, 87, 80, 81, 76, 76, 87, 68), true, false, null);
+	private static final Limits SETTINGS = Limits.builder()
 		.mode(SearchMode.OWNED_ONLY)
 		
 		.styles(Collections.singleton(Style.Type.ATLATL))
@@ -32,7 +32,7 @@ public class AtlatlSalveTest
 	public static void load() throws Exception
 	{
 		Gson gson = RuneLiteAPI.GSON;
-		data = WikiGameData.get(gson).gameData(gson);
+		data = WikiData.get(gson).gameData(gson);
 	}
 
 	@Test
@@ -42,11 +42,11 @@ public class AtlatlSalveTest
 		loadout.set(Slot.WEAPON, data.getItem(Slot.WEAPON, 29000));
 		loadout.set(Slot.AMMO, data.getItem(Slot.AMMO, 28991));
 		loadout.setStyle(Style.parse("rapid,ranged,rapid"));
-		Dps baseline = DpsCalculator.calculate(loadout, CONTEXT);
+		Dps baseline = Calc.calculate(loadout, CONTEXT);
 		loadout.set(Slot.NECK, data.getItem(Slot.NECK, 10588));
-		Dps regular = DpsCalculator.calculate(loadout, CONTEXT);
+		Dps regular = Calc.calculate(loadout, CONTEXT);
 		loadout.set(Slot.NECK, data.getItem(Slot.NECK, 12018));
-		Dps imbued = DpsCalculator.calculate(loadout, CONTEXT);
+		Dps imbued = Calc.calculate(loadout, CONTEXT);
 
 		assertEquals(baseline.getMaxHit() * 6 / 5, regular.getMaxHit());
 		assertEquals(baseline.getAccuracy(), regular.getAccuracy(), 1e-12);

@@ -16,12 +16,12 @@ final class SpecialDamage
 	}
 
 	/** One ordinary roll: accurate damage with equipment effects, or a miss. */
-	private static double single(Mitigation.Rule rule, Outfit l, CombatContext ctx, double acc, long min, long max)
+	private static double single(Mitigation.Rule rule, Outfit l, Context ctx, double acc, long min, long max)
 	{
 		return acc * average(rule, l, ctx, min, max) + (1 - acc) * rule.missDamage();
 	}
 
-	static Dps melee(SpecialAttack s, Outfit l, CombatContext ctx, Mitigation.Rule rule, double acc,
+	static Dps melee(SpecialAttack s, Outfit l, Context ctx, Mitigation.Rule rule, double acc,
 		long min, long max, long attRoll, long defRoll, int speed)
 	{
 		Monster m = ctx.getMonster();
@@ -50,7 +50,7 @@ final class SpecialDamage
 				shownAccuracy = 1 - Math.pow(1 - acc, dragon ? 4 : 3);
 				if (!dragon)
 				{
-					average += burningClawDot(acc) * StatusEffects.burnFactor(l, ctx, StatusImmunities.BURN_NORMAL);
+					average += burningClawDot(acc) * StatusEffects.burnFactor(l, ctx, Immunities.BURN_NORMAL);
 				}
 				break;
 			}
@@ -69,7 +69,7 @@ final class SpecialDamage
 				average = single(rule, l, ctx, acc, min, max);
 				if (m.getSize() > 1)
 				{
-					double second = CombatRules.accuracy(m, l, HitChance.single(attRoll * 3 / 4, defRoll));
+					double second = Rules.accuracy(m, l, HitChance.single(attRoll * 3 / 4, defRoll));
 					average += single(rule, l, ctx, second, min, max);
 					shown *= 2;
 				}
@@ -123,12 +123,12 @@ final class SpecialDamage
 		}
 		if (s.getName().equals("Arkan blade"))
 		{
-			average += 10 * acc * StatusEffects.burnFactor(l, ctx, StatusImmunities.BURN_STRONG);
+			average += 10 * acc * StatusEffects.burnFactor(l, ctx, Immunities.BURN_STRONG);
 		}
 		return finish(s, average, shown, shownAccuracy, speed, interval, rule, null);
 	}
 
-	static Dps ranged(SpecialAttack s, Outfit l, CombatContext ctx, Mitigation.Rule rule, double acc,
+	static Dps ranged(SpecialAttack s, Outfit l, Context ctx, Mitigation.Rule rule, double acc,
 		long min, long max, long attRoll, int defBonus, int speed)
 	{
 		Monster m = ctx.getMonster();
@@ -152,9 +152,9 @@ final class SpecialDamage
 			case TONALZTICS:
 			{
 				// The second throw uses the Defence lowered by a successful first throw.
-				Monster lowered = SpecialAttacks.builder().tonalztics(1).build().apply(m);
-				long defence = CombatRules.defenceRoll(lowered, lowered.getDefenceLevel(), defBonus);
-				double afterHit = CombatRules.accuracy(m, l, HitChance.single(attRoll, defence));
+				Monster lowered = Specials.builder().tonalztics(1).build().apply(m);
+				long defence = Rules.defenceRoll(lowered, lowered.getDefenceLevel(), defBonus);
+				double afterHit = Rules.accuracy(m, l, HitChance.single(attRoll, defence));
 				double first = single(rule, l, ctx, acc, min, max);
 				average = first + acc * single(rule, l, ctx, afterHit, min, max) + (1 - acc) * first;
 				shown = 2 * maximum(rule, l, ctx, max);
@@ -166,7 +166,7 @@ final class SpecialDamage
 				int hitMax = maximum(rule, l, ctx, max);
 				if (l.getWeapon().getSubcategory().equals("crossbow") && Weapons.firesAmmoSlot(l.getWeapon()))
 				{
-					EnchantedBolts.Result bolts = EnchantedBolts.calculate(l, ctx, rule, acc, min, max);
+					Bolts.Result bolts = Bolts.calculate(l, ctx, rule, acc, min, max);
 					if (bolts != null)
 					{
 						hit = bolts.getAverage();
@@ -183,7 +183,7 @@ final class SpecialDamage
 		if (s.getName().equals("Scorching bow"))
 		{
 			// Scorching shackles burn demons for 5 whether or not the arrow lands.
-			average += 5 * StatusEffects.burnFactor(l, ctx, StatusImmunities.BURN_NORMAL);
+			average += 5 * StatusEffects.burnFactor(l, ctx, Immunities.BURN_NORMAL);
 		}
 		return finish(s, average, shown, shownAccuracy, speed, speed, rule, extra);
 	}
@@ -192,7 +192,7 @@ final class SpecialDamage
 		double interval, Mitigation.Rule rule, String extra)
 	{
 		String detail = s.describe() + (extra == null ? "" : "; " + extra) + (rule.detail == null ? "" : "; " + rule.detail);
-		Dps r = DpsCalculator.result(average, shown, accuracy, speed).withDetail(detail);
+		Dps r = Calc.result(average, shown, accuracy, speed).withDetail(detail);
 		double next = interval + s.getExtraTicks();
 		return next == speed ? r : r.withExpectedSpeed(next);
 	}
@@ -299,7 +299,7 @@ final class SpecialDamage
 	}
 
 	/** Ammunition-only max hit of the magic shortbow, magic longbow and Seercull specials. */
-	static long arrowFormula(Outfit l, CombatContext ctx)
+	static long arrowFormula(Outfit l, Context ctx)
 	{
 		int ammo = l.get(Slot.AMMO) == null ? 0 : l.get(Slot.AMMO).getRangedStr();
 		return ((ctx.getRanged() + 10L) * (ammo + 64) + 320) / 640;

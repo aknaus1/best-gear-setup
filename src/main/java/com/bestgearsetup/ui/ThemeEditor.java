@@ -10,6 +10,7 @@ import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.util.*;
 import java.util.List;
+import java.util.function.UnaryOperator;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import net.runelite.client.ui.ColorScheme;
@@ -79,11 +80,7 @@ class ThemeEditor extends JPanel
 		start.setToolTipText("Replace Custom with a copy of this theme");
 		start.addActionListener(e -> save(keepLabels(Theme.export((Theme) base.getSelectedItem())),
 			"Started from " + base.getSelectedItem()));
-		JPanel startRow = new JPanel(new BorderLayout(4, 0));
-		startRow.setOpaque(false);
-		startRow.add(base, BorderLayout.CENTER);
-		startRow.add(start, BorderLayout.EAST);
-		add(spaced(startRow));
+		add(spaced(beside(base, start)));
 
 		for (Map.Entry<String, JsonElement> option : Theme.CHOICES.entrySet())
 		{
@@ -109,11 +106,7 @@ class ThemeEditor extends JPanel
 				}
 			});
 			painters.put(key, choice);
-			JPanel row = new JPanel(new BorderLayout(4, 2));
-			row.setOpaque(false);
-			row.add(Controls.caption(GROUPS.getAsJsonObject("names").get(key).getAsString()), BorderLayout.NORTH);
-			row.add(choice, BorderLayout.CENTER);
-			add(spaced(row));
+			add(captioned(GROUPS.getAsJsonObject("names").get(key).getAsString(), choice));
 		}
 
 		add(spaced(Controls.caption("Preview")));
@@ -131,8 +124,7 @@ class ThemeEditor extends JPanel
 		add(spaced(contrast));
 		addLabels();
 
-		JPanel actions = new JPanel(new GridLayout(2, 2, 4, 4));
-		actions.setOpaque(false);
+		JPanel actions = clear(new GridLayout(2, 2, 4, 4));
 		JButton export = new JButton("Export");
 		JButton paste = new JButton("Import");
 		JButton reset = new JButton("Reset");
@@ -152,15 +144,11 @@ class ThemeEditor extends JPanel
 		paste.addActionListener(e -> importTheme());
 		reset.addActionListener(e -> save("", "Custom is Classic again"));
 		add(spaced(actions));
-		JPanel statusRow = new JPanel(new BorderLayout(4, 0));
-		statusRow.setOpaque(false);
 		Sidebar.setSmall(status, ColorScheme.LIGHT_GRAY_COLOR);
-		statusRow.add(status, BorderLayout.CENTER);
 		Controls.ghost(undo);
 		undo.setToolTipText("Go back to the theme before the last change");
 		undo.addActionListener(e -> undo());
-		statusRow.add(undo, BorderLayout.EAST);
-		add(spaced(statusRow));
+		add(spaced(beside(status, undo)));
 		refresh();
 	}
 
@@ -287,16 +275,12 @@ class ThemeEditor extends JPanel
 		{
 			List<String> keys = everyUse.isSelected() ? uses(key) : Collections.singletonList(key);
 			plugin.pickColor(swatch, swatch.getColor(), label, color -> preview(swatch, keys, color),
-				color -> picked(keys, hex(color)));
+				color -> picked(keys, Controls.hex(color)));
 		});
 		swatches.put(key, swatch);
-		JPanel row = new JPanel(new BorderLayout(4, 0));
-		row.setOpaque(false);
 		JLabel name = new JLabel(label);
 		Sidebar.setSmall(name, Color.WHITE);
-		row.add(name, BorderLayout.CENTER);
-		row.add(swatch, BorderLayout.EAST);
-		colours.add(spaced(row));
+		colours.add(spaced(beside(name, swatch)));
 	}
 
 	/** Every key with the same colour as {@code key}, found as the picker opens so the picked colour can't add more. */
@@ -318,7 +302,7 @@ class ThemeEditor extends JPanel
 	private void preview(ColorJButton swatch, List<String> keys, Color color)
 	{
 		swatch.setColor(color);
-		Theme.setCustom(with(keys, hex(color)).toString());
+		Theme.setCustom(with(keys, Controls.hex(color)).toString());
 		Theme.use(Theme.CUSTOM);
 		repaintPanel();
 	}
@@ -355,11 +339,17 @@ class ThemeEditor extends JPanel
 	private JsonObject with(List<String> keys, String value)
 	{
 		Theme from = source();
+		return custom(key -> keys.contains(key) ? value : from.get(key));
+	}
+
+	/** A Custom theme giving each key the value {@code value} names, listing only those that differ from Classic. */
+	private static JsonObject custom(UnaryOperator<String> value)
+	{
 		JsonObject next = new JsonObject();
 		for (Map.Entry<String, JsonElement> entry : Theme.CLASSIC.data().entrySet())
 		{
 			String key = entry.getKey();
-			String current = keys.contains(key) ? value : from.get(key);
+			String current = value.apply(key);
 			if (!key.equals("_comment") && !current.equals(entry.getValue().getAsString()))
 			{
 				next.addProperty(key, current);
@@ -458,22 +448,17 @@ class ThemeEditor extends JPanel
 		{
 			GROUPS.getAsJsonArray(group).forEach(key -> kept.add(key.getAsString()));
 		}
-		JsonObject next = new JsonObject();
-		for (Map.Entry<String, JsonElement> entry : Theme.CLASSIC.data().entrySet())
+		JsonObject next = custom(key ->
 		{
-			String key = entry.getKey();
 			String value = Theme.LABELS.contains(key) ? source().get(key) : from.get(key);
 			if (value.startsWith("#") && !kept.contains(key))
 			{
 				float[] hsb = Color.RGBtoHSB(Integer.parseInt(value.substring(1, 3), 16),
 					Integer.parseInt(value.substring(3, 5), 16), Integer.parseInt(value.substring(5), 16), null);
-				value = hex(Color.getHSBColor((hsb[0] + turn) % 1, hsb[1], hsb[2]));
+				value = Controls.hex(Color.getHSBColor((hsb[0] + turn) % 1, hsb[1], hsb[2]));
 			}
-			if (!key.equals("_comment") && !value.equals(entry.getValue().getAsString()))
-			{
-				next.addProperty(key, value);
-			}
-		}
+			return value;
+		});
 		save(next.toString(), "Surprise: " + from + ", recoloured");
 	}
 
@@ -529,27 +514,21 @@ class ThemeEditor extends JPanel
 	/** The main, ordinary and Wiki buttons and the result boxes, which Settings hides, in the panel's theme. */
 	private static JPanel samples()
 	{
-		JPanel samples = new JPanel(new BorderLayout(0, 4));
-		samples.setOpaque(false);
+		JPanel samples = clear(new BorderLayout(0, 4));
 		JButton main = new JButton("Main button");
 		Controls.primary(main);
 		samples.add(main, BorderLayout.NORTH);
-		JPanel boxes = new JPanel(new GridLayout(1, 0, 3, 0));
-		boxes.setOpaque(false);
+		JPanel boxes = clear(new GridLayout(1, 0, 3, 0));
 		boxes.add(box("DPS", "dpsEdge", "text"));
 		boxes.add(box("Spec", "specEdge", "text"));
 		boxes.add(box("Owned", "costEdge", "owned"));
 		boxes.add(box("Style", "styleEdge", "text"));
 		samples.add(boxes, BorderLayout.CENTER);
-		JPanel buttons = new JPanel(new BorderLayout(4, 0));
-		buttons.setOpaque(false);
 		JButton button = new JButton("Button");
 		Controls.secondary(button);
-		buttons.add(button, BorderLayout.CENTER);
 		JButton wiki = new JButton("Wiki");
 		Controls.wiki(wiki);
-		buttons.add(wiki, BorderLayout.EAST);
-		samples.add(buttons, BorderLayout.SOUTH);
+		samples.add(beside(button, wiki), BorderLayout.SOUTH);
 		return samples;
 	}
 
@@ -612,11 +591,7 @@ class ThemeEditor extends JPanel
 				}
 			});
 			labels.put(key, field);
-			JPanel row = new JPanel(new BorderLayout(4, 2));
-			row.setOpaque(false);
-			row.add(Controls.caption(usual), BorderLayout.NORTH);
-			row.add(field, BorderLayout.CENTER);
-			labelRows.add(spaced(row));
+			labelRows.add(captioned(usual, field));
 		}
 		add(spaced(labelRows));
 	}
@@ -668,9 +643,30 @@ class ThemeEditor extends JPanel
 		swatch.setText(hex.toUpperCase(Locale.ROOT));
 	}
 
-	private static String hex(Color color)
+	/** A see-through panel, so the settings panel's colour shows behind it. */
+	private static JPanel clear(LayoutManager layout)
 	{
-		return String.format("#%06X", color.getRGB() & 0xFFFFFF);
+		JPanel panel = new JPanel(layout);
+		panel.setOpaque(false);
+		return panel;
+	}
+
+	/** {@code main} filling a row with {@code side} at its right. */
+	private static JPanel beside(JComponent main, JComponent side)
+	{
+		JPanel row = clear(new BorderLayout(4, 0));
+		row.add(main, BorderLayout.CENTER);
+		row.add(side, BorderLayout.EAST);
+		return row;
+	}
+
+	/** A spaced row of {@code control} under its caption. */
+	private static JPanel captioned(String caption, JComponent control)
+	{
+		JPanel row = clear(new BorderLayout(4, 2));
+		row.add(Controls.caption(caption), BorderLayout.NORTH);
+		row.add(control, BorderLayout.CENTER);
+		return spaced(row);
 	}
 
 	private static JPanel spaced(JComponent row)

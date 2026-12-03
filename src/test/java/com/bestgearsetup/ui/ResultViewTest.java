@@ -10,7 +10,7 @@ import com.bestgearsetup.RuneUse;
 import com.bestgearsetup.SearchResults;
 import com.bestgearsetup.TestResults;
 import com.bestgearsetup.calc.Style;
-import com.bestgearsetup.calc.CombatContext;
+import com.bestgearsetup.calc.Context;
 import com.bestgearsetup.calc.CombatModifiers;
 import com.bestgearsetup.calc.Dps;
 import com.bestgearsetup.calc.Outfit;
@@ -18,7 +18,7 @@ import com.bestgearsetup.calc.Overheads;
 import com.bestgearsetup.calc.Setup;
 import com.bestgearsetup.calc.SupportSpell;
 import com.bestgearsetup.calc.Thrall;
-import com.bestgearsetup.calc.PlayerLevels;
+import com.bestgearsetup.calc.Levels;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Combat;
 import com.bestgearsetup.data.Gear;
@@ -121,8 +121,8 @@ public class ResultViewTest
 	{
 		Outfit loadout = new Outfit();
 		Setup setup = new Setup(Combat.MELEE, loadout, dps(5), 0, 0, java.util.Collections.emptySet(), java.util.Collections.emptySet(), null, null);
-		java.util.List<com.bestgearsetup.TripSupplies.Supply> supplies = Collections.singletonList(
-			new com.bestgearsetup.TripSupplies.Supply("Prayer potion", Collections.singletonList(2434), 3));
+		java.util.List<com.bestgearsetup.Supplies.Supply> supplies = Collections.singletonList(
+			new com.bestgearsetup.Supplies.Supply("Prayer potion", Collections.singletonList(2434), 3));
 		SwingUtilities.invokeAndWait(() ->
 		{
 			JPanel box = view(100, "vorkath (post-quest)").statsBox(dps(5), null, null, false, false);
@@ -156,7 +156,7 @@ public class ResultViewTest
 			// More supplies than one inventory holds get a warning.
 			JPanel full = view(100, "vorkath (post-quest)").statsBox(dps(5), null, null, false, false);
 			view(100, "vorkath (post-quest)").addTripLines(full, setup, 30, Collections.singletonList(
-				new com.bestgearsetup.TripSupplies.Supply("Prayer potion", Collections.singletonList(2434), 29)));
+				new com.bestgearsetup.Supplies.Supply("Prayer potion", Collections.singletonList(2434), 29)));
 			assertNotNull(named(full, "tripOverflow"));
 		});
 		assertEquals("1h 05m", ResultView.duration(3900));
@@ -286,7 +286,7 @@ public class ResultViewTest
 		monster.setHitpoints(750);
 		for (int selected : new int[]{100, 0, 1000})
 		{
-			CombatContext ctx = TestFactories.combatContext(monster, PlayerLevels.maxed(), false, false, null)
+			Context ctx = TestFactories.combatContext(monster, Levels.maxed(), false, false, null)
 				.withModifiers(CombatModifiers.builder().monsterHitpoints(selected).build());
 			int starting = selected == 100 ? 100 : 750;
 			assertEquals(starting, ctx.getTargetHitpoints());

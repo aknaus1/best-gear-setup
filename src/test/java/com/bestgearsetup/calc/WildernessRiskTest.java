@@ -53,16 +53,16 @@ public class WildernessRiskTest
 		boots.setPrice(2_000);
 	}
 
-	private OptimizerSettings.OptimizerSettingsBuilder settings()
+	private Limits.LimitsBuilder settings()
 	{
-		return OptimizerSettings.builder().mode(SearchMode.UNLIMITED).spellbooks(Collections.emptySet())
+		return Limits.builder().mode(SearchMode.UNLIMITED).spellbooks(Collections.emptySet())
 			.wildernessRiskLimited(true).maxExpensiveItems(1).expensiveItemThreshold(1_000)
 			.resultsPerClass(10);
 	}
 
-	private Optimizer optimizer(OptimizerSettings settings, boolean owned)
+	private Optimizer optimizer(Limits settings, boolean owned)
 	{
-		CombatContext context = new CombatContext(monster(1, 0), PlayerLevels.maxed(), false,
+		Context context = new Context(monster(1, 0), Levels.maxed(), false,
 			99, 99, 99, 99, null, false);
 		return com.bestgearsetup.calc.Optimizers.of(gameData(Arrays.asList(sword, cheapHelm, expensiveHelm, ring, boots),
 			Collections.emptyList()), context, settings, id -> owned, Gear::getPrice);
@@ -93,7 +93,7 @@ public class WildernessRiskTest
 	public void riskIsValuedAtItsOwnPricesWhereTheSearchBuysAtOthers()
 	{
 		// As No GE does: the helm and ring cost nothing to buy (e.g. Tokkul), but the killer gets their GE value.
-		CombatContext context = new CombatContext(monster(1, 0), PlayerLevels.maxed(), false, 99, 99, 99, 99, null, false);
+		Context context = new Context(monster(1, 0), Levels.maxed(), false, 99, 99, 99, 99, null, false);
 		Optimizer optimizer = com.bestgearsetup.calc.Optimizers.of(gameData(Arrays.asList(sword, cheapHelm, expensiveHelm, ring,
 			boots), Collections.emptyList()), context, settings().maxExpensiveItems(0).build(), id -> false, item -> 0);
 		optimizer.setRiskPriceFn(Gear::getPrice);
@@ -114,7 +114,7 @@ public class WildernessRiskTest
 	@Test
 	public void disabledLimitAndLargerAllowanceRetainBothUpgrades()
 	{
-		for (OptimizerSettings config : Arrays.asList(settings().wildernessRiskLimited(false).build(),
+		for (Limits config : Arrays.asList(settings().wildernessRiskLimited(false).build(),
 			settings().maxExpensiveItems(2).build()))
 		{
 			Setup result = best(optimizer(config, true));
@@ -126,8 +126,8 @@ public class WildernessRiskTest
 	@Test
 	public void fillAndForcedFillCannotExceedTheLimit()
 	{
-		for (Map<Slot, SlotLock> locks : Arrays.asList(Collections.<Slot, SlotLock>emptyMap(),
-			Collections.singletonMap(Slot.FEET, SlotLock.fill())))
+		for (Map<Slot, Lock> locks : Arrays.asList(Collections.<Slot, Lock>emptyMap(),
+			Collections.singletonMap(Slot.FEET, Lock.fill())))
 		{
 			Optimizer optimizer = optimizer(settings().fillMode(FillMode.PRAYER).locks(locks).build(), true);
 			Setup result = best(optimizer);
@@ -139,9 +139,9 @@ public class WildernessRiskTest
 	@Test
 	public void conflictingLocksLeaveNoSetup()
 	{
-		Map<Slot, SlotLock> locks = new EnumMap<>(Slot.class);
-		locks.put(Slot.HEAD, SlotLock.item(expensiveHelm.getId()));
-		locks.put(Slot.RING, SlotLock.item(ring.getId()));
+		Map<Slot, Lock> locks = new EnumMap<>(Slot.class);
+		locks.put(Slot.HEAD, Lock.item(expensiveHelm.getId()));
+		locks.put(Slot.RING, Lock.item(ring.getId()));
 		assertTrue(optimizer(settings().locks(locks).build(), true)
 			.optimize(Combat.MELEE, () -> false, done -> { }).isEmpty());
 	}
@@ -165,7 +165,7 @@ public class WildernessRiskTest
 		{
 			item.setPrice(1_000);
 		}
-		CombatContext context = new CombatContext(monster(1, 0), PlayerLevels.maxed(), false,
+		Context context = new Context(monster(1, 0), Levels.maxed(), false,
 			99, 99, 99, 99, null, false);
 		Optimizer optimizer = com.bestgearsetup.calc.Optimizers.of(gameData(Arrays.asList(sword, head, body, legs, hands),
 			Collections.emptyList()), context, settings().build(), id -> true, Gear::getPrice);
@@ -199,9 +199,9 @@ public class WildernessRiskTest
 		Gear fireCape = item(6570, "fire cape", Slot.CAPE);
 		fireCape.setMeleeStr(4);
 		fireCape.setPrice(0);
-		CombatContext context = new CombatContext(monster(1, 0), PlayerLevels.maxed(), false,
+		Context context = new Context(monster(1, 0), Levels.maxed(), false,
 			99, 99, 99, 99, null, false);
-		OptimizerSettings limit = settings().expensiveItemThreshold(100_000).build();
+		Limits limit = settings().expensiveItemThreshold(100_000).build();
 		Optimizer optimizer = com.bestgearsetup.calc.Optimizers.of(gameData(Arrays.asList(sword, cheapHelm, expensiveHelm, fireCape),
 			Collections.emptyList()), context, limit, id -> true, Gear::getPrice);
 		Outfit loadout = new Outfit();
@@ -228,9 +228,9 @@ public class WildernessRiskTest
 	/** Owned gear below the expensive threshold, so only the total cap on what dying loses tells the items apart. */
 	private Optimizer totalCapOptimizer(int kept, long cap, Gear... items)
 	{
-		CombatContext context = new CombatContext(monster(1, 0), PlayerLevels.maxed(), false,
+		Context context = new Context(monster(1, 0), Levels.maxed(), false,
 			99, 99, 99, 99, null, false);
-		OptimizerSettings limit = settings().maxExpensiveItems(kept).expensiveItemThreshold(1_000_000).maxTotalRisk(cap)
+		Limits limit = settings().maxExpensiveItems(kept).expensiveItemThreshold(1_000_000).maxTotalRisk(cap)
 			.build();
 		return com.bestgearsetup.calc.Optimizers.of(gameData(Arrays.asList(items), Collections.emptyList()), context,
 			limit, id -> true, Gear::getPrice);

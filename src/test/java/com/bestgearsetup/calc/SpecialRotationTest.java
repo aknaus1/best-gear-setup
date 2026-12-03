@@ -69,14 +69,14 @@ public class SpecialRotationTest
 	private static final SpecialRotation.Fight WARHAMMER = new SpecialRotation.Fight()
 	{
 		@Override
-		public Dps ordinary(SpecialAttacks drains)
+		public Dps ordinary(Specials drains)
 		{
 			int dps = new int[]{5, 8, 10}[drains.getDragonWarhammer()];
 			return new Dps(dps, 30, 0.8, 4, dps * 2.4, null);
 		}
 
 		@Override
-		public Dps spec(SpecialAttacks drains)
+		public Dps spec(Specials drains)
 		{
 			return new Dps(5, 50, 0.5, 4, 12, null);
 		}
@@ -125,13 +125,13 @@ public class SpecialRotationTest
 		SpecialRotation.Fight strong = new SpecialRotation.Fight()
 		{
 			@Override
-			public Dps ordinary(SpecialAttacks drains)
+			public Dps ordinary(Specials drains)
 			{
 				return WARHAMMER.ordinary(drains);
 			}
 
 			@Override
-			public Dps spec(SpecialAttacks drains)
+			public Dps spec(Specials drains)
 			{
 				return new Dps(12, 50, 0.5, 4, 28.8, null);
 			}

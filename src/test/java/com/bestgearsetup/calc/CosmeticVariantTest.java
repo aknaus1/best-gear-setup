@@ -7,12 +7,12 @@ import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.ItemCosts;
 import com.bestgearsetup.OwnershipRules;
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Slot;
-import com.bestgearsetup.data.WikiGameData;
-import com.bestgearsetup.data.WikiMonsters;
+import com.bestgearsetup.data.WikiData;
+import com.bestgearsetup.data.Monsters;
 import com.google.gson.Gson;
 import java.util.Arrays;
 import java.util.Collections;
@@ -39,29 +39,29 @@ public class CosmeticVariantTest
 	private static final int TONALZTICS = 28922;
 	private static final int TONALZTICS_UNCHARGED = 28919;
 
-	private static GameData data;
-	private static WikiMonsters monsters;
+	private static Game data;
+	private static Monsters monsters;
 
 	@BeforeClass
 	public static void load() throws Exception
 	{
 		Gson gson = RuneLiteAPI.GSON;
 		OwnershipRules.init(gson);
-		data = WikiGameData.get(gson).gameData(gson);
+		data = WikiData.get(gson).gameData(gson);
 		// The live client names folded variants from the cache: the Armageddon reward staff, poisoned arrows, a
 		// Leagues Reward Shop ornament and two crystal bow recolours.
 		data.addVariantItems(gson, id -> id == ItemID.DEADMAN_NIGHTMARE_STAFF_VOLATILE ? "Volatile nightmare staff (deadman)"
 			: id == ItemID.DRAGON_ARROW_P ? "Dragon arrow(p)" : id == ItemID.SOULREAPER_AXE_ORN ? "Soulreaper axe (o)"
 			: id == BOF_HEFIN ? "Bow of faerdhinen (c) (hefin)" : id == BOF_ITHELL ? "Bow of faerdhinen (c) (ithell)" : null,
 			id -> false);
-		monsters = WikiMonsters.get(gson);
+		monsters = Monsters.get(gson);
 	}
 
 	private static List<Setup> ranged(SearchMode mode, ToLongFunction<Gear> price, Integer... held)
 	{
-		CombatContext context = TestFactories.combatContext(monsters.monster("general graardor"), PlayerLevels.maxed(), false,
+		Context context = TestFactories.combatContext(monsters.monster("general graardor"), Levels.maxed(), false,
 			false, null);
-		OptimizerSettings settings = OptimizerSettings.builder().mode(mode).resultsPerClass(100).build();
+		Limits settings = Limits.builder().mode(mode).resultsPerClass(100).build();
 		Set<Integer> owned = new HashSet<>(Arrays.asList(held));
 		return com.bestgearsetup.calc.Optimizers.of(data, context, settings, owned::contains, price).optimize(Combat.RANGED, () -> false, done -> { });
 	}
@@ -76,8 +76,8 @@ public class CosmeticVariantTest
 	private static Setup best(String monster, Combat cls, SearchMode mode, Integer... held)
 	{
 		Monster target = monsters.monster(monster);
-		CombatContext context = TestFactories.combatContext(target, PlayerLevels.maxed(), false, false, null);
-		OptimizerSettings settings = OptimizerSettings.builder().mode(mode).killSpecials(true)
+		Context context = TestFactories.combatContext(target, Levels.maxed(), false, false, null);
+		Limits settings = Limits.builder().mode(mode).killSpecials(true)
 			.spellbooks(new HashSet<>(Arrays.asList("standard", "ancient"))).build();
 		Set<Integer> owned = new HashSet<>(Arrays.asList(held));
 		List<Setup> results = com.bestgearsetup.calc.Optimizers.of(data, context, settings, owned::contains, item -> 0L)

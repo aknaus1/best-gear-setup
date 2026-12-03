@@ -152,7 +152,7 @@ final class Mitigation
 	static boolean unshielded(Monster monster)
 	{
 		return tormented(monster) && (monster.getLowerName().contains("(unshielded)")
-			|| CombatRules.phase(monster, EncounterPhase.TD_UNSHIELDED));
+			|| Rules.phase(monster, Phase.TD_UNSHIELDED));
 	}
 
 	static boolean demonbane(Outfit loadout)
@@ -201,13 +201,13 @@ final class Mitigation
 		Rule base = baseRule(monster, loadout, cls);
 		int armour = monster.getFlatArmour() == null ? monster.getId() == 13011 ? -2
 			: monster.getId() == 13013 ? -5 : monster.getId() == 13012
-			? monster.getLowerName().contains("clone") ? 4 : 6 : CombatRules.eclipseClone(monster)
+			? monster.getLowerName().contains("clone") ? 4 : 6 : Rules.eclipseClone(monster)
 			? 4 : 0 : monster.getFlatArmour();
 		if (cls == Combat.MAGIC)
 		{
 			armour = 0;
 		}
-		boolean pillar = CombatRules.phase(monster, EncounterPhase.HUEYCOATL_PILLAR);
+		boolean pillar = Rules.phase(monster, Phase.HUEYCOATL_PILLAR);
 		if (armour == 0 && !pillar)
 		{
 			return base;
@@ -236,7 +236,7 @@ final class Mitigation
 		int id = monster.getId();
 		if (hueyTail(monster))
 		{
-			DpsCalculator.Bonuses bonuses = DpsCalculator.Bonuses.of(loadout);
+			Calc.Bonuses bonuses = Calc.Bonuses.of(loadout);
 			boolean crush = loadout.getStyle().getType() == Style.Type.CRUSH
 				&& bonuses.crush > bonuses.stab && bonuses.crush > bonuses.slash;
 			return crush ? HUEY_CRUSH : SpellRules.element(loadout.getSpell()).equals("earth") ? HUEY_EARTH : HUEY_OTHER;
@@ -276,7 +276,7 @@ final class Mitigation
 		{
 			return TD_SHIELD;
 		}
-		if (CombatRules.phase(monster, EncounterPhase.ABYSSAL_SIRE_TRANSITION))
+		if (Rules.phase(monster, Phase.ABYSSAL_SIRE_TRANSITION))
 		{
 			return SIRE_TRANSITION;
 		}
@@ -353,7 +353,7 @@ final class Mitigation
 		{
 			return "CoX guardian: only melee attacks with a pickaxe can deal damage.";
 		}
-		if (CombatRules.voidFlare(monster))
+		if (Rules.voidFlare(monster))
 		{
 			return "Void flare: magic and standard ranged hits are always maximum.";
 		}

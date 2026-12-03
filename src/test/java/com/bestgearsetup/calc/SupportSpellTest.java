@@ -67,15 +67,15 @@ public class SupportSpellTest
 			SupportSpell.assumed(loadout("fire surge", "standard", "zamorak cape"), context(target, false)));
 	}
 
-	private static CombatContext context(Monster target, boolean thrall)
+	private static Context context(Monster target, boolean thrall)
 	{
 		return context(target, thrall, 99);
 	}
 
-	private static CombatContext context(Monster target, boolean thrall, int magic)
+	private static Context context(Monster target, boolean thrall, int magic)
 	{
-		PlayerLevels levels = new PlayerLevels(99, 99, 99, 99, magic, 99, 99, 99);
-		return new CombatContext(target, levels, false, 99, 99, 99, magic, null, thrall).withModifiers(ALL);
+		Levels levels = new Levels(99, 99, 99, 99, magic, 99, 99, 99);
+		return new Context(target, levels, false, 99, 99, 99, magic, null, thrall).withModifiers(ALL);
 	}
 
 	private static Monster monster(boolean demon, boolean immuneThrall)

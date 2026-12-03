@@ -1,5 +1,7 @@
 package com.bestgearsetup;
 
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.client.callback.ClientThread;
@@ -15,6 +17,7 @@ import net.runelite.client.plugins.specialcounter.SpecialCounterUpdate;
  * the player's own. Updates only arrive while the Special Attack Counter runs here and for the sender.
  */
 @Slf4j
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class PartySpecs
 {
 	private final Client client;
@@ -22,14 +25,6 @@ final class PartySpecs
 	private final PartyService party;
 	private final LiveSpecs specs;
 	private boolean broken;
-
-	PartySpecs(Client client, ClientThread clientThread, PartyService party, LiveSpecs specs)
-	{
-		this.client = client;
-		this.clientThread = clientThread;
-		this.party = party;
-		this.specs = specs;
-	}
 
 	@Subscribe
 	public void onSpecialCounterUpdate(SpecialCounterUpdate event)

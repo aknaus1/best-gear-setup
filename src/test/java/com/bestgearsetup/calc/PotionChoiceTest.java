@@ -2,7 +2,7 @@ package com.bestgearsetup.calc;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Summary;
@@ -28,7 +28,7 @@ public class PotionChoiceTest
 		return p;
 	}
 
-	private static GameData data()
+	private static Game data()
 	{
 		Map<String, List<Potion>> potions = new HashMap<>();
 		potions.put("ranged", Arrays.asList(
@@ -36,7 +36,7 @@ public class PotionChoiceTest
 			potion("overload (+)", 6, 16, "xerician"),
 			potion("smelling salts", 11, 16, "tombs of amascut")));
 		potions.put("strength", Collections.singletonList(potion("dragon battleaxe", 10, 0)));
-		return new GameData(Collections.<Summary>emptyList(), Collections.<String, List<Gear>>emptyMap(),
+		return new Game(Collections.<Summary>emptyList(), Collections.<String, List<Gear>>emptyMap(),
 			Collections.<Gear>emptyList(), Collections.emptyList(), Collections.<String, List<Prayer>>emptyMap(), potions);
 	}
 
@@ -45,7 +45,7 @@ public class PotionChoiceTest
 	{
 		// 99 + 4 + 9 = 112 (overloads and smelling salts are raid-only)
 		assertEquals(112, PotionChoice.boostedLevel(data(), "ranged", 99, p -> true, null));
-		assertEquals("Ranging Potion", GameData.titleCase(PotionChoice.resolve(data(), "ranged", 99, p -> true, null).getName()));
+		assertEquals("Ranging Potion", Game.titleCase(PotionChoice.resolve(data(), "ranged", 99, p -> true, null).getName()));
 	}
 
 	@Test
@@ -67,12 +67,12 @@ public class PotionChoiceTest
 	@Test
 	public void slotLocksRoundTrip()
 	{
-		Map<Slot, SlotLock> locks = SlotLock.parse("WEAPON:4151,SHIELD:empty,BODY:fill,bogus,HEAD:x");
-		assertEquals(SlotLock.item(4151), locks.get(Slot.WEAPON));
-		assertEquals(SlotLock.empty(), locks.get(Slot.SHIELD));
-		assertEquals(SlotLock.fill(), locks.get(Slot.BODY));
+		Map<Slot, Lock> locks = Lock.parse("WEAPON:4151,SHIELD:empty,BODY:fill,bogus,HEAD:x");
+		assertEquals(Lock.item(4151), locks.get(Slot.WEAPON));
+		assertEquals(Lock.empty(), locks.get(Slot.SHIELD));
+		assertEquals(Lock.fill(), locks.get(Slot.BODY));
 		assertEquals(3, locks.size());
-		assertEquals(locks, SlotLock.parse(SlotLock.format(locks)));
+		assertEquals(locks, Lock.parse(Lock.format(locks)));
 	}
 
 	@Test

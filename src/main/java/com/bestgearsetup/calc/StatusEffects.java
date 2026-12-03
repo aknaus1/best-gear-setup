@@ -79,7 +79,7 @@ public final class StatusEffects
 		return weapon.getSubcategory().equals("thrown") && POISONABLE_AMMO.matches(w);
 	}
 
-	static Sources sources(Outfit l, CombatContext ctx, double accuracy)
+	static Sources sources(Outfit l, Context ctx, double accuracy)
 	{
 		Monster m = ctx.getMonster();
 		List<String> notes = new ArrayList<>();
@@ -169,7 +169,7 @@ public final class StatusEffects
 		double venomChance = accuracy * venom;
 		double poisonChance = severity > 0 ? 1 - poisonMiss : 0;
 
-		StatusImmunities.Immunity immunity = StatusImmunities.of(m);
+		Immunities.Immunity immunity = Immunities.of(m);
 		if (venomChance > 0)
 		{
 			if (!immunity.isVenomImmune())
@@ -209,7 +209,7 @@ public final class StatusEffects
 			&& Effects.named(l, Slot.LEGS, "eclipse moon tassets"))
 		{
 			// Eclipse set: 20% of successful atlatl attacks inflict a strong burn.
-			burnFactor = burnFactor(l, ctx, StatusImmunities.BURN_STRONG);
+			burnFactor = burnFactor(l, ctx, Immunities.BURN_STRONG);
 			if (burnFactor > 0)
 			{
 				burnChance = 0.2 * accuracy;
@@ -223,10 +223,10 @@ public final class StatusEffects
 	 * Fraction of burn damage a target takes: zero when it ignores the burn's severity or ranged damage,
 	 * otherwise its ranged mitigation applied to a 10-damage burn.
 	 */
-	static double burnFactor(Outfit l, CombatContext ctx, int severity)
+	static double burnFactor(Outfit l, Context ctx, int severity)
 	{
 		Monster m = ctx.getMonster();
-		if (CombatRules.burnImmune(m) || StatusImmunities.of(m).getBurnImmunity() >= severity
+		if (Rules.burnImmune(m) || Immunities.of(m).getBurnImmunity() >= severity
 			|| !EncounterImmunities.classAllowed(m, Combat.RANGED))
 		{
 			return 0;
@@ -235,10 +235,10 @@ public final class StatusEffects
 	}
 
 	/** Add expected damage over time to a sustained-attack result. */
-	static Dps apply(Outfit l, CombatContext ctx, Dps r)
+	static Dps apply(Outfit l, Context ctx, Dps r)
 	{
 		Monster m = ctx.getMonster();
-		if (ctx.getModifiers().isSpecialAttack() || r.getPrimaryDps() <= 0 || CombatRules.oneHit(m))
+		if (ctx.getModifiers().isSpecialAttack() || r.getPrimaryDps() <= 0 || Rules.oneHit(m))
 		{
 			return r;
 		}

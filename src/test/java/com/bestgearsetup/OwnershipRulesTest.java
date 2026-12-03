@@ -6,17 +6,17 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.calc.TestFactories;
-import com.bestgearsetup.calc.CombatContext;
+import com.bestgearsetup.calc.Context;
 import com.bestgearsetup.calc.Optimizer;
-import com.bestgearsetup.calc.OptimizerSettings;
-import com.bestgearsetup.calc.PlayerLevels;
+import com.bestgearsetup.calc.Limits;
+import com.bestgearsetup.calc.Levels;
 import com.bestgearsetup.calc.SearchMode;
 import com.bestgearsetup.calc.Weapons;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Slot;
-import com.bestgearsetup.data.WikiGameData;
-import com.bestgearsetup.data.WikiMonsters;
+import com.bestgearsetup.data.WikiData;
+import com.bestgearsetup.data.Monsters;
 import com.google.gson.Gson;
 import java.util.Arrays;
 import java.util.Collections;
@@ -28,22 +28,22 @@ import org.junit.Test;
 
 public class OwnershipRulesTest
 {
-	private static GameData data;
-	private static CombatContext context;
+	private static Game data;
+	private static Context context;
 
 	@BeforeClass
 	public static void load() throws Exception
 	{
 		Gson gson = RuneLiteAPI.GSON;
-		data = WikiGameData.get(gson).gameData(gson);
-		context = TestFactories.combatContext(WikiMonsters.get(gson).monster(data.matchNpc(265, null, 0).getName()),
-			PlayerLevels.maxed(), true, false, null);
+		data = WikiData.get(gson).gameData(gson);
+		context = TestFactories.combatContext(Monsters.get(gson).monster(data.matchNpc(265, null, 0).getName()),
+			Levels.maxed(), true, false, null);
 	}
 
 	private Optimizer optimizer(int source, SearchMode mode)
 	{
 		Set<Integer> owned = OwnedItems.expand(Collections.singleton(source));
-		return com.bestgearsetup.calc.Optimizers.of(data, context, OptimizerSettings.builder().mode(mode).budget(Long.MAX_VALUE)
+		return com.bestgearsetup.calc.Optimizers.of(data, context, Limits.builder().mode(mode).budget(Long.MAX_VALUE)
 			.spellbooks(Collections.emptySet()).build(), owned::contains, item -> 1);
 	}
 
@@ -106,7 +106,7 @@ public class OwnershipRulesTest
 	@Test
 	public void foldedCosmeticsBecomeExactCacheNamedCandidatesWithoutChangingTheSource()
 	{
-		GameData expanded = data.withMonsters(RuneLiteAPI.GSON, data.getMonsters());
+		Game expanded = data.withMonsters(RuneLiteAPI.GSON, data.getMonsters());
 		expanded.addVariantItems(RuneLiteAPI.GSON, id -> id == 12436 ? "Amulet of fury (or)"
 			: id == 8714 ? "Rune kiteshield (Arrav)" : null, id -> id == 8714);
 		assertNull(data.findItem(8714));
@@ -119,14 +119,14 @@ public class OwnershipRulesTest
 		assertEquals(data.findItem(6585).getName(), expanded.findItem(12436).getCombatName());
 		Set<Integer> ordinary = OwnedItems.expand(Collections.singleton(1201));
 		Optimizer search = com.bestgearsetup.calc.Optimizers.of(expanded, context,
-			OptimizerSettings.builder().mode(SearchMode.OWNED_ONLY).build(), ordinary::contains, item -> 1);
+			Limits.builder().mode(SearchMode.OWNED_ONLY).build(), ordinary::contains, item -> 1);
 		assertNotNull(search.unusableReason(expanded.getItem(Slot.SHIELD, 8714)));
 	}
 
 	@Test
 	public void everyBundledVariantIsRejectedForUnrelatedOwnershipIdentities()
 	{
-		OptimizerSettings settings = OptimizerSettings.builder().mode(SearchMode.OWNED_ONLY).build();
+		Limits settings = Limits.builder().mode(SearchMode.OWNED_ONLY).build();
 		for (Slot slot : Slot.values())
 		{
 			Set<Integer> sources = new HashSet<>();
@@ -153,7 +153,7 @@ public class OwnershipRulesTest
 	@Test
 	public void cosmeticDisplayNamesPreserveCombatEffectsAndSourceSnapshotIsolation()
 	{
-		GameData expanded = data.withMonsters(RuneLiteAPI.GSON, data.getMonsters());
+		Game expanded = data.withMonsters(RuneLiteAPI.GSON, data.getMonsters());
 		expanded.addVariantItems(RuneLiteAPI.GSON, id -> id == 25731 ? "Holy sanguinesti staff" : null, id -> false);
 		Gear holy = expanded.findItem(25731);
 		assertNotNull(holy);

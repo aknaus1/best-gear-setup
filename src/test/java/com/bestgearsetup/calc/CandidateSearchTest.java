@@ -33,22 +33,22 @@ public class CandidateSearchTest
 		return sword;
 	}
 
-	private static OptimizerSettings.OptimizerSettingsBuilder settings()
+	private static Limits.LimitsBuilder settings()
 	{
-		return OptimizerSettings.builder().mode(SearchMode.UNLIMITED)
+		return Limits.builder().mode(SearchMode.UNLIMITED)
 			.spellbooks(new HashSet<>());
 	}
 
-	private static double dps(Gear sword, Gear head, CombatContext ctx, String style)
+	private static double dps(Gear sword, Gear head, Context ctx, String style)
 	{
 		Outfit l = new Outfit();
 		l.set(Slot.WEAPON, sword);
 		l.set(Slot.HEAD, head);
 		l.setStyle(Style.parse(style));
-		return DpsCalculator.calculate(l, ctx).getDps();
+		return Calc.calculate(l, ctx).getDps();
 	}
 
-	private static double best(Gear sword, Gear head, CombatContext ctx)
+	private static double best(Gear sword, Gear head, Context ctx)
 	{
 		return Math.max(dps(sword, head, ctx, "stab,stab,accurate"), dps(sword, head, ctx, "lunge,stab,aggressive"));
 	}
@@ -68,7 +68,7 @@ public class CandidateSearchTest
 		Gear balanced = item(203, "balanced helm", Slot.HEAD);
 		balanced.setStabBonus(1);
 		balanced.setMeleeStr(1);
-		CombatContext ctx = TestFactories.combatContext(monster(100, 60), PlayerLevels.maxed(), false, false, null);
+		Context ctx = TestFactories.combatContext(monster(100, 60), Levels.maxed(), false, false, null);
 		double best = best(sword, balanced, ctx);
 		assertTrue(best > best(sword, strength, ctx));
 		assertTrue(best > best(sword, attack, ctx));
@@ -98,7 +98,7 @@ public class CandidateSearchTest
 		cheaper.setStabBonus(4);
 		cheaper.setMeleeStr(2);
 		cheaper.setPrice(10);
-		CombatContext ctx = TestFactories.combatContext(monster(100, 60), PlayerLevels.maxed(), false, false, null);
+		Context ctx = TestFactories.combatContext(monster(100, 60), Levels.maxed(), false, false, null);
 		Optimizer optimizer = com.bestgearsetup.calc.Optimizers.of(TestData.gameData(Arrays.asList(sword, good, worse, cheaper),
 			Collections.emptyList()), ctx, settings().mode(SearchMode.BUDGET).budget(10_000).build(), id -> false,
 			Gear::getPrice);
@@ -110,7 +110,7 @@ public class CandidateSearchTest
 	public void trialOptionsFollowTheExperienceFilter()
 	{
 		Gear sword = stabSword();
-		CombatContext ctx = TestFactories.combatContext(monster(300, 300), PlayerLevels.maxed(), false, false, null);
+		Context ctx = TestFactories.combatContext(monster(300, 300), Levels.maxed(), false, false, null);
 		Outfit l = new Outfit();
 		l.set(Slot.WEAPON, sword);
 		double accurate = dps(sword, null, ctx, "stab,stab,accurate");
@@ -137,7 +137,7 @@ public class CandidateSearchTest
 	{
 		Gear sword = stabSword();
 		sword.setPrice(5_000_000);
-		CombatContext ctx = TestFactories.combatContext(monster(100, 60), PlayerLevels.maxed(), false, false, null);
+		Context ctx = TestFactories.combatContext(monster(100, 60), Levels.maxed(), false, false, null);
 		Optimizer optimizer = com.bestgearsetup.calc.Optimizers.of(TestData.gameData(Collections.singletonList(sword), Collections.emptyList()),
 			ctx, settings().wildernessRiskLimited(true).maxExpensiveItems(0).build(), id -> true, Gear::getPrice);
 		Outfit l = new Outfit();

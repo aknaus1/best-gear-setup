@@ -8,19 +8,19 @@ import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.calc.Antifire;
 import com.bestgearsetup.calc.Dps;
 import com.bestgearsetup.calc.Outfit;
-import com.bestgearsetup.calc.PlayerLevels;
+import com.bestgearsetup.calc.Levels;
 import com.bestgearsetup.calc.Setup;
 import com.bestgearsetup.calc.SpecialPlan;
 import com.bestgearsetup.calc.Style;
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Names;
 import com.bestgearsetup.data.Slot;
 import com.bestgearsetup.data.Summary;
-import com.bestgearsetup.data.WikiGameData;
-import com.bestgearsetup.data.WikiMonsters;
+import com.bestgearsetup.data.WikiData;
+import com.bestgearsetup.data.Monsters;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -39,14 +39,14 @@ import org.junit.Test;
 public class GodWarsProtectionTest
 {
 	private static final Gson GSON = RuneLiteAPI.GSON;
-	private static GameData data;
-	private static WikiMonsters monsters;
+	private static Game data;
+	private static Monsters monsters;
 
 	@BeforeClass
 	public static void loadSnapshot() throws Exception
 	{
-		data = WikiGameData.get(GSON).gameData(GSON);
-		monsters = WikiMonsters.get(GSON);
+		data = WikiData.get(GSON).gameData(GSON);
+		monsters = Monsters.get(GSON);
 	}
 
 	private static Monster named(String name)
@@ -177,10 +177,10 @@ public class GodWarsProtectionTest
 		assertTrue(needs.get(0).covered(setup));
 		assertNull(needs.get(0).supply(setup, new ArrayList<>()));
 		assertFalse(needs.get(1).covered(setup));
-		TripSupplies.Supply zamorak = needs.get(1).supply(setup, new ArrayList<>());
+		Supplies.Supply zamorak = needs.get(1).supply(setup, new ArrayList<>());
 		assertEquals(1, zamorak.getCount());
 		assertTrue(zamorak.getName(), zamorak.getName().endsWith("(Zamorak item)"));
-		assertEquals(1 + TripSupplies.ALTERNATIVES, zamorak.getIds().size());
+		assertEquals(1 + Supplies.ALTERNATIVES, zamorak.getIds().size());
 		assertEquals(needs.get(1).getItems().get(0).getId(), (int) zamorak.getIds().get(0));
 		// A spec weapon carried for the kill covers its god.
 		Outfit bare = new Outfit();
@@ -199,7 +199,7 @@ public class GodWarsProtectionTest
 			id -> id == staff.getId(), item -> 0);
 		Setup setup = setup(new Outfit(), null);
 		List<Gear> carried = new ArrayList<>();
-		TripSupplies.Supply saradomin = needs.get(0).supply(setup, carried);
+		Supplies.Supply saradomin = needs.get(0).supply(setup, carried);
 		assertEquals(staff.getId(), (int) saradomin.getIds().get(0));
 		// The staff of light is Zamorak's too, so nothing more is carried for him.
 		assertEquals("zamorak", needs.get(1).getGod());
@@ -214,24 +214,24 @@ public class GodWarsProtectionTest
 		List<GodWarsProtection.Need> needs = needs(graardor);
 		SearchResults results = new SearchResults(graardor, graardor.getHitpoints(), Collections.<Style.Type, List<Setup>>emptyMap(),
 			Collections.emptyList(), Collections.emptyMap(), Collections.emptyMap(), false, Collections.emptyList(), false, false,
-			Collections.emptyList(), null, null, 0, 99, 99, PlayerLevels.maxed(), Collections.emptySet(), Antifire.NONE, needs, null, null);
+			Collections.emptyList(), null, null, 0, 99, 99, Levels.maxed(), Collections.emptySet(), Antifire.NONE, needs, null, null);
 		Outfit loadout = new Outfit();
 		loadout.set(Slot.LEGS, item("bandos tassets"));
 		Setup setup = setup(loadout, null);
-		List<TripSupplies.Supply> supplies = TripSupplies.plan(setup, results, Collections.emptyList(), 1, true, id -> false,
+		List<Supplies.Supply> supplies = Supplies.plan(setup, results, Collections.emptyList(), 1, true, id -> false,
 			Antifire.NONE, id -> false);
-		List<TripSupplies.Supply> godItems = supplies.stream().filter(s -> s.getName().endsWith(" item)")).collect(Collectors.toList());
+		List<Supplies.Supply> godItems = supplies.stream().filter(s -> s.getName().endsWith(" item)")).collect(Collectors.toList());
 		assertEquals(1, godItems.size());
 		assertTrue(godItems.get(0).getName().endsWith("(Zamorak item)"));
 		// The carried god item takes a slot the food would have filled, and sits before the food.
-		assertEquals(TripSupplies.INVENTORY_SLOTS, TripSupplies.usedSlots(setup, supplies));
+		assertEquals(Supplies.INVENTORY_SLOTS, Supplies.usedSlots(setup, supplies));
 		assertTrue(supplies.indexOf(godItems.get(0)) < supplies.size() - 1);
 		// With the option off the results carry no needs, so nothing is added.
 		SearchResults off = new SearchResults(graardor, graardor.getHitpoints(), Collections.<Style.Type, List<Setup>>emptyMap(),
 			Collections.emptyList(), Collections.emptyMap(), Collections.emptyMap(), false, Collections.emptyList(), false, false,
-			Collections.emptyList(), null, null, 0, 99, 99, PlayerLevels.maxed(), Collections.emptySet(), Antifire.NONE,
+			Collections.emptyList(), null, null, 0, 99, 99, Levels.maxed(), Collections.emptySet(), Antifire.NONE,
 			Collections.emptyList(), null, null);
-		assertTrue(TripSupplies.plan(setup, off, Collections.emptyList(), 1, true, id -> false, Antifire.NONE, id -> false).stream()
+		assertTrue(Supplies.plan(setup, off, Collections.emptyList(), 1, true, id -> false, Antifire.NONE, id -> false).stream()
 			.noneMatch(s -> s.getName().endsWith(" item)")));
 	}
 }

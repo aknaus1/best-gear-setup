@@ -5,9 +5,9 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.calc.Outfit;
 import com.bestgearsetup.calc.Setup;
-import com.bestgearsetup.calc.SlotLock;
+import com.bestgearsetup.calc.Lock;
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Summary;
 import com.bestgearsetup.data.Slot;
@@ -38,10 +38,10 @@ public class ProfileChangeTest
 		{
 			@Override public net.runelite.client.config.ConfigDescriptor getConfigDescriptor()
 			{ return ConfigItemsForTests.descriptor(); }
-			@Override public Map<Slot, SlotLock> getLocks() { return Collections.emptyMap(); }
+			@Override public Map<Slot, Lock> getLocks() { return Collections.emptyMap(); }
 			@Override public Set<Integer> getExcluded() { return Collections.emptySet(); }
 		};
-		GameData data = new GameData(Collections.emptyList(), Collections.emptyMap(), Collections.emptyList(),
+		Game data = new Game(Collections.emptyList(), Collections.emptyMap(), Collections.emptyList(),
 			Collections.emptyList(), Collections.emptyMap(), Collections.emptyMap());
 		plugin.gameData = data;
 		ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -102,7 +102,7 @@ public class ProfileChangeTest
 			}
 
 			@Override
-			public Map<Slot, SlotLock> getLocks()
+			public Map<Slot, Lock> getLocks()
 			{
 				return Collections.emptyMap();
 			}
@@ -138,7 +138,7 @@ public class ProfileChangeTest
 				queued.add(runnable);
 			}
 		};
-		GameData data = new GameData(Collections.emptyList(), Collections.emptyMap(), Collections.emptyList(),
+		Game data = new Game(Collections.emptyList(), Collections.emptyMap(), Collections.emptyList(),
 			Collections.emptyList(), Collections.emptyMap(), Collections.emptyMap());
 		plugin.gameData = data;
 		ExecutorService executor = Executors.newSingleThreadExecutor();

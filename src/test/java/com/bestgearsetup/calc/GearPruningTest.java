@@ -3,14 +3,14 @@ package com.bestgearsetup.calc;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Summary;
 import com.bestgearsetup.data.Names;
 import com.bestgearsetup.data.Slot;
-import com.bestgearsetup.data.WikiGameData;
-import com.bestgearsetup.data.WikiMonsters;
+import com.bestgearsetup.data.WikiData;
+import com.bestgearsetup.data.Monsters;
 import com.google.gson.Gson;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -33,12 +33,12 @@ public class GearPruningTest
 	// own gear effects: Vorkath (undead), a Vyrewatch Sentinel (vampyre) and a revenant dragon.
 	private static final int[] NPCS = {14176, 2042, 494, 415, 2215, 2075, 3162, 8061, 9756, 7940};
 	private static final Names.NameList SPECIAL_GEAR = Names.list("special gear");
-	private static GameData data;
+	private static Game data;
 
 	@BeforeClass
 	public static void loadSnapshot() throws Exception
 	{
-		data = WikiGameData.get(GSON).gameData(GSON);
+		data = WikiData.get(GSON).gameData(GSON);
 	}
 
 	private static void assertNoSpecialItemBeatsTheSetups(boolean ownedOnly, boolean onTask) throws Exception
@@ -50,9 +50,9 @@ public class GearPruningTest
 		{
 			Summary summary = data.matchNpc(npc, null, 0);
 			assertNotNull("npc " + npc, summary);
-			Monster monster = WikiMonsters.get(GSON).monster(summary.getName());
-			CombatContext ctx = TestFactories.combatContext(monster, PlayerLevels.maxed(), onTask, false, TestData.piety());
-			OptimizerSettings settings = OptimizerSettings.builder()
+			Monster monster = Monsters.get(GSON).monster(summary.getName());
+			Context ctx = TestFactories.combatContext(monster, Levels.maxed(), onTask, false, TestData.piety());
+			Limits settings = Limits.builder()
 				.mode(ownedOnly ? SearchMode.OWNED_ONLY : SearchMode.UNLIMITED).resultsPerClass(1)
 				.spellbooks(new HashSet<>(Arrays.asList("standard", "ancient", "arceuus"))).build();
 			for (Combat cls : Combat.values())

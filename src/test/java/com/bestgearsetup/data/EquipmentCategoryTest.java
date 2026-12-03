@@ -38,21 +38,21 @@ public class EquipmentCategoryTest
 	@Test
 	public void optionalCategoriesRemainAvailableInTheCatalogue()
 	{
-		assertFalse(GameData.isExcluded(item(24617, "vesta's blighted longsword")));
-		assertFalse(GameData.isExcluded(item(27861, "abyssal dagger (bh)")));
-		assertFalse(GameData.isExcluded(item(22616, "vesta's chainbody (dmm)")));
-		assertFalse(GameData.isExcluded(item(99949, "the dogsword (dmm)")));
-		assertFalse(GameData.isExcluded(item(99901, "test helm (beta)")));
+		assertFalse(Game.isExcluded(item(24617, "vesta's blighted longsword")));
+		assertFalse(Game.isExcluded(item(27861, "abyssal dagger (bh)")));
+		assertFalse(Game.isExcluded(item(22616, "vesta's chainbody (dmm)")));
+		assertFalse(Game.isExcluded(item(99949, "the dogsword (dmm)")));
+		assertFalse(Game.isExcluded(item(99901, "test helm (beta)")));
 		assertTrue(item(99901, "test helm (beta)").isBetaEquipment());
 	}
 
 	@Test
 	public void unsupportedMinigameAndLeagueEquipmentStaysExcluded()
 	{
-		assertTrue(GameData.isExcluded(item(99920, "the dogsword")));
-		assertFalse(GameData.isExcluded(item(23840, "corrupted helm (basic)")));
-		assertFalse(GameData.isExcluded(item(23821, "corrupted axe")));
-		assertTrue(GameData.isExcluded(item(22486, "scythe of vitur (uncharged)")));
+		assertTrue(Game.isExcluded(item(99920, "the dogsword")));
+		assertFalse(Game.isExcluded(item(23840, "corrupted helm (basic)")));
+		assertFalse(Game.isExcluded(item(23821, "corrupted axe")));
+		assertTrue(Game.isExcluded(item(22486, "scythe of vitur (uncharged)")));
 	}
 
 	@Test
@@ -61,8 +61,8 @@ public class EquipmentCategoryTest
 		for (String name : new String[]{"drygore blowpipe", "amulet of the monarchs", "emperor ring", "devil's element",
 			"nature's reprisal", "gloves of the damned", "crystal blessing", "sunlight spear", "sunlit bracers"})
 		{
-			assertTrue(name, GameData.isExcluded(item(30375, name)));
+			assertTrue(name, Game.isExcluded(item(30375, name)));
 		}
-		assertFalse(GameData.isExcluded(item(99949, "the dogsword (dmm)")));
+		assertFalse(Game.isExcluded(item(99949, "the dogsword (dmm)")));
 	}
 }

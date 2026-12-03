@@ -10,7 +10,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Summary;
 import com.bestgearsetup.ui.Sidebar;
 import java.util.Arrays;
@@ -247,7 +247,7 @@ public class ActiveEncounterTest
 			boss.setName("boss");
 			add.setId(201);
 			add.setName("add");
-			plugin.gameData = new GameData(monsters.length == 0 ? Arrays.asList(boss, add) : Arrays.asList(monsters),
+			plugin.gameData = new Game(monsters.length == 0 ? Arrays.asList(boss, add) : Arrays.asList(monsters),
 				Collections.emptyMap(), Collections.emptyList(), Collections.emptyList(), Collections.emptyMap(),
 				Collections.emptyMap());
 			plugin.config = new Options()

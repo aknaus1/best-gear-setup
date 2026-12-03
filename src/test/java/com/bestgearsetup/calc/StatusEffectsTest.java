@@ -10,7 +10,7 @@ import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Slot;
 import com.bestgearsetup.data.Spell;
-import com.bestgearsetup.data.StatusImmunities;
+import com.bestgearsetup.data.Immunities;
 import java.util.Arrays;
 import java.util.Collections;
 import org.junit.Test;
@@ -42,9 +42,9 @@ public class StatusEffectsTest
 		return l;
 	}
 
-	private static CombatContext context(Monster m, CombatModifiers modifiers)
+	private static Context context(Monster m, CombatModifiers modifiers)
 	{
-		return TestFactories.combatContext(m, PlayerLevels.maxed(), false, false, null).withModifiers(modifiers);
+		return TestFactories.combatContext(m, Levels.maxed(), false, false, null).withModifiers(modifiers);
 	}
 
 	@Test
@@ -116,18 +116,18 @@ public class StatusEffectsTest
 	@Test
 	public void bundledImmunitiesOverrideMissingMonsterFlags()
 	{
-		StatusImmunities.Immunity vorkath = StatusImmunities.of(target(8061, "vorkath", 750));
+		Immunities.Immunity vorkath = Immunities.of(target(8061, "vorkath", 750));
 		assertTrue(vorkath.isPoisonImmune());
 		assertTrue(vorkath.isVenomImmune());
-		StatusImmunities.Immunity rex = StatusImmunities.of(target(2267, "dagannoth rex", 255));
+		Immunities.Immunity rex = Immunities.of(target(2267, "dagannoth rex", 255));
 		assertFalse(rex.isPoisonImmune());
 		assertTrue(rex.isVenomBecomesPoison());
-		StatusImmunities.Immunity demon = StatusImmunities.of(target(415, "abyssal demon (standard)", 150));
+		Immunities.Immunity demon = Immunities.of(target(415, "abyssal demon (standard)", 150));
 		assertFalse(demon.isVenomImmune());
-		assertEquals(StatusImmunities.BURN_NORMAL, StatusImmunities.of(target(5862, "cerberus", 600)).getBurnImmunity());
-		assertEquals(StatusImmunities.BURN_STRONG, StatusImmunities.of(target(7706, "tzkal-zuk", 1200)).getBurnImmunity());
+		assertEquals(Immunities.BURN_NORMAL, Immunities.of(target(5862, "cerberus", 600)).getBurnImmunity());
+		assertEquals(Immunities.BURN_STRONG, Immunities.of(target(7706, "tzkal-zuk", 1200)).getBurnImmunity());
 		// Unknown ids fall back to the variant's base name.
-		assertTrue(StatusImmunities.of(target(999_999, "vorkath (test variant)", 750)).isVenomImmune());
+		assertTrue(Immunities.of(target(999_999, "vorkath (test variant)", 750)).isVenomImmune());
 	}
 
 	@Test
@@ -136,13 +136,13 @@ public class StatusEffectsTest
 		Monster demon = target(415, "abyssal demon (standard)", 150);
 		Gear whip = weapon(4151, "abyssal whip", "whip", 4, "lash,slash,controlled");
 		Outfit l = loadout(whip, "lash,slash,controlled");
-		CombatContext ctx = context(demon, CombatModifiers.NONE);
+		Context ctx = context(demon, CombatModifiers.NONE);
 		assertFalse(StatusEffects.sources(l, ctx, 0.8).any());
 		l.set(Slot.HEAD, item(12931, "serpentine helm", Slot.HEAD));
 		assertEquals(0.8 / 6, StatusEffects.sources(l, ctx, 0.8).getVenomChance(), EPS);
 		Outfit dagger = loadout(weapon(1215, "dragon dagger", "stab sword", 4, "lunge,stab,aggressive"), "lunge,stab,aggressive");
 		dagger.set(Slot.HEAD, item(12931, "serpentine helm", Slot.HEAD));
-		CombatContext poisoned = context(demon, CombatModifiers.builder().weaponPoison(WeaponPoison.POISON_PLUS_PLUS).build());
+		Context poisoned = context(demon, CombatModifiers.builder().weaponPoison(WeaponPoison.POISON_PLUS_PLUS).build());
 		assertEquals(0.4, StatusEffects.sources(dagger, poisoned, 0.8).getVenomChance(), EPS);
 		Gear pipe = weapon(12926, "toxic blowpipe", "thrown", 3, "rapid,ranged,rapid");
 		Outfit blowpipe = loadout(pipe, "rapid,ranged,rapid");
@@ -155,7 +155,7 @@ public class StatusEffectsTest
 	public void poisonSourcesUseTheirChanceAndSeverity()
 	{
 		Monster demon = target(415, "abyssal demon (standard)", 150);
-		CombatContext ctx = context(demon, CombatModifiers.builder().weaponPoison(WeaponPoison.POISON_PLUS_PLUS).build());
+		Context ctx = context(demon, CombatModifiers.builder().weaponPoison(WeaponPoison.POISON_PLUS_PLUS).build());
 		StatusEffects.Sources dagger = StatusEffects.sources(
 			loadout(weapon(1215, "dragon dagger", "stab sword", 4, "lunge,stab,aggressive"), "lunge,stab,aggressive"), ctx, 0.8);
 		assertEquals(0.2, dagger.getPoisonChance(), EPS);
@@ -212,10 +212,10 @@ public class StatusEffectsTest
 		assertTrue(StatusEffects.sources(atlatl, context(target(5862, "cerberus", 600), CombatModifiers.NONE), 0.8).any());
 		assertFalse(StatusEffects.sources(atlatl, context(target(7706, "tzkal-zuk", 1200), CombatModifiers.NONE), 0.8).any());
 		Monster tekton = target(7540, "tekton (normal)", 300);
-		assertEquals(0, StatusEffects.burnFactor(atlatl, context(tekton, CombatModifiers.NONE), StatusImmunities.BURN_STRONG), EPS);
+		assertEquals(0, StatusEffects.burnFactor(atlatl, context(tekton, CombatModifiers.NONE), Immunities.BURN_STRONG), EPS);
 		// Burning claws' special burn is normal severity, so Cerberus takes none of it.
 		assertEquals(0, StatusEffects.burnFactor(atlatl, context(target(5862, "cerberus", 600), CombatModifiers.NONE),
-			StatusImmunities.BURN_NORMAL), EPS);
+			Immunities.BURN_NORMAL), EPS);
 	}
 
 	@Test
@@ -227,13 +227,13 @@ public class StatusEffectsTest
 		Outfit l = loadout(pipe, "rapid,ranged,rapid");
 		l.set(Slot.HEAD, item(12931, "serpentine helm", Slot.HEAD));
 		Monster demon = target(415, "abyssal demon (standard)", 150);
-		Dps withVenom = DpsCalculator.calculate(l, context(demon, CombatModifiers.NONE));
-		Dps direct = DpsCalculator.snapshot(l, context(demon, CombatModifiers.NONE));
+		Dps withVenom = Calc.calculate(l, context(demon, CombatModifiers.NONE));
+		Dps direct = Calc.snapshot(l, context(demon, CombatModifiers.NONE));
 		assertTrue(withVenom.getDps() > direct.getDps());
 		assertTrue(withVenom.getMaxHitDetail().contains("venom"));
 		Monster vorkath = target(8061, "vorkath", 750);
-		assertEquals(DpsCalculator.snapshot(l, context(vorkath, CombatModifiers.NONE)).getDps(),
-			DpsCalculator.calculate(l, context(vorkath, CombatModifiers.NONE)).getDps(), EPS);
+		assertEquals(Calc.snapshot(l, context(vorkath, CombatModifiers.NONE)).getDps(),
+			Calc.calculate(l, context(vorkath, CombatModifiers.NONE)).getDps(), EPS);
 	}
 
 	@Test
@@ -249,16 +249,16 @@ public class StatusEffectsTest
 		barrage.setLevel(94);
 		l.setSpell(barrage);
 		Monster ordinary = target(415, "abyssal demon (standard)", 150);
-		double plain = DpsCalculator.snapshot(l.copy(), context(ordinary, CombatModifiers.NONE)).getAccuracy();
+		double plain = Calc.snapshot(l.copy(), context(ordinary, CombatModifiers.NONE)).getAccuracy();
 		Gear other = weapon(27624, "ancient sceptre", "staff", 4, "spell,magic,magic");
 		other.setMagicBonus(20);
 		Outfit baseline = l.copy();
 		baseline.set(Slot.WEAPON, other);
-		assertTrue(plain > DpsCalculator.snapshot(baseline, context(ordinary, CombatModifiers.NONE)).getAccuracy());
+		assertTrue(plain > Calc.snapshot(baseline, context(ordinary, CombatModifiers.NONE)).getAccuracy());
 		Monster boss = target(8061, "vorkath", 750);
 		boss.setAttributes(Collections.singletonList(attribute("boss")));
-		assertEquals(DpsCalculator.snapshot(baseline, context(boss, CombatModifiers.NONE)).getAccuracy(),
-			DpsCalculator.snapshot(l, context(boss, CombatModifiers.NONE)).getAccuracy(), EPS);
+		assertEquals(Calc.snapshot(baseline, context(boss, CombatModifiers.NONE)).getAccuracy(),
+			Calc.snapshot(l, context(boss, CombatModifiers.NONE)).getAccuracy(), EPS);
 	}
 
 	private static Monster.Attribute attribute(String name)

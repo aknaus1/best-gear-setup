@@ -3,11 +3,11 @@ package com.bestgearsetup.calc;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Slot;
-import com.bestgearsetup.data.WikiGameData;
-import com.bestgearsetup.data.WikiMonsters;
+import com.bestgearsetup.data.WikiData;
+import com.bestgearsetup.data.Monsters;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -19,10 +19,10 @@ public class CheapestTieTest
 {
 	private static Setup best(String monster, Combat cls) throws Exception
 	{
-		GameData data = WikiGameData.get(RuneLiteAPI.GSON).gameData(RuneLiteAPI.GSON);
-		Monster m = WikiMonsters.get(RuneLiteAPI.GSON).monster(monster);
-		CombatContext ctx = TestFactories.combatContext(m, PlayerLevels.maxed(), false, true, null);
-		OptimizerSettings s = OptimizerSettings.builder().mode(SearchMode.UNLIMITED).killSpecials(true)
+		Game data = WikiData.get(RuneLiteAPI.GSON).gameData(RuneLiteAPI.GSON);
+		Monster m = Monsters.get(RuneLiteAPI.GSON).monster(monster);
+		Context ctx = TestFactories.combatContext(m, Levels.maxed(), false, true, null);
+		Limits s = Limits.builder().mode(SearchMode.UNLIMITED).killSpecials(true)
 			.spellbooks(new HashSet<>(Arrays.asList("standard", "arceuus", "ancient"))).build();
 		List<Setup> list = com.bestgearsetup.calc.Optimizers.of(data, ctx, s, id -> false, SingleSearchBench::price).optimize(cls, () -> false, done -> { });
 		return list.get(0);

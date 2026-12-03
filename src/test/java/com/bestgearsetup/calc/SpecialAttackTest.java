@@ -34,9 +34,9 @@ public class SpecialAttackTest
 		return l;
 	}
 
-	private static CombatContext context(Monster m, CombatModifiers modifiers)
+	private static Context context(Monster m, CombatModifiers modifiers)
 	{
-		return TestFactories.combatContext(m, PlayerLevels.maxed(), false, false, null).withModifiers(modifiers);
+		return TestFactories.combatContext(m, Levels.maxed(), false, false, null).withModifiers(modifiers);
 	}
 
 	private static Gear melee(String name, int bonus, int strength, int speed)
@@ -53,7 +53,7 @@ public class SpecialAttackTest
 	public void armadylGodswordAppliesGodswordThenOwnMultiplierWithDoubleAccuracy()
 	{
 		Outfit l = loadout(melee("armadyl godsword", 132, 132, 6), "slash,slash,aggressive");
-		Dps r = DpsCalculator.calculate(l, context(monster(100, 50), SPEC));
+		Dps r = Calc.calculate(l, context(monster(100, 50), SPEC));
 		// Max (110 * 196 + 320) / 640 = 34; x 11/10 = 37; x 5/4 = 46. Attack roll 107 * 196, doubled.
 		assertEquals(46, r.getMaxHit());
 		double acc = HitChance.single(2L * 107 * 196, 109L * 114);
@@ -71,7 +71,7 @@ public class SpecialAttackTest
 		target.setDefSlash(-20);
 		// Dragon dagger rolls against slash even from a stab stance, and hits twice.
 		Gear dds = melee("dragon dagger(p++)", 40, 40, 4);
-		Dps r = DpsCalculator.calculate(loadout(dds, "lunge,stab,aggressive"), context(target, SPEC));
+		Dps r = Calc.calculate(loadout(dds, "lunge,stab,aggressive"), context(target, SPEC));
 		long attack = 107L * 104 * 23 / 20;
 		double acc = HitChance.single(attack, 109L * 44);
 		long max = (110L * 104 + 320) / 640 * 23 / 20;
@@ -85,7 +85,7 @@ public class SpecialAttackTest
 	{
 		Outfit l = loadout(melee("dragon claws", 57, 56, 4), "slash,slash,aggressive");
 		Monster target = monster(150, 80);
-		Dps r = DpsCalculator.calculate(l, context(target, SPEC));
+		Dps r = Calc.calculate(l, context(target, SPEC));
 		long max = (110L * 120 + 320) / 640;
 		double acc = HitChance.single(107L * 121, 159L * 144);
 		double expected = 0;
@@ -111,7 +111,7 @@ public class SpecialAttackTest
 		Gear voidwaker = melee("voidwaker", 70, 80, 4);
 		Outfit l = loadout(voidwaker, "slash,slash,aggressive");
 		Monster target = monster(300, 300);
-		Dps r = DpsCalculator.calculate(l, context(target, SPEC));
+		Dps r = Calc.calculate(l, context(target, SPEC));
 		long max = (110L * 144 + 320) / 640;
 		assertEquals(1.0, r.getAccuracy(), EPS);
 		assertEquals(max + max / 2, r.getMaxHit());
@@ -120,7 +120,7 @@ public class SpecialAttackTest
 		target.setId(7540);
 		target.setName("tekton (normal)");
 		target.setDefMagic(0);
-		assertTrue(DpsCalculator.calculate(l, context(target, SPEC)).getAverageHit() < max * 0.31);
+		assertTrue(Calc.calculate(l, context(target, SPEC)).getAverageHit() < max * 0.31);
 	}
 
 	@Test
@@ -134,7 +134,7 @@ public class SpecialAttackTest
 		dragon.setRangedStr(60);
 		l.set(Slot.AMMO, dragon);
 		Monster target = monster(200, 200);
-		Dps r = DpsCalculator.calculate(l, context(target, SPEC));
+		Dps r = Calc.calculate(l, context(target, SPEC));
 		long max = (107L * 124 + 320) / 640 * 15 / 10;
 		double acc = HitChance.single(107L * 159, 209L * 264);
 		double hit = 0;
@@ -158,11 +158,11 @@ public class SpecialAttackTest
 		Outfit l = loadout(zcb, "rapid,ranged,rapid");
 		l.set(Slot.AMMO, diamond);
 		Monster target = monster(150, 80);
-		CombatContext ctx = context(target, SPEC);
+		Context ctx = context(target, SPEC);
 		long max = (107L * 169 + 320) / 640;
 		long effect = max * 126 / 100;
 		double acc = HitChance.single(2L * 107 * 174, 159L * 144);
-		Dps r = DpsCalculator.calculate(l, ctx);
+		Dps r = Calc.calculate(l, ctx);
 		assertEquals(acc * ordinary(effect) + (1 - acc) * 0.1 * ordinary(effect), r.getAverageHit(), EPS);
 		assertTrue(r.getMaxHitDetail().contains("guaranteed on hit"));
 	}
@@ -173,7 +173,7 @@ public class SpecialAttackTest
 		Gear sceptre = weapon(27679, "accursed sceptre (a)", "staff", 5, "bash,crush,accurate", "spell,magic,magic");
 		sceptre.setMagicBonus(22);
 		Outfit l = loadout(sceptre, "spell,magic,magic");
-		Dps r = DpsCalculator.calculate(l, context(monster(100, 50), SPEC));
+		Dps r = Calc.calculate(l, context(monster(100, 50), SPEC));
 		// Built-in max 99 / 3 - 6 = 27, x 3/2 = 40; accurate stance +2 and spec accuracy x 3/2.
 		assertEquals(40, r.getMaxHit());
 		assertEquals(HitChance.single((99L + 2 + 9) * 86 * 3 / 2, 109L * 114), r.getAccuracy(), EPS);
@@ -184,9 +184,9 @@ public class SpecialAttackTest
 	@Test
 	public void unsupportedWeaponsScoreNothing()
 	{
-		CombatContext ctx = context(monster(100, 50), SPEC);
+		Context ctx = context(monster(100, 50), SPEC);
 		Gear scythe = melee("scythe of vitur", 125, 75, 5);
-		assertEquals(0, DpsCalculator.calculate(loadout(scythe, "slash,slash,aggressive"), ctx).getDps(), EPS);
+		assertEquals(0, Calc.calculate(loadout(scythe, "slash,slash,aggressive"), ctx).getDps(), EPS);
 		Gear other = weapon(11785, "unlisted crossbow", "crossbow", 6, "rapid,ranged,rapid");
 		assertNull(SpecialAttack.of(loadout(other, "rapid,ranged,rapid"), ctx));
 		// Ordinary attacks are unchanged when the mode is off.
@@ -196,7 +196,7 @@ public class SpecialAttackTest
 	@Test
 	public void specialsFollowTheirWikiPages()
 	{
-		CombatContext ctx = context(monster(100, 50), SPEC);
+		Context ctx = context(monster(100, 50), SPEC);
 		// Armadyl Eye doubles accuracy.
 		SpecialAttack acb = SpecialAttack.of(loadout(weapon(11785, "armadyl crossbow", "crossbow", 6,
 			"rapid,ranged,rapid"), "rapid,ranged,rapid"), ctx);
@@ -214,7 +214,7 @@ public class SpecialAttackTest
 		SpecialAttack impale = SpecialAttack.of(loadout(melee("rune claws", 38, 39, 4), "slash,slash,aggressive"), ctx);
 		assertEquals(44, impale.scaleMax(40));
 		assertEquals(1, impale.getExtraTicks());
-		assertEquals(5, DpsCalculator.calculate(loadout(melee("rune claws", 38, 39, 4), "slash,slash,aggressive"), ctx)
+		assertEquals(5, Calc.calculate(loadout(melee("rune claws", 38, 39, 4), "slash,slash,aggressive"), ctx)
 			.getExpectedSpeedTicks(), EPS);
 	}
 
@@ -249,7 +249,7 @@ public class SpecialAttackTest
 		arrows.setRangedStr(-40);
 		Outfit l = loadout(bow, "rapid,ranged,rapid");
 		l.set(Slot.AMMO, arrows);
-		Dps r = DpsCalculator.calculate(l, context(monster(1, 0), CombatModifiers.NONE));
+		Dps r = Calc.calculate(l, context(monster(1, 0), CombatModifiers.NONE));
 		long max = (107L * 24 + 320) / 640;
 		double acc = HitChance.single(107L * 114, 10L * 64);
 		double mean = 0;

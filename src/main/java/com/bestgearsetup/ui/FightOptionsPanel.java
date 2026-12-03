@@ -1,21 +1,22 @@
 package com.bestgearsetup.ui;
 
 import com.bestgearsetup.*;
-import com.bestgearsetup.calc.RaidScaling;
+import com.bestgearsetup.calc.Scaling;
 import com.bestgearsetup.calc.WildernessTargets;
-import com.bestgearsetup.data.Monster;
-import com.bestgearsetup.data.Summary;
+import com.bestgearsetup.data.*;
+import com.google.gson.*;
 import java.util.Collection;
 import java.util.stream.Collectors;
 import javax.swing.*;
 import net.runelite.client.config.ConfigItemDescriptor;
-import net.runelite.client.ui.ColorScheme;
 
 /** Boss lookup assumptions, edited here while configuration stores their existing keys. */
 class FightOptionsPanel extends JPanel
 {
 	/** Wide enough for the largest maximum shown here (2000 damage). */
 	private static final int SPINNER_COLUMNS = 4;
+	/** The cards and their rows, top to bottom. */
+	private static final JsonArray SECTIONS = Names.load("/com/bestgearsetup/fight-options.json").getAsJsonArray("sections");
 	private final SettingRows settingRows;
 	/** Each card's heading counts its changed options; the total marks the Assumptions button. */
 	final SidebarSection.Accordion accordion = new SidebarSection.Accordion(true);
@@ -25,39 +26,30 @@ class FightOptionsPanel extends JPanel
 	/** @param items the config's item descriptors, from {@link net.runelite.client.config.ConfigManager#getConfigDescriptor} */
 	FightOptionsPanel(BestGearSetupPlugin plugin, Options config, Collection<ConfigItemDescriptor> items)
 	{
-		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-		setBackground(ColorScheme.DARK_GRAY_COLOR);
+		Sidebar.column(this);
 		add(Sidebar.left(accordion.expandCollapseAll("fight")));
 		// Each row's control is built as its one-level section is filled.
 		settingRows = new SettingRows(plugin, config, items, SPINNER_COLUMNS, this::updateVisibility);
-		SidebarSection conditions = accordion.create("fightConditions", "Fight conditions");
-		addRows(conditions, "activeEncounter", "taskMode", "currentHitpoints", "aoe", "aoeTargets", "godItems", "wilderness",
-			"limitWildernessRisk", "maxExpensiveItems", "expensiveItemThreshold", "maxTotalRisk", "forinthrySurge",
-			"soulreaperStacks");
-		wildernessTip = control("wilderness").getToolTipText();
-		conditions.setExpanded(true);
-		add(Sidebar.left(conditions));
-		SidebarSection trip = accordion.create("trip", "Trip");
-		addRows(trip, "killsPerTrip", "specEnergy", "fillFood");
-		trip.setExpanded(true);
-		add(Sidebar.left(trip));
-		SidebarSection raidSection = accordion.create("raidScaling", "Raid scaling");
-		addRows(raidSection, "autoRaid", "raidPartySize", "toaRaidLevel", "toaPathLevel", "coxChallengeMode", "miningLevel");
-		add(Sidebar.left(raidSection));
-		SidebarSection preparationSection = accordion.create("preparation", "Pre-fight preparation");
-		preparationSection.setToolTipText("Specs and defence drains landed before the fight");
-		addRows(preparationSection, "autoSpecs", "specVulnerability", "specTomeOfWater", "specElderMaul", "specDwh",
-			"specEmberlight", "specArclight", "specTonalztics", "specBgsDamage", "specSeercullDamage", "specAyakDamage");
-		add(Sidebar.left(preparationSection));
-		refresh();
-	}
-
-	private void addRows(SidebarSection section, String... keys)
-	{
-		for (String key : keys)
+		for (JsonElement entry : SECTIONS)
 		{
-			section.getContent().add(settingRows.add(key));
+			JsonObject card = entry.getAsJsonObject();
+			SidebarSection section = accordion.create(card.get("key").getAsString(), card.get("title").getAsString());
+			if (card.has("tip"))
+			{
+				section.setToolTipText(card.get("tip").getAsString());
+			}
+			for (JsonElement key : card.getAsJsonArray("rows"))
+			{
+				section.getContent().add(settingRows.add(key.getAsString()));
+			}
+			if (card.has("open"))
+			{
+				section.setExpanded(true);
+			}
+			add(Sidebar.left(section));
 		}
+		wildernessTip = control("wilderness").getToolTipText();
+		refresh();
 	}
 
 	/** Match the encounter rules used by the calculation, without changing saved assumptions. */
@@ -85,18 +77,18 @@ class FightOptionsPanel extends JPanel
 	/** Dims the options this target or the options above them leave unused; every option stays in view. */
 	private void updateVisibility()
 	{
-		RaidScaling.Raid raid = RaidScaling.raid(target);
-		boolean raids = raid != RaidScaling.Raid.NONE;
-		String toa = raid == RaidScaling.Raid.TOA ? null : "Only for Tombs of Amascut";
+		Scaling.Raid raid = Scaling.raid(target);
+		boolean raids = raid != Scaling.Raid.NONE;
+		String toa = raid == Scaling.Raid.TOA ? null : "Only for Tombs of Amascut";
 		dim("autoRaid", raids ? null : "Only for raids");
 		dim("raidPartySize", raids ? null : "Only for raids");
 		dim("toaRaidLevel", toa);
-		dim("toaPathLevel", toa != null ? toa : RaidScaling.toaPath(target) ? null : "Only for the Tombs of Amascut path bosses");
-		dim("coxChallengeMode", raid == RaidScaling.Raid.COX ? null : "Only for Chambers of Xeric");
-		dim("miningLevel", raid == RaidScaling.Raid.COX && target.getName().contains("guardian") ? null
+		dim("toaPathLevel", toa != null ? toa : Scaling.toaPath(target) ? null : "Only for the Tombs of Amascut path bosses");
+		dim("coxChallengeMode", raid == Scaling.Raid.COX ? null : "Only for Chambers of Xeric");
+		dim("miningLevel", raid == Scaling.Raid.COX && target.getName().contains("guardian") ? null
 			: "Only for the Chambers of Xeric guardians");
 		dim("killsPerTrip", raids ? "Not for raids: the raid hands out supplies"
-			: TripSupplies.oneRun(target) ? "Not for this fight: it is one run" : null);
+			: Supplies.oneRun(target) ? "Not for this fight: it is one run" : null);
 		dim("aoeTargets", selected("aoe") ? null : "Turn on Enable AoE first");
 		dim("godItems", GodWarsProtection.gods(target).isEmpty() ? "Only for God Wars Dungeon bosses" : null);
 		boolean wilderness = selected("wilderness");

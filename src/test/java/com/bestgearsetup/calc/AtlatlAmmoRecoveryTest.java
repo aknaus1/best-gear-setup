@@ -13,7 +13,7 @@ import com.bestgearsetup.Options;
 import com.bestgearsetup.ConfigItemsForTests;
 import com.bestgearsetup.OwnershipRules;
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Slot;
@@ -33,8 +33,8 @@ public class AtlatlAmmoRecoveryTest
 	private Gear darts;
 	private Gear fireCape;
 	private Gear accumulator;
-	private GameData data;
-	private final CombatContext ctx = TestFactories.combatContext(monster(100, 20), PlayerLevels.maxed(), false, true, piety());
+	private Game data;
+	private final Context ctx = TestFactories.combatContext(monster(100, 20), Levels.maxed(), false, true, piety());
 
 	@BeforeClass
 	public static void ownershipRules()
@@ -60,18 +60,18 @@ public class AtlatlAmmoRecoveryTest
 		data = TestData.gameData(Arrays.asList(atlatl, darts, fireCape, accumulator), Collections.emptyList());
 	}
 
-	private OptimizerSettings.OptimizerSettingsBuilder settings()
+	private Limits.LimitsBuilder settings()
 	{
-		return OptimizerSettings.builder().mode(SearchMode.UNLIMITED).requireAtlatlAmmoRecovery(true)
+		return Limits.builder().mode(SearchMode.UNLIMITED).requireAtlatlAmmoRecovery(true)
 			.spellbooks(Collections.emptySet()).styles(EnumSet.of(Style.Type.ATLATL));
 	}
 
-	private Optimizer optimizer(OptimizerSettings settings, IntPredicate owned)
+	private Optimizer optimizer(Limits settings, IntPredicate owned)
 	{
 		return com.bestgearsetup.calc.Optimizers.of(data, ctx, settings, owned, Gear::getPrice);
 	}
 
-	private List<Setup> run(OptimizerSettings.OptimizerSettingsBuilder settings)
+	private List<Setup> run(Limits.LimitsBuilder settings)
 	{
 		return optimizer(settings.build(), id -> true).optimize(Combat.RANGED, () -> false, done -> { });
 	}
@@ -80,7 +80,7 @@ public class AtlatlAmmoRecoveryTest
 	public void optionalSettingPreservesUnrestrictedAtlatlResults()
 	{
 		assertTrue(new Options() { }.requireAtlatlAmmoRecovery());
-		assertTrue(OptimizerSettings.builder().build().isRequireAtlatlAmmoRecovery());
+		assertTrue(Limits.builder().build().isRequireAtlatlAmmoRecovery());
 		assertEquals(fireCape, run(settings().requireAtlatlAmmoRecovery(false)).get(0).getLoadout().get(Slot.CAPE));
 	}
 
@@ -143,7 +143,7 @@ public class AtlatlAmmoRecoveryTest
 		quiver.setPrice(250);
 		quiver.setRangedBonus(20);
 		data = TestData.gameData(Arrays.asList(atlatl, darts, accumulator, quiver), Collections.emptyList());
-		OptimizerSettings budget = settings().mode(SearchMode.BUDGET).budget(300).build();
+		Limits budget = settings().mode(SearchMode.BUDGET).budget(300).build();
 		List<Setup> results = optimizer(budget, id -> false).optimize(Combat.RANGED, () -> false, done -> { });
 		assertEquals(accumulator, results.get(0).getLoadout().get(Slot.CAPE));
 		assertEquals(300, results.get(0).getBuyCost());
@@ -154,15 +154,15 @@ public class AtlatlAmmoRecoveryTest
 	@Test
 	public void capeLockedToAnotherCapeLiftsTheRequirement()
 	{
-		for (SlotLock lock : Arrays.asList(SlotLock.empty(), SlotLock.item(fireCape.getId())))
+		for (Lock lock : Arrays.asList(Lock.empty(), Lock.item(fireCape.getId())))
 		{
-			OptimizerSettings locked = settings().locks(Collections.singletonMap(Slot.CAPE, lock)).build();
+			Limits locked = settings().locks(Collections.singletonMap(Slot.CAPE, lock)).build();
 			Optimizer optimizer = optimizer(locked, id -> true);
-			assertEquals(lock.getKind() == SlotLock.Kind.EMPTY ? null : fireCape,
+			assertEquals(lock.getKind() == Lock.Kind.EMPTY ? null : fireCape,
 				optimizer.optimize(Combat.RANGED, () -> false, done -> { }).get(0).getLoadout().get(Slot.CAPE));
 			assertNull(optimizer.weaponLockReason(atlatl));
 		}
-		for (SlotLock lock : Arrays.asList(SlotLock.fill(), SlotLock.item(accumulator.getId())))
+		for (Lock lock : Arrays.asList(Lock.fill(), Lock.item(accumulator.getId())))
 		{
 			assertEquals(accumulator, run(settings().locks(Collections.singletonMap(Slot.CAPE, lock)))
 				.get(0).getLoadout().get(Slot.CAPE));
@@ -200,7 +200,7 @@ public class AtlatlAmmoRecoveryTest
 			if (!kind[0].equals("rune knife"))
 			{ ranged.setAmmunition(Collections.singletonList(darts.getId())); }
 			data = TestData.gameData(Arrays.asList(ranged, darts, fireCape, accumulator), Collections.emptyList());
-			OptimizerSettings.OptimizerSettingsBuilder rangedSettings = settings().styles(EnumSet.of(Style.Type.RANGED));
+			Limits.LimitsBuilder rangedSettings = settings().styles(EnumSet.of(Style.Type.RANGED));
 			assertEquals(kind[0], fireCape, run(rangedSettings.requireAtlatlAmmoRecovery(false)).get(0).getLoadout().get(Slot.CAPE));
 			for (FillMode fill : FillMode.values())
 			{
@@ -230,9 +230,9 @@ public class AtlatlAmmoRecoveryTest
 			if (kind[0].equals("karil's crossbow"))
 			{ ranged.setAmmunition(Collections.singletonList(boltRack.getId())); }
 			data = TestData.gameData(Arrays.asList(ranged, boltRack, fireCape, accumulator), Collections.emptyList());
-			OptimizerSettings.OptimizerSettingsBuilder rangedSettings = settings().styles(EnumSet.of(Style.Type.RANGED));
+			Limits.LimitsBuilder rangedSettings = settings().styles(EnumSet.of(Style.Type.RANGED));
 			assertEquals(kind[0], fireCape, run(rangedSettings).get(0).getLoadout().get(Slot.CAPE));
-			for (SlotLock lock : Arrays.asList(SlotLock.empty(), SlotLock.item(fireCape.getId())))
+			for (Lock lock : Arrays.asList(Lock.empty(), Lock.item(fireCape.getId())))
 			{
 				Optimizer locked = optimizer(rangedSettings.locks(Collections.singletonMap(Slot.CAPE, lock)).build(), id -> true);
 				assertFalse(kind[0], locked.optimize(Combat.RANGED, () -> false, done -> { }).isEmpty());
@@ -296,13 +296,13 @@ public class AtlatlAmmoRecoveryTest
 		data = TestData.gameData(Arrays.asList(bowfa, crossbow, bolts, fireCape, accumulator), Collections.emptyList());
 		Monster target = monster(250, 20);
 		target.setHitpoints(600);
-		CombatContext rangedCtx = TestFactories.combatContext(target, PlayerLevels.maxed(), false, true, null);
-		OptimizerSettings.OptimizerSettingsBuilder specs = settings().styles(EnumSet.of(Style.Type.RANGED))
+		Context rangedCtx = TestFactories.combatContext(target, Levels.maxed(), false, true, null);
+		Limits.LimitsBuilder specs = settings().styles(EnumSet.of(Style.Type.RANGED))
 			.spellbooks(Collections.singleton("standard")).killSpecials(true).specEnergy(SpecEnergy.FULL_BAR);
 
 		// The worn fire cape stays on for the crossbow's spec switch, which the requirement doesn't cover.
 		List<Setup> locked = com.bestgearsetup.calc.Optimizers.of(data, rangedCtx, specs.locks(Collections.singletonMap(Slot.CAPE,
-			SlotLock.item(fireCape.getId()))).build(), id -> true, Gear::getPrice).optimize(Combat.RANGED, () -> false, done -> { });
+			Lock.item(fireCape.getId()))).build(), id -> true, Gear::getPrice).optimize(Combat.RANGED, () -> false, done -> { });
 		Setup worn = locked.stream().filter(s -> s.getLoadout().getWeapon() == bowfa).findFirst().orElse(null);
 		assertNotNull(worn);
 		assertNotNull("spec switch dropped", worn.getSpecial());

@@ -132,7 +132,7 @@ final class LegacyNameRules
 		return Mitigation.versionOf(monster.getLowerName().replace('\u2019', '\''), target);
 	}
 
-	// ---- DragonfireProtection
+	// ---- Dragonfire
 	static boolean isProtectiveShield(Gear item)
 	{
 		String n = item == null ? "" : item.getLowerCombatName();

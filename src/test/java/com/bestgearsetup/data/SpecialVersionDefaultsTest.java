@@ -11,7 +11,7 @@ import org.junit.Test;
 
 public class SpecialVersionDefaultsTest
 {
-	private static GameData bundled;
+	private static Game bundled;
 
 	@BeforeClass
 	public static void load() throws Exception
@@ -28,9 +28,9 @@ public class SpecialVersionDefaultsTest
 		return m;
 	}
 
-	private static GameData data(Summary... monsters)
+	private static Game data(Summary... monsters)
 	{
-		return new GameData(Arrays.asList(monsters), Collections.emptyMap(), Collections.emptyList(),
+		return new Game(Arrays.asList(monsters), Collections.emptyMap(), Collections.emptyList(),
 			Collections.emptyList(), Collections.emptyMap(), Collections.emptyMap());
 	}
 
@@ -61,7 +61,7 @@ public class SpecialVersionDefaultsTest
 		Summary deadmanBoss = summary("yama (deadman) (permanent)", 524, true);
 		Summary yama = summary("yama (normal)", 1238, true);
 		Summary onlyDeadman = summary("bee swarm (deadman) (permanent)", 545, false);
-		GameData data = data(echo, normal, deadmanBoss, yama, onlyDeadman,
+		Game data = data(echo, normal, deadmanBoss, yama, onlyDeadman,
 			summary("bee swarm (deadman) (annihilation)", 1420, false));
 		assertEquals(normal, data.searchMonsterGroups("black dragon", 1, false).get(0).getPrimary());
 		assertEquals(yama, data.searchMonsterGroups("yama", 1, false).get(0).getPrimary());

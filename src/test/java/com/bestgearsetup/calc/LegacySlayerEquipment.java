@@ -70,7 +70,7 @@ final class LegacySlayerEquipment
 	}
 
 	/** The rules this target imposes under these settings. */
-	private static List<Rule> rules(Monster monster, OptimizerSettings settings)
+	private static List<Rule> rules(Monster monster, Limits settings)
 	{
 		String name = monster.getLowerName();
 		List<Rule> out = new ArrayList<>();
@@ -93,19 +93,19 @@ final class LegacySlayerEquipment
 	}
 
 	/** Whether heat-protection boots apply at this search's target location, before the diary exemption. */
-	public static boolean inKaruulm(Monster monster, OptimizerSettings settings)
+	public static boolean inKaruulm(Monster monster, Limits settings)
 	{
 		return inKaruulm(monster) || settings.isKaruulmDungeon() && WYRMS.test(monster.getLowerName());
 	}
 
 	/** Whether the target requires protective equipment in any slot. */
-	public static boolean applies(Monster monster, OptimizerSettings settings)
+	public static boolean applies(Monster monster, Limits settings)
 	{
 		return !rules(monster, settings).isEmpty();
 	}
 
 	/** Whether the item satisfies one of this target's requirements, so it must stay a search candidate. */
-	static boolean isRequired(Monster monster, OptimizerSettings settings, Gear item)
+	static boolean isRequired(Monster monster, Limits settings, Gear item)
 	{
 		for (Rule rule : rules(monster, settings))
 		{
@@ -117,7 +117,7 @@ final class LegacySlayerEquipment
 		return false;
 	}
 
-	static boolean allowed(Monster monster, OptimizerSettings settings, Outfit loadout)
+	static boolean allowed(Monster monster, Limits settings, Outfit loadout)
 	{
 		for (Rule rule : rules(monster, settings))
 		{
@@ -139,7 +139,7 @@ final class LegacySlayerEquipment
 	 *
 	 * @param item the locked item, or null for an empty / fill lock
 	 */
-	static String lockConflict(Monster monster, OptimizerSettings settings, Slot slot, Gear item)
+	static String lockConflict(Monster monster, Limits settings, Slot slot, Gear item)
 	{
 		for (Rule rule : rules(monster, settings))
 		{
@@ -153,7 +153,7 @@ final class LegacySlayerEquipment
 	}
 
 	/** Summaries for the search details: enforced requirements plus related mechanics that are not enforced. */
-	public static List<String> notes(Monster monster, OptimizerSettings settings)
+	public static List<String> notes(Monster monster, Limits settings)
 	{
 		String name = monster.getLowerName();
 		List<String> notes = new ArrayList<>();

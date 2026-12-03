@@ -4,6 +4,8 @@ import com.google.gson.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Item and monster name lists and name-keyed values bundled in name-lists.json, matched against lower-case names.
@@ -20,6 +22,23 @@ public final class Names
 
 	private Names()
 	{
+	}
+
+	/** Adds each part that is an item id to {@code ids}, skipping malformed ones. */
+	public static <C extends Collection<Integer>> C ids(Iterable<String> parts, C ids)
+	{
+		for (String part : parts)
+		{
+			try
+			{
+				ids.add(Integer.parseInt(part.trim()));
+			}
+			catch (NumberFormatException ignored)
+			{
+				// skip malformed ids
+			}
+		}
+		return ids;
 	}
 
 	/** Bundled JSON resource, parsed once. Missing or malformed data fails loudly at class load. */
@@ -203,16 +222,11 @@ public final class Names
 	}
 
 	/** Whole numbers keyed by name pattern; the first matching pattern gives the value. */
+	@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 	public static final class NameTable
 	{
 		private final List<NameList> patterns;
 		private final List<Integer> values;
-
-		private NameTable(List<NameList> patterns, List<Integer> values)
-		{
-			this.patterns = patterns;
-			this.values = values;
-		}
 
 		public int get(String name, int fallback)
 		{

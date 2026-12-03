@@ -36,7 +36,7 @@ public class Summary
 	/** Name with each word capitalised, for display. */
 	public String getDisplayName()
 	{
-		return GameData.titleCase(getName());
+		return Game.titleCase(getName());
 	}
 
 	@Override

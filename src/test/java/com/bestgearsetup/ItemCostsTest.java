@@ -4,9 +4,9 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
-import com.bestgearsetup.data.WikiGameData;
+import com.bestgearsetup.data.WikiData;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.IntPredicate;
@@ -20,12 +20,12 @@ public class ItemCostsTest
 	/** Worst case for the cache lookup: nothing is tradeable unless the Wiki flag or a mapping says so. */
 	private static final IntPredicate NOT_TRADEABLE = id -> false;
 
-	private static GameData bundled;
+	private static Game bundled;
 
 	@BeforeClass
 	public static void loadBundledCatalogue() throws Exception
 	{
-		bundled = WikiGameData.get(RuneLiteAPI.GSON).gameData(RuneLiteAPI.GSON);
+		bundled = WikiData.get(RuneLiteAPI.GSON).gameData(RuneLiteAPI.GSON);
 	}
 
 	private long price(int id, long fallback, int... components)

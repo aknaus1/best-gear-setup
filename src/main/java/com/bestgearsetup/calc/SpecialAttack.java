@@ -128,7 +128,7 @@ public final class SpecialAttack
 	}
 
 	/** Spec for the loadout's weapon and attack class, or null when it has no damaging special attack. */
-	public static SpecialAttack of(Outfit l, CombatContext ctx)
+	public static SpecialAttack of(Outfit l, Context ctx)
 	{
 		Gear weapon = l.getWeapon();
 		if (weapon == null || l.getStyle() == null)

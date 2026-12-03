@@ -6,14 +6,14 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.SampleShops;
 import com.bestgearsetup.data.ShopStock;
 import com.bestgearsetup.data.Slot;
-import com.bestgearsetup.data.WikiGameData;
-import com.bestgearsetup.data.WikiMonsters;
+import com.bestgearsetup.data.WikiData;
+import com.bestgearsetup.data.Monsters;
 import com.google.gson.Gson;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -29,8 +29,8 @@ import org.junit.Test;
 public class NoGeTest
 {
 	private static final Gson GSON = RuneLiteAPI.GSON;
-	private static GameData data;
-	private static CombatContext ctx;
+	private static Game data;
+	private static Context ctx;
 	private static Gear whip;
 	private static Gear runeBody;
 	private static Gear voidTop;
@@ -38,9 +38,9 @@ public class NoGeTest
 	@BeforeClass
 	public static void load() throws Exception
 	{
-		data = WikiGameData.get(GSON).gameData(GSON);
-		Monster target = WikiMonsters.get(GSON).monster(data.searchMonsterGroups("vorkath", 1, true).get(0).getPrimary().getName());
-		ctx = TestFactories.combatContext(target, PlayerLevels.maxed(), false, true, TestData.piety());
+		data = WikiData.get(GSON).gameData(GSON);
+		Monster target = Monsters.get(GSON).monster(data.searchMonsterGroups("vorkath", 1, true).get(0).getPrimary().getName());
+		ctx = TestFactories.combatContext(target, Levels.maxed(), false, true, TestData.piety());
 		whip = data.getItem(Slot.WEAPON, 4151);
 		runeBody = data.getItem(Slot.BODY, 1127);
 		voidTop = data.getItem(Slot.BODY, 8839);
@@ -52,7 +52,7 @@ public class NoGeTest
 	private static Optimizer optimizer(SearchMode mode, boolean noGe, long budget, Set<Integer> owned)
 	{
 		ShopStock shops = noGe ? SampleShops.get() : null;
-		OptimizerSettings settings = OptimizerSettings.builder().mode(mode).budget(budget).shopStock(shops)
+		Limits settings = Limits.builder().mode(mode).budget(budget).shopStock(shops)
 			.antifire(Antifire.SUPER).protectMagic(false).spellbooks(Collections.singleton("standard")).build();
 		// Prices as the plugin snapshots them: shop prices for stocked items, else a Grand Exchange quote.
 		return Optimizers.of(data, ctx, settings, owned::contains,

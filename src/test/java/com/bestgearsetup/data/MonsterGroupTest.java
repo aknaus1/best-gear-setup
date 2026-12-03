@@ -21,9 +21,9 @@ public class MonsterGroupTest
 		return m;
 	}
 
-	private static GameData data(Summary... monsters)
+	private static Game data(Summary... monsters)
 	{
-		return new GameData(Arrays.asList(monsters), Collections.emptyMap(), Collections.emptyList(),
+		return new Game(Arrays.asList(monsters), Collections.emptyMap(), Collections.emptyList(),
 			Collections.emptyList(), Collections.emptyMap(), Collections.emptyMap());
 	}
 
@@ -40,7 +40,7 @@ public class MonsterGroupTest
 	public void variantsAreGroupedAndLabelledInNaturalOrder()
 	{
 		// Bundle order: default versions first.
-		GameData data = data(summary("doom of mokhaiotl (delve 1)", 558, true),
+		Game data = data(summary("doom of mokhaiotl (delve 1)", 558, true),
 			summary("doom of mokhaiotl (delve 1) (npc 14708)", 558, true),
 			summary("doom of mokhaiotl (delve 10)", 1008, true),
 			summary("doom of mokhaiotl (delve 2)", 608, true),
@@ -49,11 +49,11 @@ public class MonsterGroupTest
 		assertEquals(1, found.size());
 		MonsterGroup doom = found.get(0);
 		assertEquals("Doom of Mokhaiotl", doom.getDisplayName());
-		assertEquals("Amulet of the Damned", GameData.titleCase("amulet of the damned"));
-		assertEquals("Flower (A Night at the Theatre)", GameData.titleCase("flower (a night at the theatre)"));
-		assertEquals("Leech (A Shell of a Friend)", GameData.titleCase("leech (a shell of a friend)"));
-		assertEquals("Teleport to House", GameData.titleCase("teleport to house"));
-		assertEquals("The Leviathan", GameData.titleCase("the leviathan"));
+		assertEquals("Amulet of the Damned", Game.titleCase("amulet of the damned"));
+		assertEquals("Flower (A Night at the Theatre)", Game.titleCase("flower (a night at the theatre)"));
+		assertEquals("Leech (A Shell of a Friend)", Game.titleCase("leech (a shell of a friend)"));
+		assertEquals("Teleport to House", Game.titleCase("teleport to house"));
+		assertEquals("The Leviathan", Game.titleCase("the leviathan"));
 		assertEquals("doom of mokhaiotl (delve 1)", doom.getPrimary().getName());
 		assertEquals(Arrays.asList("Delve 1", "Delve 1, NPC 14708", "Delve 2", "Delve 10"),
 			doom.getVariants().stream().map(doom::versionLabel).collect(Collectors.toList()));
@@ -70,7 +70,7 @@ public class MonsterGroupTest
 		Summary normal = summary("yama (normal)", 1238, true);
 		Summary spirit = summary("tree spirit (level 14)", 14, false);
 		Summary lostCity = summary("tree spirit (lost city)", 101, true);
-		GameData data = data(deadman, normal, spirit, lostCity, summary("goblin", 2, false));
+		Game data = data(deadman, normal, spirit, lostCity, summary("goblin", 2, false));
 
 		MonsterGroup yama = data.searchMonsterGroups("yama", 10, false).get(0);
 		assertEquals(2, yama.getVariants().size());
@@ -92,7 +92,7 @@ public class MonsterGroupTest
 	@Test
 	public void searchRanksExactThenPrefixThenSubstringAndMatchesVariantNames()
 	{
-		GameData data = data(summary("black demon (level 172)", 172, true), summary("demon", 1, false),
+		Game data = data(summary("black demon (level 172)", 172, true), summary("demon", 1, false),
 			summary("demonic gorilla", 275, false), summary("lesser demon (level 82)", 82, false));
 		List<String> names = data.searchMonsterGroups("demon", 10, false).stream().map(MonsterGroup::getName)
 			.collect(Collectors.toList());
@@ -103,7 +103,7 @@ public class MonsterGroupTest
 	@Test
 	public void bundledBossesCollapseIntoOneEntryEach() throws Exception
 	{
-		GameData data = new GameDataLoader(RuneLiteAPI.GSON).loadGameData();
+		Game data = new GameDataLoader(RuneLiteAPI.GSON).loadGameData();
 		List<MonsterGroup> sire = data.searchMonsterGroups("abyssal sire", 10, true);
 		assertEquals(1, sire.size());
 		assertEquals(4, sire.get(0).getVariants().size());

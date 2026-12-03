@@ -1,6 +1,6 @@
 package com.bestgearsetup.calc;
 
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import java.util.Locale;
 
@@ -178,7 +178,7 @@ final class LegacySpecialAttack
 	}
 
 	/** Spec for the loadout's weapon and attack class, or null when it has no damaging special attack. */
-	static LegacySpecialAttack of(Outfit l, CombatContext ctx)
+	static LegacySpecialAttack of(Outfit l, Context ctx)
 	{
 		Gear weapon = l.getWeapon();
 		if (weapon == null || l.getStyle() == null)
@@ -197,7 +197,7 @@ final class LegacySpecialAttack
 		return melee ? melee(n, l, ctx) : ranged ? ranged(n, weapon) : magic(n);
 	}
 
-	private static LegacySpecialAttack melee(String n, Outfit l, CombatContext ctx)
+	private static LegacySpecialAttack melee(String n, Outfit l, Context ctx)
 	{
 		if (n.startsWith("abyssal dagger"))
 		{

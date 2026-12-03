@@ -8,7 +8,7 @@ import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.BestGearSetupPlugin;
 import com.bestgearsetup.Options;
 import com.bestgearsetup.OwnedItems;
-import com.bestgearsetup.calc.SlotLock;
+import com.bestgearsetup.calc.Lock;
 import com.bestgearsetup.data.Names;
 import com.bestgearsetup.data.Slot;
 import com.google.gson.JsonElement;
@@ -56,7 +56,7 @@ public class GuideTest
 			}
 
 			@Override
-			public Map<Slot, SlotLock> getLocks()
+			public Map<Slot, Lock> getLocks()
 			{
 				return Collections.emptyMap();
 			}

@@ -1,9 +1,9 @@
 package com.bestgearsetup;
 
-import com.bestgearsetup.calc.PlayerLevels;
+import com.bestgearsetup.calc.Levels;
 import com.bestgearsetup.calc.SearchMode;
 import com.bestgearsetup.calc.Style;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -50,7 +50,7 @@ final class SearchInputs
 	 * the combat context uses, {@code unlocks} stays null when unknown (the context then assumes every gated
 	 * prayer, which an empty set would not).
 	 */
-	static SearchInputs of(GameData data, String target, PlayerLevels levels, int[] boosted, Set<String> unlocks,
+	static SearchInputs of(Game data, String target, Levels levels, int[] boosted, Set<String> unlocks,
 		boolean eliteDiary, boolean karuulm, int mining, int maxCombat, Map<Integer, Long> quotes, Set<Integer> owned,
 		Map<Integer, Long> quantities, Options config)
 	{

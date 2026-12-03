@@ -28,18 +28,18 @@ public class WholeFightTest
 		return l;
 	}
 
-	private static CombatContext context(Monster m)
+	private static Context context(Monster m)
 	{
-		return TestFactories.combatContext(m, PlayerLevels.maxed(), false, true, null);
+		return TestFactories.combatContext(m, Levels.maxed(), false, true, null);
 	}
 
 	/** Sum of 1/DPS over every integer HP from the start down to 1: the exact fluid kill time. */
-	private static double bruteForceDps(Outfit l, CombatContext ctx, int startHp)
+	private static double bruteForceDps(Outfit l, Context ctx, int startHp)
 	{
 		double seconds = 0;
 		for (int hp = startHp; hp >= 1; hp--)
 		{
-			seconds += 1 / DpsCalculator.snapshot(l, ctx.atTargetHp(hp)).getPrimaryDps();
+			seconds += 1 / Calc.snapshot(l, ctx.atTargetHp(hp)).getPrimaryDps();
 		}
 		return startHp / seconds;
 	}
@@ -50,9 +50,9 @@ public class WholeFightTest
 		Monster target = monster(150, 80);
 		target.setHitpoints(900);
 		Outfit l = rubyCrossbow();
-		CombatContext ctx = context(target);
-		Dps start = DpsCalculator.snapshot(l, ctx);
-		Dps fight = DpsCalculator.calculate(l, ctx);
+		Context ctx = context(target);
+		Dps start = Calc.snapshot(l, ctx);
+		Dps fight = Calc.calculate(l, ctx);
 		assertTrue(fight.getDps() < start.getDps());
 		assertEquals(bruteForceDps(l, ctx, 900), fight.getPrimaryDps(), fight.getPrimaryDps() * 0.002);
 		assertEquals(start.getMaxHit(), fight.getMaxHit());
@@ -65,8 +65,8 @@ public class WholeFightTest
 		Monster target = monster(150, 80);
 		target.setHitpoints(900);
 		Outfit l = rubyCrossbow();
-		CombatContext ctx = context(target).withModifiers(CombatModifiers.builder().monsterHitpoints(300).build());
-		assertEquals(bruteForceDps(l, ctx, 300), DpsCalculator.calculate(l, ctx).getPrimaryDps(), 0.002);
+		Context ctx = context(target).withModifiers(CombatModifiers.builder().monsterHitpoints(300).build());
+		assertEquals(bruteForceDps(l, ctx, 300), Calc.calculate(l, ctx).getPrimaryDps(), 0.002);
 	}
 
 	@Test
@@ -82,12 +82,12 @@ public class WholeFightTest
 		Outfit l = new Outfit();
 		l.set(Slot.WEAPON, keris);
 		l.setStyle(Style.parse("lunge,stab,accurate"));
-		CombatContext ctx = context(akkha);
-		double high = DpsCalculator.snapshot(l, ctx).getPrimaryDps();
-		double low = DpsCalculator.snapshot(l, ctx.atTargetHp(249)).getPrimaryDps();
+		Context ctx = context(akkha);
+		double high = Calc.snapshot(l, ctx).getPrimaryDps();
+		double low = Calc.snapshot(l, ctx.atTargetHp(249)).getPrimaryDps();
 		assertTrue(low > high);
 		double expected = 1000 / (750 / high + 250 / low);
-		assertEquals(expected, DpsCalculator.calculate(l, ctx).getPrimaryDps(), 1e-9);
+		assertEquals(expected, Calc.calculate(l, ctx).getPrimaryDps(), 1e-9);
 	}
 
 	@Test
@@ -104,11 +104,11 @@ public class WholeFightTest
 		Outfit l = new Outfit();
 		l.set(Slot.WEAPON, sword);
 		l.setStyle(Style.parse("slash,slash,aggressive"));
-		CombatContext plain = context(MonsterStates.atHealth(vardorvis, 0));
-		assertNull(DpsCalculator.hpBreakpoints(l, plain));
-		CombatContext ctx = plain.withHealthStates(hp -> MonsterStates.atHealth(vardorvis, hp));
-		Dps fight = DpsCalculator.calculate(l, ctx);
-		assertTrue(fight.getDps() > DpsCalculator.snapshot(l, ctx).getDps());
+		Context plain = context(MonsterStates.atHealth(vardorvis, 0));
+		assertNull(Calc.hpBreakpoints(l, plain));
+		Context ctx = plain.withHealthStates(hp -> MonsterStates.atHealth(vardorvis, hp));
+		Dps fight = Calc.calculate(l, ctx);
+		assertTrue(fight.getDps() > Calc.snapshot(l, ctx).getDps());
 		assertEquals(bruteForceDps(l, ctx, 700), fight.getPrimaryDps(), fight.getPrimaryDps() * 0.002);
 	}
 
@@ -120,8 +120,8 @@ public class WholeFightTest
 		Outfit l = rubyCrossbow();
 		l.set(Slot.AMMO, item(9243, "diamond bolts (e)", Slot.AMMO));
 		l.get(Slot.AMMO).setRangedStr(105);
-		CombatContext ctx = context(target);
-		assertNull(DpsCalculator.hpBreakpoints(l, ctx));
-		assertEquals(DpsCalculator.snapshot(l, ctx), DpsCalculator.calculate(l, ctx));
+		Context ctx = context(target);
+		assertNull(Calc.hpBreakpoints(l, ctx));
+		assertEquals(Calc.snapshot(l, ctx), Calc.calculate(l, ctx));
 	}
 }

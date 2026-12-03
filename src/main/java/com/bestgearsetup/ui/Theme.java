@@ -5,7 +5,6 @@ import com.google.gson.*;
 import java.awt.Color;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import lombok.RequiredArgsConstructor;
 
 /**
  * The panel's look, chosen with the Theme setting. Each theme is a bundled JSON file,
@@ -14,33 +13,32 @@ import lombok.RequiredArgsConstructor;
  * the hidden Custom theme setting and edited, exported and imported in Settings; it can also change the words on the
  * main buttons.
  */
-@RequiredArgsConstructor
 public enum Theme
 {
-	CLASSIC("Classic"),
-	FORGED("Forged"),
-	EDGE("Edge"),
-	RUNITE("Runite"),
-	DRAGON("Dragon"),
-	ANCIENT("Ancient"),
-	MIDNIGHT("Midnight"),
-	CRYSTAL("Crystal"),
-	WOODCUT("Woodcut"),
-	INFERNO("Inferno"),
-	ARCANE("Arcane"),
-	SARADOMIN("Saradomin"),
-	ZAMORAK("Zamorak"),
-	GUTHIX("Guthix"),
-	ARMADYL("Armadyl"),
-	BANDOS("Bandos"),
-	BARROWS("Barrows"),
-	RETRO("Retro"),
-	DESERT("Desert"),
-	VOID("Void"),
-	FROST("Frost"),
-	VENOM("Venom"),
-	GILDED("Gilded"),
-	CUSTOM("Custom");
+	CLASSIC,
+	FORGED,
+	EDGE,
+	RUNITE,
+	DRAGON,
+	ANCIENT,
+	MIDNIGHT,
+	CRYSTAL,
+	WOODCUT,
+	INFERNO,
+	ARCANE,
+	SARADOMIN,
+	ZAMORAK,
+	GUTHIX,
+	ARMADYL,
+	BANDOS,
+	BARROWS,
+	RETRO,
+	DESERT,
+	VOID,
+	FROST,
+	VENOM,
+	GILDED,
+	CUSTOM;
 
 	/** The Custom theme editor's data: each non-colour key's allowed values, labels and colour groups. */
 	static final JsonObject EDITOR = Names.load("/com/bestgearsetup/theme-editor.json");
@@ -55,7 +53,6 @@ public enum Theme
 	/** Volatile, as is each theme's state: the bank overlay reads colours on the client thread. */
 	private static volatile Theme current = CLASSIC;
 
-	private final String displayName;
 	/** Colours read so far; replaced, not cleared, after its data, so a reader on another thread never caches a stale one. */
 	private volatile Map<String, Color> colors = new ConcurrentHashMap<>();
 	private volatile JsonObject data;
@@ -230,6 +227,6 @@ public enum Theme
 	@Override
 	public String toString()
 	{
-		return displayName;
+		return name().charAt(0) + name().substring(1).toLowerCase(Locale.ROOT);
 	}
 }

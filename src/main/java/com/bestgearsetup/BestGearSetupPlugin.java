@@ -58,6 +58,8 @@ public class BestGearSetupPlugin extends Plugin
 	/** The skills a potion can boost, each with the combat class whose potion setting applies to it. */
 	private static final String[] BOOST_SKILLS = {"attack", "strength", "ranged", "magic"};
 	private static final Combat[] BOOST_CLASSES = {Combat.MELEE, Combat.MELEE, Combat.RANGED, Combat.MAGIC};
+	/** The spellbooks searched, in the order the spell rules list them. */
+	private static final List<String> SPELLBOOKS = Arrays.asList("standard", "ancient", "arceuus");
 	/** Ticks without combat before an encounter ends, about ten seconds: longer than any attack or phase gap. */
 	private static final int ENGAGEMENT_TICKS = 16;
 	/** Settings that change neither a search nor the sidebar. */
@@ -101,15 +103,15 @@ public class BestGearSetupPlugin extends Plugin
 	private OverlayManager overlayManager;
 
 	@Inject
-	private BestGearSetupBankOverlay bankOverlay;
+	private BankOverlay bankOverlay;
 
 	@Inject
-	private BestGearSetupInventoryOverlay inventoryOverlay;
+	private InventoryOverlay inventoryOverlay;
 
 	@Inject
-	private BestGearSetupBankView bankView;
+	private BankView bankView;
 
-	private BestGearSetupBankButton bankButton;
+	private BankButton bankButton;
 
 	@Inject
 	private PartyService partyService;
@@ -139,7 +141,7 @@ public class BestGearSetupPlugin extends Plugin
 	private NavigationButton navButton;
 	ExecutorService executor;
 	@Getter
-	volatile GameData gameData;
+	volatile Game gameData;
 	volatile Future<?> search;
 	final AtomicInteger searchGeneration = new AtomicInteger();
 	/** Work {@link #offThread} queued for the search thread. */
@@ -216,7 +218,7 @@ public class BestGearSetupPlugin extends Plugin
 	{
 		// Before any event handler can reach ownership rules (bank and inventory changes).
 		OwnershipRules.init(gson);
-		int life = lifecycle.incrementAndGet();
+		lifecycle.incrementAndGet();
 		// "Yama tank on Magic" (+60 Magic defence) became the default phase; drop the retired value.
 		if ("YAMA_MAGIC_TANK".equals(configManager.getConfiguration(Options.GROUP,
 			Options.PHASE_KEY)))
@@ -249,7 +251,7 @@ public class BestGearSetupPlugin extends Plugin
 		overlayManager.add(bankOverlay);
 		overlayManager.add(inventoryOverlay);
 		eventBus.register(bankView);
-		bankButton = new BestGearSetupBankButton(client, clientThread, bankView);
+		bankButton = new BankButton(client, clientThread, bankView);
 		bankButton.onLayout = () -> onPanel(p -> p.guideDone("bank"));
 		eventBus.register(bankButton);
 		bankButton.start();
@@ -336,11 +338,7 @@ public class BestGearSetupPlugin extends Plugin
 		gameData = null;
 		gearIds = Collections.emptySet();
 		consumableIds = Collections.emptySet();
-		searchOwned = null;
-		searchQuantities = null;
-		observedQuantities = null;
-		lastSearched = null;
-		lookupTarget = null;
+		forgetSearch();
 		dropTarget();
 		if (supplyRefresh != null)
 		{
@@ -401,10 +399,10 @@ public class BestGearSetupPlugin extends Plugin
 	{
 		try
 		{
-			GameData bundled = api.loadGameData();
+			Game bundled = api.loadGameData();
 			// Build ownership identities here, from the catalogue just read, off the Swing and client threads.
 			OwnershipRules.load();
-			GameData data = prepareGameData(bundled);
+			Game data = prepareGameData(bundled);
 			if (life != lifecycle.get() || data == null)
 			{
 				return;
@@ -447,28 +445,25 @@ public class BestGearSetupPlugin extends Plugin
 		}
 	}
 
-	static Set<Integer> gearIds(GameData data)
+	static Set<Integer> gearIds(Game data)
 	{
 		return idsWithVariants(data, item -> true);
 	}
 
-	static Set<Integer> consumableIds(GameData data)
+	static Set<Integer> consumableIds(Game data)
 	{
 		return idsWithVariants(data, Weapons::consumedPerAttack);
 	}
 
-	private static Set<Integer> idsWithVariants(GameData data, Predicate<Gear> wanted)
+	private static Set<Integer> idsWithVariants(Game data, Predicate<Gear> wanted)
 	{
 		Set<Integer> ids = new HashSet<>();
-		for (Slot slot : Slot.values())
+		for (Gear item : data.allItems())
 		{
-			for (Gear item : data.getItems(slot))
+			if (wanted.test(item))
 			{
-				if (wanted.test(item))
-				{
-					ids.add(item.getId());
-					ids.addAll(item.getVariants());
-				}
+				ids.add(item.getId());
+				ids.addAll(item.getVariants());
 			}
 		}
 		return Collections.unmodifiableSet(ids);
@@ -481,30 +476,27 @@ public class BestGearSetupPlugin extends Plugin
 	 *
 	 * @return prepared catalogue, or null if waiting for the client thread was interrupted
 	 */
-	private GameData prepareGameData(GameData data)
+	private Game prepareGameData(Game data)
 	{
 		if (!cacheReady())
 		{
 			log.debug("Game cache not loaded; using the bundled wear levels");
 			return data;
 		}
-		CompletableFuture<GameData> read = new CompletableFuture<>();
+		CompletableFuture<Game> read = new CompletableFuture<>();
 		clientThread.invoke(() ->
 		{
 			try
 			{
 				// Prepare a separate snapshot: a timed-out or stale callback cannot mutate published data.
-				GameData prepared = data.withMonsters(gson, data.getMonsters());
+				Game prepared = data.withMonsters(gson, data.getMonsters());
 				prepared.addVariantItems(gson, id -> client.getItemDefinition(id).getName(),
 					id -> client.getItemDefinition(id).isTradeable());
 				int raised = 0;
-				for (Slot slot : Slot.values())
+				for (Gear item : prepared.allItems())
 				{
-					for (Gear item : prepared.getItems(slot))
-					{
-						raised += EquipmentRequirements.get().resolve(item, client.getItemDefinition(item.getId()))
-							.raise(item) ? 1 : 0;
-					}
+					raised += EquipmentRequirements.get().resolve(item, client.getItemDefinition(item.getId()))
+						.raise(item) ? 1 : 0;
 				}
 				log.debug("Live cache raised wear levels on {} items", raised);
 				read.complete(prepared);
@@ -645,7 +637,7 @@ public class BestGearSetupPlugin extends Plugin
 			}
 			return;
 		}
-		GameData data = gameData;
+		Game data = gameData;
 		if (data == null)
 		{
 			return;
@@ -844,11 +836,7 @@ public class BestGearSetupPlugin extends Plugin
 		{
 			search.cancel(false);
 		}
-		lastSearched = null;
-		searchOwned = null;
-		searchQuantities = null;
-		observedQuantities = null;
-		lookupTarget = null;
+		forgetSearch();
 		lastRememberedLevels = null;
 		ownedItems.load();
 		StoredItemsBridge bridge = storedItemsBridge;
@@ -1020,7 +1008,7 @@ public class BestGearSetupPlugin extends Plugin
 		onPanel(p ->
 		{
 			clientToolbar.openPanel(navButton);
-			GameData data = gameData;
+			Game data = gameData;
 			if (data == null)
 			{
 				p.showStatus("Game data is still loading, try again in a moment.");
@@ -1041,7 +1029,7 @@ public class BestGearSetupPlugin extends Plugin
 
 	private boolean matchesTarget(NPC npc, Summary selected)
 	{
-		GameData data = gameData;
+		Game data = gameData;
 		if (npc == null || data == null || selected == null || npc.getWorldView() == null
 			|| npc.getWorldView().npcs().byIndex(npc.getIndex()) != npc)
 		{
@@ -1057,7 +1045,7 @@ public class BestGearSetupPlugin extends Plugin
 	 */
 	public void findBestSetup(Summary summary)
 	{
-		GameData data = gameData;
+		Game data = gameData;
 		// Read with the data, on the Swing thread that publishes new data: a search of an earlier catalogue can
 		// then never store under a newer one.
 		long epoch = tabCache.epoch();
@@ -1083,15 +1071,15 @@ public class BestGearSetupPlugin extends Plugin
 				return;
 			}
 			// Logged out, use the levels last seen on this profile so results match the logged-in ones.
-			RememberedLevels live = readLevels();
-			RememberedLevels known = live != null ? live : RememberedLevels.parse(
-				configManager.getRSProfileConfiguration(Options.GROUP, RememberedLevels.CONFIG_KEY));
+			Remembered live = readLevels();
+			Remembered known = live != null ? live : Remembered.parse(
+				configManager.getRSProfileConfiguration(Options.GROUP, Remembered.CONFIG_KEY));
 			if (live != null)
 			{
 				rememberLevels(live);
 			}
 			boolean rememberedLevels = live == null && known != null;
-			PlayerLevels levels = known == null ? null : known.getLevels();
+			Levels levels = known == null ? null : known.getLevels();
 			int mining = known == null ? 99 : known.getMining();
 			Set<String> prayerUnlocks = readPrayerUnlocks();
 			Boolean kourendElite = readKourendEliteDiary();
@@ -1192,17 +1180,17 @@ public class BestGearSetupPlugin extends Plugin
 	}
 
 	/** The logged-in account's base levels, or null when logged out. Client thread only. */
-	private RememberedLevels readLevels()
+	private Remembered readLevels()
 	{
 		if (client.getGameState() != GameState.LOGGED_IN)
 		{
 			return null;
 		}
-		return RememberedLevels.of(Arrays.stream(RememberedLevels.SKILLS).mapToInt(client::getRealSkillLevel).toArray());
+		return Remembered.of(Arrays.stream(Remembered.SKILLS).mapToInt(client::getRealSkillLevel).toArray());
 	}
 
 	/** Persist the account's levels for logged-out searches, once they have all loaded and only when changed. */
-	private void rememberLevels(RememberedLevels levels)
+	private void rememberLevels(Remembered levels)
 	{
 		if (!levels.complete())
 		{
@@ -1212,7 +1200,7 @@ public class BestGearSetupPlugin extends Plugin
 		if (!value.equals(lastRememberedLevels))
 		{
 			lastRememberedLevels = value;
-			configManager.setRSProfileConfiguration(Options.GROUP, RememberedLevels.CONFIG_KEY, value);
+			configManager.setRSProfileConfiguration(Options.GROUP, Remembered.CONFIG_KEY, value);
 		}
 	}
 
@@ -1231,7 +1219,7 @@ public class BestGearSetupPlugin extends Plugin
 		{
 			AccountFacts.task(client, configManager, gson);
 		}
-		if (PrayerUnlocks.isUnlockVarbit(event.getVarbitId()))
+		if (Unlocks.isUnlockVarbit(event.getVarbitId()))
 		{
 			readPrayerUnlocks();
 		}
@@ -1275,7 +1263,7 @@ public class BestGearSetupPlugin extends Plugin
 	@Subscribe
 	public void onStatChanged(StatChanged event)
 	{
-		RememberedLevels live = readLevels();
+		Remembered live = readLevels();
 		if (live != null)
 		{
 			rememberLevels(live);
@@ -1290,13 +1278,13 @@ public class BestGearSetupPlugin extends Plugin
 	{
 		if (client.getGameState() == GameState.LOGGED_IN)
 		{
-			Set<String> unlocked = PrayerUnlocks.read(client);
-			configManager.setRSProfileConfiguration(Options.GROUP, PrayerUnlocks.CONFIG_KEY,
-				PrayerUnlocks.serialize(unlocked));
+			Set<String> unlocked = Unlocks.read(client);
+			configManager.setRSProfileConfiguration(Options.GROUP, Unlocks.CONFIG_KEY,
+				Unlocks.serialize(unlocked));
 			return unlocked;
 		}
-		return PrayerUnlocks.parse(configManager.getRSProfileConfiguration(Options.GROUP,
-			PrayerUnlocks.CONFIG_KEY));
+		return Unlocks.parse(configManager.getRSProfileConfiguration(Options.GROUP,
+			Unlocks.CONFIG_KEY));
 	}
 
 	/**
@@ -1306,7 +1294,7 @@ public class BestGearSetupPlugin extends Plugin
 	 * {@code quotes} without No GE's shop prices
 	 * @param shops No GE's shop stock as {@code quotes} were priced with it, or null
 	 */
-	void runSearch(GameData data, Summary summary, PlayerLevels knownLevels, boolean rememberedLevels,
+	void runSearch(Game data, Summary summary, Levels knownLevels, boolean rememberedLevels,
 		Set<String> prayerUnlocks, Boolean kourendElite, boolean karuulmDungeon, int mining, Map<Integer, Long> quotes,
 		Map<Integer, Long> geQuotes, ShopStock shops, Set<Integer> owned,
 		Map<Integer, Long> quantities, int generation, Options config, LiveRaid liveRaid, List<String> detectedNotes, long epoch,
@@ -1315,25 +1303,25 @@ public class BestGearSetupPlugin extends Plugin
 		try
 		{
 			boolean assumedLevels = knownLevels == null;
-			PlayerLevels levels = assumedLevels ? PlayerLevels.maxed() : knownLevels;
+			Levels levels = assumedLevels ? Levels.maxed() : knownLevels;
 			Monster baseMonster = api.getMonster(summary);
-			SpecialAttacks specials = specials(config);
+			Specials specials = specials(config);
 			// Wiki order: raid scaling, health-dependent stats, then pre-fight defence reductions.
-			RaidScaling.Settings raid = raidSettings(levels, mining, config);
+			Scaling.Settings raid = raidSettings(levels, mining, config);
 			if (liveRaid.maxCombat > 0 && liveRaid.maxCombat <= 126) { raid = raid.toBuilder().partyMaxCombat(liveRaid.maxCombat).build(); }
-			Monster scaled = RaidScaling.apply(baseMonster, raid);
+			Monster scaled = Scaling.apply(baseMonster, raid);
 			scaled.setPhase(config.encounterPhase());
 			EncounterPhases.applyStats(scaled);
 			Monster monster = specials.apply(MonsterStates.atHealth(scaled, 0));
 
 			boolean eliteDiary = Boolean.TRUE.equals(kourendElite);
-			OptimizerSettings settings = buildSettings(config).toBuilder().kourendEliteDiary(eliteDiary)
+			Limits settings = buildSettings(config).toBuilder().kourendEliteDiary(eliteDiary)
 				.karuulmDungeon(karuulmDungeon).shopStock(shopStock(config, shops)).build();
 			Map<Combat, OffensivePrayer> prayers = new EnumMap<>(Combat.class);
-			Predicate<String> available = PrayerUnlocks.available(prayerUnlocks, config.excludedPrayers());
+			Predicate<String> available = Unlocks.available(prayerUnlocks, config.excludedPrayers());
 			for (Combat cls : Combat.values())
 			{
-				OffensivePrayer p = PrayerUnlocks.best(data.getPrayers(cls), levels, available);
+				OffensivePrayer p = Unlocks.best(data.getPrayers(cls), levels, available);
 				if (p != null)
 				{
 					prayers.put(cls, p);
@@ -1346,14 +1334,14 @@ public class BestGearSetupPlugin extends Plugin
 			{
 				boosted[i] = PotionChoice.boostedLevel(data, BOOST_SKILLS[i], boosted[i], boosts, monster);
 			}
-			CombatContext ctx = new CombatContext(monster, levels, config.onSlayerTask(),
+			Context ctx = new Context(monster, levels, config.onSlayerTask(),
 				boosted[0], boosted[1], boosted[2], boosted[3], prayers, config.thrall()).withFightOptions(config.aoe() ? config.aoeTargets() : 1, 0)
 				.withModifiers(CombatModifiers.builder().currentHitpoints(config.currentHitpoints())
 					.wilderness(config.wilderness())
 					.forinthrySurge(config.forinthrySurge())
 					.weaponPoison(config.weaponPoison()).charge(config.charge())
 					.markOfDarkness(markOfDarkness(settings)).sunfireRunes(config.sunfireRunes())
-					.unlocks(prayerUnlocks == null ? PrayerUnlocks.GATED : prayerUnlocks)
+					.unlocks(prayerUnlocks == null ? Unlocks.GATED : prayerUnlocks)
 					.kandarinDiary(config.kandarinDiary()).soulreaperStacks(config.soulreaperStacks())
 					.miningLevel(config.miningLevel() == 0 ? mining : config.miningLevel()).build())
 				// HP-dependent target stats are re-derived in the same order for whole-fight averages.
@@ -1369,10 +1357,11 @@ public class BestGearSetupPlugin extends Plugin
 			SearchInputs inputs = SearchInputs.of(data, summary.getName(), levels, boosted, prayerUnlocks, eliteDiary,
 				karuulmDungeon, mining, liveRaid.maxCombat, quotes, owned, quantities, config);
 			List<List<Setup>> tabs = new ArrayList<>();
+			Function<Limits, Optimizer> optimizerFor = s -> new Optimizer(data, ctx, s, owned::contains,
+				id -> quantities.getOrDefault(id, 0L), item -> price(quotes, item));
 			Function<Style.Type, Optimizer> optimizer = type ->
 			{
-				Optimizer o = new Optimizer(data, ctx, settings.toBuilder().styles(EnumSet.of(type)).build(), owned::contains,
-					id -> quantities.getOrDefault(id, 0L), item -> price(quotes, item));
+				Optimizer o = optimizerFor.apply(settings.toBuilder().styles(EnumSet.of(type)).build());
 				o.setRiskPriceFn(item -> price(geQuotes, item));
 				return o;
 			};
@@ -1409,8 +1398,7 @@ public class BestGearSetupPlugin extends Plugin
 				return;
 			}
 			// Also asked whether fire protection could be met, so the note, warning and antifire agree with the search.
-			Optimizer checker = new Optimizer(data, ctx, settings, owned::contains, id -> quantities.getOrDefault(id, 0L),
-				item -> price(quotes, item));
+			Optimizer checker = optimizerFor.apply(settings);
 			// A fire shield without an antifire meets the requirement too, so it gets the note and no warning.
 			boolean fireProtected = checker.isFireProtectionRequired() || checker.isFireShieldRequired();
 			List<String> notes = describeSearch(baseMonster, scaled, monster, ctx, settings, raid, config,
@@ -1435,7 +1423,7 @@ public class BestGearSetupPlugin extends Plugin
 			}
 			List<LockStatus> locks = LockStatus.check(data, checker, settings.getLocks());
 			List<String> warnings = new ArrayList<>();
-			if (!fireProtected && DragonfireProtection.applies(monster))
+			if (!fireProtected && Dragonfire.applies(monster))
 			{
 				warnings.add("No usable fire protection (excluded or not owned), so its breath isn't blocked.");
 			}
@@ -1451,8 +1439,8 @@ public class BestGearSetupPlugin extends Plugin
 				potionsUsed(data, levels, monster, boosts), assumedLevels, locks, markOfDarkness(settings),
 				rememberedLevels, warnings,
 				Thrall.eligibleType(monster) == null ? null : ctx.getThrall(), raidScaling(baseMonster, raid, liveRaid.raidDetected),
-				scaled.getDefenceLevel(), levels.getMagic(), ctx.getMagic(), levels, PrayerUnlocks.excluded(config.excludedPrayers()),
-				fireProtected && DragonfireProtection.takesPotion(monster) ? settings.getAntifire() : Antifire.NONE, godItems,
+				scaled.getDefenceLevel(), levels.getMagic(), ctx.getMagic(), levels, Unlocks.excluded(config.excludedPrayers()),
+				fireProtected && Dragonfire.takesPotion(monster) ? settings.getAntifire() : Antifire.NONE, godItems,
 				// One per tab, built on first use by the search thread; the what-if swaps of each tab share it.
 				type -> recalculators.computeIfAbsent(type, optimizer),
 				// At Grand Exchange value, as the Wilderness limits count it; the kept items are "Expensive items allowed".
@@ -1562,7 +1550,7 @@ public class BestGearSetupPlugin extends Plugin
 	}
 
 	/** Publish the displayed setup's equipment, loaded ammunition, spell runes, boosts and trip supplies to the bank. */
-	public void setBankHighlightedSetup(Setup setup, List<Potion> potions, List<TripSupplies.Supply> supplies)
+	public void setBankHighlightedSetup(Setup setup, List<Potion> potions, List<Supplies.Supply> supplies)
 	{
 		Set<Integer> ids = new HashSet<>();
 		if (setup != null)
@@ -1572,22 +1560,23 @@ public class BestGearSetupPlugin extends Plugin
 				addBankHighlightItem(ids, setup.getLoadout().get(slot));
 			}
 			addBankHighlightItem(ids, setup.getLoadout().getLoadedAmmo());
-			if (setup.getSpecial() != null)
+			SpecialPlan special = setup.getSpecial();
+			if (special != null)
 			{
-				addBankHighlightItem(ids, setup.getSpecial().getWeapon());
-				addBankHighlightItem(ids, setup.getSpecial().getOffhand());
-				addBankHighlightItem(ids, setup.getSpecial().getAmmo());
-				addBankHighlightItem(ids, setup.getSpecial().getLoadedAmmo());
+				for (Gear item : Arrays.asList(special.getWeapon(), special.getOffhand(), special.getAmmo(), special.getLoadedAmmo()))
+				{
+					addBankHighlightItem(ids, item);
+				}
 			}
-			List<Integer> runes = SpellRunes.required(setup);
+			List<Integer> runes = Runes.required(setup);
 			if (!runes.isEmpty())
 			{
-				ids.addAll(SpellRunes.POUCHES);
+				ids.addAll(Runes.POUCHES);
 			}
 			for (int rune : runes)
 			{
 				ids.add(rune);
-				ids.addAll(SpellRunes.substitutes(rune));
+				ids.addAll(Runes.substitutes(rune));
 			}
 			for (Potion potion : potions)
 			{
@@ -1627,17 +1616,23 @@ public class BestGearSetupPlugin extends Plugin
 		{
 			supplyRefresh.stop();
 		}
-		lastSearched = null;
-		lookupTarget = null;
+		forgetSearch();
 		activeSequence.incrementAndGet();
-		searchOwned = null;
-		searchQuantities = null;
-		observedQuantities = null;
 		setBankHighlightedSetup(null);
 		if (panel != null)
 		{
 			panel.clearSearch();
 		}
+	}
+
+	/** Forget the latest search and the ownership and target it was computed with. */
+	private void forgetSearch()
+	{
+		lastSearched = null;
+		searchOwned = null;
+		searchQuantities = null;
+		observedQuantities = null;
+		lookupTarget = null;
 	}
 
 	private void addBankHighlightItem(Set<Integer> ids, Gear item)
@@ -1654,10 +1649,10 @@ public class BestGearSetupPlugin extends Plugin
 	 */
 	private List<Integer> bankItemIds(Gear item)
 	{
-		List<Integer> ids = BestGearSetupBankView.itemIds(item);
+		List<Integer> ids = BankView.itemIds(item);
 		for (Gear other : CosmeticVariants.others(gameData, item))
 		{
-			ids.addAll(BestGearSetupBankView.itemIds(other));
+			ids.addAll(BankView.itemIds(other));
 		}
 		return ids;
 	}
@@ -1676,7 +1671,7 @@ public class BestGearSetupPlugin extends Plugin
 		}
 	}
 
-	static Map<Combat, List<Potion>> potionsUsed(GameData data, PlayerLevels levels, Monster target, Predicate<Potion> boosts)
+	static Map<Combat, List<Potion>> potionsUsed(Game data, Levels levels, Monster target, Predicate<Potion> boosts)
 	{
 		Map<Combat, List<Potion>> out = new EnumMap<>(Combat.class);
 		int[] base = boostBases(levels);
@@ -1712,7 +1707,7 @@ public class BestGearSetupPlugin extends Plugin
 	 * A (super) combat potion in place of the attack and strength potions it matches, when allowed and as strong in
 	 * both: one bottle and one inventory slot instead of two.
 	 */
-	private static void preferCombined(GameData data, int[] base, Predicate<Potion> boosts, Potion[] picks)
+	private static void preferCombined(Game data, int[] base, Predicate<Potion> boosts, Potion[] picks)
 	{
 		if (picks[0] == null || picks[1] == null)
 			return;
@@ -1729,18 +1724,18 @@ public class BestGearSetupPlugin extends Plugin
 		}
 	}
 
-	private static Potion potion(GameData data, String skill, int id)
+	private static Potion potion(Game data, String skill, int id)
 	{
 		return data.getPotions(skill).stream().filter(p -> p.getId() == id).findFirst().orElse(null);
 	}
 
 	/** Base levels of the boosted skills, in the order of {@link #BOOST_SKILLS}. */
-	private static int[] boostBases(PlayerLevels levels)
+	private static int[] boostBases(Levels levels)
 	{
 		return new int[]{levels.getAttack(), levels.getStrength(), levels.getRanged(), levels.getMagic()};
 	}
 
-	OptimizerSettings buildSettings(Options config)
+	Limits buildSettings(Options config)
 	{
 		Set<Style.Type> styles = EnumSet.noneOf(Style.Type.class);
 		if (config.styleStab())
@@ -1767,7 +1762,7 @@ public class BestGearSetupPlugin extends Plugin
 		{
 			styles.add(Style.Type.ATLATL);
 		}
-		return OptimizerSettings.builder()
+		return Limits.builder()
 			.mode(config.mode())
 			.shopStock(shopStock(config))
 			.budget(Math.max(0, Budget.parse(config.budget())))
@@ -1775,7 +1770,7 @@ public class BestGearSetupPlugin extends Plugin
 			.maxExpensiveItems(Math.max(0, Math.min(11, config.maxExpensiveItems())))
 			.expensiveItemThreshold(Math.max(0, Budget.parse(config.expensiveItemThreshold())))
 			.maxTotalRisk(Math.max(0, Budget.parse(config.maxTotalRisk())))
-			.spellbooks(new HashSet<>(Arrays.asList("standard", "ancient", "arceuus")))
+			.spellbooks(new HashSet<>(SPELLBOOKS))
 			.spellFilter(SpellFilter.parse(config.blockedSpells(), config.forcedSpells()))
 			.styles(styles)
 			.weaponHands(config.weaponHands())
@@ -1796,16 +1791,16 @@ public class BestGearSetupPlugin extends Plugin
 			.killSpecials(config.killSpecials()).specEnergy(config.specEnergy())
 			.drainSpecs(config.drainSpecs())
 			.antifire(config.antifire())
-			.protectMagic(!PrayerUnlocks.excluded(config.excludedPrayers()).contains("protect from magic"))
+			.protectMagic(!Unlocks.excluded(config.excludedPrayers()).contains("protect from magic"))
 			// The search's own snapshot, not the live settings, which can change while it waits to run.
-			.locks(SlotLock.parse(config.locks()))
+			.locks(Lock.parse(config.locks()))
 			.excluded(excluded(config))
 			.build();
 	}
 
-	private RaidScaling.Settings raidSettings(PlayerLevels levels, int mining, Options config)
+	private Scaling.Settings raidSettings(Levels levels, int mining, Options config)
 	{
-		return RaidScaling.Settings.builder()
+		return Scaling.Settings.builder()
 			.partySize(config.raidPartySize())
 			.toaRaidLevel(config.toaRaidLevel())
 			.toaPathLevel(config.toaPathLevel())
@@ -1816,9 +1811,9 @@ public class BestGearSetupPlugin extends Plugin
 			.build();
 	}
 
-	private SpecialAttacks specials(Options config)
+	private Specials specials(Options config)
 	{
-		return SpecialAttacks.builder()
+		return Specials.builder()
 			.vulnerability(config.specVulnerability() || config.specTomeOfWater())
 			.tomeOfWater(config.specTomeOfWater())
 			.elderMaul(config.specElderMaul())
@@ -1833,10 +1828,10 @@ public class BestGearSetupPlugin extends Plugin
 	}
 
 	/** The party scaling a raid target was searched with, such as "ToB party: 3 (live)"; null outside raids. */
-	static String raidScaling(Monster target, RaidScaling.Settings raid, boolean live)
+	static String raidScaling(Monster target, Scaling.Settings raid, boolean live)
 	{
 		String scaling;
-		switch (RaidScaling.raid(target))
+		switch (Scaling.raid(target))
 		{
 			case COX:
 				scaling = "CoX party: " + raid.getPartySize() + (raid.isCoxChallengeMode() ? ", Challenge Mode" : "");
@@ -1871,7 +1866,7 @@ public class BestGearSetupPlugin extends Plugin
 	/** The damage-over-time effects this target resists, or null when it takes them all. */
 	private static String statusNote(Monster target)
 	{
-		StatusImmunities.Immunity im = StatusImmunities.of(target);
+		Immunities.Immunity im = Immunities.of(target);
 		List<String> resisted = new ArrayList<>();
 		if (im.isPoisonImmune())
 		{
@@ -1881,15 +1876,15 @@ public class BestGearSetupPlugin extends Plugin
 		{
 			resisted.add(im.isVenomBecomesPoison() ? "venom becomes poison" : "venom immune");
 		}
-		if (im.getBurnImmunity() >= StatusImmunities.BURN_NORMAL)
+		if (im.getBurnImmunity() >= Immunities.BURN_NORMAL)
 		{
-			resisted.add(im.getBurnImmunity() >= StatusImmunities.BURN_STRONG ? "burn immune" : "strong burns only");
+			resisted.add(im.getBurnImmunity() >= Immunities.BURN_STRONG ? "burn immune" : "strong burns only");
 		}
 		return resisted.isEmpty() ? null : "Damage over time: " + String.join(", ", resisted) + ".";
 	}
 
 	private List<String> describeSearch(Monster unscaled, Monster base, Monster drained,
-		CombatContext ctx, OptimizerSettings settings, RaidScaling.Settings raid, Options config,
+		Context ctx, Limits settings, Scaling.Settings raid, Options config,
 		boolean fireProtected)
 	{
 		// Only this search's own details (its target, inputs and limits), never how the plugin works in general; the
@@ -1910,7 +1905,7 @@ public class BestGearSetupPlugin extends Plugin
 			}
 		}
 		addNote(notes, statusNote(base));
-		addNote(notes, RaidScaling.describe(unscaled, base, raid));
+		addNote(notes, Scaling.describe(unscaled, base, raid));
 		addNote(notes, EncounterPhases.describe(base));
 		if (base.getName().toLowerCase(Locale.ROOT).startsWith("vardorvis"))
 		{
@@ -1931,7 +1926,7 @@ public class BestGearSetupPlugin extends Plugin
 		}
 		if (fireProtected)
 		{
-			addNote(notes, DragonfireProtection.note(base, settings));
+			addNote(notes, Dragonfire.note(base, settings));
 		}
 		notes.addAll(SlayerEquipment.notes(base, settings));
 		int distance = AttackReach.distance(base, settings.getTargetDistance());
@@ -1994,9 +1989,9 @@ public class BestGearSetupPlugin extends Plugin
 	}
 
 	/** A setup's trip supplies for the Kills per trip setting, from the items owned now. */
-	public List<TripSupplies.Supply> tripSupplies(Setup setup, SearchResults results, List<Potion> potions)
+	public List<Supplies.Supply> tripSupplies(Setup setup, SearchResults results, List<Potion> potions)
 	{
-		return TripSupplies.plan(setup, results, potions, config.killsPerTrip(), config.fillFood(), ownedItems::owns,
+		return Supplies.plan(setup, results, potions, config.killsPerTrip(), config.fillFood(), ownedItems::owns,
 			results.getAntifire(), getExcluded()::contains);
 	}
 
@@ -2034,7 +2029,7 @@ public class BestGearSetupPlugin extends Plugin
 	/** Returns combat spells ordered by spellbook, level, and name. */
 	public List<Spell> getCombatSpells()
 	{
-		GameData data = gameData;
+		Game data = gameData;
 		if (data == null)
 		{
 			return Collections.emptyList();
@@ -2048,30 +2043,23 @@ public class BestGearSetupPlugin extends Plugin
 	/** The spellbook icon sprite for a combat spell, or -1 when unknown. */
 	public static int spellSprite(String spellName)
 	{
-		return SpellRunes.sprite(spellName);
+		return Runes.sprite(spellName);
 	}
 
 	/** Orders the supported spellbooks before other spellbooks. */
 	private static int spellbookOrder(String spellbook)
 	{
-		if ("standard".equalsIgnoreCase(spellbook))
+		int order = 0;
+		while (order < SPELLBOOKS.size() && !SPELLBOOKS.get(order).equalsIgnoreCase(spellbook))
 		{
-			return 0;
+			order++;
 		}
-		if ("ancient".equalsIgnoreCase(spellbook))
-		{
-			return 1;
-		}
-		if ("arceuus".equalsIgnoreCase(spellbook))
-		{
-			return 2;
-		}
-		return 3;
+		return order;
 	}
 
 	/** Explains when spell rules leave no spell to cast; most allowed spells can at least be cast by hand. */
 	/** Mark of Darkness is assumed before demonbane spells unless it is an excluded spell. */
-	private static boolean markOfDarkness(OptimizerSettings settings)
+	private static boolean markOfDarkness(Limits settings)
 	{
 		return !settings.getSpellFilter().getBlocked().contains("mark of darkness");
 	}
@@ -2085,7 +2073,7 @@ public class BestGearSetupPlugin extends Plugin
 		if (!filter.getForced().isEmpty())
 		{
 			return "Spells: none of the allowed spells ("
-				+ filter.getForced().stream().map(GameData::titleCase).collect(Collectors.joining(", "))
+				+ filter.getForced().stream().map(Game::titleCase).collect(Collectors.joining(", "))
 				+ ") can be cast here; check your Magic level and the target.";
 		}
 		return "Spells: every spell you could cast here is excluded.";
@@ -2103,14 +2091,14 @@ public class BestGearSetupPlugin extends Plugin
 			+ " can only be cast with the right staff wielded, and none is available to this search.";
 	}
 
-	public Map<Slot, SlotLock> getLocks()
+	public Map<Slot, Lock> getLocks()
 	{
-		return SlotLock.parse(config.locks());
+		return Lock.parse(config.locks());
 	}
 
-	public void setLock(Slot slot, SlotLock lock)
+	public void setLock(Slot slot, Lock lock)
 	{
-		Map<Slot, SlotLock> locks = getLocks();
+		Map<Slot, Lock> locks = getLocks();
 		if (lock == null)
 		{
 			locks.remove(slot);
@@ -2119,14 +2107,14 @@ public class BestGearSetupPlugin extends Plugin
 		{
 			locks.put(slot, lock);
 		}
-		setConfig(Options.LOCKS_KEY, SlotLock.format(locks));
+		setConfig(Options.LOCKS_KEY, Lock.format(locks));
 	}
 
 	/** Lock an item's own slot to it; an excluded item is restored first so the lock can be used. */
 	public void lockItem(Gear item)
 	{
 		setExcluded(item.getId(), false);
-		setLock(item.getSlot(), SlotLock.item(item.getId()));
+		setLock(item.getSlot(), Lock.item(item.getId()));
 	}
 
 	/** Open the Gear view's item search for a lock, limited to this slot (null for any). */
@@ -2145,22 +2133,7 @@ public class BestGearSetupPlugin extends Plugin
 
 	private static Set<Integer> excluded(Options config)
 	{
-		Set<Integer> ids = new LinkedHashSet<>();
-		for (String part : config.excluded().split(","))
-		{
-			try
-			{
-				if (!part.trim().isEmpty())
-				{
-					ids.add(Integer.parseInt(part.trim()));
-				}
-			}
-			catch (NumberFormatException ignored)
-			{
-				// skip malformed entries
-			}
-		}
-		return ids;
+		return Names.ids(Arrays.asList(config.excluded().split(",")), new LinkedHashSet<>());
 	}
 
 	public void setExcluded(int itemId, boolean excluded)
@@ -2181,7 +2154,7 @@ public class BestGearSetupPlugin extends Plugin
 	/** Lower-case names of the prayers excluded in Rules. */
 	public Set<String> getExcludedPrayers()
 	{
-		return PrayerUnlocks.excluded(config == null ? "" : config.excludedPrayers());
+		return Unlocks.excluded(config == null ? "" : config.excludedPrayers());
 	}
 
 	public void setPrayerExcluded(String name, boolean excluded)
@@ -2226,14 +2199,8 @@ public class BestGearSetupPlugin extends Plugin
 		{
 			return false;
 		}
-		for (Plugin plugin : pluginManager.getPlugins())
-		{
-			if (name.equals(plugin.getName()) && pluginManager.isPluginActive(plugin))
-			{
-				return true;
-			}
-		}
-		return false;
+		return pluginManager.getPlugins().stream()
+			.anyMatch(plugin -> name.equals(plugin.getName()) && pluginManager.isPluginActive(plugin));
 	}
 
 	/** Open Field Guide on an item; it moves the request to the client thread itself. */
@@ -2301,16 +2268,13 @@ public class BestGearSetupPlugin extends Plugin
 	 * Client thread only. With No GE, an item a shop stocks costs its shop price (0 if bought with another
 	 * currency); everything else keeps its Grand Exchange price, as owned gear and the expensive-item limit use it.
 	 */
-	private Map<Integer, Long> snapshotPrices(GameData data, ShopStock shops)
+	private Map<Integer, Long> snapshotPrices(Game data, ShopStock shops)
 	{
 		Map<Integer, Long> map = new HashMap<>();
-		for (Slot slot : Slot.values())
+		for (Gear item : data.allItems())
 		{
-			for (Gear item : data.getItems(slot))
-			{
-				map.computeIfAbsent(item.getId(), key -> shops != null && shops.stocks(item) ? shops.price(item)
-					: ItemCosts.price(item, itemManager::getItemPrice, id -> itemManager.getItemComposition(id).isTradeable()));
-			}
+			map.computeIfAbsent(item.getId(), key -> shops != null && shops.stocks(item) ? shops.price(item)
+				: ItemCosts.price(item, itemManager::getItemPrice, id -> itemManager.getItemComposition(id).isTradeable()));
 		}
 		if (shops != null)
 		{
@@ -2384,7 +2348,7 @@ public class BestGearSetupPlugin extends Plugin
 	}
 
 	/** Budget searches cannot buy what has no price; say how much of the catalogue that removed. */
-	static String unpricedNote(GameData data, Map<Integer, Long> quotes, OptimizerSettings settings)
+	static String unpricedNote(Game data, Map<Integer, Long> quotes, Limits settings)
 	{
 		// No GE buys only shop-stocked items, which always have a price.
 		if (settings.getMode() != SearchMode.BUDGET || settings.getShopStock() != null)
@@ -2392,14 +2356,11 @@ public class BestGearSetupPlugin extends Plugin
 			return null;
 		}
 		Set<Integer> unpriced = new HashSet<>();
-		for (Slot slot : Slot.values())
+		for (Gear item : data.allItems())
 		{
-			for (Gear item : data.getItems(slot))
+			if (!ItemCosts.isKnown(price(quotes, item)))
 			{
-				if (!ItemCosts.isKnown(price(quotes, item)))
-				{
-					unpriced.add(item.getId());
-				}
+				unpriced.add(item.getId());
 			}
 		}
 		return unpriced.isEmpty() ? null : unpriced.size() + " item(s) have no current Grand Exchange price, so the"

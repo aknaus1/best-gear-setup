@@ -11,7 +11,7 @@ import com.bestgearsetup.calc.Dps;
 import com.bestgearsetup.calc.Outfit;
 import com.bestgearsetup.calc.Setup;
 import com.bestgearsetup.calc.Style;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Slot;
@@ -529,7 +529,7 @@ public class ThemeTest
 		Summary target = new Summary();
 		target.setName("Vorkath");
 		target.setCombatLevel(732);
-		panel.onDataLoaded(new GameData(Collections.singletonList(target), Collections.emptyMap(),
+		panel.onDataLoaded(new Game(Collections.singletonList(target), Collections.emptyMap(),
 			Collections.emptyList(), Collections.emptyList(), Collections.emptyMap(), Collections.emptyMap()));
 		panel.selectMonster(target, false);
 		Monster monster = new Monster();

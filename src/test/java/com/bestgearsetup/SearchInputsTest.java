@@ -11,11 +11,11 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import com.bestgearsetup.calc.Antifire;
-import com.bestgearsetup.calc.PlayerLevels;
+import com.bestgearsetup.calc.Levels;
 import com.bestgearsetup.calc.SearchMode;
 import com.bestgearsetup.calc.Setup;
 import com.bestgearsetup.calc.Style;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.GameDataLoader;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Slot;
@@ -46,7 +46,7 @@ public class SearchInputsTest
 	private static final int SHARK = ItemID.SHARK;
 	private static final int WHIP = ItemID.ABYSSAL_WHIP;
 	private static final int ARROW = ItemID.DRAGON_ARROW;
-	private static GameData data;
+	private static Game data;
 	private static Map<Integer, Long> prices;
 
 	@BeforeClass
@@ -83,7 +83,7 @@ public class SearchInputsTest
 
 	private static SearchInputs key(Options config, Set<Integer> owned, Map<Integer, Long> quantities)
 	{
-		return SearchInputs.of(data, "vorkath", PlayerLevels.maxed(), new int[]{118, 118, 112, 112}, null, false, false,
+		return SearchInputs.of(data, "vorkath", Levels.maxed(), new int[]{118, 118, 112, 112}, null, false, false,
 			99, 0, new HashMap<>(prices), new HashSet<>(owned), new HashMap<>(quantities), config);
 	}
 
@@ -111,9 +111,9 @@ public class SearchInputsTest
 	public void unknownPrayerUnlocksDifferFromNone()
 	{
 		Options config = config("budget", "10m");
-		SearchInputs unknown = SearchInputs.of(data, "vorkath", PlayerLevels.maxed(), new int[4], null, false, false, 99,
+		SearchInputs unknown = SearchInputs.of(data, "vorkath", Levels.maxed(), new int[4], null, false, false, 99,
 			0, prices, Collections.emptySet(), Collections.emptyMap(), config);
-		SearchInputs none = SearchInputs.of(data, "vorkath", PlayerLevels.maxed(), new int[4], Collections.emptySet(),
+		SearchInputs none = SearchInputs.of(data, "vorkath", Levels.maxed(), new int[4], Collections.emptySet(),
 			false, false, 99, 0, prices, Collections.emptySet(), Collections.emptyMap(), config);
 		assertNotEquals(unknown, none);
 	}
@@ -123,8 +123,8 @@ public class SearchInputsTest
 	public void everyOtherInputChangesTheKey()
 	{
 		Options config = config("budget", "10m");
-		PlayerLevels maxed = PlayerLevels.maxed();
-		PlayerLevels lower = PlayerLevels.builder().attack(98).strength(99).defence(99).ranged(99).magic(99)
+		Levels maxed = Levels.maxed();
+		Levels lower = Levels.builder().attack(98).strength(99).defence(99).ranged(99).magic(99)
 			.hitpoints(99).prayer(99).slayer(99).build();
 		int[] boosted = {118, 118, 112, 112};
 		Set<Integer> owned = Collections.singleton(WHIP);
@@ -228,7 +228,7 @@ public class SearchInputsTest
 			key(config, new HashSet<>(Arrays.asList(SHARK, ARROW)), stacks));
 		Map<Integer, Long> repriced = new HashMap<>(prices);
 		repriced.put(WHIP, 1L);
-		assertNotEquals(base, SearchInputs.of(data, "vorkath", PlayerLevels.maxed(), new int[]{118, 118, 112, 112}, null,
+		assertNotEquals(base, SearchInputs.of(data, "vorkath", Levels.maxed(), new int[]{118, 118, 112, 112}, null,
 			false, false, 99, 0, repriced, new HashSet<>(Arrays.asList(WHIP, SHARK, ARROW)), stacks, config));
 	}
 

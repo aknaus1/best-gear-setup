@@ -1,7 +1,7 @@
 package com.bestgearsetup.ui;
 
 import com.bestgearsetup.BestGearSetupPlugin;
-import com.bestgearsetup.calc.SlotLock;
+import com.bestgearsetup.calc.Lock;
 import com.bestgearsetup.data.*;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -37,26 +37,26 @@ final class ItemMenus
 			}
 			else if (item != null)
 			{
-				add(menu, "Lock " + slotName + " to " + GameData.titleCase(item.getName()),
-					() -> plugin.setLock(slot, SlotLock.item(item.getId())));
+				add(menu, "Lock " + slotName + " to " + Game.titleCase(item.getName()),
+					() -> plugin.setLock(slot, Lock.item(item.getId())));
 			}
 			add(menu, "Lock " + slotName + " to another item...", () -> plugin.chooseLockItem(slot));
 			if (slot != Slot.WEAPON && !locked)
 			{
-				add(menu, "Keep " + slotName + " slot empty", () -> plugin.setLock(slot, SlotLock.empty()));
-				add(menu, "Always fill " + slotName + " for defence / prayer", () -> plugin.setLock(slot, SlotLock.fill()));
+				add(menu, "Keep " + slotName + " slot empty", () -> plugin.setLock(slot, Lock.empty()));
+				add(menu, "Always fill " + slotName + " for defence / prayer", () -> plugin.setLock(slot, Lock.fill()));
 			}
 		}
 		if (item != null)
 		{
-			String name = GameData.titleCase(item.getName());
-			GameData data = plugin.getGameData();
+			String name = Game.titleCase(item.getName());
+			Game data = plugin.getGameData();
 			List<Integer> family = data == null ? Collections.emptyList() : data.variantFamily(item).stream()
 				.map(Gear::getId).collect(Collectors.toList());
 			if (family.size() > 1)
 			{
 				// Variants are separate entries ("(b)", "(e)"); offer the whole family so it can't simply reappear.
-				add(menu, "Exclude all " + GameData.titleCase(GameData.familyName(item.getName())) + " variants ("
+				add(menu, "Exclude all " + Game.titleCase(Game.familyName(item.getName())) + " variants ("
 					+ family.size() + ")", () -> plugin.setExcluded(family, true));
 				add(menu, "Exclude only " + name, () -> plugin.setExcluded(item.getId(), true));
 			}

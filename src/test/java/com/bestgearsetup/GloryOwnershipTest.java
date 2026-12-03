@@ -3,19 +3,19 @@ package com.bestgearsetup;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import com.bestgearsetup.calc.TestFactories;
-import com.bestgearsetup.calc.CombatContext;
+import com.bestgearsetup.calc.Context;
 import com.bestgearsetup.calc.Optimizer;
-import com.bestgearsetup.calc.OptimizerSettings;
-import com.bestgearsetup.calc.PlayerLevels;
+import com.bestgearsetup.calc.Limits;
+import com.bestgearsetup.calc.Levels;
 import com.bestgearsetup.calc.SearchMode;
 import com.bestgearsetup.calc.Setup;
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Slot;
-import com.bestgearsetup.data.WikiGameData;
-import com.bestgearsetup.data.WikiMonsters;
+import com.bestgearsetup.data.WikiData;
+import com.bestgearsetup.data.Monsters;
 import com.google.gson.Gson;
 import java.util.Arrays;
 import java.util.Collections;
@@ -33,12 +33,12 @@ public class GloryOwnershipTest
 	public void ownedOnlyRecommendsOrdinaryGloryWhenOnlyOrdinaryGloryIsHeld() throws Exception
 	{
 		Gson gson = RuneLiteAPI.GSON;
-		GameData data = WikiGameData.get(gson).gameData(gson);
-		Monster monster = WikiMonsters.get(gson).monster(data.matchNpc(265, null, 0).getName());
-		CombatContext context = TestFactories.combatContext(monster, PlayerLevels.maxed(), false, false, null);
+		Game data = WikiData.get(gson).gameData(gson);
+		Monster monster = Monsters.get(gson).monster(data.matchNpc(265, null, 0).getName());
+		Context context = TestFactories.combatContext(monster, Levels.maxed(), false, false, null);
 		Set<Integer> owned = OwnedItems.expand(new HashSet<>(Arrays.asList(
 			ItemID.DRAGON_SCIMITAR, ItemID.AMULET_OF_GLORY_4)));
-		OptimizerSettings settings = OptimizerSettings.builder().mode(SearchMode.OWNED_ONLY)
+		Limits settings = Limits.builder().mode(SearchMode.OWNED_ONLY)
 			.spellbooks(Collections.emptySet()).build();
 		List<Setup> results = com.bestgearsetup.calc.Optimizers.of(data, context, settings, owned::contains, Gear::getPrice)
 			.optimize(Combat.MELEE, () -> false, done -> { });

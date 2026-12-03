@@ -6,7 +6,7 @@ import static org.junit.Assert.assertFalse;
 import com.bestgearsetup.Options;
 import com.bestgearsetup.BestGearSetupPlugin;
 import com.bestgearsetup.calc.Antifire;
-import com.bestgearsetup.data.EncounterPhase;
+import com.bestgearsetup.data.Phase;
 import com.bestgearsetup.data.Summary;
 import java.util.Arrays;
 import java.awt.Component;
@@ -97,9 +97,9 @@ public class FightOptionsPanelTest
 		Options config = new Options()
 		{
 			@Override
-			public EncounterPhase encounterPhase()
+			public Phase encounterPhase()
 			{
-				return EncounterPhase.YAMA_MELEE_TANK;
+				return Phase.YAMA_MELEE_TANK;
 			}
 		};
 		SwingUtilities.invokeAndWait(() ->

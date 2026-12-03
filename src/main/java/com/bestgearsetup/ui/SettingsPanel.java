@@ -2,14 +2,12 @@ package com.bestgearsetup.ui;
 
 import com.bestgearsetup.Options;
 import com.bestgearsetup.BestGearSetupPlugin;
-import java.awt.Cursor;
 import java.awt.font.TextAttribute;
 import java.util.*;
 import java.util.stream.Collectors;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import net.runelite.client.config.*;
-import net.runelite.client.ui.ColorScheme;
 
 /**
  * The plugin's persistent preferences, grouped into the sections RuneLite's configuration page uses and
@@ -27,8 +25,7 @@ class SettingsPanel extends JPanel
 
 	SettingsPanel(BestGearSetupPlugin plugin, Options config, ConfigDescriptor descriptor)
 	{
-		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-		setBackground(ColorScheme.DARK_GRAY_COLOR);
+		Sidebar.column(this);
 		settingRows = new SettingRows(plugin, config, descriptor.getItems(), SPINNER_COLUMNS, this::summarise);
 		List<ConfigItemDescriptor> shown = descriptor.getItems().stream()
 			.filter(item -> !item.getItem().hidden())
@@ -80,7 +77,7 @@ class SettingsPanel extends JPanel
 		Controls.ghost(runeLite);
 		runeLite.setFont(runeLite.getFont().deriveFont(Collections.singletonMap(TextAttribute.UNDERLINE,
 			TextAttribute.UNDERLINE_ON)));
-		runeLite.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+		Sidebar.hand(runeLite);
 		runeLite.setToolTipText("Same settings on RuneLite's config page, with reset");
 		runeLite.addActionListener(e -> plugin.openConfiguration());
 		JPanel link = Sidebar.left(runeLite);

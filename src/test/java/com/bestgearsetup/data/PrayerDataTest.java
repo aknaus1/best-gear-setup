@@ -27,7 +27,7 @@ public class PrayerDataTest
 		Map<String, List<Prayer>> prayers = new HashMap<>();
 		prayers.put("attack", Arrays.asList(prayer("piety", 20), prayer("wiki-only prayer", 25)));
 		prayers.put("strength", Arrays.asList(prayer("piety", 23), prayer("wiki-only prayer", 28)));
-		GameData data = new GameData(Collections.emptyList(), Collections.emptyMap(), Collections.emptyList(),
+		Game data = new Game(Collections.emptyList(), Collections.emptyMap(), Collections.emptyList(),
 			Collections.emptyList(), prayers, null);
 		List<OffensivePrayer> melee = data.getPrayers(Combat.MELEE);
 		assertEquals(1, melee.size());

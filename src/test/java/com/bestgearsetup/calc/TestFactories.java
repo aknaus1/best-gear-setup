@@ -13,10 +13,10 @@ public final class TestFactories
 	}
 
 	/** With potions, assumes super combat, ranging potion and saturated heart. */
-	public static CombatContext combatContext(Monster monster, PlayerLevels levels, boolean onTask, boolean usePotions,
+	public static Context combatContext(Monster monster, Levels levels, boolean onTask, boolean usePotions,
 		Map<Combat, OffensivePrayer> prayers)
 	{
-		return new CombatContext(monster, levels, onTask,
+		return new Context(monster, levels, onTask,
 			usePotions ? levels.getAttack() + 5 + levels.getAttack() * 15 / 100 : levels.getAttack(),
 			usePotions ? levels.getStrength() + 5 + levels.getStrength() * 15 / 100 : levels.getStrength(),
 			usePotions ? levels.getRanged() + 4 + levels.getRanged() / 10 : levels.getRanged(),

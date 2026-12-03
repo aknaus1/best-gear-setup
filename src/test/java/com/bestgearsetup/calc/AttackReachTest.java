@@ -34,10 +34,10 @@ public class AttackReachTest
 	}
 
 	private List<Setup> run(Monster target, Combat cls,
-		OptimizerSettings.OptimizerSettingsBuilder builder, Gear... weapons)
+		Limits.LimitsBuilder builder, Gear... weapons)
 	{
-		CombatContext ctx = TestFactories.combatContext(target, PlayerLevels.maxed(), false, true, piety());
-		OptimizerSettings settings = builder.mode(SearchMode.UNLIMITED)
+		Context ctx = TestFactories.combatContext(target, Levels.maxed(), false, true, piety());
+		Limits settings = builder.mode(SearchMode.UNLIMITED)
 			.spellbooks(Collections.singleton("standard")).resultsPerClass(3).build();
 		return com.bestgearsetup.calc.Optimizers.of(TestData.gameData(Arrays.asList(weapons), Collections.emptyList()), ctx,
 			settings, id -> true, Gear::getPrice).optimize(cls, () -> false, done -> { });
@@ -52,7 +52,7 @@ public class AttackReachTest
 			zulrah.setId(id);
 			zulrah.setName("zulrah");
 			List<Setup> results = run(zulrah, Combat.MELEE,
-				OptimizerSettings.builder().targetDistance(1), sword, halberd);
+				Limits.builder().targetDistance(1), sword, halberd);
 			assertEquals(1, results.size());
 			assertEquals(halberd, results.get(0).getLoadout().getWeapon());
 			assertEquals(2, AttackReach.distance(zulrah, 0));
@@ -64,9 +64,9 @@ public class AttackReachTest
 	{
 		Monster zulrah = monster(100, 20);
 		zulrah.setName("zulrah (magma)");
-		assertTrue(run(zulrah, Combat.MELEE, OptimizerSettings.builder()
-			.locks(Collections.singletonMap(Slot.WEAPON, SlotLock.item(sword.getId()))), sword, halberd).isEmpty());
-		assertTrue(run(zulrah, Combat.MELEE, OptimizerSettings.builder().targetDistance(3), sword, halberd).isEmpty());
+		assertTrue(run(zulrah, Combat.MELEE, Limits.builder()
+			.locks(Collections.singletonMap(Slot.WEAPON, Lock.item(sword.getId()))), sword, halberd).isEmpty());
+		assertTrue(run(zulrah, Combat.MELEE, Limits.builder().targetDistance(3), sword, halberd).isEmpty());
 	}
 
 	@Test
@@ -78,19 +78,19 @@ public class AttackReachTest
 		{
 			olm.setId(id);
 			List<Setup> results = run(olm, Combat.MELEE,
-				OptimizerSettings.builder().targetDistance(1), sword, halberd);
+				Limits.builder().targetDistance(1), sword, halberd);
 			assertEquals(1, results.size());
 			assertEquals(halberd, results.get(0).getLoadout().getWeapon());
-			assertFalse(run(olm, Combat.RANGED, OptimizerSettings.builder(), blowpipe).isEmpty());
-			assertTrue(run(olm, Combat.MELEE, OptimizerSettings.builder()
-				.locks(Collections.singletonMap(Slot.WEAPON, SlotLock.item(sword.getId()))), sword, halberd).isEmpty());
-			assertTrue(run(olm, Combat.MELEE, OptimizerSettings.builder().targetDistance(3), halberd).isEmpty());
+			assertFalse(run(olm, Combat.RANGED, Limits.builder(), blowpipe).isEmpty());
+			assertTrue(run(olm, Combat.MELEE, Limits.builder()
+				.locks(Collections.singletonMap(Slot.WEAPON, Lock.item(sword.getId()))), sword, halberd).isEmpty());
+			assertTrue(run(olm, Combat.MELEE, Limits.builder().targetDistance(3), halberd).isEmpty());
 		}
 		for (int id : new int[]{7550, 7552})
 		{
 			olm.setId(id);
 			olm.setName("great olm (" + (id == 7550 ? "mage" : "melee") + " hand)");
-			assertFalse(run(olm, Combat.MELEE, OptimizerSettings.builder(), sword).isEmpty());
+			assertFalse(run(olm, Combat.MELEE, Limits.builder(), sword).isEmpty());
 		}
 	}
 
@@ -99,14 +99,14 @@ public class AttackReachTest
 	{
 		Monster target = monster(100, 20);
 		List<Setup> atFive = run(target, Combat.RANGED,
-			OptimizerSettings.builder().targetDistance(5), blowpipe);
+			Limits.builder().targetDistance(5), blowpipe);
 		assertEquals("rapid", atFive.get(0).getLoadout().getStyle().getStance());
 		List<Setup> atSix = run(target, Combat.RANGED,
-			OptimizerSettings.builder().targetDistance(6), blowpipe);
+			Limits.builder().targetDistance(6), blowpipe);
 		assertEquals("longrange", atSix.get(0).getLoadout().getStyle().getStance());
-		assertTrue(run(target, Combat.RANGED, OptimizerSettings.builder()
+		assertTrue(run(target, Combat.RANGED, Limits.builder()
 			.targetDistance(6).defenceXp(false), blowpipe).isEmpty());
-		assertTrue(run(target, Combat.RANGED, OptimizerSettings.builder().targetDistance(8), blowpipe).isEmpty());
+		assertTrue(run(target, Combat.RANGED, Limits.builder().targetDistance(8), blowpipe).isEmpty());
 	}
 
 	@Test
@@ -144,16 +144,16 @@ public class AttackReachTest
 		unknown.setRangedBonus(80);
 		unknown.setRangedStr(80);
 		assertFalse(run(monster(100, 20), Combat.RANGED,
-			OptimizerSettings.builder().betaItems(true), unknown).isEmpty());
+			Limits.builder().betaItems(true), unknown).isEmpty());
 		assertTrue(run(monster(100, 20), Combat.RANGED,
-			OptimizerSettings.builder().betaItems(true).targetDistance(2), unknown).isEmpty());
+			Limits.builder().betaItems(true).targetDistance(2), unknown).isEmpty());
 	}
 
 	@Test
 	public void flyingRestrictionStillAllowsOnlyPolearmsForMelee()
 	{
 		List<Setup> results = run(monster(100, 20, "flying"), Combat.MELEE,
-			OptimizerSettings.builder(), sword, halberd);
+			Limits.builder(), sword, halberd);
 		assertEquals(1, results.size());
 		assertEquals(halberd, results.get(0).getLoadout().getWeapon());
 	}
@@ -166,16 +166,16 @@ public class AttackReachTest
 		{
 			Monster target = monster(100, 20);
 			target.setId(id);
-			List<Setup> results = run(target, Combat.MELEE, OptimizerSettings.builder(), sword, halberd);
+			List<Setup> results = run(target, Combat.MELEE, Limits.builder(), sword, halberd);
 			boolean aviansie = id >= 3169 && id <= 3183 || id == 7037 || id == 12443 || id == 6492 || id == 15697;
 			assertEquals("NPC " + id, aviansie ? 0 : 1, results.size());
 			if (!aviansie)
 			{
 				assertEquals(halberd, results.get(0).getLoadout().getWeapon());
 			}
-			assertTrue(run(target, Combat.MELEE, OptimizerSettings.builder()
-				.locks(Collections.singletonMap(Slot.WEAPON, SlotLock.item(sword.getId()))), sword).isEmpty());
-			assertFalse(run(target, Combat.RANGED, OptimizerSettings.builder(), blowpipe).isEmpty());
+			assertTrue(run(target, Combat.MELEE, Limits.builder()
+				.locks(Collections.singletonMap(Slot.WEAPON, Lock.item(sword.getId()))), sword).isEmpty());
+			assertFalse(run(target, Combat.RANGED, Limits.builder(), blowpipe).isEmpty());
 		}
 	}
 
@@ -194,7 +194,7 @@ public class AttackReachTest
 		Monster dusk = monster(100, 20, "melee only");
 		dusk.setId(7854);
 		dusk.setName("Dusk (Echo)");
-		assertFalse(run(dusk, Combat.MELEE, OptimizerSettings.builder(), sword).isEmpty());
+		assertFalse(run(dusk, Combat.MELEE, Limits.builder(), sword).isEmpty());
 	}
 
 	@Test
@@ -214,19 +214,19 @@ public class AttackReachTest
 			{
 				zuk.setName("TzKal-Zuk (enraged)");
 			}
-			assertTrue(run(zuk, Combat.MELEE, OptimizerSettings.builder().targetDistance(1), sword, halberd).isEmpty());
-			assertTrue(run(zuk, Combat.MELEE, OptimizerSettings.builder()
-				.locks(Collections.singletonMap(Slot.WEAPON, SlotLock.item(halberd.getId()))), halberd).isEmpty());
-			assertTrue(run(zuk, Combat.RANGED, OptimizerSettings.builder(), blowpipe).isEmpty());
-			List<Setup> results = run(zuk, Combat.RANGED, OptimizerSettings.builder(), crossbow);
+			assertTrue(run(zuk, Combat.MELEE, Limits.builder().targetDistance(1), sword, halberd).isEmpty());
+			assertTrue(run(zuk, Combat.MELEE, Limits.builder()
+				.locks(Collections.singletonMap(Slot.WEAPON, Lock.item(halberd.getId()))), halberd).isEmpty());
+			assertTrue(run(zuk, Combat.RANGED, Limits.builder(), blowpipe).isEmpty());
+			List<Setup> results = run(zuk, Combat.RANGED, Limits.builder(), crossbow);
 			assertEquals(1, results.size());
 			assertEquals("longrange", results.get(0).getLoadout().getStyle().getStance());
-			assertFalse(run(zuk, Combat.MAGIC, OptimizerSettings.builder(), shadow).isEmpty());
+			assertFalse(run(zuk, Combat.MAGIC, Limits.builder(), shadow).isEmpty());
 			assertEquals(9, AttackReach.distance(zuk, 0));
 			assertEquals(6, AttackReach.distance(zuk, 1));
-			assertEquals("longrange", run(zuk, Combat.RANGED, OptimizerSettings.builder()
+			assertEquals("longrange", run(zuk, Combat.RANGED, Limits.builder()
 				.targetDistance(6), blowpipe).get(0).getLoadout().getStyle().getStance());
-			assertTrue(run(zuk, Combat.RANGED, OptimizerSettings.builder().defenceXp(false), crossbow).isEmpty());
+			assertTrue(run(zuk, Combat.RANGED, Limits.builder().defenceXp(false), crossbow).isEmpty());
 		}
 		Monster zuk = monster(100, 20, "melee only");
 		zuk.setName("TzKal-Zuk (enraged)");
@@ -235,7 +235,7 @@ public class AttackReachTest
 		jadHealer.setId(7705);
 		jadHealer.setName("Yt-HurKot");
 		assertFalse(AttackReach.isZuk(jadHealer));
-		assertFalse(run(jadHealer, Combat.MELEE, OptimizerSettings.builder(), sword).isEmpty());
+		assertFalse(run(jadHealer, Combat.MELEE, Limits.builder(), sword).isEmpty());
 	}
 
 	@Test
@@ -245,20 +245,20 @@ public class AttackReachTest
 		{
 			Monster target = monster(100, 20);
 			target.setId(id);
-			assertTrue(run(target, Combat.MELEE, OptimizerSettings.builder(), sword, halberd).isEmpty());
-			assertFalse(run(target, Combat.RANGED, OptimizerSettings.builder(), blowpipe).isEmpty());
+			assertTrue(run(target, Combat.MELEE, Limits.builder(), sword, halberd).isEmpty());
+			assertFalse(run(target, Combat.RANGED, Limits.builder(), blowpipe).isEmpty());
 		}
 		for (String name : new String[]{"Kraken (Kraken)", "Cave kraken", "Enormous tentacle"})
 		{
 			Monster target = monster(100, 20);
 			target.setName(name);
-			assertTrue(name, run(target, Combat.MELEE, OptimizerSettings.builder(), halberd).isEmpty());
+			assertTrue(name, run(target, Combat.MELEE, Limits.builder(), halberd).isEmpty());
 		}
 		Monster sailing = monster(100, 20);
 		sailing.setId(15210);
 		sailing.setName("Armoured kraken");
 		assertFalse(AttackReach.isKraken(sailing));
-		assertFalse(run(sailing, Combat.MELEE, OptimizerSettings.builder(), sword).isEmpty());
+		assertFalse(run(sailing, Combat.MELEE, Limits.builder(), sword).isEmpty());
 	}
 
 	@Test
@@ -267,11 +267,11 @@ public class AttackReachTest
 		Monster zebak = monster(100, 20);
 		zebak.setId(11730);
 		zebak.setName("Zebak");
-		assertEquals(sword, run(zebak, Combat.MELEE, OptimizerSettings.builder(), sword, halberd)
+		assertEquals(sword, run(zebak, Combat.MELEE, Limits.builder(), sword, halberd)
 			.get(0).getLoadout().getWeapon());
-		assertEquals(halberd, run(zebak, Combat.MELEE, OptimizerSettings.builder().targetDistance(2), sword, halberd)
+		assertEquals(halberd, run(zebak, Combat.MELEE, Limits.builder().targetDistance(2), sword, halberd)
 			.get(0).getLoadout().getWeapon());
-		assertTrue(run(zebak, Combat.MELEE, OptimizerSettings.builder().targetDistance(3), sword, halberd).isEmpty());
+		assertTrue(run(zebak, Combat.MELEE, Limits.builder().targetDistance(3), sword, halberd).isEmpty());
 	}
 
 	@Test
@@ -290,19 +290,19 @@ public class AttackReachTest
 		vespula.setName("Vespula (normal)");
 		assertEquals(7, AttackReach.distance(vespula, 0));
 		assertEquals(2, AttackReach.distance(vespula, 2));
-		List<Setup> auto = run(vespula, Combat.RANGED, OptimizerSettings.builder(), dart, bow);
+		List<Setup> auto = run(vespula, Combat.RANGED, Limits.builder(), dart, bow);
 		assertEquals(bow, auto.get(0).getLoadout().getWeapon());
 		assertEquals(1, auto.size());
 		// A longrange blowpipe reaches exactly seven tiles.
-		assertEquals("longrange", run(vespula, Combat.RANGED, OptimizerSettings.builder(), blowpipe)
+		assertEquals("longrange", run(vespula, Combat.RANGED, Limits.builder(), blowpipe)
 			.get(0).getLoadout().getStyle().getStance());
-		assertFalse(run(vespula, Combat.RANGED, OptimizerSettings.builder().targetDistance(3), dart).isEmpty());
+		assertFalse(run(vespula, Combat.RANGED, Limits.builder().targetDistance(3), dart).isEmpty());
 
 		Monster portal = monster(100, 20);
 		portal.setId(7533);
 		portal.setName("Abyssal portal (normal)");
 		assertEquals(7, AttackReach.distance(portal, 3));
-		assertTrue(run(portal, Combat.RANGED, OptimizerSettings.builder().targetDistance(3), dart).isEmpty());
+		assertTrue(run(portal, Combat.RANGED, Limits.builder().targetDistance(3), dart).isEmpty());
 	}
 
 	@Test

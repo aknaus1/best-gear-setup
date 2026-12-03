@@ -1,6 +1,6 @@
 package com.bestgearsetup;
 
-import com.bestgearsetup.calc.RaidScaling;
+import com.bestgearsetup.calc.Scaling;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Summary;
 import java.util.*;
@@ -24,7 +24,7 @@ final class LiveRaid
 	{
 		Monster target = new Monster();
 		target.setId(summary.getId()); target.setName(summary.getName());
-		java.util.List<Monster.Attribute> attrs = new java.util.ArrayList<>();
+		List<Monster.Attribute> attrs = new ArrayList<>();
 		for (String name : summary.getAttributes())
 		{
 			Monster.Attribute attribute = new Monster.Attribute(); attribute.setName(name); attrs.add(attribute);
@@ -36,16 +36,16 @@ final class LiveRaid
 	static LiveRaid read(Client client, Summary summary)
 	{
 		LiveRaid live = new LiveRaid();
-		RaidScaling.Raid raid = RaidScaling.raid(target(summary));
+		Scaling.Raid raid = Scaling.raid(target(summary));
 		int size = 0;
-		if (raid == RaidScaling.Raid.COX && client.getVarbitValue(VarbitID.RAIDS_CLIENT_INDUNGEON) == 1)
+		if (raid == Scaling.Raid.COX && client.getVarbitValue(VarbitID.RAIDS_CLIENT_INDUNGEON) == 1)
 		{
 			size = client.getVarbitValue(VarbitID.RAIDS_CLIENT_PARTYSIZE_SCALED);
 			if (size < 1) { size = client.getVarbitValue(VarbitID.RAIDS_CLIENT_PARTYSIZE); }
 			live.values.put("coxChallengeMode", client.getVarbitValue(VarbitID.RAIDS_CHALLENGE_MODE) == 1);
 			live.maxCombat = client.getVarbitValue(VarbitID.RAIDS_CLIENT_HIGHESTCOMBAT);
 		}
-		else if (raid == RaidScaling.Raid.TOA && client.getVarbitValue(VarbitID.TOA_CLIENT_PARTYSTATUS) > 0)
+		else if (raid == Scaling.Raid.TOA && client.getVarbitValue(VarbitID.TOA_CLIENT_PARTYSTATUS) > 0)
 		{
 			for (int id : new int[]{VarbitID.TOA_CLIENT_P0, VarbitID.TOA_CLIENT_P1, VarbitID.TOA_CLIENT_P2, VarbitID.TOA_CLIENT_P3,
 				VarbitID.TOA_CLIENT_P4, VarbitID.TOA_CLIENT_P5, VarbitID.TOA_CLIENT_P6, VarbitID.TOA_CLIENT_P7})
@@ -56,7 +56,7 @@ final class LiveRaid
 				: name.contains("akkha") ? VarbitID.TOA_CLIENT_HET_LEVEL : name.contains("ba-ba") ? VarbitID.TOA_CLIENT_APMEKEN_LEVEL : -1;
 			if (path >= 0) { live.values.put("toaPathLevel", Math.max(0, Math.min(6, client.getVarbitValue(path)))); }
 		}
-		else if ((raid == RaidScaling.Raid.TOB || raid == RaidScaling.Raid.TOB_ENTRY)
+		else if ((raid == Scaling.Raid.TOB || raid == Scaling.Raid.TOB_ENTRY)
 			&& client.getVarbitValue(VarbitID.TOB_CLIENT_PARTYSTATUS) > 0)
 		{
 			for (int id : new int[]{VarbitID.TOB_CLIENT_P0, VarbitID.TOB_CLIENT_P1, VarbitID.TOB_CLIENT_P2, VarbitID.TOB_CLIENT_P3, VarbitID.TOB_CLIENT_P4})

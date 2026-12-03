@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import javax.swing.*;
 import net.runelite.api.gameval.SpriteID;
+import net.runelite.api.gameval.SpriteID.Wornicons;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.util.AsyncBufferedImage;
 
@@ -45,6 +46,10 @@ class EquipmentGrid extends JPanel
 	private static final String TIP_FOOTER = "<i>Click: swaps; right-click: options</i>";
 	/** Same-stats variants named in a tooltip before the rest are only counted. */
 	private static final int MAX_SAME_STATS_NAMES = 1;
+
+	/** The empty-slot icon of each slot, in {@link Slot} order. */
+	private static final int[] PLACEHOLDERS = {Wornicons.HEAD, Wornicons.CAPE, Wornicons.NECK, Wornicons.AMMUNITION,
+		Wornicons.WEAPON, Wornicons.TORSO, Wornicons.SHIELD, Wornicons.LEGS, Wornicons.HANDS, Wornicons.FEET, Wornicons.RING};
 
 	private static final Slot[] LAYOUT = {
 		null, Slot.HEAD, null,
@@ -107,31 +112,7 @@ class EquipmentGrid extends JPanel
 	/** The empty-slot icon the equipment screen shows for this slot. */
 	static int placeholderSprite(Slot slot)
 	{
-		switch (slot)
-		{
-			case HEAD:
-				return SpriteID.Wornicons.HEAD;
-			case CAPE:
-				return SpriteID.Wornicons.CAPE;
-			case NECK:
-				return SpriteID.Wornicons.NECK;
-			case AMMO:
-				return SpriteID.Wornicons.AMMUNITION;
-			case WEAPON:
-				return SpriteID.Wornicons.WEAPON;
-			case BODY:
-				return SpriteID.Wornicons.TORSO;
-			case SHIELD:
-				return SpriteID.Wornicons.SHIELD;
-			case LEGS:
-				return SpriteID.Wornicons.LEGS;
-			case HANDS:
-				return SpriteID.Wornicons.HANDS;
-			case FEET:
-				return SpriteID.Wornicons.FEET;
-			default:
-				return SpriteID.Wornicons.RING;
-		}
+		return PLACEHOLDERS[slot.ordinal()];
 	}
 
 	private static final class SlotBox extends JComponent
@@ -165,7 +146,7 @@ class EquipmentGrid extends JPanel
 			this.wearable = item != null && !darts;
 			this.open = open;
 			setPreferredSize(new Dimension(SLOT_SIZE, SLOT_SIZE));
-			setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+			Sidebar.hand(this);
 			boolean locked = lock != null;
 			Gear lockedItem = locked ? lock.getItem() : null;
 
@@ -177,7 +158,7 @@ class EquipmentGrid extends JPanel
 				ghost.onLoaded(this::repaint);
 				// Why the slot is empty always shows; the locked item's name follows when it fits (its faded icon shows it).
 				setToolTipText(Sidebar.tip("Can't use: " + Sidebar.escape(lock.getProblem()),
-					"<b>Locked to " + Sidebar.escape(GameData.titleCase(lockedItem.getName())) + "</b>",
+					"<b>Locked to " + Sidebar.escape(Game.titleCase(lockedItem.getName())) + "</b>",
 					Sidebar.escape(lock.getEffect()), "<i>Right-click to unlock</i>"));
 				setComponentPopupMenu(ItemMenus.create(lockedItem, slot, true, plugin));
 				return;
@@ -199,7 +180,7 @@ class EquipmentGrid extends JPanel
 				boolean owned = plugin.owns(item);
 				marker = owned ? OWNED : !item.isTradeable() && !plugin.shopPriced(item) ? UNTRADEABLE : BUY;
 				List<String> tip = new ArrayList<>();
-				tip.add("<b>" + Sidebar.escape(GameData.titleCase(item.getName())) + "</b>");
+				tip.add("<b>" + Sidebar.escape(Game.titleCase(item.getName())) + "</b>");
 				boolean countedAmmo = Weapons.consumedPerAttack(item) && ammoCount > 0;
 				long held = countedAmmo && owned ? plugin.heldQuantity(item) : 0;
 				if (owned && countedAmmo && held < ammoCount)
@@ -294,7 +275,7 @@ class EquipmentGrid extends JPanel
 			List<String> rest = new ArrayList<>();
 			for (Gear other : others)
 			{
-				String name = Sidebar.escape(GameData.titleCase(other.getName()));
+				String name = Sidebar.escape(Game.titleCase(other.getName()));
 				if (plugin.owns(other))
 				{
 					owned.add(name + " (owned)");
@@ -316,7 +297,7 @@ class EquipmentGrid extends JPanel
 
 		private static boolean variantOfExcluded(Gear item, BestGearSetupPlugin plugin)
 		{
-			GameData data = plugin.getGameData();
+			Game data = plugin.getGameData();
 			Set<Integer> excluded = plugin.getExcluded();
 			return data != null && !excluded.isEmpty() && !excluded.contains(item.getId())
 				&& data.variantFamily(item).stream().anyMatch(v -> excluded.contains(v.getId()));
@@ -336,7 +317,7 @@ class EquipmentGrid extends JPanel
 					return "Locked: filled for defence or prayer";
 				default:
 					return lock.getItem() == null ? "Locked to item " + lock.getLock().getItemId()
-						: "Locked to " + GameData.titleCase(lock.getItem().getName());
+						: "Locked to " + Game.titleCase(lock.getItem().getName());
 			}
 		}
 

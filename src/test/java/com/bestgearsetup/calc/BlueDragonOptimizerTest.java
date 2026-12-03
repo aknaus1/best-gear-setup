@@ -3,12 +3,12 @@ package com.bestgearsetup.calc;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.data.Combat;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Slot;
-import com.bestgearsetup.data.WikiGameData;
-import com.bestgearsetup.data.WikiMonsters;
+import com.bestgearsetup.data.WikiData;
+import com.bestgearsetup.data.Monsters;
 import com.google.gson.Gson;
 import java.util.Arrays;
 import java.util.Collections;
@@ -22,9 +22,9 @@ import org.junit.Test;
 /** Owned blue-dragon setups whose stat upgrades cross a max-hit breakpoint together. */
 public class BlueDragonOptimizerTest
 {
-	private static GameData data;
-	private static CombatContext ctx;
-	private static final OptimizerSettings SETTINGS = OptimizerSettings.builder()
+	private static Game data;
+	private static Context ctx;
+	private static final Limits SETTINGS = Limits.builder()
 		.mode(SearchMode.OWNED_ONLY)
 		
 		.antifire(Antifire.REGULAR)
@@ -36,9 +36,9 @@ public class BlueDragonOptimizerTest
 	public static void load() throws Exception
 	{
 		Gson gson = RuneLiteAPI.GSON;
-		data = WikiGameData.get(gson).gameData(gson);
-		Monster monster = WikiMonsters.get(gson).monster(data.matchNpc(265, null, 0).getName());
-		ctx = TestFactories.combatContext(monster, new PlayerLevels(82, 87, 80, 81, 76, 76, 87, 67), true, false, null);
+		data = WikiData.get(gson).gameData(gson);
+		Monster monster = Monsters.get(gson).monster(data.matchNpc(265, null, 0).getName());
+		ctx = TestFactories.combatContext(monster, new Levels(82, 87, 80, 81, 76, 76, 87, 67), true, false, null);
 	}
 
 	private static Set<Integer> meleeOwned()
@@ -61,13 +61,13 @@ public class BlueDragonOptimizerTest
 		owned.remove(6585);
 		owned.remove(6570);
 		Outfit baseline = best(owned, Combat.MELEE).getLoadout();
-		Dps before = DpsCalculator.calculate(baseline, ctx);
+		Dps before = Calc.calculate(baseline, ctx);
 		Outfit furyOnly = baseline.copy();
 		furyOnly.set(Slot.NECK, data.getItem(Slot.NECK, 6585));
-		assertEquals(before.getDps(), DpsCalculator.calculate(furyOnly, ctx).getDps(), 1e-9);
+		assertEquals(before.getDps(), Calc.calculate(furyOnly, ctx).getDps(), 1e-9);
 		Outfit capeOnly = baseline.copy();
 		capeOnly.set(Slot.CAPE, data.getItem(Slot.CAPE, 6570));
-		assertTrue(DpsCalculator.calculate(capeOnly, ctx).getDps() < before.getDps());
+		assertTrue(Calc.calculate(capeOnly, ctx).getDps() < before.getDps());
 
 		Setup result = best(meleeOwned(), Combat.MELEE);
 		assertEquals(6585, result.getLoadout().get(Slot.NECK).getId());
@@ -81,15 +81,15 @@ public class BlueDragonOptimizerTest
 	public void bloodMoonArmourTogetherEscapesTheEmptyCrushSlots()
 	{
 		Set<Integer> owned = new HashSet<>(Arrays.asList(11865, 6570, 6585, 28810, 1540, 7462, 13239, 11773));
-		OptimizerSettings crush = SETTINGS.toBuilder().styles(Collections.singleton(Style.Type.CRUSH)).build();
+		Limits crush = SETTINGS.toBuilder().styles(Collections.singleton(Style.Type.CRUSH)).build();
 		Outfit baseline = com.bestgearsetup.calc.Optimizers.of(data, ctx, crush, owned::contains, item -> 1_000)
 			.optimize(Combat.MELEE, () -> false, done -> { }).get(0).getLoadout();
-		double before = DpsCalculator.calculate(baseline, ctx).getDps();
+		double before = Calc.calculate(baseline, ctx).getDps();
 		for (Slot slot : Arrays.asList(Slot.BODY, Slot.LEGS))
 		{
 			Outfit single = baseline.copy();
 			single.set(slot, data.getItem(slot, slot == Slot.BODY ? 29022 : 29025));
-			assertEquals(before, DpsCalculator.calculate(single, ctx).getDps(), 1e-9);
+			assertEquals(before, Calc.calculate(single, ctx).getDps(), 1e-9);
 		}
 		owned.add(29022);
 		owned.add(29025);
@@ -112,7 +112,7 @@ public class BlueDragonOptimizerTest
 		Outfit glory = result.getLoadout().copy();
 		Gear amulet = data.getItem(Slot.NECK, 10354);
 		glory.set(Slot.NECK, amulet);
-		assertEquals(result.getDps().getDps(), DpsCalculator.calculate(glory, ctx).getDps(), 1e-9);
+		assertEquals(result.getDps().getDps(), Calc.calculate(glory, ctx).getDps(), 1e-9);
 		assertEquals(0, result.getBuyCost());
 	}
 
@@ -121,17 +121,17 @@ public class BlueDragonOptimizerTest
 	{
 		Set<Integer> owned = meleeOwned();
 		owned.addAll(Arrays.asList(11865, 12954, 29025));
-		OptimizerSettings settings = SETTINGS.toBuilder().antifire(Antifire.SUPER)
+		Limits settings = SETTINGS.toBuilder().antifire(Antifire.SUPER)
 			.styles(Collections.singleton(Style.Type.STAB)).build();
 		// The best setup with the cape and legs held at their stab plateau: either trade alone loses DPS.
-		Outfit baseline = com.bestgearsetup.calc.Optimizers.of(data, ctx, settings.toBuilder().locks(SlotLock.parse("CAPE:13121,LEGS:29283")).build(),
+		Outfit baseline = com.bestgearsetup.calc.Optimizers.of(data, ctx, settings.toBuilder().locks(Lock.parse("CAPE:13121,LEGS:29283")).build(),
 			owned::contains, item -> 1_000).optimize(Combat.MELEE, () -> false, done -> { }).get(0).getLoadout();
-		double before = DpsCalculator.calculate(baseline, ctx).getDps();
+		double before = Calc.calculate(baseline, ctx).getDps();
 		for (Slot slot : Arrays.asList(Slot.CAPE, Slot.LEGS))
 		{
 			Outfit single = baseline.copy();
 			single.set(slot, data.getItem(slot, slot == Slot.CAPE ? 6570 : 29025));
-			assertTrue(DpsCalculator.calculate(single, ctx).getDps() < before);
+			assertTrue(Calc.calculate(single, ctx).getDps() < before);
 		}
 		Setup result = com.bestgearsetup.calc.Optimizers.of(data, ctx, settings, owned::contains, item -> 1_000)
 			.optimize(Combat.MELEE, () -> false, done -> { }).get(0);
@@ -141,7 +141,7 @@ public class BlueDragonOptimizerTest
 		assertEquals(6.162669837023042, result.getDps().getDps(), 1e-9);
 		assertEquals(0, result.getBuyCost());
 
-		OptimizerSettings locked = settings.toBuilder().locks(SlotLock.parse("CAPE:13121,LEGS:29283")).build();
+		Limits locked = settings.toBuilder().locks(Lock.parse("CAPE:13121,LEGS:29283")).build();
 		Setup constrained = com.bestgearsetup.calc.Optimizers.of(data, ctx, locked, owned::contains, item -> 1_000)
 			.optimize(Combat.MELEE, () -> false, done -> { }).get(0);
 		assertEquals(13121, constrained.getLoadout().get(Slot.CAPE).getId());
@@ -149,7 +149,7 @@ public class BlueDragonOptimizerTest
 		assertTrue(constrained.getDps().getDps() < result.getDps().getDps());
 
 		owned.removeAll(Arrays.asList(6570, 29025));
-		OptimizerSettings noSpend = settings.toBuilder().mode(SearchMode.BUDGET).budget(0).build();
+		Limits noSpend = settings.toBuilder().mode(SearchMode.BUDGET).budget(0).build();
 		Setup affordable = com.bestgearsetup.calc.Optimizers.of(data, ctx, noSpend, owned::contains, item -> 1_000)
 			.optimize(Combat.MELEE, () -> false, done -> { }).get(0);
 		assertEquals(0, affordable.getBuyCost());
@@ -165,16 +165,16 @@ public class BlueDragonOptimizerTest
 		assertEquals(9243, result.getLoadout().get(Slot.AMMO).getId());
 		Outfit ruby = result.getLoadout().copy();
 		ruby.set(Slot.AMMO, data.getItem(Slot.AMMO, 9242));
-		assertTrue(DpsCalculator.snapshot(ruby, ctx).getDps() > result.getDps().getDps());
-		assertEquals(3.996653853236797, DpsCalculator.snapshot(ruby, ctx).getDps(), 1e-9);
+		assertTrue(Calc.snapshot(ruby, ctx).getDps() > result.getDps().getDps());
+		assertEquals(3.996653853236797, Calc.snapshot(ruby, ctx).getDps(), 1e-9);
 		double seconds = 0;
 		for (int hp = ctx.getMonster().getHitpoints(); hp >= 1; hp--)
 		{
-			seconds += 1 / DpsCalculator.snapshot(ruby, ctx.atTargetHp(hp)).getPrimaryDps();
+			seconds += 1 / Calc.snapshot(ruby, ctx.atTargetHp(hp)).getPrimaryDps();
 		}
 		double averaged = ctx.getMonster().getHitpoints() / seconds;
 		assertTrue(averaged < result.getDps().getDps());
-		assertEquals(averaged, DpsCalculator.calculate(ruby, ctx).getDps(), averaged * 0.002);
+		assertEquals(averaged, Calc.calculate(ruby, ctx).getDps(), averaged * 0.002);
 		assertEquals(3.942164150262182, result.getDps().getDps(), 1e-9);
 	}
 
@@ -187,7 +187,7 @@ public class BlueDragonOptimizerTest
 			.filter(i -> i.getName().equals("mixed hide boots")).findFirst().get();
 		Set<Integer> owned = new HashSet<>(Arrays.asList(11865, 6570, 6585, 29000, 28991, 29004,
 			29007, 7462, 13239, 11773, eclipseHelm.getId(), mixedBoots.getId()));
-		OptimizerSettings settings = SETTINGS.toBuilder().antifire(Antifire.SUPER)
+		Limits settings = SETTINGS.toBuilder().antifire(Antifire.SUPER)
 			.styles(Collections.singleton(Style.Type.ATLATL)).build();
 		Setup result = com.bestgearsetup.calc.Optimizers.of(data, ctx, settings, owned::contains, item -> 1_000)
 			.optimize(Combat.RANGED, () -> false, done -> { }).get(0);
@@ -198,13 +198,13 @@ public class BlueDragonOptimizerTest
 		Outfit fullSet = result.getLoadout().copy();
 		fullSet.set(Slot.HEAD, eclipseHelm);
 		fullSet.set(Slot.FEET, mixedBoots);
-		Dps direct = DpsCalculator.snapshot(fullSet, ctx);
+		Dps direct = Calc.snapshot(fullSet, ctx);
 		// Crediting all ten future burn hits per proc reproduces GearScape's sustained result.
 		double allBurnHits = direct.getDps() + direct.getAccuracy() * 0.2 * 10 / 1.8;
 		assertEquals(5.19227, allBurnHits, 1e-5);
 		assertTrue(allBurnHits > result.getDps().getDps());
-		assertEquals(4.773574853489611, DpsCalculator.calculate(fullSet, ctx).getDps(), 1e-9);
-		assertTrue(DpsCalculator.calculate(fullSet, ctx).getDps() < result.getDps().getDps());
+		assertEquals(4.773574853489611, Calc.calculate(fullSet, ctx).getDps(), 1e-9);
+		assertTrue(Calc.calculate(fullSet, ctx).getDps() < result.getDps().getDps());
 	}
 
 	@Test
@@ -212,7 +212,7 @@ public class BlueDragonOptimizerTest
 	{
 		Set<Integer> owned = new HashSet<>(Arrays.asList(11865, 27374, 6585, 868, 9242, 9243, 9185,
 			29004, 22275, 2497, 7462, 22951));
-		OptimizerSettings settings = SETTINGS.toBuilder().antifire(Antifire.SUPER)
+		Limits settings = SETTINGS.toBuilder().antifire(Antifire.SUPER)
 			.styles(Collections.singleton(Style.Type.RANGED)).build();
 		Setup result = com.bestgearsetup.calc.Optimizers.of(data, ctx, settings, owned::contains, item -> 1_000)
 			.optimize(Combat.RANGED, () -> false, done -> { }).get(0);
@@ -221,11 +221,11 @@ public class BlueDragonOptimizerTest
 		Outfit crossbow = result.getLoadout().copy();
 		crossbow.set(Slot.WEAPON, data.getItem(Slot.WEAPON, 9185));
 		crossbow.set(Slot.AMMO, data.getItem(Slot.AMMO, 9242));
-		assertEquals(4.00754, DpsCalculator.snapshot(crossbow, ctx).getDps(), 1e-5);
-		assertTrue(DpsCalculator.snapshot(crossbow, ctx).getDps() > result.getDps().getDps());
-		assertTrue(DpsCalculator.calculate(crossbow, ctx).getDps() < result.getDps().getDps());
+		assertEquals(4.00754, Calc.snapshot(crossbow, ctx).getDps(), 1e-5);
+		assertTrue(Calc.snapshot(crossbow, ctx).getDps() > result.getDps().getDps());
+		assertTrue(Calc.calculate(crossbow, ctx).getDps() < result.getDps().getDps());
 		crossbow.set(Slot.AMMO, data.getItem(Slot.AMMO, 9243));
-		assertEquals(3.9525841756379023, DpsCalculator.calculate(crossbow, ctx).getDps(), 1e-9);
+		assertEquals(3.9525841756379023, Calc.calculate(crossbow, ctx).getDps(), 1e-9);
 	}
 
 	@Test

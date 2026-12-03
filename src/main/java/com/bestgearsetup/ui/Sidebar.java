@@ -4,11 +4,12 @@ import com.bestgearsetup.*;
 import com.bestgearsetup.calc.*;
 import com.bestgearsetup.data.*;
 import java.awt.*;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
+import java.awt.event.*;
 import java.awt.image.BufferedImage;
 import java.util.*;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -43,7 +44,7 @@ public class Sidebar extends PluginPanel
 	final JPanel suggestions = new JPanel();
 	final JComboBox<Summary> versionBox = new JComboBox<>();
 	final JPanel versionRow = new JPanel(new BorderLayout(0, 2));
-	final JComboBox<EncounterPhase> phaseBox = new JComboBox<>();
+	final JComboBox<Phase> phaseBox = new JComboBox<>();
 	final JPanel phaseRow = new JPanel(new BorderLayout(0, 2));
 	private final JLabel monsterLabel = new JLabel();
 	final JButton wikiButton = new JButton("Wiki");
@@ -56,14 +57,14 @@ public class Sidebar extends PluginPanel
 	private final EditorButton fightButton = new EditorButton("Assumptions", "Fight conditions, trip, raids and preparation");
 	private final EditorButton gearButton = new EditorButton("Rules", "Locks, exclusions, prayers, spells, owned items");
 	private final EditorButton settingsButton = new EditorButton("Settings", "Search, styles, equipment, boosts and highlights");
-	private final JLabel assumptionsLabel = new JLabel();
+	private final JLabel assumptionsLabel = small("", ColorScheme.LIGHT_GRAY_COLOR);
 	private final JButton filterBadge = new JButton("Bosses");
 	private JButton editorOrigin;
 	private final Map<String, JButton> editorBackButtons = new HashMap<>();
 	/** The state each editor card's changes were in when last seen, by card. */
 	private final Map<String, String> seen = new HashMap<>();
-	private final JLabel budgetError = new JLabel();
-	private final JLabel noMatches = new JLabel();
+	private final JLabel budgetError = small("", ERROR_COLOR);
+	private final JLabel noMatches = small("", ERROR_COLOR);
 	final JButton findButton = new JButton("Search again");
 	private final JButton clearSearchButton = new JButton("Clear search");
 	final JLabel statusLabel = new JLabel();
@@ -82,7 +83,7 @@ public class Sidebar extends PluginPanel
 	private final SpriteCache sprites;
 	private final SkillIconManager skillIcons;
 
-	private GameData data;
+	private Game data;
 	Summary selected;
 	/** The searched group of {@link #selected}; its variants fill the version list. */
 	private MonsterGroup selectedGroup;
@@ -120,14 +121,12 @@ public class Sidebar extends PluginPanel
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
 		JPanel content = new JPanel();
-		content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
-		content.setBackground(ColorScheme.DARK_GRAY_COLOR);
+		column(content);
 
 		JLabel title = new JLabel("Best Gear Setup");
 		title.setFont(FontManager.getRunescapeBoldFont());
 		title.setForeground(Color.WHITE);
-		JPanel titleRow = new JPanel(new BorderLayout());
-		titleRow.setBackground(ColorScheme.DARK_GRAY_COLOR);
+		JPanel titleRow = darkPanel(new BorderLayout());
 		titleRow.add(title, BorderLayout.CENTER);
 		Controls.badge(filterBadge);
 		filterBadge.setToolTipText("Bosses only; click to search all monsters");
@@ -139,8 +138,7 @@ public class Sidebar extends PluginPanel
 		Controls.ghost(help);
 		help.setToolTipText("Getting started guide");
 		help.addActionListener(e -> showGuide(!tour.isVisible()));
-		JPanel badges = new JPanel(new BorderLayout(4, 0));
-		badges.setOpaque(false);
+		JPanel badges = clearPanel(new BorderLayout(4, 0));
 		badges.add(filterBadge, BorderLayout.CENTER);
 		badges.add(help, BorderLayout.EAST);
 		titleRow.add(badges, BorderLayout.EAST);
@@ -159,7 +157,7 @@ public class Sidebar extends PluginPanel
 			}
 
 			@Override
-			public void actionPerformed(java.awt.event.ActionEvent e)
+			public void actionPerformed(ActionEvent e)
 			{
 				showGuide(false);
 			}
@@ -204,19 +202,13 @@ public class Sidebar extends PluginPanel
 		suggestions.setBackground(ColorScheme.DARKER_GRAY_COLOR);
 		content.add(left(suggestions));
 		noMatches.setName("noMatches");
-		setSmall(noMatches, ERROR_COLOR);
-		noMatches.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		noMatches.addMouseListener(new MouseAdapter()
+		onClick(noMatches, () ->
 		{
-			@Override
-			public void mouseClicked(MouseEvent e)
+			// The hint offers All monsters when only the Bosses filter hides the matches.
+			if (bossesButton.isSelected() && data != null
+				&& !data.searchMonsterGroups(searchField.getText(), 1, false).isEmpty())
 			{
-				// The hint offers All monsters when only the Bosses filter hides the matches.
-				if (bossesButton.isSelected() && data != null
-					&& !data.searchMonsterGroups(searchField.getText(), 1, false).isEmpty())
-				{
-					allButton.doClick();
-				}
+				allButton.doClick();
 			}
 		});
 		noMatches.setVisible(false);
@@ -228,7 +220,7 @@ public class Sidebar extends PluginPanel
 		versionBox.setRenderer(new DefaultListCellRenderer()
 		{
 			@Override
-			public java.awt.Component getListCellRendererComponent(javax.swing.JList<?> list, Object value, int index,
+			public Component getListCellRendererComponent(JList<?> list, Object value, int index,
 				boolean isSelected, boolean cellHasFocus)
 			{
 				super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
@@ -262,8 +254,7 @@ public class Sidebar extends PluginPanel
 
 		monsterLabel.setForeground(Color.WHITE);
 		monsterLabel.setFont(FontManager.getRunescapeSmallFont());
-		JPanel targetRow = new JPanel(new BorderLayout(2, 0));
-		targetRow.setBackground(ColorScheme.DARK_GRAY_COLOR);
+		JPanel targetRow = darkPanel(new BorderLayout(2, 0));
 		targetRow.add(monsterLabel, BorderLayout.CENTER);
 		wikiButton.setEnabled(false);
 		wikiButton.setFocusable(false);
@@ -288,8 +279,7 @@ public class Sidebar extends PluginPanel
 		content.add(spacer(6));
 
 		JPanel settings = new JPanel();
-		settings.setLayout(new BoxLayout(settings, BoxLayout.Y_AXIS));
-		settings.setBackground(ColorScheme.DARK_GRAY_COLOR);
+		column(settings);
 		modeBox.setFocusable(false);
 		modeBox.setName("mode");
 		Controls.field(modeBox);
@@ -309,10 +299,7 @@ public class Sidebar extends PluginPanel
 		settings.add(modeBox);
 
 		// No GE applies only where the search buys: budget and best in slot.
-		Controls.checkBox(noGeBox);
-		noGeBox.setOpaque(false);
-		noGeBox.setForeground(Color.WHITE);
-		noGeBox.setFont(FontManager.getRunescapeSmallFont());
+		smallCheckBox(noGeBox);
 		noGeBox.setFocusable(false);
 		noGeBox.setAlignmentX(LEFT_ALIGNMENT);
 		noGeBox.setToolTipText("Buy only what shops sell you, at your price");
@@ -334,19 +321,11 @@ public class Sidebar extends PluginPanel
 		budgetField.setToolTipText("e.g. 750k, 50m, 1.2b");
 		Controls.field(budgetField);
 		Controls.placeholder(budgetField, "e.g. 50m");
-		budgetField.addActionListener(e -> commitBudget());
-		budgetField.addFocusListener(new java.awt.event.FocusAdapter()
-		{
-			@Override
-			public void focusLost(java.awt.event.FocusEvent e)
-			{
-				commitBudget();
-			}
-		});
+		onCommit(budgetField, this::commitBudget);
 		budgetRow.add(budgetField, BorderLayout.CENTER);
 		Controls.secondary(useGpButton);
 		Controls.label(useGpButton, "gpLabel");
-		useGpButton.setMargin(new java.awt.Insets(1, 6, 1, 6));
+		useGpButton.setMargin(new Insets(1, 6, 1, 6));
 		useGpButton.setFocusable(false);
 		useGpButton.addActionListener(e ->
 		{
@@ -359,7 +338,6 @@ public class Sidebar extends PluginPanel
 
 		content.add(left(settings));
 		budgetError.setName("budgetError");
-		setSmall(budgetError, ERROR_COLOR);
 		budgetError.setVisible(false);
 		content.add(left(budgetError));
 		content.add(spacer(6));
@@ -386,8 +364,7 @@ public class Sidebar extends PluginPanel
 		clearSearchButton.setFocusable(false);
 		clearSearchButton.setToolTipText("Clear target, results, highlights and bank layout");
 		clearSearchButton.addActionListener(e -> plugin.clearGearSearch());
-		JPanel searchActions = new JPanel(new BorderLayout(4, 0));
-		searchActions.setOpaque(false);
+		JPanel searchActions = clearPanel(new BorderLayout(4, 0));
 		searchActions.add(findButton, BorderLayout.CENTER);
 		searchActions.add(clearSearchButton, BorderLayout.EAST);
 		content.add(left(searchActions));
@@ -410,14 +387,13 @@ public class Sidebar extends PluginPanel
 		for (JButton action : new JButton[]{fightButton, gearButton, settingsButton})
 		{
 			Controls.secondary(action);
-			action.setMargin(new java.awt.Insets(3, 0, 3, 0));
+			action.setMargin(new Insets(3, 0, 3, 0));
 			actions.add(action, cell);
-			cell.insets = new java.awt.Insets(0, 4, 0, 0);
+			cell.insets = new Insets(0, 4, 0, 0);
 		}
 		content.add(left(actions));
 		content.add(spacer(4));
 		assumptionsLabel.setName("assumptionsSummary");
-		setSmall(assumptionsLabel, ColorScheme.LIGHT_GRAY_COLOR);
 		content.add(left(assumptionsLabel));
 
 		ownedLabel.setFont(FontManager.getRunescapeSmallFont());
@@ -441,8 +417,7 @@ public class Sidebar extends PluginPanel
 		content.add(spacer(6));
 
 		resultsPanel.setName("results");
-		resultsPanel.setLayout(new BoxLayout(resultsPanel, BoxLayout.Y_AXIS));
-		resultsPanel.setBackground(ColorScheme.DARK_GRAY_COLOR);
+		column(resultsPanel);
 		content.add(left(resultsPanel));
 
 		JScrollPane results = scroll(content);
@@ -556,8 +531,7 @@ public class Sidebar extends PluginPanel
 			openEditor("results");
 			if (editorOrigin != null) { editorOrigin.requestFocusInWindow(); }
 		});
-		JPanel header = new JPanel(new BorderLayout());
-		header.setBackground(ColorScheme.DARK_GRAY_COLOR);
+		JPanel header = darkPanel(new BorderLayout());
 		header.add(back, BorderLayout.NORTH);
 		JLabel heading = new JLabel(title);
 		heading.setFont(FontManager.getRunescapeBoldFont());
@@ -627,14 +601,14 @@ public class Sidebar extends PluginPanel
 	/** Guide text with the panel's buttons named by the words the theme puts on them, in one pass so they can't chain. */
 	static String labelled(String text)
 	{
-		java.util.regex.Matcher bold = java.util.regex.Pattern.compile("<b>([^<]*)</b>").matcher(text);
+		Matcher bold = Pattern.compile("<b>([^<]*)</b>").matcher(text);
 		StringBuffer out = new StringBuffer();
 		while (bold.find())
 		{
 			String usual = bold.group(1);
 			String words = Theme.LABELS.stream().filter(key -> Theme.CLASSIC.get(key).equals(usual)).findFirst()
 				.map(key -> Theme.text(key).replace("&", "&amp;")).orElse(usual);
-			bold.appendReplacement(out, java.util.regex.Matcher.quoteReplacement("<b>" + words + "</b>"));
+			bold.appendReplacement(out, Matcher.quoteReplacement("<b>" + words + "</b>"));
 		}
 		return bold.appendTail(out).toString();
 	}
@@ -659,7 +633,7 @@ public class Sidebar extends PluginPanel
 
 	// ------------------------------------------------------------ state updates (Swing thread)
 
-	public void onDataLoaded(GameData data)
+	public void onDataLoaded(Game data)
 	{
 		boolean first = this.data == null;
 		this.data = data;
@@ -805,22 +779,22 @@ public class Sidebar extends PluginPanel
 		syncing = true;
 		try
 		{
-			DefaultComboBoxModel<EncounterPhase> phases = new DefaultComboBoxModel<>();
-			phases.addElement(EncounterPhase.STANDARD);
+			DefaultComboBoxModel<Phase> phases = new DefaultComboBoxModel<>();
+			phases.addElement(Phase.STANDARD);
 			if (monster != null)
 			{
 				Monster target = FightOptionsPanel.targetOf(monster);
-				for (EncounterPhase phase : EncounterPhase.values())
+				for (Phase phase : Phase.values())
 				{
-					if (phase != EncounterPhase.STANDARD && EncounterPhases.applies(target, phase))
+					if (phase != Phase.STANDARD && EncounterPhases.applies(target, phase))
 					{
 						phases.addElement(phase);
 					}
 				}
 			}
 			phaseBox.setModel(phases);
-			EncounterPhase saved = config.encounterPhase();
-			phaseBox.setSelectedItem(phases.getIndexOf(saved) >= 0 ? saved : EncounterPhase.STANDARD);
+			Phase saved = config.encounterPhase();
+			phaseBox.setSelectedItem(phases.getIndexOf(saved) >= 0 ? saved : Phase.STANDARD);
 			phaseRow.setVisible(phases.getSize() > 1);
 		}
 		finally
@@ -938,10 +912,9 @@ public class Sidebar extends PluginPanel
 		assumptionWarnings = null;
 		if (!found.getWarnings().isEmpty())
 		{
-			JLabel warnings = new JLabel(html(found.getWarnings().stream().map(Sidebar::escape)
-				.collect(Collectors.joining("<br>"))));
+			JLabel warnings = small(html(found.getWarnings().stream().map(Sidebar::escape)
+				.collect(Collectors.joining("<br>"))), Theme.color("warning"));
 			warnings.setName("assumptionWarnings");
-			setSmall(warnings, Theme.color("warning"));
 			assumptionWarnings = warnings;
 			resultsPanel.add(left(warnings));
 			resultsPanel.add(spacer(4));
@@ -957,17 +930,15 @@ public class Sidebar extends PluginPanel
 		List<String> detailLines = found.getNotes();
 		if (!detailLines.isEmpty())
 		{
-			JPanel details = new JPanel(new BorderLayout());
-			details.setBackground(ColorScheme.DARK_GRAY_COLOR);
+			JPanel details = darkPanel(new BorderLayout());
 			JButton toggle = new JButton("Search details");
 			toggle.setFocusable(false);
 			Controls.ghost(toggle);
 			toggle.setIcon(new Controls.Chevron(Controls.Chevron.RIGHT, (Color) null));
 			toggle.setIconTextGap(6);
-			JLabel notes = new JLabel(html(detailLines.stream().map(Sidebar::escape)
-				.collect(Collectors.joining("<br>"))));
+			JLabel notes = small(html(detailLines.stream().map(Sidebar::escape)
+				.collect(Collectors.joining("<br>"))), ColorScheme.LIGHT_GRAY_COLOR);
 			notes.setName("searchDetails");
-			setSmall(notes, ColorScheme.LIGHT_GRAY_COLOR);
 			notes.setVisible(false);
 			details.add(toggle, BorderLayout.NORTH);
 			details.add(notes, BorderLayout.CENTER);
@@ -1157,7 +1128,7 @@ public class Sidebar extends PluginPanel
 		level.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 		row.add(name, BorderLayout.CENTER);
 		row.add(level, BorderLayout.EAST);
-		row.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+		hand(row);
 		row.addMouseListener(new MouseAdapter()
 		{
 			@Override
@@ -1222,14 +1193,87 @@ public class Sidebar extends PluginPanel
 		}
 	}
 
-	static JPanel left(java.awt.Component c)
+	static JPanel left(Component c)
 	{
-		JPanel p = new JPanel(new BorderLayout());
-		p.setBackground(ColorScheme.DARK_GRAY_COLOR);
+		JPanel p = darkPanel(new BorderLayout());
 		p.add(c, BorderLayout.CENTER);
 		p.setMinimumSize(new Dimension(0, 0));
 		p.setAlignmentX(LEFT_ALIGNMENT);
 		return p;
+	}
+
+	/** Runs {@code commit} when Enter is pressed in the field or it loses the keyboard. */
+	static void onCommit(JTextField field, Runnable commit)
+	{
+		field.addActionListener(e -> commit.run());
+		field.addFocusListener(new FocusAdapter()
+		{
+			@Override
+			public void focusLost(FocusEvent e)
+			{
+				commit.run();
+			}
+		});
+	}
+
+	/** A check box in the small white font, on whatever holds it. */
+	static void smallCheckBox(JCheckBox box)
+	{
+		Controls.checkBox(box);
+		box.setOpaque(false);
+		box.setForeground(Color.WHITE);
+		box.setFont(FontManager.getRunescapeSmallFont());
+	}
+
+	/** Stacks the panel's children top to bottom, in the sidebar's colour. */
+	static void column(JPanel panel)
+	{
+		panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+		panel.setBackground(ColorScheme.DARK_GRAY_COLOR);
+	}
+
+	/** A panel in the sidebar's colour. */
+	static JPanel darkPanel(LayoutManager layout)
+	{
+		JPanel p = new JPanel(layout);
+		p.setBackground(ColorScheme.DARK_GRAY_COLOR);
+		return p;
+	}
+
+	/** A panel that paints nothing, so what holds it shows through. */
+	static JPanel clearPanel(LayoutManager layout)
+	{
+		JPanel p = new JPanel(layout);
+		p.setOpaque(false);
+		return p;
+	}
+
+	/** A small label in this colour. */
+	static JLabel small(String text, Color color)
+	{
+		JLabel label = new JLabel(text);
+		setSmall(label, color);
+		return label;
+	}
+
+	/** The hand cursor, over something that can be clicked. */
+	static void hand(Component c)
+	{
+		c.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+	}
+
+	/** Shows the hand cursor over {@code c} and runs {@code action} when it is clicked. */
+	static void onClick(Component c, Runnable action)
+	{
+		hand(c);
+		c.addMouseListener(new MouseAdapter()
+		{
+			@Override
+			public void mouseClicked(MouseEvent e)
+			{
+				action.run();
+			}
+		});
 	}
 
 	private static JPanel spacer(int height)

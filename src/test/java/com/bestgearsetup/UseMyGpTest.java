@@ -3,7 +3,7 @@ package com.bestgearsetup;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
-import com.bestgearsetup.calc.SlotLock;
+import com.bestgearsetup.calc.Lock;
 import com.bestgearsetup.data.Slot;
 import com.bestgearsetup.ui.PanelInternals;
 import com.bestgearsetup.ui.Sidebar;
@@ -54,7 +54,7 @@ public class UseMyGpTest
 		{
 			@Override public net.runelite.client.config.ConfigDescriptor getConfigDescriptor()
 			{ return ConfigItemsForTests.descriptor(); }
-			@Override public Map<Slot, SlotLock> getLocks() { return Collections.emptyMap(); }
+			@Override public Map<Slot, Lock> getLocks() { return Collections.emptyMap(); }
 			@Override public Set<Integer> getExcluded() { return Collections.emptySet(); }
 			@Override public void setConfig(String key, Object value) { writes.add(key + "=" + value); }
 		};

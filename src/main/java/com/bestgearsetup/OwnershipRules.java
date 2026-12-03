@@ -33,29 +33,26 @@ public final class OwnershipRules
 			try
 			{
 				// The cached catalogue the plugin also loads: no second parse, monster list or deep copy.
-				GameData data = catalogue().getEquipment();
-				for (Slot slot : Slot.values())
+				Game data = catalogue().getEquipment();
+				for (Gear item : data.allItems())
 				{
-					for (Gear item : data.getItems(slot))
+					equipmentFamilies.add(ItemVariationMapping.map(item.getId()));
+					for (int variant : item.getVariants())
 					{
-						equipmentFamilies.add(ItemVariationMapping.map(item.getId()));
+						equipmentFamilies.add(ItemVariationMapping.map(variant));
+					}
+					if (CHARGE_STATES.matches(item.getName()))
+					{
+						states.put(item.getId(), item.getId());
 						for (int variant : item.getVariants())
 						{
-							equipmentFamilies.add(ItemVariationMapping.map(variant));
+							states.put(variant, item.getId());
 						}
-						if (CHARGE_STATES.matches(item.getName()))
-						{
-							states.put(item.getId(), item.getId());
-							for (int variant : item.getVariants())
-							{
-								states.put(variant, item.getId());
-							}
-						}
-						if (EARNED.matches(item.getName()))
-						{
-							earned.add(item.getId());
-							earned.addAll(item.getVariants());
-						}
+					}
+					if (EARNED.matches(item.getName()))
+					{
+						earned.add(item.getId());
+						earned.addAll(item.getVariants());
 					}
 				}
 			}
@@ -123,9 +120,9 @@ public final class OwnershipRules
 	}
 
 	/** The cached catalogue the plugin also loads: no second parse, monster list or deep copy. */
-	private static WikiGameData catalogue() throws IOException
+	private static WikiData catalogue() throws IOException
 	{
-		WikiGameData loaded = WikiGameData.loaded();
+		WikiData loaded = WikiData.loaded();
 		if (loaded != null)
 		{
 			return loaded;
@@ -135,7 +132,7 @@ public final class OwnershipRules
 		{
 			throw new IllegalStateException("OwnershipRules.init must be given the client's Gson first");
 		}
-		return WikiGameData.get(client);
+		return WikiData.get(client);
 	}
 
 	/** Only reviewed charge states and identical earned tiers share ownership; unknown gear stays exact. */

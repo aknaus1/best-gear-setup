@@ -8,11 +8,11 @@ import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.BestGearSetupPlugin;
 import com.bestgearsetup.ConfigItemsForTests;
 import com.bestgearsetup.OwnedItems;
-import com.bestgearsetup.calc.SlotLock;
-import com.bestgearsetup.data.GameData;
+import com.bestgearsetup.calc.Lock;
+import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Slot;
-import com.bestgearsetup.data.WikiGameData;
+import com.bestgearsetup.data.WikiData;
 import java.awt.Component;
 import java.awt.Container;
 import java.io.IOException;
@@ -35,9 +35,9 @@ public class GearRulesTest
 	@org.junit.Before public void trackTips() { HoverTextLengthTest.trackTips(); }
 	@org.junit.After public void tipsAreShort() throws Exception { HoverTextLengthTest.assertTrackedTipsShort(); }
 
-	private static final GameData DATA = load();
+	private static final Game DATA = load();
 
-	private final Map<Slot, SlotLock> locks = new EnumMap<>(Slot.class);
+	private final Map<Slot, Lock> locks = new EnumMap<>(Slot.class);
 	private final Set<Integer> excluded = new LinkedHashSet<>();
 	private final List<String> cleared = new ArrayList<>();
 	private final Set<String> excludedPrayers = new java.util.TreeSet<>();
@@ -45,13 +45,13 @@ public class GearRulesTest
 	private final BestGearSetupPlugin plugin = new BestGearSetupPlugin()
 	{
 		@Override
-		public GameData getGameData()
+		public Game getGameData()
 		{
 			return DATA;
 		}
 
 		@Override
-		public Map<Slot, SlotLock> getLocks()
+		public Map<Slot, Lock> getLocks()
 		{
 			return new EnumMap<>(locks);
 		}
@@ -121,11 +121,11 @@ public class GearRulesTest
 		}
 	};
 
-	private static GameData load()
+	private static Game load()
 	{
 		try
 		{
-			return WikiGameData.get(RuneLiteAPI.GSON).gameData(RuneLiteAPI.GSON);
+			return WikiData.get(RuneLiteAPI.GSON).gameData(RuneLiteAPI.GSON);
 		}
 		catch (IOException e)
 		{
@@ -218,8 +218,8 @@ public class GearRulesTest
 	{
 		Gear lightbearer = DATA.searchItems("lightbearer", 1, Slot.RING).get(0);
 		Gear torva = DATA.searchItems("torva full helm", 1, Slot.HEAD).get(0);
-		locks.put(Slot.RING, SlotLock.item(lightbearer.getId()));
-		locks.put(Slot.SHIELD, SlotLock.empty());
+		locks.put(Slot.RING, Lock.item(lightbearer.getId()));
+		locks.put(Slot.SHIELD, Lock.empty());
 		excluded.add(torva.getId());
 		SwingUtilities.invokeAndWait(() ->
 		{
@@ -227,8 +227,8 @@ public class GearRulesTest
 			panel.refresh();
 			Container lockCard = (Container) named(panel, "locksContent");
 			Container excludedCard = (Container) named(panel, "exclusionsContent");
-			String helm = GameData.titleCase(torva.getName());
-			assertNotNull(label(lockCard, GameData.titleCase(lightbearer.getName())));
+			String helm = Game.titleCase(torva.getName());
+			assertNotNull(label(lockCard, Game.titleCase(lightbearer.getName())));
 			assertNotNull(label(lockCard, "Keep empty"));
 			assertNull("Exclusions are not listed with locks", label(lockCard, helm));
 			assertNotNull(label(excludedCard, helm));
