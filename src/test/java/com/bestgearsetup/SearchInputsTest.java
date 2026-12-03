@@ -308,7 +308,7 @@ public class SearchInputsTest
 		assertEquals(13, searched[0]);
 		SwingUtilities.invokeAndWait(() -> { });
 		verify(plugin.panel, times(6)).showResults(any());
-		verify(plugin.panel, times(5)).showBestInSlot(any());
+		verify(plugin.panel, times(5)).showBestInSlot(any(), any());
 		verify(plugin.panel, never()).showError(any());
 	}
 

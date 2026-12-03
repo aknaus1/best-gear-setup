@@ -52,6 +52,8 @@ public class Optimizer
 	 * difference to a setup, so it isn't worth wearing or buying ({@link #prune}).
 	 */
 	private static final double MEANINGFUL_BENEFIT = 1e-6;
+	/** Share of your Hitpoints a target's max hit reaches to count as hitting hard ({@link #hardHitter}). */
+	private static final double HARD_HIT_SHARE = 0.25;
 
 	/** Gear whose effects the calculator reads by name, so it stays a candidate whatever its bonuses. */
 	private static final Names.NameList SPECIAL_GEAR = Names.list("special gear");
@@ -131,6 +133,7 @@ public class Optimizer
 	private Boolean recoveryRequired;
 	// Whether chaos gauntlets could be worn, which keeps bolt spells in the search; null until first asked.
 	private Boolean chaosGauntlets;
+	private List<ToDoubleFunction<Gear>> tieOrder;
 	/** Tests turn this off to compare the search against one that scores every spell. */
 	static boolean pruneSpells = true;
 
@@ -230,8 +233,7 @@ public class Optimizer
 			steps.step();
 		}
 		// Filling can lower different setups by different amounts; rank the equipment actually returned.
-		Comparator<Setup> rank = Comparator.comparingDouble((Setup r) -> -metric(r.getDps()))
-			.thenComparingLong(Setup::getBuyCost);
+		Comparator<Setup> rank = Comparator.comparingDouble((Setup r) -> -metric(r.getDps())).thenComparing(this::tieCompare);
 		results.sort(rank);
 		// Only the setups returned (and any tied with the last) are finished further: pruning changes no rate, only cost.
 		int returned = Math.min(Math.max(0, settings.getResultsPerClass()), results.size());
@@ -260,10 +262,80 @@ public class Optimizer
 		return new ArrayList<>(results.subList(0, Math.min(Math.max(0, settings.getResultsPerClass()), results.size())));
 	}
 
-	/** Whether {@code r} has a higher figure than {@code kept} (or none), or the same for less GP. */
+	/** Whether {@code r} has a higher figure than {@code kept} (or none), or ties it and comes first in {@link #tieCompare}. */
 	private boolean faster(Setup r, Setup kept)
 	{
-		return r != null && (kept == null || better(metric(r.getDps()), r.getBuyCost(), metric(kept.getDps()), kept.getBuyCost()));
+		if (r == null || kept == null)
+			return r != null;
+		double a = metric(r.getDps());
+		double b = metric(kept.getDps());
+		return a > b + EPS || Math.abs(a - b) <= EPS && tieCompare(r, kept) < 0;
+	}
+
+	/**
+	 * Setups with the same figure: the {@link #tieOrder} bonuses summed over the worn gear (higher first), then less GP.
+	 */
+	private int tieCompare(Setup a, Setup b)
+	{
+		return tieCompare(a.getLoadout(), a.getBuyCost(), b.getLoadout(), b.getBuyCost());
+	}
+
+	private int tieCompare(Outfit a, long costA, Outfit b, long costB)
+	{
+		for (ToDoubleFunction<Gear> bonus : tieOrder())
+		{
+			double d = worn(b, bonus) - worn(a, bonus);
+			if (Math.abs(d) > EPS)
+				return d > 0 ? 1 : -1;
+		}
+		return Long.compare(costA, costB);
+	}
+
+	private static double worn(Outfit l, ToDoubleFunction<Gear> bonus)
+	{
+		double total = 0;
+		for (Slot slot : SLOTS)
+		{
+			Gear item = l.get(slot);
+			total += item == null ? 0 : bonus.applyAsDouble(item);
+		}
+		return total;
+	}
+
+	/**
+	 * What breaks ties between items (and setups) of the same DPS before cost: the Fill with bonus first, then the
+	 * other. Leaving slots empty, defence comes first against a {@link #hardHitter} and prayer elsewhere.
+	 */
+	private List<ToDoubleFunction<Gear>> tieOrder()
+	{
+		if (tieOrder == null)
+		{
+			FillMode mode = settings.getFillMode();
+			ToDoubleFunction<Gear> prayer = fillMetric(FillMode.PRAYER);
+			ToDoubleFunction<Gear> defence = fillMetric(FillMode.DEFENCE);
+			tieOrder = mode == FillMode.DEFENCE || mode == FillMode.NONE && hardHitter()
+				? Arrays.asList(defence, prayer) : Arrays.asList(prayer, defence);
+		}
+		return tieOrder;
+	}
+
+	/**
+	 * Whether one of the target's attacks that armour can block (not typeless, not dragonfire) hits at least
+	 * {@link #HARD_HIT_SHARE} of your Hitpoints.
+	 */
+	private boolean hardHitter()
+	{
+		Map<String, Monster.MonsterAttack> attacks = monster.getAttackStyles();
+		if (attacks == null)
+			return false;
+		for (Map.Entry<String, Monster.MonsterAttack> e : attacks.entrySet())
+		{
+			Monster.MonsterAttack a = e.getValue();
+			if (a != null && !a.isTypeless() && !e.getKey().equals("dragonfire")
+				&& a.getMaxHit() >= HARD_HIT_SHARE * levels.getHitpoints())
+				return true;
+		}
+		return false;
 	}
 
 	/** The found equipment filled, with the kill's specials; null when it deals no damage. */
@@ -315,62 +387,73 @@ public class Optimizer
 
 	/**
 	 * What-if swaps for a found setup: up to {@code count} items {@code slot} could hold instead (a blowpipe's darts in
-	 * the ammo slot), each as the setup with it swapped in, its figure recalculated and its specials planned again, best
-	 * DPS first. The nearest above and below the item worn are chosen, half each while both sides have enough, ranked by
-	 * the ordinary attacks' DPS. Items the search couldn't own or afford are offered too; excluded items, requirements,
-	 * two-handed weapons, ammunition and the encounter's protection rules still apply, as does the Wilderness risk
-	 * limit. Items that change nothing, and copies as good as a cheaper one, are left out. A weapon swap keeps the
-	 * worn ammunition when it fits, else takes the best the search could use, and attacks with its best allowed style.
+	 * the ammo slot), each as the setup with it swapped in, its figure recalculated and its specials planned again. The
+	 * best by the ordinary attacks' DPS are chosen, ties going by {@link #tieCompare}. Items the search couldn't own or
+	 * afford are offered too; excluded items, requirements, two-handed weapons, ammunition and the encounter's
+	 * protection rules still apply, as does the Wilderness risk limit. Items with the worn one's DPS are listed too;
+	 * one tied with an item before it in DPS, prayer and defence is left out. A weapon swap keeps the worn ammunition
+	 * when it fits, else takes the best the search could use, and attacks with its best allowed style.
 	 *
-	 * <p>With a non-blank {@code search}, only the items whose names contain it that suit the setup's combat style, the
-	 * best {@code count} of them whichever side of the worn item they fall.
+	 * <p>With a non-blank {@code search}, every item for the slot whose name contains it, whatever its style.
 	 */
 	public List<Setup> swaps(Setup setup, Slot slot, int count, String search)
 	{
 		Combat cls = setup.getCombatClass();
 		bind(cls);
 		Outfit worn = setup.getLoadout();
-		double current = calculate(worn).getDps();
 		String query = search.trim().toLowerCase(Locale.ROOT);
-		List<Found> above = new ArrayList<>();
-		List<Found> below = new ArrayList<>();
+		List<Found> found = new ArrayList<>();
 		for (Gear item : swapCandidates(worn, slot, cls))
 		{
-			if (!query.isEmpty() && (!item.getName().toLowerCase(Locale.ROOT).contains(query) || !suits(item, cls)))
+			if (!item.getName().toLowerCase(Locale.ROOT).contains(query))
 				continue;
 			Outfit l = item == worn.get(slot) || item == worn.getLoadedAmmo() ? null : swapped(worn, slot, item, cls);
 			double score = l == null ? 0 : calculate(l).getDps();
-			if (score > 0 && Math.abs(score - current) > EPS)
-				(score > current ? above : below).add(new Found(l, score, cost(l)));
+			if (score > 0)
+				found.add(new Found(l, score, cost(l)));
 		}
-		above.sort(Comparator.comparingDouble(Found::getScore).thenComparingLong(Found::getCost));
-		below.sort(Comparator.comparingDouble((Found f) -> -f.getScore()).thenComparingLong(Found::getCost));
-		distinctScores(above);
-		distinctScores(below);
-		// A search shows its best matches: every better one first, from the best down.
-		if (!query.isEmpty())
-			Collections.reverse(above);
-		int fromAbove = Math.min(above.size(), query.isEmpty() ? Math.max(count / 2, count - below.size()) : count);
-		List<Found> chosen = new ArrayList<>(above.subList(0, fromAbove));
-		chosen.addAll(below.subList(0, Math.min(below.size(), count - fromAbove)));
+		found.sort(Comparator.comparingDouble((Found f) -> -f.getScore())
+			.thenComparing((a, b) -> tieCompare(a.getLoadout(), a.getCost(), b.getLoadout(), b.getCost())));
+		for (int i = found.size() - 1; i > 0 && query.isEmpty(); i--)
+		{
+			Found a = found.get(i - 1);
+			Found b = found.get(i);
+			if (Math.abs(a.getScore() - b.getScore()) <= EPS && tieCompare(a.getLoadout(), 0, b.getLoadout(), 0) == 0)
+				found.remove(i);
+		}
 		List<Setup> out = new ArrayList<>();
-		for (Found f : chosen)
+		for (Found f : found.subList(0, Math.min(Math.max(0, count), found.size())))
 			out.add(swapped(setup, f.getLoadout(), cls, slot));
-		out.sort(Comparator.comparingDouble((Setup r) -> -r.getDps().getDps()));
 		return out;
 	}
 
 	/**
-	 * Whether gear suits the combat style: nothing below zero for its attack, and some bonus for it unless the item has
-	 * none for any style (a prayer or defence piece). Melee armour has no place in a magic search.
+	 * {@code best} wearing {@code shown}'s item in every slot where that keeps its rates and calc-mode figure, so it
+	 * differs from the shown setup only where its own gear raises them; null when no slot changes. The weapon stays
+	 * best's, as does the ammunition unless both wield the same weapon.
 	 */
-	static boolean suits(Gear item, Combat cls)
+	public Setup keepingTies(Setup best, Setup shown)
 	{
-		int melee = Math.max(item.getStabBonus(), Math.max(item.getSlashBonus(), item.getCrushBonus()));
-		boolean[] offence = {melee > 0 || item.getMeleeStr() > 0, item.getRangedBonus() > 0 || item.getRangedStr() > 0,
-			item.getMagicBonus() > 0 || item.getMagicStr() > 0};
-		int attack = cls == Combat.MELEE ? melee : cls == Combat.RANGED ? item.getRangedBonus() : item.getMagicBonus();
-		return attack >= 0 && (offence[cls.ordinal()] || !(offence[0] || offence[1] || offence[2]));
+		Combat cls = best.getCombatClass();
+		bind(cls);
+		Outfit l = best.getLoadout().copy();
+		Outfit mine = shown.getLoadout();
+		Dps target = calculate(l);
+		boolean changed = false;
+		for (Slot slot : SLOTS)
+		{
+			Gear theirs = l.get(slot);
+			Gear item = mine.get(slot);
+			if (slot == Slot.WEAPON || theirs == item || slot == Slot.AMMO && l.getWeapon() != mine.getWeapon()
+				|| slot == Slot.SHIELD && l.getWeapon().isTwoHanded())
+				continue;
+			l.set(slot, item);
+			if (differs(target, calculate(l)) || !protectedSetup(l) || !withinWildernessRisk(l))
+				l.set(slot, theirs);
+			else
+				changed = true;
+		}
+		return changed ? swapped(best, l, cls, null) : null;
 	}
 
 	/** The per-class state {@link #optimize} sets, for recalculations outside a search. */
@@ -441,16 +524,6 @@ public class Optimizer
 		filled.remove(slot);
 		Specced specced = plansSpecials() ? special(l, cls, dps, Math.min(cost(l), cost(setup.getLoadout())), regen(l)) : null;
 		return result(cls, l, specced == null ? dps : specced.getResult(), filled, specced == null ? null : specced.getPlan());
-	}
-
-	/** Keeps the first of each run of equal scores: the cheapest, as the list is sorted by score then cost. */
-	private static void distinctScores(List<Found> ranked)
-	{
-		for (int i = ranked.size() - 1; i > 0; i--)
-		{
-			if (Math.abs(ranked.get(i).getScore() - ranked.get(i - 1).getScore()) <= EPS)
-				ranked.remove(i);
-		}
 	}
 
 	/** Counts finished steps against a total that may only shrink, so the reported fraction never falls. */
@@ -1696,18 +1769,14 @@ public class Optimizer
 	 */
 	private Set<Slot> fill(Outfit l)
 	{
-		boolean anyForced = settings.getLocks().values().stream().anyMatch(k -> k.getKind() == Lock.Kind.FILL);
-		if (settings.getFillMode() == FillMode.NONE && !anyForced)
-		{
-			return Collections.emptySet();
-		}
+		// Leaving slots empty, worn items are still swapped for others of the same DPS that come first in the tie order.
+		boolean tiesOnly = settings.getFillMode() == FillMode.NONE;
 		Gear weapon = l.getWeapon();
 		boolean firesAmmo = firesAmmoSlot(weapon);
 		Dps base = Calc.calculate(l, ctx);
-		double minDps = base.getDps() * (1 - Math.max(0, settings.getFillMarginPercent()) / 100) - EPS;
+		double minDps = base.getDps() * (1 - (tiesOnly ? 0 : Math.max(0, settings.getFillMarginPercent())) / 100) - EPS;
 		double basePrimary = primary(base);
-		ToDoubleFunction<Gear> metric = fillMetric(settings.getFillMode() == FillMode.NONE
-			? FillMode.DEFENCE : settings.getFillMode());
+		List<ToDoubleFunction<Gear>> order = tieOrder();
 
 		Set<Slot> filled = EnumSet.noneOf(Slot.class);
 		long curCost = cost(l);
@@ -1715,25 +1784,25 @@ public class Optimizer
 		{
 			Lock lock = settings.getLocks().get(slot);
 			boolean forced = lock != null && lock.getKind() == Lock.Kind.FILL;
+			boolean tie = tiesOnly && !forced;
+			Gear orig = l.get(slot);
 			if (slot == Slot.WEAPON || (slot == Slot.AMMO && firesAmmo) || (slot == Slot.SHIELD && weapon.isTwoHanded())
-				|| (lock != null && !forced) || (!forced && settings.getFillMode() == FillMode.NONE))
+				|| (lock != null && !forced) || tie && orig == null)
 			{
 				continue;
 			}
-			Gear orig = l.get(slot);
 			Gear bestItem = orig;
-			double bestMetric = orig == null ? 0 : metric.applyAsDouble(orig);
 			long bestCost = curCost;
 			long baseCost = curCost - itemCost(orig);
 			for (Gear cand : data.getItems(slot))
 			{
-				if (cand == orig || !usable(cand))
+				// A tie swap keeps every attack and strength bonus, so the specials hit no less either.
+				if (cand == orig || !usable(cand) || tie && !noWorseOffence(cand, orig))
 				{
 					continue;
 				}
-				double m = metric.applyAsDouble(cand);
 				long c = baseCost + itemCost(cand);
-				if (m < bestMetric - EPS || (Math.abs(m - bestMetric) <= EPS && c >= bestCost) || !withinBudget(c))
+				if (!ahead(order, cand, c, bestItem, bestCost) || !withinBudget(c))
 				{
 					continue;
 				}
@@ -1744,18 +1813,40 @@ public class Optimizer
 				if (acceptable && protectedSetup(l) && withinWildernessRisk(l))
 				{
 					bestItem = cand;
-					bestMetric = m;
 					bestCost = c;
 				}
 			}
 			l.set(slot, bestItem);
 			if (bestItem != orig)
 			{
-				filled.add(slot);
+				// A tie swap isn't a filled slot: pruning still takes it off if it adds nothing.
+				if (!tie)
+					filled.add(slot);
 				curCost = bestCost;
 			}
 		}
 		return filled;
+	}
+
+	/** Whether {@code a} comes before {@code b} in the tie order's bonuses (an empty slot has none), then in cost. */
+	private static boolean ahead(List<ToDoubleFunction<Gear>> order, Gear a, long cost, Gear b, long bCost)
+	{
+		for (ToDoubleFunction<Gear> bonus : order)
+		{
+			double d = (a == null ? 0 : bonus.applyAsDouble(a)) - (b == null ? 0 : bonus.applyAsDouble(b));
+			if (Math.abs(d) > EPS)
+				return d > 0;
+		}
+		return cost < bCost;
+	}
+
+	/** Every attack and strength bonus of {@code a} at least {@code b}'s. */
+	private static boolean noWorseOffence(Gear a, Gear b)
+	{
+		return a.getStabBonus() >= b.getStabBonus() && a.getSlashBonus() >= b.getSlashBonus()
+			&& a.getCrushBonus() >= b.getCrushBonus() && a.getRangedBonus() >= b.getRangedBonus()
+			&& a.getMagicBonus() >= b.getMagicBonus() && a.getMeleeStr() >= b.getMeleeStr()
+			&& a.getRangedStr() >= b.getRangedStr() && a.getMagicStr() >= b.getMagicStr();
 	}
 
 	// ------------------------------------------------------------ pruning

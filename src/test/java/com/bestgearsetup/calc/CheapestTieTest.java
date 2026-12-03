@@ -41,9 +41,10 @@ public class CheapestTieTest
 	@Test
 	public void effectGearAddingNothingDoesNotWinOnADearerFill() throws Exception
 	{
-		// Inquisitor's hauberk ties the plain body on score; its branch's dearer plain fill mustn't win.
+		// Inquisitor's hauberk ties the plain body on score; its branch's dearer plain fill mustn't win. The Torva
+		// platebody ties the fighter torso too and wins on its prayer bonus, not on price.
 		Setup r = best("eclipse moon (clone)", Combat.MELEE);
 		assertTrue(r.getLoadout().get(Slot.BODY).getName(), !r.getLoadout().get(Slot.BODY).getName().toLowerCase().startsWith("inquisitor"));
-		assertTrue(String.valueOf(r.getBuyCost()), r.getBuyCost() <= 85_199_437L);
+		assertTrue(String.valueOf(r.getBuyCost()), r.getBuyCost() <= 95_829_921L);
 	}
 }

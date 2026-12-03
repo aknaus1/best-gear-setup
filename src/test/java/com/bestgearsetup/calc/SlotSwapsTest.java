@@ -81,7 +81,7 @@ public class SlotSwapsTest
 	}
 
 	@Test
-	public void swapsRankTheNearestItemsAroundTheWornOne()
+	public void swapsListTheBestItemsForTheSlot()
 	{
 		Optimizer optimizer = optimizer(Style.Type.SLASH, sword, weakHelm, ownedHelm, boughtHelm, dearHelm, dearerCopy, bestHelm,
 			excludedHelm, unwearableHelm);
@@ -90,7 +90,7 @@ public class SlotSwapsTest
 		Dps before = found.getDps();
 
 		List<Setup> swaps = optimizer.swaps(found, Slot.HEAD, 4, "");
-		// Over budget above, owned below; the excluded and unwearable helms never, nor a copy as good as a cheaper one.
+		// Over budget above, owned below; the excluded and unwearable helms never, nor a copy tied with a cheaper one.
 		assertEquals(Arrays.asList(bestHelm, dearHelm, ownedHelm, weakHelm), items(swaps, Slot.HEAD));
 		for (int i = 1; i < swaps.size(); i++)
 		{
@@ -104,33 +104,75 @@ public class SlotSwapsTest
 		assertSame(boughtHelm, found.getLoadout().get(Slot.HEAD));
 		assertSame(before, found.getDps());
 
-		// An odd count gives the worse side the extra one; fewer on one side gives the other side more.
-		assertEquals(Arrays.asList(dearHelm, ownedHelm, weakHelm), items(optimizer.swaps(found, Slot.HEAD, 3, ""), Slot.HEAD));
+		// Fewer asked for keeps the best; more than there are lists them all.
+		assertEquals(Arrays.asList(bestHelm, dearHelm, ownedHelm), items(optimizer.swaps(found, Slot.HEAD, 3, ""), Slot.HEAD));
 		assertEquals(Arrays.asList(bestHelm, dearHelm, ownedHelm, weakHelm), items(optimizer.swaps(found, Slot.HEAD, 6, ""), Slot.HEAD));
-		List<Setup> two = optimizer.swaps(found, Slot.HEAD, 2, "");
-		assertEquals(Arrays.asList(dearHelm, ownedHelm), items(two, Slot.HEAD));
+		assertEquals(Arrays.asList(bestHelm, dearHelm), items(optimizer.swaps(found, Slot.HEAD, 2, ""), Slot.HEAD));
 	}
 
-	/** A search lists the best matching items for the tab's style, whichever side of the worn one they fall. */
 	@Test
-	public void searchedSwapsListTheBestMatchesThatSuitTheStyle()
+	public void swapsTiedOnDpsGoToPrayerThenDefenceThenPrice()
+	{
+		Gear prayerCopy = helm(212, "prayer copy", 30, 70_000_000);
+		prayerCopy.setPrayerBonus(3);
+		Optimizer optimizer = optimizer(Style.Type.SLASH, sword, ownedHelm, boughtHelm, dearHelm, dearerCopy, prayerCopy);
+		Setup found = optimizer.optimize(Combat.MELEE, () -> false, done -> { }).get(0);
+		// The dearer copy ties the dear helm in everything but price, so only the dear helm is listed.
+		assertEquals(Arrays.asList(prayerCopy, dearHelm, ownedHelm), items(optimizer.swaps(found, Slot.HEAD, 4, ""), Slot.HEAD));
+		// A search lists every match, ties in that order.
+		assertEquals(Arrays.asList(prayerCopy, dearHelm, dearerCopy, ownedHelm),
+			items(optimizer.swaps(found, Slot.HEAD, 10, "e"), Slot.HEAD));
+	}
+
+	@Test
+	public void bestInSlotKeepsTheShownItemsThatTieIt()
+	{
+		Gear ownedAmulet = item(600, "owned amulet", Slot.NECK);
+		ownedAmulet.setSlashBonus(5);
+		ownedAmulet.setPrice(1_000);
+		owned.add(ownedAmulet.getId());
+		Gear prayerAmulet = item(601, "prayer amulet", Slot.NECK);
+		prayerAmulet.setSlashBonus(5);
+		prayerAmulet.setPrayerBonus(2);
+		prayerAmulet.setPrice(50_000_000);
+		Gear[] items = {sword, boughtHelm, bestHelm, ownedAmulet, prayerAmulet};
+		Setup shown = optimizer(Style.Type.SLASH, items).optimize(Combat.MELEE, () -> false, done -> { }).get(0);
+		Game data = TestData.gameData(Arrays.asList(items), Collections.emptyList());
+		Optimizer bis = Optimizers.of(data, ctx, Limits.builder().mode(SearchMode.UNLIMITED).styles(EnumSet.of(Style.Type.SLASH))
+			.spellbooks(Collections.emptySet()).build(), id -> false, Gear::getPrice);
+		Setup best = bis.optimize(Combat.MELEE, () -> false, done -> { }).get(0);
+		assertSame(ownedAmulet, shown.getLoadout().get(Slot.NECK));
+		assertSame(prayerAmulet, best.getLoadout().get(Slot.NECK));
+
+		// The amulets tie, so the peek keeps the shown one; the best helm raises the DPS, so it stays.
+		Setup peek = bis.keepingTies(best, shown);
+		assertSame(ownedAmulet, peek.getLoadout().get(Slot.NECK));
+		assertSame(bestHelm, peek.getLoadout().get(Slot.HEAD));
+		assertEquals(best.getDps().getDps(), peek.getDps().getDps(), 1e-9);
+		assertNull(bis.keepingTies(best, best));
+	}
+
+	/** A search lists the best matching items for the slot, whatever their style or DPS. */
+	@Test
+	public void searchedSwapsListTheBestMatchesForTheSlot()
 	{
 		Gear mageHelm = helm(208, "mage helm", 0, 1_000);
 		mageHelm.setMagicBonus(6);
 		mageHelm.setMeleeStr(0);
 		Gear plateHelm = helm(209, "plate helm", 2, 1_000);
 		plateHelm.setMagicBonus(-6);
+		Gear equalHelm = helm(211, "equal helm", 12, 9_000);
 		Optimizer optimizer = optimizer(Style.Type.SLASH, sword, weakHelm, ownedHelm, boughtHelm, dearHelm, bestHelm, mageHelm,
-			plateHelm);
+			plateHelm, equalHelm);
 		Setup found = optimizer.optimize(Combat.MELEE, () -> false, done -> { }).get(0);
 		assertEquals(Arrays.asList(bestHelm, dearHelm), items(optimizer.swaps(found, Slot.HEAD, 2, " HELM"), Slot.HEAD));
 		assertEquals(Collections.singletonList(weakHelm), items(optimizer.swaps(found, Slot.HEAD, 4, "weak"), Slot.HEAD));
-		// Melee: a magic helm has nothing for it; a plate helm's negative magic bonus doesn't matter here.
-		assertTrue(optimizer.swaps(found, Slot.HEAD, 4, "mage").isEmpty());
+		// Any style: a magic helm in a melee setup is listed too.
+		assertEquals(Collections.singletonList(mageHelm), items(optimizer.swaps(found, Slot.HEAD, 4, "mage"), Slot.HEAD));
 		assertEquals(Collections.singletonList(plateHelm), items(optimizer.swaps(found, Slot.HEAD, 4, "plate"), Slot.HEAD));
-		assertTrue(Optimizer.suits(mageHelm, Combat.MAGIC));
-		assertTrue(!Optimizer.suits(plateHelm, Combat.MAGIC));
-		assertTrue(Optimizer.suits(item(210, "holy symbol", Slot.NECK), Combat.MAGIC));
+		// Same DPS as the worn helm: listed too, searched for or not.
+		assertEquals(Collections.singletonList(equalHelm), items(optimizer.swaps(found, Slot.HEAD, 4, "equal"), Slot.HEAD));
+		assertTrue(items(optimizer.swaps(found, Slot.HEAD, 10, ""), Slot.HEAD).contains(equalHelm));
 	}
 
 	@Test
@@ -148,7 +190,8 @@ public class SlotSwapsTest
 		// swaps show and are ranked by.
 		List<Setup> swaps = Optimizers.of(TestData.gameData(Arrays.asList(sword, weakHelm, ownedHelm, accurateHelm),
 			Collections.emptyList()), tough, maxHit, owned::contains, Gear::getPrice).swaps(found, Slot.HEAD, 4, "");
-		assertEquals(Arrays.asList(accurateHelm, ownedHelm), items(swaps, Slot.HEAD));
+		// The weak helm adds nothing over the empty slot worn: listed last, at the same DPS.
+		assertEquals(Arrays.asList(accurateHelm, ownedHelm, weakHelm), items(swaps, Slot.HEAD));
 		assertTrue(swaps.get(0).getDps().getMaxHit() < swaps.get(1).getDps().getMaxHit());
 		assertTrue(swaps.get(1).getDps().getDps() > found.getDps().getDps());
 	}
