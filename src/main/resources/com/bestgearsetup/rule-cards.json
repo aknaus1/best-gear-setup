@@ -1,0 +1,53 @@
+{
+  "_comment": "The words on the Rules editor's cards, by card key (also the section's setName prefix). 'title' heads the card, 'tip' (optional) replaces its expand / collapse hover, 'hint' explains it, 'empty' shows while it lists no rules and 'clear' labels the button that clears several. 'caption' heads its search, named 'search' + Search, with its 'placeholder' and hover 'tooltip'.",
+  "locks": {
+    "title": "Locked items",
+    "hint": "Always use an item, or keep a slot empty or filled. Right-click an item in a result for more.",
+    "caption": "Add a lock",
+    "search": "lock",
+    "placeholder": "Search items to lock...",
+    "tooltip": "Find an item to lock its slot to",
+    "empty": "No locks.",
+    "clear": "Clear locks"
+  },
+  "exclusions": {
+    "title": "Excluded items",
+    "hint": "Never used in a setup or as a boost. Right-click an item or potion in a result to exclude it.",
+    "caption": "Exclude an item",
+    "search": "exclude",
+    "placeholder": "Search items to exclude...",
+    "tooltip": "Find an item the search should never use",
+    "empty": "No excluded items.",
+    "clear": "Clear exclusions"
+  },
+  "forcedSpells": {
+    "title": "Allowed spells",
+    "tip": "Only these spells; powered staves and salamanders still work",
+    "hint": "Only these spells are cast. Powered staves and salamanders are still used.",
+    "caption": "Allow a spell",
+    "search": "forcedSpells",
+    "placeholder": "Search spells to allow...",
+    "tooltip": "Find a spell to always cast",
+    "empty": "No allowed spells",
+    "clear": "Clear allowed spells"
+  },
+  "blockedSpells": {
+    "title": "Excluded spells",
+    "hint": "Never cast these spells.",
+    "caption": "Exclude a spell",
+    "search": "blockedSpells",
+    "placeholder": "Search spells to exclude...",
+    "tooltip": "Find a spell the search should never cast",
+    "empty": "No excluded spells",
+    "clear": "Clear excluded spells"
+  },
+  "extraOwnedItems": {
+    "title": "Extra owned items",
+    "hint": "For items the plugin can't see, e.g. on another account.",
+    "caption": "Mark an item as owned",
+    "search": "owned",
+    "placeholder": "Search items you own...",
+    "tooltip": "Find an item to mark as owned",
+    "empty": "None marked."
+  }
+}
