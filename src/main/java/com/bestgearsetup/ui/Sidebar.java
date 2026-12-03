@@ -19,6 +19,7 @@ import net.runelite.client.ui.*;
 import net.runelite.client.ui.components.IconTextField;
 import net.runelite.client.util.LinkBrowser;
 import okhttp3.HttpUrl;
+import static com.bestgearsetup.ui.Controls.*;
 
 public class Sidebar extends PluginPanel
 {
@@ -130,14 +131,14 @@ public class Sidebar extends PluginPanel
 		title.setForeground(Color.WHITE);
 		JPanel titleRow = darkPanel(new BorderLayout());
 		titleRow.add(title, BorderLayout.CENTER);
-		Controls.badge(filterBadge);
+		badge(filterBadge);
 		filterBadge.setToolTipText("Bosses only; click to search all monsters");
 		filterBadge.addActionListener(e -> allButton.doClick());
 		tour = new Tour(cards, this::openEditor, () -> plugin.setConfig(Options.GUIDE_KEY, true),
 			progressRow::isVisible, plugin::pluginOn);
 		JButton help = new JButton("?");
 		help.setName("guideButton");
-		Controls.ghost(help);
+		ghost(help);
 		help.setToolTipText("Getting started guide");
 		help.addActionListener(e -> showGuide(!tour.isVisible()));
 		JPanel badges = clearPanel(new BorderLayout(4, 0));
@@ -179,7 +180,7 @@ public class Sidebar extends PluginPanel
 		}
 		// The search filter is a persistent plugin preference; these buttons are never shown and only hold its state.
 
-		Controls.search(searchField, PANEL_WIDTH - 16, "Search monsters...", this::updateSuggestions);
+		search(searchField, PANEL_WIDTH - 16, "Search monsters...", this::updateSuggestions);
 		searchField.setName("search");
 		searchField.setEnabled(false);
 		searchField.addActionListener(e ->
@@ -268,8 +269,8 @@ public class Sidebar extends PluginPanel
 					.build().toString());
 			}
 		});
-		Controls.wiki(wikiButton);
-		Controls.label(wikiButton, "wikiLabel");
+		wiki(wikiButton);
+		label(wikiButton, "wikiLabel");
 		targetRow.add(wikiButton, BorderLayout.EAST);
 		content.add(left(targetRow));
 		content.add(spacer(6));
@@ -278,8 +279,8 @@ public class Sidebar extends PluginPanel
 		column(settings);
 		modeBox.setFocusable(false);
 		modeBox.setName("mode");
-		Controls.field(modeBox);
-		JLabel modeLabel = Controls.caption("Gear source");
+		field(modeBox);
+		JLabel modeLabel = caption("Gear source");
 		modeLabel.setLabelFor(modeBox);
 		modeLabel.setBorder(new EmptyBorder(0, 0, 2, 0));
 		settings.add(left(modeLabel));
@@ -301,16 +302,16 @@ public class Sidebar extends PluginPanel
 
 		budgetRow.setBorder(new EmptyBorder(4, 0, 0, 0));
 		budgetRow.setAlignmentX(LEFT_ALIGNMENT);
-		JLabel budgetLabel = Controls.caption("Budget");
+		JLabel budgetLabel = caption("Budget");
 		budgetLabel.setLabelFor(budgetField);
 		budgetRow.add(budgetLabel, BorderLayout.WEST);
 		budgetField.setToolTipText("e.g. 750k, 50m, 1.2b");
-		Controls.field(budgetField);
-		Controls.placeholder(budgetField, "e.g. 50m");
+		field(budgetField);
+		placeholder(budgetField, "e.g. 50m");
 		onCommit(budgetField, this::commitBudget);
 		budgetRow.add(budgetField, BorderLayout.CENTER);
-		Controls.secondary(useGpButton);
-		Controls.label(useGpButton, "gpLabel");
+		secondary(useGpButton);
+		label(useGpButton, "gpLabel");
 		useGpButton.setMargin(new Insets(1, 6, 1, 6));
 		useGpButton.setFocusable(false);
 		useGpButton.addActionListener(e ->
@@ -333,8 +334,8 @@ public class Sidebar extends PluginPanel
 		// Picking a target or changing a setting already searches; this catches up with new gear, levels and prices.
 		findButton.setToolTipText("Re-run with your current gear, levels and prices");
 		findButton.setFocusable(false);
-		Controls.primary(findButton);
-		Controls.label(findButton, "searchLabel");
+		primary(findButton);
+		label(findButton, "searchLabel");
 		findButton.addActionListener(e ->
 		{
 			if (modeBox.getSelectedItem() == SearchMode.BUDGET) { commitBudget(); }
@@ -345,8 +346,8 @@ public class Sidebar extends PluginPanel
 			}
 		});
 		clearSearchButton.setName("clearSearch");
-		Controls.secondary(clearSearchButton);
-		Controls.label(clearSearchButton, "clearLabel");
+		secondary(clearSearchButton);
+		label(clearSearchButton, "clearLabel");
 		clearSearchButton.setFocusable(false);
 		clearSearchButton.setToolTipText("Clear target, results, highlights and bank layout");
 		clearSearchButton.addActionListener(e -> plugin.clearGearSearch());
@@ -361,9 +362,9 @@ public class Sidebar extends PluginPanel
 		cell.weightx = 1;
 		cell.fill = GridBagConstraints.HORIZONTAL;
 		fightButton.setName("fightEditorButton");
-		Controls.label(fightButton, "assumptionsLabel");
-		Controls.label(gearButton, "rulesLabel");
-		Controls.label(settingsButton, "settingsLabel");
+		label(fightButton, "assumptionsLabel");
+		label(gearButton, "rulesLabel");
+		label(settingsButton, "settingsLabel");
 		gearButton.setName("gearEditorButton");
 		settingsButton.setName("settingsButton");
 		JButton[] buttons = {fightButton, gearButton, settingsButton};
@@ -372,7 +373,7 @@ public class Sidebar extends PluginPanel
 			JButton action = buttons[i];
 			String key = EDITORS[i];
 			action.addActionListener(e -> { editorOrigin = action; openEditor(key); });
-			Controls.secondary(action);
+			secondary(action);
 			action.setMargin(new Insets(3, 0, 3, 0));
 			actions.add(action, cell);
 			cell.insets = new Insets(0, 4, 0, 0);
@@ -385,13 +386,13 @@ public class Sidebar extends PluginPanel
 		content.add(left(ownedLabel));
 
 		statusLabel.setFont(FontManager.getRunescapeSmallFont());
-		Controls.ownColours(statusLabel);
+		ownColours(statusLabel);
 		setStatus("Loading bundled Wiki data...");
 		content.add(left(statusLabel));
 		progressBar.setName("searchProgress");
 		progressBar.setStringPainted(true);
 		progressBar.setFont(FontManager.getRunescapeSmallFont());
-		Controls.themed(progressBar, "progress");
+		themed(progressBar, "progress");
 		progressBar.setBackground(ColorScheme.DARKER_GRAY_COLOR);
 		progressBar.setBorder(new EmptyBorder(0, 0, 0, 0));
 		progressBar.setPreferredSize(new Dimension(0, 14));
@@ -412,7 +413,7 @@ public class Sidebar extends PluginPanel
 		addEditor("Settings", settingsPanel, "settings");
 
 		syncFromConfig();
-		Controls.restyle(this);
+		restyle(this);
 	}
 
 	/** Saves a choice the player made; a choice shown from the saved settings isn't saved again. */
@@ -485,7 +486,7 @@ public class Sidebar extends PluginPanel
 			super.paintComponent(g);
 			if (marked)
 			{
-				Controls.dot(g, this);
+				dot(g, this);
 			}
 		}
 	}
@@ -493,10 +494,10 @@ public class Sidebar extends PluginPanel
 	/** A captioned drop-down, hidden until the target offers a choice. */
 	private static JPanel choiceRow(JPanel row, JComboBox<?> box, String caption, String tooltip)
 	{
-		JLabel label = Controls.caption(caption);
+		JLabel label = caption(caption);
 		label.setLabelFor(box);
 		box.setFocusable(false);
-		Controls.field(box);
+		field(box);
 		box.setToolTipText(tooltip);
 		row.add(label, BorderLayout.NORTH);
 		row.add(box, BorderLayout.CENTER);
@@ -510,11 +511,11 @@ public class Sidebar extends PluginPanel
 		editor.setName(key + "Editor");
 		JButton back = new JButton();
 		back.setName(key + "Back");
-		Controls.secondary(back);
-		Controls.label(back, "backLabel");
-		Controls.builtFont(back, Controls.plain(FontManager.getRunescapeFont()));
+		secondary(back);
+		label(back, "backLabel");
+		builtFont(back, plain(FontManager.getRunescapeFont()));
 		back.setHorizontalAlignment(SwingConstants.LEFT);
-		back.setIcon(new Controls.Chevron(Controls.Chevron.LEFT, "accent"));
+		back.setIcon(new Chevron(Chevron.LEFT, "accent"));
 		back.setIconTextGap(6);
 		editorBackButtons.put(key, back);
 		back.addActionListener(e ->
@@ -541,7 +542,7 @@ public class Sidebar extends PluginPanel
 		view.setBackground(ColorScheme.DARK_GRAY_COLOR);
 		view.add(body, BorderLayout.NORTH);
 		JScrollPane scroll = new JScrollPane(view);
-		Controls.themed(scroll, "scroll");
+		themed(scroll, "scroll");
 		scroll.setBorder(null);
 		scroll.getVerticalScrollBar().setUnitIncrement(16);
 		scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
@@ -664,7 +665,7 @@ public class Sidebar extends PluginPanel
 		if (data == null)
 		{
 			JButton retry = new JButton("Retry");
-			Controls.secondary(retry);
+			secondary(retry);
 			retry.addActionListener(e ->
 			{
 				resultsPanel.removeAll();
@@ -675,7 +676,7 @@ public class Sidebar extends PluginPanel
 			resultsPanel.removeAll();
 			resultView = null;
 			resultsPanel.add(left(retry));
-			Controls.restyle(resultsPanel);
+			restyle(resultsPanel);
 			resultsPanel.revalidate();
 		}
 	}
@@ -692,7 +693,7 @@ public class Sidebar extends PluginPanel
 		showVersions(null, null);
 		searchField.setText("");
 		suggestions.removeAll();
-		Controls.outlineList(suggestions);
+		outlineList(suggestions);
 		noMatches.setVisible(false);
 		monsterLabel.setText("");
 		monsterLabel.setToolTipText(null);
@@ -722,7 +723,7 @@ public class Sidebar extends PluginPanel
 		fightOptions.setTarget(monster);
 		reloadSeenChanges();
 		suggestions.removeAll();
-		Controls.outlineList(suggestions);
+		outlineList(suggestions);
 		suggestions.revalidate();
 		noMatches.setVisible(false);
 		monsterLabel.setText("<html><div style='width:120px'><b>" + escape(monster.getDisplayName())
@@ -820,7 +821,7 @@ public class Sidebar extends PluginPanel
 		showStatus(message);
 		resultsPanel.removeAll();
 		resultView = null;
-		Controls.restyle(resultsPanel);
+		restyle(resultsPanel);
 		resultsPanel.revalidate();
 		resultsPanel.repaint();
 	}
@@ -923,8 +924,8 @@ public class Sidebar extends PluginPanel
 			JPanel details = darkPanel(new BorderLayout());
 			JButton toggle = new JButton("Search details");
 			toggle.setFocusable(false);
-			Controls.ghost(toggle);
-			toggle.setIcon(Controls.Chevron.fold(false));
+			ghost(toggle);
+			toggle.setIcon(Chevron.fold(false));
 			toggle.setIconTextGap(6);
 			JLabel notes = small(html(detailLines.stream().map(Sidebar::escape)
 				.collect(Collectors.joining("<br>"))), ColorScheme.LIGHT_GRAY_COLOR);
@@ -935,12 +936,12 @@ public class Sidebar extends PluginPanel
 			toggle.addActionListener(e ->
 			{
 				notes.setVisible(!notes.isVisible());
-				toggle.setIcon(Controls.Chevron.fold(notes.isVisible()));
+				toggle.setIcon(Chevron.fold(notes.isVisible()));
 				resultsPanel.revalidate();
 			});
 			resultsPanel.add(left(details));
 		}
-		Controls.restyle(resultsPanel);
+		restyle(resultsPanel);
 		resultsPanel.revalidate();
 		resultsPanel.repaint();
 	}
@@ -980,7 +981,7 @@ public class Sidebar extends PluginPanel
 	/** Shows the panel in the current {@link Theme}: buttons are re-styled and the result boxes rebuilt. */
 	public void applyTheme()
 	{
-		Controls.restyle(this);
+		restyle(this);
 		tour.relabel();
 		statusLabel.setForeground(statusError ? ERROR_COLOR : Theme.color("muted"));
 		if (assumptionWarnings != null)
@@ -1084,8 +1085,8 @@ public class Sidebar extends PluginPanel
 			noMatches.setToolTipText(hiddenByFilter ? "Click to search all monsters" : null);
 		}
 		noMatches.setVisible(none);
-		Controls.outlineList(suggestions);
-		Controls.restyle(suggestions);
+		outlineList(suggestions);
+		restyle(suggestions);
 		suggestions.revalidate();
 		suggestions.repaint();
 		revalidate();
@@ -1186,7 +1187,7 @@ public class Sidebar extends PluginPanel
 	/** A check box in the small white font, on whatever holds it. */
 	static void smallCheckBox(JCheckBox box)
 	{
-		Controls.checkBox(box);
+		checkBox(box);
 		box.setOpaque(false);
 		box.setForeground(Color.WHITE);
 		box.setFont(FontManager.getRunescapeSmallFont());
