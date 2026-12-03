@@ -600,27 +600,27 @@ class ResultView extends JPanel
 		String max = d.getMaxHit() + (d.getMaxHitDetail() == null ? "" : " (" + d.getMaxHitDetail() + ")");
 		double ttk = d.getPrimaryDps() > 0 ? results.getStartingHitpoints() / d.getPrimaryDps() : 0;
 		boolean area = d.getTargetsHit() > 1;
-		line(box, "<b>" + (area ? "Total DPS: " : "DPS: ") + fmt(d.getDps(), 2) + "</b>", null, null);
+		line(box, "<b>" + (area ? "Total DPS: " : "DPS: ") + fmt(d.getDps(), 2) + "</b>");
 		if (thrall != null)
 		{
 			line(box, "Incl. thrall: +" + fmt(thrall.getDps(), 2), "thrallDps",
 				thrall.displayName(thrallType()) + ": max " + thrall.getMaxHit() + ", always hits");
 		}
 		String maxText = (area ? "Primary max: " : "Max hit: ") + max;
-		JLabel maxHit = line(box, maxText, null, null);
+		JLabel maxHit = line(box, maxText);
 		if (d.getMaxHitDetail() != null)
 		{
 			// A fixed width gives the long note its wrapped height; an unsized label only reports one line
 			maxHit.setText(Sidebar.html(maxText, STAT_WRAP_WIDTH));
 		}
-		line(box, "Accuracy: " + fmt(d.getAccuracy() * 100, 1) + "%", null, null);
-		line(box, (area ? "Avg attack: " : "Avg hit: ") + fmt(d.getAverageHit(), 2), null, null);
-		line(box, "Speed: " + fmt(d.getExpectedSpeedTicks() * 0.6, 2) + "s", null, null);
+		line(box, "Accuracy: " + fmt(d.getAccuracy() * 100, 1) + "%");
+		line(box, (area ? "Avg attack: " : "Avg hit: ") + fmt(d.getAverageHit(), 2));
+		line(box, "Speed: " + fmt(d.getExpectedSpeedTicks() * 0.6, 2) + "s");
 		line(box, "TTK: ~" + fmt(ttk, ttk < 9.95 ? 1 : 0) + "s", null, "Enemy hitpoints / DPS, ignoring overkill");
 		if (area)
 		{
-			line(box, "Primary DPS: " + fmt(d.getPrimaryDps(), 2), null, null);
-			line(box, "Enemies hit: " + d.getTargetsHit(), null, null);
+			line(box, "Primary DPS: " + fmt(d.getPrimaryDps(), 2));
+			line(box, "Enemies hit: " + d.getTargetsHit());
 		}
 		double kph = results.getMonster().getHitpoints() > 0 ? d.getDps() * 3600 / results.getMonster().getHitpoints() : 0;
 		line(box, "Est. KPH: " + fmt(kph, 1), null, "DPS / enemy HP; continuous combat, no downtime");
@@ -1156,6 +1156,11 @@ class ResultView extends JPanel
 		JPanel row = Sidebar.darkPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
 		row.add(c);
 		return Sidebar.left(row);
+	}
+
+	private static JLabel line(JPanel box, String html)
+	{
+		return line(box, html, null, null);
 	}
 
 	/** Adds a statistics line under the last, with its test name and hover text when not null. */
