@@ -16,6 +16,9 @@ public class Gear
 {
 	/** Historical Leagues rewards, by name; Gson skips static fields. */
 	private static final Names.NameList LEAGUE_EQUIPMENT = Names.list("league equipment");
+	/** Deadman item ids that are main-game cosmetics, and blighted Deadman weapons named without the suffix. */
+	private static final Names.NameList MAIN_GAME_DEADMAN = Names.list("main-game deadman item ids");
+	private static final Names.NameList BLIGHTED_DEADMAN = Names.list("blighted deadman item ids");
 
 	private int id;
 	private String name;
@@ -162,40 +165,13 @@ public class Gear
 
 	private boolean dmmEquipmentUncached()
 	{
-		switch (id)
+		// Armageddon reward cosmetics are named "(Deadman)" but usable on main-game worlds.
+		if (MAIN_GAME_DEADMAN.matches(String.valueOf(id)))
 		{
-			// Armageddon reward cosmetics: named "(Deadman)" but usable on main-game worlds.
-			case ItemID.DEADMAN_AGS:
-			case ItemID.DEADMAN_VOIDWAKER:
-			case ItemID.DEADMAN_NIGHTMARE_STAFF_VOLATILE:
-			case ItemID.DEADMAN_DARKBOW:
-			case ItemID.DEADMAN_MA2_ZAMORAK_CAPE:
-			case ItemID.DEADMAN_MA2_GUTHIX_CAPE:
-			case ItemID.DEADMAN_MA2_SARADOMIN_CAPE:
-				return false;
-			default:
-				break;
+			return false;
 		}
 		String lower = getName().toLowerCase(Locale.ROOT);
-		if (lower.contains("(dmm)") || lower.contains("(deadman)"))
-		{
-			return true;
-		}
-		switch (id)
-		{
-			case ItemID.DEADMAN_BLIGHTED_VOIDWAKER:
-			case ItemID.DEADMAN_BLIGHTED_DRAGON_CLAWS:
-			case ItemID.DEADMAN_BLIGHTED_AGS:
-			case ItemID.DEADMAN_BLIGHTED_TWISTED_BOW:
-			case ItemID.DEADMAN_BLIGHTED_SCYTHE_OF_VITUR:
-			case ItemID.DEADMAN_BLIGHTED_SCYTHE_OF_VITUR_UNCHARGED:
-			case ItemID.DEADMAN_BLIGHTED_TUMEKENS_SHADOW:
-			case ItemID.DEADMAN_BLIGHTED_DARK_BOW:
-			case ItemID.DEADMAN_BLIGHTED_VOLATILE_STAFF:
-				return true;
-			default:
-				return false;
-		}
+		return lower.contains("(dmm)") || lower.contains("(deadman)") || BLIGHTED_DEADMAN.matches(String.valueOf(id));
 	}
 
 	/** Bounty Hunter variants, including the untagged blighted Vesta's longsword. */

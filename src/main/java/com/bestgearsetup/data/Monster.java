@@ -8,7 +8,7 @@ import lombok.Data;
  * Full monster stats from the bundled Wiki snapshot.
  */
 @Data
-public class Monster
+public class Monster implements Cloneable
 {
 	private int id;
 	private String name;
@@ -79,43 +79,14 @@ public class Monster
 	/** Shallow copy, used to apply stat drains without touching the cached monster. */
 	public Monster copy()
 	{
-		Monster m = new Monster();
-		m.id = id;
-		m.name = name;
-		m.combatLevel = combatLevel;
-		m.hitpoints = hitpoints;
-		m.attackLevel = attackLevel;
-		m.strengthLevel = strengthLevel;
-		m.defenceLevel = defenceLevel;
-		m.defenceFloor = defenceFloor;
-		m.immuneThrall = immuneThrall;
-		m.immunePoison = immunePoison;
-		m.immuneVenom = immuneVenom;
-		m.poisons = poisons;
-		m.magicLevel = magicLevel;
-		m.rangedLevel = rangedLevel;
-		m.magicAttackBonus = magicAttackBonus;
-		m.defStab = defStab;
-		m.defSlash = defSlash;
-		m.defCrush = defCrush;
-		m.defMagic = defMagic;
-		m.defRanged = defRanged;
-		m.defLight = defLight;
-		m.defHeavy = defHeavy;
-		m.weaknessType = weaknessType;
-		m.weakness = weakness;
-		m.flatArmour = flatArmour;
-		m.demonbaneVulnerability = demonbaneVulnerability;
-		m.size = size;
-		m.task = task;
-		m.boss = boss;
-		m.attributes = attributes;
-		m.attackStyles = attackStyles;
-		m.attributeAnswers = attributeAnswers;
-		m.lowerName = lowerName;
-		m.phase = phase;
-		m.toaRaidLevel = toaRaidLevel;
-		return m;
+		try
+		{
+			return (Monster) clone();
+		}
+		catch (CloneNotSupportedException e)
+		{
+			throw new IllegalStateException(e);
+		}
 	}
 
 	public String getName()
