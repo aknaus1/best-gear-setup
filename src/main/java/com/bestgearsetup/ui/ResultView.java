@@ -987,12 +987,9 @@ class ResultView extends JPanel
 			plugin.getExcluded()::contains);
 		if (cure != null)
 		{
-			JLabel icon = itemIcon(cure.getIds().get(0), 34, cure.getName() + " (the target "
+			JLabel icon = boostIcon(cure.getIds().get(0), cure.getName(), cure.getName() + " (the target "
 				+ ("venom".equals(results.getMonster().getPoisons()) ? "envenoms" : "poisons") + " you)");
 			icon.setName("cureIcon");
-			int id = cure.getIds().get(0);
-			icon.setComponentPopupMenu(ItemMenus.withFieldGuide(ItemMenus.of("Exclude " + cure.getName(),
-				() -> plugin.setExcluded(id, true)), id, plugin));
 			boosts.add(icon);
 		}
 		row.add(boosts);
