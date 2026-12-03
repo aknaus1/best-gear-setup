@@ -32,7 +32,7 @@ the Plugin Hub.
 - Archive Guardian prayer advice from the Fractured Archive strategy page, replacing the generated "Melee only" rows:
   flying, Protect from Missiles against its ranged rocks at the tank (which also hit players on the tank's side and
   the opposite side), then Protect from Magic against the enraged hyper beam, split between players in its line;
-  grounded, none needed, as it doesn't attack you.
+  grounded, Protect from Melee against its lashing vines (up to 20, about 11 through the prayer).
 - Prayer advice for the rest of the Fractured Archive (Dreadnoth, Moia, Xarth, the Dagon'hai
   and Ocellus had none; the Smorks had a generated fallback): the Smorks, Missiles or Magic after seeing which is
   coming; Dreadnoth, Melee for his slam with a flick to Missiles for the ranged attack he sends out on landing; Moia,
