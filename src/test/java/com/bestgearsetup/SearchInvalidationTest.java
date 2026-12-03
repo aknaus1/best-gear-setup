@@ -183,8 +183,8 @@ public class SearchInvalidationTest
 		};
 		plugin.ownedItems = owned;
 		plugin.searchMode = SearchMode.INVENTORY_ONLY;
-		plugin.searchOwned = owned.snapshot(SearchMode.INVENTORY_ONLY);
-		plugin.searchQuantities = owned.quantitySnapshot(SearchMode.INVENTORY_ONLY);
+		plugin.searchOwned = owned.capture(SearchMode.INVENTORY_ONLY).getIds();
+		plugin.searchQuantities = owned.capture(SearchMode.INVENTORY_ONLY).getQuantities();
 		plugin.lastSearched = new Summary();
 		plugin.gearIds = ids(4151, 11840);
 

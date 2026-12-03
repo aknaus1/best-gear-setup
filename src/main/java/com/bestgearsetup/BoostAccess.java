@@ -18,32 +18,26 @@ import net.runelite.client.game.ItemVariationMapping;
 final class BoostAccess
 {
 	/** Divine variants, keyed by the ordinary potion's 4-dose id in the bundled potion table. */
-	private static final Map<Integer, Integer> DIVINE = new HashMap<>();
+	private static final Map<Integer, Integer> DIVINE = Map.of(ItemID._4DOSE2COMBAT, ItemID._4DOSEDIVINECOMBAT,
+		ItemID._4DOSE2ATTACK, ItemID._4DOSEDIVINEATTACK,
+		ItemID._4DOSE2STRENGTH, ItemID._4DOSEDIVINESTRENGTH,
+		ItemID._4DOSERANGERSPOTION, ItemID._4DOSEDIVINERANGE,
+		ItemID._4DOSE1MAGIC, ItemID._4DOSEDIVINEMAGIC,
+		ItemID._4DOSEBATTLEMAGE, ItemID._4DOSEDIVINEBATTLEMAGE,
+		ItemID._4DOSEBASTION, ItemID._4DOSEDIVINEBASTION);
 	/**
 	 * Potions that give the same boost, keyed like {@link #DIVINE}: a (super) combat potion is an attack and a
 	 * strength potion in one.
 	 */
-	private static final Map<Integer, List<Integer>> SAME_BOOST = new HashMap<>();
+	private static final Map<Integer, List<Integer>> SAME_BOOST = Map.of(
+		ItemID._4DOSE2ATTACK, List.of(ItemID._4DOSE2COMBAT),
+		ItemID._4DOSE2STRENGTH, List.of(ItemID._4DOSE2COMBAT),
+		ItemID._4DOSE2COMBAT, List.of(ItemID._4DOSE2ATTACK, ItemID._4DOSE2STRENGTH),
+		ItemID._4DOSE1ATTACK, List.of(ItemID._4DOSECOMBAT),
+		ItemID.STRENGTH4, List.of(ItemID._4DOSECOMBAT),
+		ItemID._4DOSECOMBAT, List.of(ItemID._4DOSE1ATTACK, ItemID.STRENGTH4));
 	/** Boosts that cannot be bought. */
-	private static final Set<Integer> UNTRADEABLE = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-		ItemID.IMBUED_HEART, ItemID.SATURATED_HEART)));
-
-	static
-	{
-		DIVINE.put(ItemID._4DOSE2COMBAT, ItemID._4DOSEDIVINECOMBAT);
-		DIVINE.put(ItemID._4DOSE2ATTACK, ItemID._4DOSEDIVINEATTACK);
-		DIVINE.put(ItemID._4DOSE2STRENGTH, ItemID._4DOSEDIVINESTRENGTH);
-		DIVINE.put(ItemID._4DOSERANGERSPOTION, ItemID._4DOSEDIVINERANGE);
-		DIVINE.put(ItemID._4DOSE1MAGIC, ItemID._4DOSEDIVINEMAGIC);
-		DIVINE.put(ItemID._4DOSEBATTLEMAGE, ItemID._4DOSEDIVINEBATTLEMAGE);
-		DIVINE.put(ItemID._4DOSEBASTION, ItemID._4DOSEDIVINEBASTION);
-		SAME_BOOST.put(ItemID._4DOSE2ATTACK, Collections.singletonList(ItemID._4DOSE2COMBAT));
-		SAME_BOOST.put(ItemID._4DOSE2STRENGTH, Collections.singletonList(ItemID._4DOSE2COMBAT));
-		SAME_BOOST.put(ItemID._4DOSE2COMBAT, Arrays.asList(ItemID._4DOSE2ATTACK, ItemID._4DOSE2STRENGTH));
-		SAME_BOOST.put(ItemID._4DOSE1ATTACK, Collections.singletonList(ItemID._4DOSECOMBAT));
-		SAME_BOOST.put(ItemID.STRENGTH4, Collections.singletonList(ItemID._4DOSECOMBAT));
-		SAME_BOOST.put(ItemID._4DOSECOMBAT, Arrays.asList(ItemID._4DOSE1ATTACK, ItemID.STRENGTH4));
-	}
+	private static final Set<Integer> UNTRADEABLE = Set.of(ItemID.IMBUED_HEART, ItemID.SATURATED_HEART);
 
 	private BoostAccess()
 	{

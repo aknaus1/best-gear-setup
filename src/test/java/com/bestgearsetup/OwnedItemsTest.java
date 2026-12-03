@@ -194,18 +194,18 @@ public class OwnedItemsTest
 		owned.worn = Collections.singletonMap(ItemID.AMULET_OF_GLORY_4, 1L);
 		owned.rebuild();
 
-		Set<Integer> carried = owned.snapshot(SearchMode.INVENTORY_ONLY);
+		Set<Integer> carried = owned.capture(SearchMode.INVENTORY_ONLY).getIds();
 		assertFalse(carried.contains(ItemID.ABYSSAL_WHIP));
 		assertTrue(carried.contains(9242));
 		// Charge variants are expanded the same way as for the full snapshot.
 		assertTrue(carried.contains(ItemID.AMULET_OF_GLORY_1));
-		assertEquals(Long.valueOf(159), owned.quantitySnapshot(SearchMode.INVENTORY_ONLY).get(9242));
-		assertFalse(owned.quantitySnapshot(SearchMode.INVENTORY_ONLY).containsKey(ItemID.ABYSSAL_WHIP));
+		assertEquals(Long.valueOf(159), owned.capture(SearchMode.INVENTORY_ONLY).getQuantities().get(9242));
+		assertFalse(owned.capture(SearchMode.INVENTORY_ONLY).getQuantities().containsKey(ItemID.ABYSSAL_WHIP));
 
 		for (SearchMode mode : new SearchMode[]{SearchMode.OWNED_ONLY, SearchMode.BUDGET, SearchMode.UNLIMITED, null})
 		{
-			assertTrue(owned.snapshot(mode).contains(ItemID.ABYSSAL_WHIP));
-			assertTrue(owned.quantitySnapshot(mode).containsKey(ItemID.ABYSSAL_WHIP));
+			assertTrue(owned.capture(mode).getIds().contains(ItemID.ABYSSAL_WHIP));
+			assertTrue(owned.capture(mode).getQuantities().containsKey(ItemID.ABYSSAL_WHIP));
 		}
 	}
 
@@ -308,9 +308,9 @@ public class OwnedItemsTest
 		assertEquals(1L, (long) owned.quantitySnapshot().get(helm));
 		assertTrue(owned.isWorn(mace));
 		// Carried and worn items are owned in an Inventory + equipped only search too; manual entries aren't.
-		assertTrue(owned.snapshot(SearchMode.INVENTORY_ONLY).contains(helm));
-		assertTrue(owned.snapshot(SearchMode.INVENTORY_ONLY).contains(mace));
-		assertFalse(owned.snapshot(SearchMode.INVENTORY_ONLY).contains(plateskirt));
+		assertTrue(owned.capture(SearchMode.INVENTORY_ONLY).getIds().contains(helm));
+		assertTrue(owned.capture(SearchMode.INVENTORY_ONLY).getIds().contains(mace));
+		assertFalse(owned.capture(SearchMode.INVENTORY_ONLY).getIds().contains(plateskirt));
 		assertTrue(owned.bank.isEmpty());
 	}
 
@@ -335,8 +335,8 @@ public class OwnedItemsTest
 		assertEquals(Collections.singleton("POH: Costume room"), owned.locations(helm, Collections.emptyList()));
 		assertEquals(2, owned.count());
 		// Neither is carried: an Inventory + equipped only search can't use them.
-		assertFalse(owned.snapshot(SearchMode.INVENTORY_ONLY).contains(whip));
-		assertFalse(owned.snapshot(SearchMode.INVENTORY_ONLY).contains(helm));
+		assertFalse(owned.capture(SearchMode.INVENTORY_ONLY).getIds().contains(whip));
+		assertFalse(owned.capture(SearchMode.INVENTORY_ONLY).getIds().contains(helm));
 
 		// The helm is taken out of the costume room and the room is seen empty.
 		assertTrue(owned.onContainerChanged(InventoryID.POH_COSTUMES, holding()));

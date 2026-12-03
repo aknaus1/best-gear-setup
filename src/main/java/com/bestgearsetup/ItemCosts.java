@@ -16,7 +16,16 @@ public final class ItemCosts
 	 * Untradeables bought for coins from a shop, at their full price: the Culinaromancer's Chest gloves after all
 	 * Recipe for Disaster subquests, without the Lumbridge diary discount.
 	 */
-	private static final Map<Integer, Long> SHOP_PRICES = shopPrices();
+	private static final Map<Integer, Long> SHOP_PRICES = Map.of(ItemID.HUNDRED_GAUNTLETS_LEVEL_1, 65L,
+		ItemID.HUNDRED_GAUNTLETS_LEVEL_2, 130L,
+		ItemID.HUNDRED_GAUNTLETS_LEVEL_3, 325L,
+		ItemID.HUNDRED_GAUNTLETS_LEVEL_4, 650L,
+		ItemID.HUNDRED_GAUNTLETS_LEVEL_5, 1_300L,
+		ItemID.HUNDRED_GAUNTLETS_LEVEL_6, 1_950L,
+		ItemID.HUNDRED_GAUNTLETS_LEVEL_7, 3_250L,
+		ItemID.HUNDRED_GAUNTLETS_LEVEL_8, 6_500L,
+		ItemID.HUNDRED_GAUNTLETS_LEVEL_9, 130_000L,
+		ItemID.HUNDRED_GAUNTLETS_LEVEL_10, 130_000L);
 
 	/**
 	 * Perdu's fee to repair untradeables that break on an unprotected PvP death, by item name, from the OSRS Wiki's
@@ -27,22 +36,6 @@ public final class ItemCosts
 
 	private ItemCosts()
 	{
-	}
-
-	private static Map<Integer, Long> shopPrices()
-	{
-		Map<Integer, Long> costs = new HashMap<>();
-		costs.put(ItemID.HUNDRED_GAUNTLETS_LEVEL_1, 65L);
-		costs.put(ItemID.HUNDRED_GAUNTLETS_LEVEL_2, 130L);
-		costs.put(ItemID.HUNDRED_GAUNTLETS_LEVEL_3, 325L);
-		costs.put(ItemID.HUNDRED_GAUNTLETS_LEVEL_4, 650L);
-		costs.put(ItemID.HUNDRED_GAUNTLETS_LEVEL_5, 1_300L);
-		costs.put(ItemID.HUNDRED_GAUNTLETS_LEVEL_6, 1_950L);
-		costs.put(ItemID.HUNDRED_GAUNTLETS_LEVEL_7, 3_250L);
-		costs.put(ItemID.HUNDRED_GAUNTLETS_LEVEL_8, 6_500L);
-		costs.put(ItemID.HUNDRED_GAUNTLETS_LEVEL_9, 130_000L);
-		costs.put(ItemID.HUNDRED_GAUNTLETS_LEVEL_10, 130_000L);
-		return Collections.unmodifiableMap(costs);
 	}
 
 	/**
@@ -63,7 +56,8 @@ public final class ItemCosts
 	public static Map<Integer, Long> components(int itemId)
 	{
 		Map<Integer, Long> components = new HashMap<>();
-		int base = acquisitionBase(itemId);
+		// The acquisition base: cosmetic variants sold separately can share a RuneLite family without sharing one.
+		int base = OwnershipRules.identity(itemId);
 		int family = ItemVariationMapping.map(itemId);
 		Collection<ItemMapping> mappings = mappings(itemId, base);
 		if (mappings == null)
@@ -106,12 +100,6 @@ public final class ItemCosts
 		return Collections.unmodifiableMap(components);
 	}
 
-	/** Cosmetic variants sold separately can share a RuneLite family without sharing an acquisition base. */
-	private static int acquisitionBase(int itemId)
-	{
-		return OwnershipRules.identity(itemId);
-	}
-
 	/**
 	 * RuneLite's tradable-component mappings for the item or its variation base; null if it has none. A trouver-locked
 	 * item maps to the parchment (and its coin refund) only, which would make an earned item such as the infernal
@@ -138,7 +126,7 @@ public final class ItemCosts
 	 */
 	public static long price(Gear item, IntToLongFunction quote, IntPredicate tradeable)
 	{
-		int base = acquisitionBase(item.getId());
+		int base = OwnershipRules.identity(item.getId());
 		boolean unmapped = mappings(item.getId(), base) == null;
 		long total = SHOP_PRICES.getOrDefault(base, 0L);
 		for (Map.Entry<Integer, Long> component : components(item.getId()).entrySet())
@@ -170,7 +158,7 @@ public final class ItemCosts
 	 */
 	public static boolean hasTradableComponents(int itemId)
 	{
-		int base = acquisitionBase(itemId);
+		int base = OwnershipRules.identity(itemId);
 		boolean mapped = mappings(itemId, base) != null;
 		for (int id : components(itemId).keySet())
 		{

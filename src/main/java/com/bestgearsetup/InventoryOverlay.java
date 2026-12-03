@@ -1,8 +1,8 @@
 package com.bestgearsetup;
 
-import java.awt.Graphics2D;
-import java.awt.Rectangle;
+import java.awt.*;
 import java.util.Set;
+import java.util.function.Supplier;
 import javax.inject.Inject;
 import net.runelite.api.widgets.WidgetItem;
 import net.runelite.client.game.ItemManager;
@@ -27,17 +27,22 @@ class InventoryOverlay extends WidgetItemOverlay
 	@Override
 	public void renderItemOverlay(Graphics2D graphics, int itemId, WidgetItem widgetItem)
 	{
+		if (config.highlightInventoryGear())
+		{
+			outline(graphics, plugin, itemManager, itemId, widgetItem, config::inventoryHighlightColor);
+		}
+	}
+
+	/** Outline the item in this colour if it belongs to the selected setup; the bank's overlay shares this. */
+	static void outline(Graphics2D graphics, BestGearSetupPlugin plugin, ItemManager itemManager, int itemId,
+		WidgetItem widgetItem, Supplier<Color> color)
+	{
 		Set<Integer> ids = plugin.getBankHighlightIds();
-		if (!config.highlightInventoryGear() || itemId <= 0 || widgetItem.getQuantity() <= 0 || ids.isEmpty())
+		if (itemId > 0 && widgetItem.getQuantity() > 0 && !ids.isEmpty() && ids.contains(itemManager.canonicalize(itemId)))
 		{
-			return;
+			Rectangle bounds = widgetItem.getCanvasBounds();
+			graphics.drawImage(itemManager.getItemOutline(itemId, widgetItem.getQuantity(), color.get()), bounds.x, bounds.y,
+				null);
 		}
-		if (!ids.contains(itemManager.canonicalize(itemId)))
-		{
-			return;
-		}
-		Rectangle bounds = widgetItem.getCanvasBounds();
-		graphics.drawImage(itemManager.getItemOutline(itemId, widgetItem.getQuantity(), config.inventoryHighlightColor()),
-			bounds.x, bounds.y, null);
 	}
 }
