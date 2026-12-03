@@ -9,6 +9,8 @@ public final class AttackReach
 	/** Base range by weapon subcategory and name. */
 	private static final Map<String, Names.NameTable> REACH = Names.tables("attack reach");
 	private static final Names.NameList FLYING = Names.list("flying monsters");
+	private static final int[] FLYING_IDS = Mitigation.ids("flying");
+	private static final int[] AVIANSIES = Mitigation.ids("aviansies");
 
 	private AttackReach()
 	{
@@ -79,15 +81,7 @@ public final class AttackReach
 
 	private static boolean flying(Monster monster)
 	{
-		int id = monster.getId();
-		return monster.hasAttribute("flying") || id >= 3162 && id <= 3165 || aviansieId(id)
-			|| id == 7850 || id == 7852 || id == 7853 || id == 7884 || id == 7885
-			|| id == 15623 || id == 15635 || FLYING.matches(monster.getLowerName().replace('\u2019', '\''));
-	}
-
-	private static boolean aviansieId(int id)
-	{
-		return id >= 3169 && id <= 3183 || id == 7037 || id == 12443 || id == 6492 || id == 15697;
+		return monster.hasAttribute("flying") || Mitigation.in(FLYING_IDS, monster) || FLYING.matches(monster.getLowerName().replace('\u2019', '\''));
 	}
 
 	private static boolean named(Monster monster, String target)
@@ -99,7 +93,7 @@ public final class AttackReach
 	public static boolean meleeAllowed(Monster monster, Gear weapon)
 	{
 		boolean salamander = weapon.getSubcategory().equals("salamander");
-		if (aviansieId(monster.getId()) || named(monster, "aviansie") || named(monster, "reanimated aviansie"))
+		if (Mitigation.in(AVIANSIES, monster) || named(monster, "aviansie") || named(monster, "reanimated aviansie"))
 		{
 			return salamander;
 		}

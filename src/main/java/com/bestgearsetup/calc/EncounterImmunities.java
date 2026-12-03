@@ -20,10 +20,7 @@ final class EncounterImmunities
 	static boolean classAllowed(Monster monster, Combat cls)
 	{
 		int id = monster.getId();
-		boolean dusk = id == 7851 || id == 7854 || id == 7855 || id == 7882 || id == 7883
-			|| id >= 7886 && id <= 7889 || named(monster, "dusk");
-		if (Rules.eclipseClone(monster) || dusk || guardian(monster)
-			|| id >= 2463 && id <= 2468 || id >= 2137 && id <= 2142)
+		if (Rules.eclipseClone(monster) || Rules.duskOrCyclops(monster) || guardian(monster))
 		{
 			return cls == Combat.MELEE;
 		}

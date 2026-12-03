@@ -1,9 +1,9 @@
 package com.bestgearsetup.calc;
 
 import com.bestgearsetup.data.Monster;
-import java.util.*;
 import lombok.Builder;
 import lombok.Value;
+import static com.bestgearsetup.calc.Mitigation.*;
 
 /**
  * Raid stat scaling, applied to the solo, unscaled raid records before health states and pre-fight drains.
@@ -55,12 +55,11 @@ public final class Scaling
 			return tfaScaled(m) ? Raid.TFA : Raid.NONE;
 		}
 		String name = m.getLowerName();
-		int id = m.getId();
 		if (m.hasAttribute("theatre of blood"))
 		{
 			// Names take priority: some ToB variant IDs are shared between modes.
 			boolean entry = name.contains("entry") || name.contains("story")
-				|| !name.contains("normal") && !name.contains("hard") && TOB_ENTRY_IDS.contains(id);
+				|| !name.contains("normal") && !name.contains("hard") && in(TOB_ENTRY_IDS, m);
 			return entry ? Raid.TOB_ENTRY : Raid.TOB;
 		}
 		return toaScaled(m) ? Raid.TOA : Raid.NONE;
@@ -130,7 +129,7 @@ public final class Scaling
 	static boolean tfaScaled(Monster m)
 	{
 		String name = m.getLowerName();
-		return (m.hasAttribute("boss") || Mitigation.named(m, "undead binder"))
+		return (m.hasAttribute("boss") || named(m, "undead binder"))
 			&& !name.equals("ocellus (phase 2)");
 	}
 
@@ -199,10 +198,8 @@ public final class Scaling
 	// ------------------------------------------------------------------ Theatre of Blood
 
 	/** Entry-mode IDs from the reference calculator, used only when the name does not identify the mode. */
-	private static final Set<Integer> TOB_ENTRY_IDS = new HashSet<>(Arrays.asList(
-		10814, 10815, 10816, 10817, 10818, 10819, 10820, 10821, 10812, 10774, 10775, 10776, 10777, 10778, 10779,
-		10780, 10781, 10782, 10783, 10784, 10785, 10787, 10788, 10789, 10864, 10865, 10767, 10768, 10833, 10834,
-		10835, 10837, 10841, 10842, 10843, 10844, 10845));
+	private static final int[] TOB_ENTRY_IDS = ids("tob entry");
+	private static final int[] COX_MAGIC_DEFENCE = ids("cox magic defence");
 
 	// ------------------------------------------------------------------ Chambers of Xeric
 
@@ -231,7 +228,7 @@ public final class Scaling
 		int offence = highestScalingLevel(m.getAttackLevel(), m.getStrengthLevel(), m.getRangedLevel(),
 			magicDefends ? 1 : m.getMagicLevel());
 		int defence = highestScalingLevel(m.getDefenceLevel(), magicDefends ? m.getMagicLevel() : 1);
-		boolean guardian = Mitigation.guardian(m) || Mitigation.named(m, "guardian");
+		boolean guardian = guardian(m) || named(m, "guardian");
 		int hp = guardian ? 151 + clamp(s.getPartyAverageMining(), 1, 99) : m.getHitpoints();
 
 		int[] scaled = coxScaledAlone(m) ? coxSolo(offence, defence, hp, s) : coxParty(m, offence, defence, hp, s);
@@ -293,12 +290,12 @@ public final class Scaling
 		{
 			// Challenge Mode: +50% to everything, except that Tekton's defence gains 20% (35% from four players)
 			// and the glowing crystal keeps its hitpoints and defence.
-			boolean crystal = Mitigation.crystal(m);
+			boolean crystal = crystal(m);
 			offence = addPercent(offence, COX_CM_PERCENT);
 			if (!crystal)
 			{
 				hp = addPercent(hp, COX_CM_PERCENT);
-				defence = addPercent(defence, Mitigation.tekton(m) ? party < 4 ? 20 : 35 : COX_CM_PERCENT);
+				defence = addPercent(defence, tekton(m) ? party < 4 ? 20 : 35 : COX_CM_PERCENT);
 			}
 		}
 		return new int[]{clamp(offence, 50, 5_000), clamp(defence, 50, 20_000), clamp(hp, 50, 30_000)};
@@ -322,10 +319,8 @@ public final class Scaling
 	private static boolean coxMagicIsDefensive(Monster m)
 	{
 		String name = m.getLowerName();
-		int id = m.getId();
-		return Mitigation.tekton(m) || olmHand(m) || id == 7533 || id == 7559
-			|| id >= 7530 && id <= 7532 || id == 7538 || id == 7539 || name.startsWith("abyssal portal")
-			|| name.startsWith("deathly ranger") || Mitigation.named(m, "vespula")
+		return tekton(m) || olmHand(m) || in(COX_MAGIC_DEFENCE, m) || name.startsWith("abyssal portal")
+			|| name.startsWith("deathly ranger") || named(m, "vespula")
 			|| name.startsWith("vespine soldier");
 	}
 

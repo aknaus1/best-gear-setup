@@ -100,12 +100,6 @@ public final class SpecialAttack
 	private static final List<Entry> RANGED = entries(TABLE.getAsJsonArray("ranged"));
 	private static final List<Entry> MAGIC = entries(TABLE.getAsJsonArray("magic"));
 
-	private static SpecialAttack spec(String name, int energy, Kind kind, int hits, int accNum, int accDen,
-		String defence, int... damage)
-	{
-		return new SpecialAttack(name, energy, kind, hits, accNum, accDen, damage, defence, false, 0, 0, Drain.NONE);
-	}
-
 	/** The minimum hit for a maximum before this special's damage multipliers. */
 	long minimum(long unscaledMax)
 	{
@@ -148,8 +142,8 @@ public final class SpecialAttack
 		{
 			int stacks = Math.max(0, Math.min(5, ctx.getModifiers().getSoulreaperStacks()));
 			// Uses the current stacks; with none it is not a damaging spec.
-			return stacks == 0 ? null : spec("Soulreaper axe", 0, Kind.SOULREAPER, 1, 100 + 12 * stacks, 100,
-				null);
+			return stacks == 0 ? null : new SpecialAttack("Soulreaper axe", 0, Kind.SOULREAPER, 1, 100 + 12 * stacks, 100,
+				new int[0], null, false, 0, 0, Drain.NONE);
 		}
 		for (Entry entry : melee ? MELEE : ranged ? RANGED : MAGIC)
 		{
