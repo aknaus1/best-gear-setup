@@ -38,8 +38,8 @@ public class Dps
 	public Dps withAreaDamage(double extraAverage, double returningAverage, int targets, int returningMax)
 	{
 		double seconds = expectedSpeedTicks * 0.6;
-		String detail = returningMax > 0 ? maxHit + " + " + returningMax + " returning bounce"
-			+ (maxHitDetail == null ? "" : "; " + maxHitDetail) : maxHitDetail;
+		String detail = returningMax > 0 ? Mitigation.join(maxHit + " + " + returningMax + " returning bounce",
+			maxHitDetail) : maxHitDetail;
 		return new Dps(dps + extraAverage / seconds, maxHit + returningMax, accuracy, attackSpeedTicks,
 			averageHit + extraAverage, detail, primaryDps + returningAverage / seconds, targets, expectedSpeedTicks);
 	}
@@ -62,7 +62,7 @@ public class Dps
 	{
 		String note = "whole-fight average from " + fromHp + " HP";
 		return new Dps(dps * factor, maxHit, accuracy, attackSpeedTicks, averageHit * factor,
-			maxHitDetail == null ? note : maxHitDetail + "; " + note, primaryDps * factor, targetsHit, expectedSpeedTicks);
+			Mitigation.join(maxHitDetail, note), primaryDps * factor, targetsHit, expectedSpeedTicks);
 	}
 
 	/** Replace the damage rates, keeping this attack's max hit, accuracy and speed (special attacks mixed in). */

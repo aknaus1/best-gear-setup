@@ -69,14 +69,12 @@ final class Effects
 
 	static boolean twoHit(Gear w)
 	{
-		String name = lower(w);
-		return TWO_HIT.matches(name);
+		return TWO_HIT.matches(lower(w));
 	}
 
 	static boolean ratWeapon(Gear w)
 	{
-		String name = lower(w);
-		return RAT_WEAPONS.matches(name);
+		return RAT_WEAPONS.matches(lower(w));
 	}
 
 	static boolean wildernessWeapon(Outfit l, Context ctx)
@@ -108,8 +106,7 @@ final class Effects
 				int hp = ctx.getLevels().getHitpoints();
 				hit = hit * (10000L + (hp - ctx.getModifiers().playerHp(ctx.getLevels())) * hp) / 10000;
 			}
-			if ((weapon.startsWith("toktz-") || weapon.startsWith("tzhaar-ket-"))
-				&& named(l, Slot.NECK, "berserker necklace"))
+			if (tzhaar(weapon) && named(l, Slot.NECK, "berserker necklace"))
 			{
 				hit = hit * 6 / 5;
 			}
@@ -134,16 +131,7 @@ final class Effects
 		}
 		if (Rules.tormentedBonus(ctx.getMonster(), l))
 		{
-			int speed = l.getSpell() != null ? l.getSpell().getAttackSpeed() : Weapons.attackSpeed(l.getWeapon(), l.getStyle());
-			if (l.getSpell() != null && weapon.startsWith("harmonised nightmare staff") && !l.getStyle().isManualCast()
-				&& "standard".equalsIgnoreCase(l.getSpell().getSpellbook()))
-			{
-				speed = 4;
-			}
-			else if (l.getSpell() != null && weapon.startsWith("twinflame staff"))
-			{
-				speed = 6;
-			}
+			int speed = l.getSpell() != null ? castSpeed(l) : Weapons.attackSpeed(l.getWeapon(), l.getStyle());
 			hit += Math.max(0, speed * speed - 16);
 		}
 		if (seeking(l))
@@ -152,6 +140,23 @@ final class Effects
 			hit = Math.max(3, hit);
 		}
 		return hit;
+	}
+
+	static boolean tzhaar(String weapon)
+	{
+		return weapon.startsWith("toktz-") || weapon.startsWith("tzhaar-ket-");
+	}
+
+	/** Ticks between casts: the harmonised staff's faster casts apply to autocast standard spells only (OSRS Wiki). */
+	static int castSpeed(Outfit l)
+	{
+		String weapon = lower(l.getWeapon());
+		if (weapon.startsWith("harmonised nightmare staff") && !l.getStyle().isManualCast()
+			&& "standard".equalsIgnoreCase(l.getSpell().getSpellbook()))
+		{
+			return 4;
+		}
+		return weapon.startsWith("twinflame staff") ? 6 : l.getSpell().getAttackSpeed();
 	}
 
 	static boolean seeking(Outfit l)
@@ -165,17 +170,16 @@ final class Effects
 		String weapon = lower(l.getWeapon());
 		return vampyre(ctx) || Rules.tormentedBonus(ctx.getMonster(), l) || seeking(l)
 			|| l.getStyle().isMelee() && (dharok(l) || guardian(ctx.getMonster())
-			|| (weapon.startsWith("toktz-") || weapon.startsWith("tzhaar-ket-"))
-			&& named(l, Slot.NECK, "berserker necklace"));
+			|| tzhaar(weapon) && named(l, Slot.NECK, "berserker necklace"));
 	}
 
-	static double average(Mitigation.Rule rule, Outfit l, Context ctx, long min, long max)
+	static double average(Rule rule, Outfit l, Context ctx, long min, long max)
 	{
 		return rolledEffect(l, ctx) ? HitDamage.average(rule, min, max, h -> damage(l, ctx, h))
 			: HitDamage.average(rule, min, max);
 	}
 
-	static int maximum(Mitigation.Rule rule, Outfit l, Context ctx, long max)
+	static int maximum(Rule rule, Outfit l, Context ctx, long max)
 	{
 		return rule.maximum(Math.max(1, damage(l, ctx, max)));
 	}

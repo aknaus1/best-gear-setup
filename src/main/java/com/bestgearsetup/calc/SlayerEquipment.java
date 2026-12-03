@@ -61,8 +61,7 @@ public final class SlayerEquipment
 	/** Whether the target lives only inside the Karuulm Slayer Dungeon, where heat-protection boots apply. */
 	public static boolean inKaruulm(Monster monster)
 	{
-		String name = monster.getLowerName();
-		return KARUULM_ONLY.matches(name);
+		return KARUULM_ONLY.matches(monster.getLowerName());
 	}
 
 	/** Whether heat-protection boots apply at this search's target location, before the diary exemption. */

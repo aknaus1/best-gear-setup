@@ -6,17 +6,17 @@ import static com.bestgearsetup.calc.Mitigation.*;
 /** Static encounter identity rules from the OSRS Wiki calculator; phases remain separate targets. */
 final class Rules
 {
+	private static final int[] TOA = ids("toa");
+	private static final int[] DUSK_AND_CYCLOPES = ids("dusk and cyclopes");
+	private static final int[] DEFENCE_MAGIC = ids("defence-based magic");
+
 	private Rules()
 	{
 	}
 
 	static boolean toa(Monster m)
 	{
-		int id = m.getId();
-		return id >= 11789 && id <= 11799 || id >= 11778 && id <= 11780
-			|| id == 11719 || id == 11721 || id >= 11724 && id <= 11726
-			|| id == 11730 || id == 11732 || id == 11733 || id >= 11750 && id <= 11758
-			|| id >= 11761 && id <= 11764 || m.hasAttribute("toa") || m.hasAttribute("tombs of amascut");
+		return in(TOA, m) || m.hasAttribute("toa") || m.hasAttribute("tombs of amascut");
 	}
 
 	/** NPC defence roll, including the Tombs of Amascut raid-level multiplier stored on scaled targets. */
@@ -92,10 +92,13 @@ final class Rules
 	/** Targets immune to burns in the reference: Tekton, Dusk, Vasa's crystal and the Warriors' Guild cyclopes. */
 	static boolean burnImmune(Monster m)
 	{
-		int id = m.getId();
-		return tekton(m) || crystal(m) || named(m, "dusk")
-			|| id == 7851 || id == 7854 || id == 7855 || id == 7882 || id == 7883 || id >= 7886 && id <= 7889
-			|| id >= 2463 && id <= 2468 || id >= 2137 && id <= 2142;
+		return tekton(m) || crystal(m) || duskOrCyclops(m);
+	}
+
+	/** Dusk and the Warriors' Guild cyclopes, which only melee can damage. */
+	static boolean duskOrCyclops(Monster m)
+	{
+		return named(m, "dusk") || in(DUSK_AND_CYCLOPES, m);
 	}
 
 	static boolean gauntlet(Monster m)
@@ -193,10 +196,7 @@ final class Rules
 
 	static boolean defenceBasedMagic(Monster m)
 	{
-		int id = m.getId();
-		return iceDemon(m) || seren(m)
-			|| id >= 8369 && id <= 8374 || id >= 10830 && id <= 10835 || id >= 10847 && id <= 10852
-			|| id == 11709 || id == 11712 || id == 9118 || named(m, "verzik vitur");
+		return iceDemon(m) || seren(m) || in(DEFENCE_MAGIC, m) || named(m, "verzik vitur");
 	}
 
 	static int demonVulnerability(Monster m)

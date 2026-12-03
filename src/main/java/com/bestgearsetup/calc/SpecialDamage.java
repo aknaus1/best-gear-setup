@@ -4,6 +4,7 @@ import com.bestgearsetup.data.*;
 import java.util.function.LongFunction;
 import lombok.RequiredArgsConstructor;
 import static com.bestgearsetup.calc.Effects.*;
+import static com.bestgearsetup.calc.Mitigation.*;
 
 /**
  * Expected damage of one special attack, from its accuracy and min/max roll. Hit structures follow each
@@ -16,12 +17,12 @@ final class SpecialDamage
 	}
 
 	/** One ordinary roll: accurate damage with equipment effects, or a miss. */
-	private static double single(Mitigation.Rule rule, Outfit l, Context ctx, double acc, long min, long max)
+	private static double single(Rule rule, Outfit l, Context ctx, double acc, long min, long max)
 	{
 		return acc * average(rule, l, ctx, min, max) + (1 - acc) * rule.missDamage();
 	}
 
-	static Dps melee(SpecialAttack s, Outfit l, Context ctx, Mitigation.Rule rule, double acc,
+	static Dps melee(SpecialAttack s, Outfit l, Context ctx, Rule rule, double acc,
 		long min, long max, long attRoll, long defRoll, int speed)
 	{
 		Monster m = ctx.getMonster();
@@ -100,7 +101,7 @@ final class SpecialDamage
 				break;
 			case VOIDWAKER:
 			{
-				Mitigation.Rule magic = Mitigation.rule(m, l, Combat.MAGIC);
+				Rule magic = rule(m, l, Combat.MAGIC);
 				average = average(magic, l, ctx, min, max);
 				shown = maximum(magic, l, ctx, max);
 				shownAccuracy = 1;
@@ -128,7 +129,7 @@ final class SpecialDamage
 		return finish(s, average, shown, shownAccuracy, speed, interval, rule, null);
 	}
 
-	static Dps ranged(SpecialAttack s, Outfit l, Context ctx, Mitigation.Rule rule, double acc,
+	static Dps ranged(SpecialAttack s, Outfit l, Context ctx, Rule rule, double acc,
 		long min, long max, long attRoll, int defBonus, int speed)
 	{
 		Monster m = ctx.getMonster();
@@ -189,9 +190,9 @@ final class SpecialDamage
 	}
 
 	private static Dps finish(SpecialAttack s, double average, int shown, double accuracy, int speed,
-		double interval, Mitigation.Rule rule, String extra)
+		double interval, Rule rule, String extra)
 	{
-		String detail = s.describe() + (extra == null ? "" : "; " + extra) + (rule.detail == null ? "" : "; " + rule.detail);
+		String detail = join(join(s.describe(), extra), rule.detail);
 		Dps r = Calc.result(average, shown, accuracy, speed).withDetail(detail);
 		double next = interval + s.getExtraTicks();
 		return next == speed ? r : r.withExpectedSpeed(next);
@@ -233,7 +234,7 @@ final class SpecialDamage
 	};
 
 	/** Expected damage and maximum of a claws special, with encounter rules per splat. Returns {mean, maximum}. */
-	static double[] claws(Mitigation.Rule rule, double acc, long max, boolean dragon)
+	static double[] claws(Rule rule, double acc, long max, boolean dragon)
 	{
 		double total = 0;
 		long best = 0;
@@ -308,7 +309,7 @@ final class SpecialDamage
 	/** Staves whose specials cast a built-in spell even when the staff normally autocasts. */
 	static boolean builtInSpell(Gear weapon)
 	{
-		String n = Mitigation.lower(weapon);
+		String n = lower(weapon);
 		return n.startsWith("accursed sceptre") || n.startsWith("volatile nightmare staff")
 			|| n.startsWith("eldritch nightmare staff");
 	}
@@ -316,7 +317,7 @@ final class SpecialDamage
 	/** Built-in spec max hits of the nightmare staves; other staves use their powered formula. */
 	static int builtInMax(Gear weapon, int magic)
 	{
-		String n = Mitigation.lower(weapon);
+		String n = lower(weapon);
 		int cap = n.startsWith("volatile nightmare staff") ? 58 : n.startsWith("eldritch nightmare staff") ? 44 : 0;
 		return cap == 0 ? Weapons.poweredStaffMaxHit(weapon, magic)
 			: Math.max(1, Math.min(cap, (99 + cap * magic) / 99));

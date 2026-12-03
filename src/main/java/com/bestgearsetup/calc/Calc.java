@@ -91,7 +91,7 @@ public final class Calc
 			&& l.getWeapon() != null && l.getWeapon().getSubcategory().equals("crossbow")
 			&& firesAmmoSlot(l.getWeapon()) && ammo.startsWith("ruby ");
 		boolean sun = weapon.equals("keris partisan of the sun") && l.getStyle().isMelee() && toa(m);
-		boolean vardorvis = ctx.getHealthStates() != null && Mitigation.named(m, "vardorvis");
+		boolean vardorvis = ctx.getHealthStates() != null && named(m, "vardorvis");
 		if (!ruby && !sun && !vardorvis)
 		{
 			return null;
@@ -106,10 +106,11 @@ public final class Calc
 
 	static Dps snapshot(Outfit loadout, Context ctx)
 	{
+		Monster m = ctx.getMonster();
 		Gear weapon = loadout.getWeapon();
 		Style style = loadout.getStyle();
-		if (weapon == null || style == null || !EncounterImmunities.attackAllowed(ctx.getMonster(), loadout)
-			|| !AttackReach.canReach(ctx.getMonster(), weapon, style, ctx.getTargetDistance()))
+		if (weapon == null || style == null || !EncounterImmunities.attackAllowed(m, loadout)
+			|| !AttackReach.canReach(m, weapon, style, ctx.getTargetDistance()))
 		{
 			return Dps.ZERO;
 		}
@@ -133,18 +134,18 @@ public final class Calc
 				r = melee(loadout, weapon, style, b, ctx, spec);
 				break;
 		}
-		if (oneHit(ctx.getMonster()) && r.getMaxHit() > 0)
+		if (oneHit(m) && r.getMaxHit() > 0)
 		{
-			int hp = ctx.getModifiers().targetHp(ctx.getMonster());
+			int hp = ctx.getModifiers().targetHp(m);
 			int speed = ratWeapon(weapon) ? 1 : r.getAttackSpeedTicks();
 			r = result(hp, hp, 1, speed).withDetail("Target dies in one successful attack");
 		}
-		else if (Mitigation.named(ctx.getMonster(), "respiratory system") && demonbane(loadout))
+		else if (named(m, "respiratory system") && demonbane(loadout))
 		{
-			int hp = ctx.getMonster().getHitpoints();
+			int hp = m.getHitpoints();
 			r = result(hp * r.getAccuracy(), hp, r.getAccuracy(), r.getAttackSpeedTicks()).withDetail("Demonbane one-hit kill");
 		}
-		else if (titanElemental(ctx.getMonster()) && classOf(style) == Combat.MAGIC)
+		else if (titanElemental(m) && classOf(style) == Combat.MAGIC)
 		{
 			// Royal Titans elementals: accuracy from the Magic attack bonus alone; successful hits are maximum.
 			double accuracy = Math.min(1.0, Math.max(0, b.magic) / 100.0 + 0.3);
@@ -155,12 +156,12 @@ public final class Calc
 			r = result(r.getMaxHit() * accuracy, r.getMaxHit(), accuracy, r.getAttackSpeedTicks())
 				.withDetail("Bonus-based accuracy; guaranteed maximum damage");
 		}
-		else if (alwaysMax(ctx.getMonster(), classOf(style))
-			|| flareMax(ctx.getMonster(), loadout) || araxyteMax(ctx.getMonster(), loadout))
+		else if (alwaysMax(m, classOf(style))
+			|| flareMax(m, loadout) || araxyteMax(m, loadout))
 		{
 			r = result(r.getMaxHit(), r.getMaxHit(), 1, r.getAttackSpeedTicks()).withDetail("Guaranteed maximum damage");
 		}
-		if (tormentedBonus(ctx.getMonster(), loadout))
+		if (tormentedBonus(m, loadout))
 		{
 			r = r.withExpectedSpeed(Math.max(1, r.getExpectedSpeedTicks() - 1));
 		}
@@ -234,8 +235,7 @@ public final class Calc
 		attRoll = applyBonus(attRoll, tier, ctx, 7, 6);
 		maxHit = applyBonus(maxHit, tier, ctx, 7, 6);
 
-		boolean tzhaar = wName.startsWith("toktz-") || wName.startsWith("tzhaar-ket-");
-		if (tzhaar && named(l, Slot.HEAD, "obsidian helmet") && named(l, Slot.BODY, "obsidian platebody")
+		if (tzhaar(wName) && named(l, Slot.HEAD, "obsidian helmet") && named(l, Slot.BODY, "obsidian platebody")
 			&& named(l, Slot.LEGS, "obsidian platelegs"))
 		{
 			attRoll = frac(attRoll, 11, 10);
@@ -370,8 +370,8 @@ public final class Calc
 		}
 		accuracy = accuracy(m, l, accuracy);
 		int speed = attackSpeed(weapon, style);
-		Mitigation.Rule rule = rule(m, l);
-		long minimum = Mitigation.named(m, "respiratory system") ? maxHit / 2 : 0;
+		Rule rule = rule(m, l);
+		long minimum = named(m, "respiratory system") ? maxHit / 2 : 0;
 		if (spec != null)
 		{
 			return SpecialDamage.melee(spec, l, ctx, rule, spec.isGuaranteed() ? 1 : accuracy, minimum + specMin, maxHit,
@@ -391,9 +391,9 @@ public final class Calc
 			StringBuilder sb = new StringBuilder();
 			for (int i = 0; i < hits; i++)
 			{
-				avgDamage += accuracy * Effects.average(rule, l, ctx, i == 0 ? minimum : 0, maxHit >> i)
+				avgDamage += accuracy * average(rule, l, ctx, i == 0 ? minimum : 0, maxHit >> i)
 					+ (1 - accuracy) * rule.missDamage();
-				int hitMax = Effects.maximum(rule, l, ctx, maxHit >> i);
+				int hitMax = maximum(rule, l, ctx, maxHit >> i);
 				displayMax += hitMax;
 				sb.append(i == 0 ? "" : " + ").append(hitMax);
 			}
@@ -407,21 +407,21 @@ public final class Calc
 			LongUnaryOperator hit = h -> effect ? damage(l, ctx, h * (100 + bonus) / 100)
 				: h * (100 + bonus) / 100;
 			avgDamage = accuracy * HitDamage.bestOf(rule, maxHit, rolls, hit) + (1 - accuracy) * rule.missDamage();
-			displayMax = Effects.maximum(rule, l, ctx, maxHit * (100 + bonus) / 100);
+			displayMax = maximum(rule, l, ctx, maxHit * (100 + bonus) / 100);
 			detail = "Best of " + rolls + " damage rolls" + (bonus > 0 ? ", +" + bonus + "% on a big target" : "");
 		}
 		else
 		{
-			avgDamage = accuracy * Effects.average(rule, l, ctx, minimum, maxHit) + (1 - accuracy) * rule.missDamage();
-			displayMax = Effects.maximum(rule, l, ctx, maxHit);
+			avgDamage = accuracy * average(rule, l, ctx, minimum, maxHit) + (1 - accuracy) * rule.missDamage();
+			displayMax = maximum(rule, l, ctx, maxHit);
 			if (fang)
 			{
 				// Rolls between 15% and 85% of the max hit: same mean, lower max.
 				displayMax = (int) (maxHit - maxHit * 15 / 100);
 				detail = (maxHit * 15 / 100) + "-" + displayMax;
 				long fangMin = maxHit * 15 / 100 + (minimum > 0 ? displayMax / 2 : 0);
-				avgDamage = accuracy * Effects.average(rule, l, ctx, fangMin, displayMax);
-				displayMax = Effects.maximum(rule, l, ctx, displayMax);
+				avgDamage = accuracy * average(rule, l, ctx, fangMin, displayMax);
+				displayMax = maximum(rule, l, ctx, displayMax);
 			}
 		}
 		if (twoHit(weapon) || wName.equals("dual macuahuitl"))
@@ -429,17 +429,17 @@ public final class Calc
 			long first = maxHit / 2;
 			long second = maxHit - first;
 			double secondAccuracy = wName.equals("dual macuahuitl") ? accuracy * accuracy : accuracy;
-			avgDamage = accuracy * Effects.average(rule, l, ctx, 0, first)
-				+ (1 - accuracy) * rule.missDamage() + secondAccuracy * Effects.average(rule, l, ctx, 0, second)
+			avgDamage = accuracy * average(rule, l, ctx, 0, first)
+				+ (1 - accuracy) * rule.missDamage() + secondAccuracy * average(rule, l, ctx, 0, second)
 				+ (1 - secondAccuracy) * rule.missDamage();
-			displayMax = Effects.maximum(rule, l, ctx, first) + Effects.maximum(rule, l, ctx, second);
-			detail = Effects.maximum(rule, l, ctx, first) + " + " + Effects.maximum(rule, l, ctx, second);
+			displayMax = maximum(rule, l, ctx, first) + maximum(rule, l, ctx, second);
+			detail = maximum(rule, l, ctx, first) + " + " + maximum(rule, l, ctx, second);
 		}
 		if (wName.startsWith("keris") && m.hasAttribute("kalphite"))
 		{
 			avgDamage = (50 * avgDamage + accuracy * HitDamage.average(rule, 0, maxHit,
 				h -> damage(l, ctx, h * 3))) / 51;
-			displayMax = Effects.maximum(rule, l, ctx, maxHit * 3);
+			displayMax = maximum(rule, l, ctx, maxHit * 3);
 			detail = "1/51 triple-damage roll";
 		}
 		if (wName.equals("gadderhammer") && m.hasAttribute("shade"))
@@ -447,19 +447,16 @@ public final class Calc
 			avgDamage = accuracy * (0.95 * HitDamage.average(rule, 0, maxHit,
 				h -> damage(l, ctx, h * 5 / 4)) + 0.05 * HitDamage.average(rule, 0, maxHit,
 				h -> damage(l, ctx, h * 2)));
-			displayMax = Effects.maximum(rule, l, ctx, maxHit * 2);
+			displayMax = maximum(rule, l, ctx, maxHit * 2);
 		}
 		if (verac(l))
 		{
-			avgDamage = 0.75 * avgDamage + 0.25 * Effects.average(rule, l, ctx, 1, maxHit + 1);
-			displayMax = Effects.maximum(rule, l, ctx, maxHit + 1);
+			avgDamage = 0.75 * avgDamage + 0.25 * average(rule, l, ctx, 1, maxHit + 1);
+			displayMax = maximum(rule, l, ctx, maxHit + 1);
 			accuracy = 0.75 * accuracy + 0.25;
 			detail = "25% defence-bypassing roll";
 		}
-		if (rule.detail != null)
-		{
-			detail = (detail == null ? "" : detail + "; ") + rule.detail;
-		}
+		detail = join(detail, rule.detail);
 		Dps r = result(avgDamage, displayMax, accuracy, speed).withDetail(detail);
 		if (bloodMoon(l))
 		{
@@ -472,7 +469,7 @@ public final class Calc
 		{
 			// Two distinct secondary enemies, each at half max; no repeated hits on large enemies.
 			int targets = Math.min(3, ctx.getAoeTargets());
-			double cleave = accuracy * Effects.average(rule, l, ctx, 0, maxHit / 2);
+			double cleave = accuracy * average(rule, l, ctx, 0, maxHit / 2);
 			r = r.withAreaDamage(cleave * (targets - 1), 0, targets);
 		}
 		else if (scythe && ctx.getAoeTargets() > 1 && r.getDps() > 0)
@@ -482,7 +479,7 @@ public final class Calc
 			double extra = 0;
 			for (int i = primaryHits; i < primaryHits + extraTargets; i++)
 			{
-				extra += accuracy * Effects.average(rule, l, ctx, 0, maxHit >> i);
+				extra += accuracy * average(rule, l, ctx, 0, maxHit >> i);
 			}
 			if (extraTargets > 0)
 			{
@@ -578,7 +575,7 @@ public final class Calc
 		{
 			maxHit = ((ctx.getRanged() + 10L) * (64 + weapon.getRangedStr()) + 320) / 640;
 			maxHit = frac(maxHit, 100 + demonBonus(m, 60), 100);
-			if (Mitigation.named(m, "nezikchened"))
+			if (named(m, "nezikchened"))
 			{
 				maxHit += 5;
 			}
@@ -664,20 +661,20 @@ public final class Calc
 		long[] bounds = bounds(m, attRoll, defRoll, maxHit);
 		long minimum = bounds[0];
 		maxHit = bounds[1];
-		Mitigation.Rule rule = rule(m, l);
+		Rule rule = rule(m, l);
 		if (spec != null)
 		{
 			return SpecialDamage.ranged(spec, l, ctx, rule, spec.isGuaranteed() ? 1 : accuracy,
 				Math.max(minimum, specMin), maxHit, attRoll, defBonus, speed);
 		}
-		double avgDamage = accuracy * Effects.average(rule, l, ctx, minimum, maxHit);
+		double avgDamage = accuracy * average(rule, l, ctx, minimum, maxHit);
 		long rawMax = maxHit;
-		maxHit = Effects.maximum(rule, l, ctx, maxHit);
+		maxHit = maximum(rule, l, ctx, maxHit);
 		String detail = rule.detail;
 		if (wName.startsWith("dark bow") || wName.startsWith("tonalztics of ralos") && !wName.contains("uncharged"))
 		{
 			avgDamage *= 2;
-			detail = maxHit + " + " + maxHit + (detail == null ? "" : "; " + detail);
+			detail = join(maxHit + " + " + maxHit, detail);
 			maxHit *= 2;
 		}
 		if (karil(l))
@@ -694,7 +691,7 @@ public final class Calc
 				avgDamage = bolts.getAverage();
 				maxHit = bolts.getMaximum();
 				accuracy = bolts.getAccuracy();
-				detail = bolts.getDetail() + (detail == null ? "" : "; " + detail);
+				detail = join(bolts.getDetail(), detail);
 			}
 		}
 		Dps r = result(avgDamage, (int) maxHit, accuracy, speed).withDetail(detail);
@@ -707,7 +704,7 @@ public final class Calc
 			}
 			else if (wName.startsWith("venator bow") && !wName.contains("uncharged"))
 			{
-				double bounce = accuracy * Effects.average(rule, l, ctx, 0, rawMax * 2 / 3);
+				double bounce = accuracy * average(rule, l, ctx, 0, rawMax * 2 / 3);
 				int targets = Math.min(3, ctx.getAoeTargets());
 				r = r.withAreaDamage(2 * bounce, targets == 2 ? bounce : 0, targets,
 					targets == 2 ? rule.maximum(rawMax * 2 / 3) : 0);
@@ -746,17 +743,7 @@ public final class Calc
 				return Dps.ZERO;
 			}
 			baseMax = SpellRules.maxHit(l, ctx);
-			speed = l.getSpell().getAttackSpeed();
-			// The harmonised staff's faster casts apply to autocasting only (OSRS Wiki).
-			if (lower(weapon).startsWith("harmonised nightmare staff") && !style.isManualCast()
-				&& "standard".equalsIgnoreCase(l.getSpell().getSpellbook()))
-			{
-				speed = 4;
-			}
-			if (lower(weapon).startsWith("twinflame staff"))
-			{
-				speed = 6;
-			}
+			speed = castSpeed(l);
 			stanceBonus = 0;
 		}
 		else
@@ -908,24 +895,19 @@ public final class Calc
 			return Dps.ZERO;
 		}
 		long defRoll = defenceRoll(m, defenceLevel, m.getDefMagic());
-		boolean confliction = named(l, Slot.HANDS, "confliction gauntlets") && !weapon.isTwoHanded();
-		double accuracy = magicAccuracy(attRoll, defRoll, confliction);
-		if (named(l, Slot.RING, "brimstone ring"))
-		{
-			accuracy = 0.75 * accuracy + 0.25 * magicAccuracy(attRoll, defRoll * 9 / 10, confliction);
-		}
+		double accuracy = magicAccuracy(l, attRoll, defRoll);
 		if (wName.startsWith("ice ancient sceptre") && spell.startsWith("ice "))
 		{
-			accuracy = iceSceptreAccuracy(m, l, attRoll, defRoll, confliction, accuracy, spell, speed);
+			accuracy = iceSceptreAccuracy(m, l, attRoll, defRoll, accuracy, spell, speed);
 		}
 		accuracy = accuracy(m, l, accuracy);
 		long[] bounds = bounds(m, attRoll, defRoll, maxHit);
-		if (wardenP2(m) || Mitigation.named(m, "respiratory system"))
+		if (wardenP2(m) || named(m, "respiratory system"))
 		{
 			minimum = bounds[0];
 			maxHit = bounds[1];
 		}
-		Mitigation.Rule rule = rule(m, l);
+		Rule rule = rule(m, l);
 		if (spec != null)
 		{
 			boolean dawnbringer = spec.getKind() == SpecialAttack.Kind.DAWNBRINGER;
@@ -933,12 +915,12 @@ public final class Calc
 			long low = dawnbringer ? 75 : minimum;
 			long high = dawnbringer ? 150 : maxHit;
 			double hit = spec.isGuaranteed() ? 1 : accuracy;
-			return result(hit * Effects.average(rule, l, ctx, low, high) + (1 - hit) * rule.missDamage(),
-				Effects.maximum(rule, l, ctx, high), hit, speed)
-				.withDetail(spec.describe() + (rule.detail == null ? "" : "; " + rule.detail));
+			return result(hit * average(rule, l, ctx, low, high) + (1 - hit) * rule.missDamage(),
+				maximum(rule, l, ctx, high), hit, speed)
+				.withDetail(join(spec.describe(), rule.detail));
 		}
-		double average = accuracy * Effects.average(rule, l, ctx, minimum, maxHit);
-		int displayMax = Effects.maximum(rule, l, ctx, maxHit);
+		double average = accuracy * average(rule, l, ctx, minimum, maxHit);
+		int displayMax = maximum(rule, l, ctx, maxHit);
 		if (wName.startsWith("sanguinesti staff") || wName.startsWith("holy sanguinesti staff"))
 		{
 			average = 0.8 * average + 0.2 * accuracy * HitDamage.average(rule, minimum, maxHit, h -> h + 8);
@@ -980,8 +962,8 @@ public final class Calc
 	 * then five ticks of immunity; casts in that window get no bonus, and every cast after it does until
 	 * one lands. Returns the mean accuracy over that cycle.
 	 */
-	private static double iceSceptreAccuracy(Monster m, Outfit l, long attRoll, long defRoll, boolean confliction,
-		double accuracy, String spell, int speed)
+	private static double iceSceptreAccuracy(Monster m, Outfit l, long attRoll, long defRoll, double accuracy,
+		String spell, int speed)
 	{
 		Immunities.Immunity immunity = Immunities.of(m);
 		int resistance = immunity.getFreezeResistance();
@@ -990,11 +972,7 @@ public final class Calc
 		{
 			return accuracy;
 		}
-		double bonus = magicAccuracy(attRoll * 11 / 10, defRoll, confliction);
-		if (named(l, Slot.RING, "brimstone ring"))
-		{
-			bonus = 0.75 * bonus + 0.25 * magicAccuracy(attRoll * 11 / 10, defRoll * 9 / 10, confliction);
-		}
+		double bonus = magicAccuracy(l, attRoll * 11 / 10, defRoll);
 		if (bonus <= 0)
 		{
 			return accuracy;
@@ -1022,6 +1000,15 @@ public final class Calc
 			default:
 				return m.getDefMagic();
 		}
+	}
+
+	/** Magic accuracy with confliction gauntlets and a brimstone ring, which ignores 10% of the defence on a quarter of attacks. */
+	private static double magicAccuracy(Outfit l, long attack, long defence)
+	{
+		boolean confliction = named(l, Slot.HANDS, "confliction gauntlets") && !l.getWeapon().isTwoHanded();
+		double accuracy = magicAccuracy(attack, defence, confliction);
+		return named(l, Slot.RING, "brimstone ring")
+			? 0.75 * accuracy + 0.25 * magicAccuracy(attack, defence * 9 / 10, confliction) : accuracy;
 	}
 
 	/** Magic accuracy; with one-handed confliction gauntlets, the attack after a miss rolls accuracy twice. */
@@ -1151,23 +1138,12 @@ public final class Calc
 		return lower(l.get(Slot.BODY)).startsWith("elite void top") && lower(l.get(Slot.LEGS)).startsWith("elite void robe");
 	}
 
-	private static boolean named(Outfit l, Slot slot, String prefix)
-	{
-		return Effects.named(l, slot, prefix);
-	}
-
-	private static String lower(Gear item)
-	{
-		return Mitigation.lower(item);
-	}
-
 	/**
 	 * Summed equipment bonuses. Ranged stats of the ammo slot only count when the weapon fires it.
 	 */
 	static final class Bonuses
 	{
-		static final Set<String> QUIVERS = new HashSet<>(Arrays.asList(
-			"dizana's quiver", "blessed dizana's quiver", "dizana's max cape"));
+		static final Set<String> QUIVERS = Set.of("dizana's quiver", "blessed dizana's quiver", "dizana's max cape");
 
 		int stab;
 		int slash;

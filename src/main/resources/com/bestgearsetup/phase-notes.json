@@ -1,0 +1,11 @@
+{
+  "_about": "The search details' note for each temporary boss phase (Phase names), shown when the phase applies to the target; see EncounterPhases.",
+  "HUEYCOATL_PILLAR": "Hueycoatl pillar: each hit deals 30% more damage after the tail caps.",
+  "ROYAL_TITANS_OUT_OF_MELEE": "Royal Titans out of melee range: ranged attack rolls are multiplied by 6.",
+  "ABYSSAL_SIRE_TRANSITION": "Abyssal Sire transition: each hit is halved.",
+  "MOKHAIOTL_SHIELDED": "Mokhaiotl shielded: only demonbane attacks deal damage; they always hit.",
+  "MOKHAIOTL_BURROWING": "Mokhaiotl burrowing: every attack hits.",
+  "TD_UNSHIELDED": "Tormented Demon unshielded: always hit, no fire-shield reduction, heavy-hitting attacks gain damage.",
+  "TD_DEFENCELESS": "Tormented Demon defenceless: attacks always hit but the fire shield still reduces damage.",
+  "YAMA_MELEE_TANK": "Yama: your partner tanks with Melee, so his Magic defence is -30."
+}
