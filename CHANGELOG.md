@@ -7,10 +7,6 @@ the Plugin Hub.
 
 ## Unreleased
 
-- Fix: an item bought only for its prayer or defence (same DPS) no longer uses budget a special-attack weapon
-  needed. When it would lower the kill DPS with specials, the cheaper item is kept instead. Owned items cost
-  nothing, so they still win the tie.
-
 ## 1.1.6 (released 2026-12-02)
 
 - Items and setups with the same DPS now go to the higher prayer bonus, then the higher defence, then the cheaper
@@ -22,6 +18,8 @@ the Plugin Hub.
 - Holding BiS keeps your shown item in every slot where the Best in slot item gives the same DPS, so only the
   slots that raise it change. Where your shown item doesn't tie, an item you own that does is shown instead,
   including an owned version of the Best in slot item.
+- A tie is never bought with budget a special-attack weapon needs: when the dearer tied item would lower the kill
+  DPS with specials, the cheaper one is kept. Owned items cost nothing, so they still win the tie.
 
 ## 1.1.5 (released 2026-12-02)
 
