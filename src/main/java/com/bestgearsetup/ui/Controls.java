@@ -37,6 +37,8 @@ final class Controls
 	static final int PRIMARY_HEIGHT = 30;
 
 	private static final String STYLE = "FlatLaf.style";
+	/** FlatLaf style settings for square corners and no focus ring. */
+	private static final String SQUARE = "focusWidth: 0; arc: 0";
 	private static final String MINIMUM_HEIGHT = "JComponent.minimumHeight";
 	/** Extra room above the banner's label for its band, which sits below its tails. */
 	private static final int BANNER_PAD = 2;
@@ -192,7 +194,7 @@ final class Controls
 		String kind = (String) button.getClientProperty(KIND);
 		if (kind.equals("header"))
 		{
-			button.putClientProperty(STYLE, "buttonType: borderless; focusWidth: 0; arc: 0"
+			button.putClientProperty(STYLE, "buttonType: borderless; " + SQUARE
 				+ "; hoverBackground: " + hex("headerHover")
 				+ "; pressedBackground: " + hex("headerPressed"));
 			button.setForeground(Theme.color("headerText"));
@@ -241,8 +243,8 @@ final class Controls
 		// The main button's colours are the primary* keys, the others' the button* keys. The edge painter's border is
 		// the plugin's own, which takes no FlatLaf border settings.
 		String keys = primary ? "primary" : "button";
-		button.putClientProperty(STYLE, (edge ? "" : primary ? "borderWidth: 0; focusWidth: 0; arc: 0; "
-			: "focusWidth: 0; arc: 0"
+		button.putClientProperty(STYLE, (edge ? "" : primary ? "borderWidth: 0; " + SQUARE + "; "
+			: SQUARE
 			+ "; borderColor: " + hex("buttonBorder")
 			+ "; hoverBorderColor: " + hex("buttonHoverBorder")
 			+ "; disabledBorderColor: " + hex(OUTLINE) + "; ")
@@ -338,7 +340,7 @@ final class Controls
 		switch ((String) c.getClientProperty(KIND))
 		{
 			case "badge":
-				c.putClientProperty(STYLE, "focusWidth: 0; arc: 0"
+				c.putClientProperty(STYLE, SQUARE
 					+ "; borderColor: " + hex("badgeRim")
 					+ "; hoverBorderColor: " + hex("badge")
 					+ "; hoverForeground: " + hex("badgeHover")
@@ -348,7 +350,7 @@ final class Controls
 				c.setForeground(Theme.color("badge"));
 				break;
 			case "ghost":
-				c.putClientProperty(STYLE, "buttonType: borderless; focusWidth: 0; arc: 0"
+				c.putClientProperty(STYLE, "buttonType: borderless; " + SQUARE
 					+ "; hoverForeground: " + hex("text")
 					+ "; hoverBackground: " + hex("ghostHover")
 					+ "; pressedBackground: #2C2C2C");
@@ -393,7 +395,7 @@ final class Controls
 			c.setBorder(BorderFactory.createLineBorder(Theme.color("wellOutline")));
 			return;
 		}
-		c.putClientProperty(STYLE, "focusWidth: 0; arc: 0"
+		c.putClientProperty(STYLE, SQUARE
 			+ "; borderColor: " + outline
 			+ "; focusedBorderColor: " + hex("focus")
 			+ "; disabledBorderColor: " + hex(ColorScheme.DARK_GRAY_HOVER_COLOR));
@@ -833,9 +835,9 @@ final class Controls
 			{
 				Color mid = Theme.color("metal");
 				g.setPaint(new LinearGradientPaint(0, 0, 0, h, new float[]{0, .55f, 1}, new Color[]{
-					mix(mix(top, scale(top, 1.12f), hv), bottom, pr),
-					mix(mix(mid, scale(mid, 1.12f), hv), scale(bottom, .91f), pr),
-					mix(mix(bottom, scale(bottom, 1.12f), hv), mix(mid, bottom, .5f), pr)}));
+					mix(lit(top, hv), bottom, pr),
+					mix(lit(mid, hv), scale(bottom, .91f), pr),
+					mix(lit(bottom, hv), mix(mid, bottom, .5f), pr)}));
 				g.fillRect(0, 0, w, h);
 				g.setPaint(new GradientPaint(0, 1, white(.55f * (1 - pr)), 0, h * .45f, white(0)));
 				g.fillRect(0, 0, w, h / 2);
@@ -854,8 +856,8 @@ final class Controls
 			else
 			{
 				g.setPaint(new GradientPaint(0, 0,
-					mix(mix(top, scale(top, 1.12f), hv), scale(bottom, .8f), pr), 0, h,
-					mix(mix(bottom, scale(bottom, 1.12f), hv), scale(bottom, 1.05f), pr)));
+					mix(lit(top, hv), scale(bottom, .8f), pr), 0, h,
+					mix(lit(bottom, hv), scale(bottom, 1.05f), pr)));
 				g.fillRect(0, 0, w, h);
 				if (textured())
 				{
@@ -1148,6 +1150,12 @@ final class Controls
 				return v > 236 ? 0x0DFFFFFF : v < 18 ? 0x38000000 : 0;
 			});
 			return grain;
+		}
+
+		/** {@code c} brightened as far as hover {@code hv} lifts it. */
+		private static Color lit(Color c, float hv)
+		{
+			return mix(c, scale(c, 1.12f), hv);
 		}
 
 		/** The pale line along the top edge of a button body. */
