@@ -7,6 +7,8 @@ the Plugin Hub.
 
 ## Unreleased
 
+## 1.1.7 (in progress)
+
 - Fix: an item bought only for its prayer or defence (same DPS) no longer uses budget a special-attack weapon
   needed. When it would lower the kill DPS with specials, the cheaper item is kept instead. Owned items cost
   nothing, so they still win the tie.
