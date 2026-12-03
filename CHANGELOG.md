@@ -7,10 +7,10 @@ the Plugin Hub.
 
 ## Unreleased
 
+## 1.1.5 (in progress)
+
 - Right-click the trip's anti-venom+ or superantipoison icon to exclude it; the trip then brings the next cure
   (anti-venom, antidote++, anti-venom+), or none once all are excluded.
-
-## 1.1.5 (in progress)
 
 - Getting started tour: the bank button's flash shows on every bank tab; RuneLite's item overlay left the
   drawing clipped to the item area when the tab's last item was cut off at its edge (the main tab, tabs 5 and 8).
