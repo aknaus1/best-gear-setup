@@ -70,18 +70,16 @@ final class Controls
 	/** The one main action in view. */
 	static void primary(AbstractButton button)
 	{
-		button.putClientProperty(KIND, "primary");
 		button.setFont(plain(FontManager.getRunescapeFont()));
-		skin(button);
+		skin(button, "primary");
 	}
 
 	/** Ordinary buttons. */
 	static void secondary(AbstractButton button)
 	{
-		button.putClientProperty(KIND, "secondary");
 		button.setFont(plain(FontManager.getRunescapeSmallFont()));
 		button.setMargin(new Insets(3, 6, 3, 6));
-		skin(button);
+		skin(button, "secondary");
 	}
 
 	/** Sets the font a styled (not minor) button is built with, which themes with the default button font keep. */
@@ -94,8 +92,7 @@ final class Controls
 	/** The Wiki link: a small ordinary button, or the theme's ribbon. */
 	static void wiki(AbstractButton button)
 	{
-		button.putClientProperty(KIND, "wiki");
-		skin(button);
+		skin(button, "wiki");
 	}
 
 	/** Puts the theme's words for {@code key} on a button, as {@link #restyle} does again at each theme change. */
@@ -184,6 +181,13 @@ final class Controls
 		c.putClientProperty(ROLE, new int[]{-1, -1});
 	}
 
+	/** Marks a button as one of the styled kinds and styles it. */
+	private static void skin(AbstractButton button, String kind)
+	{
+		button.putClientProperty(KIND, kind);
+		skin(button);
+	}
+
 	private static void skin(AbstractButton button)
 	{
 		String kind = (String) button.getClientProperty(KIND);
@@ -258,8 +262,7 @@ final class Controls
 	/** A small status tag, e.g. the active Bosses filter: orange outline and text. */
 	static void badge(AbstractButton button)
 	{
-		button.putClientProperty(KIND, "badge");
-		skinMinor(button);
+		themed(button, "badge");
 		button.setFont(plain(FontManager.getRunescapeSmallFont()));
 		button.setMargin(new Insets(0, 4, 0, 4));
 	}
@@ -267,8 +270,7 @@ final class Controls
 	/** A text-only button such as Back or a disclosure toggle: no chrome until hovered. */
 	static void ghost(AbstractButton button)
 	{
-		button.putClientProperty(KIND, "ghost");
-		skinMinor(button);
+		themed(button, "ghost");
 		button.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 		button.setFont(plain(FontManager.getRunescapeSmallFont()));
 		button.setHorizontalAlignment(SwingConstants.LEFT);
@@ -278,8 +280,7 @@ final class Controls
 	/** The header of a collapsible card: the whole bar is the click target and lightens on hover. */
 	static void cardHeader(AbstractButton button)
 	{
-		button.putClientProperty(KIND, "header");
-		skin(button);
+		skin(button, "header");
 		button.setHorizontalAlignment(SwingConstants.LEFT);
 		button.setMargin(new Insets(5, 6, 5, 6));
 		button.setIconTextGap(7);
@@ -299,8 +300,7 @@ final class Controls
 	/** A clickable row in a suggestion list, matching the monster search rows; it keeps its own padding border. */
 	static void listRow(AbstractButton button)
 	{
-		button.putClientProperty(KIND, "row");
-		skinMinor(button);
+		themed(button, "row");
 		button.setHorizontalAlignment(SwingConstants.LEFT);
 	}
 
