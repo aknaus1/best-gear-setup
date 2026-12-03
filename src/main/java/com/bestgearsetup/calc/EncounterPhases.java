@@ -1,14 +1,10 @@
 package com.bestgearsetup.calc;
 
 import com.bestgearsetup.data.*;
-import com.google.gson.*;
 
 /** Describes how the selected temporary boss phase changes the calculation. */
 public final class EncounterPhases
 {
-	/** The note for each phase that applies, by Phase name. */
-	private static final JsonObject NOTES = Names.load("/com/bestgearsetup/phase-notes.json");
-
 	private EncounterPhases()
 	{
 	}
@@ -38,15 +34,12 @@ public final class EncounterPhases
 		Phase phase = monster.getPhase();
 		if (phase == Phase.STANDARD)
 		{
-			return Rules.yamaTankDependent(monster)
-				? "Yama: you are his target, so magic setups face +60 Magic defence (\"Partner tanks with Melee\": -30)."
-				: null;
+			return Rules.yamaTankDependent(monster) ? Mitigation.note("yama target") : null;
 		}
 		if (!applies(monster, phase))
 		{
 			return "Boss phase \"" + phase + "\" does not apply to this target and is ignored.";
 		}
-		JsonElement note = NOTES.get(phase.name());
-		return note == null ? null : note.getAsString();
+		return Mitigation.note(phase.name());
 	}
 }

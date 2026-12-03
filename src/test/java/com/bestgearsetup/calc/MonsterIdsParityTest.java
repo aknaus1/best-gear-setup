@@ -98,6 +98,12 @@ public class MonsterIdsParityTest
 		sameIds("tob entry", tobEntry::contains);
 		sameIds("cox magic defence", id -> id == 7533 || id == 7559 || id >= 7530 && id <= 7532
 			|| id == 7538 || id == 7539);
+		sameIds("warden core", id -> id == 11755 || id == 11758);
+		sameIds("warden p2", id -> id == 11753 || id == 11754 || id == 11756 || id == 11757);
+		sameIds("one hit", id -> id == 7223 || id == 8584 || id == 11193);
+		sameIds("always max melee", id -> id == 11710 || id == 11713 || id == 12814);
+		sameIds("always max ranged", id -> id == 11711 || id == 11714 || id == 12815 || id == 11717 || id == 11715);
+		sameIds("always max magic", id -> id == 11709 || id == 11712 || id == 12816 || id == 14150 || id == 14151);
 	}
 
 	@Test

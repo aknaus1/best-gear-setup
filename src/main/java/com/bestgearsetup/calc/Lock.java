@@ -3,6 +3,7 @@ package com.bestgearsetup.calc;
 import com.bestgearsetup.data.Slot;
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.StringJoiner;
 import lombok.Value;
 
 /**
@@ -39,18 +40,10 @@ public class Lock
 	/** Serialise as "WEAPON:4151,SHIELD:empty,BODY:fill". */
 	public static String format(Map<Slot, Lock> locks)
 	{
-		StringBuilder sb = new StringBuilder();
-		for (Map.Entry<Slot, Lock> e : locks.entrySet())
-		{
-			if (sb.length() > 0)
-			{
-				sb.append(',');
-			}
-			Lock l = e.getValue();
-			sb.append(e.getKey().name()).append(':')
-				.append(l.kind == Kind.ITEM ? String.valueOf(l.itemId) : l.kind.name().toLowerCase());
-		}
-		return sb.toString();
+		StringJoiner out = new StringJoiner(",");
+		locks.forEach((slot, l) -> out.add(slot.name() + ":"
+			+ (l.kind == Kind.ITEM ? String.valueOf(l.itemId) : l.kind.name().toLowerCase())));
+		return out.toString();
 	}
 
 	public static Map<Slot, Lock> parse(String text)
@@ -71,18 +64,8 @@ public class Lock
 			{
 				Slot slot = Slot.valueOf(kv[0].trim());
 				String v = kv[1].trim();
-				if (v.equalsIgnoreCase("empty"))
-				{
-					out.put(slot, empty());
-				}
-				else if (v.equalsIgnoreCase("fill"))
-				{
-					out.put(slot, fill());
-				}
-				else
-				{
-					out.put(slot, item(Integer.parseInt(v)));
-				}
+				out.put(slot, v.equalsIgnoreCase("empty") ? empty() : v.equalsIgnoreCase("fill") ? fill()
+					: item(Integer.parseInt(v)));
 			}
 			catch (IllegalArgumentException ignored)
 			{

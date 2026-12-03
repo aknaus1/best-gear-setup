@@ -45,28 +45,12 @@ public class Style
 		{
 			return null;
 		}
-		Type type;
-		switch (parts[1].trim())
+		String type = parts[1].trim();
+		if (!type.matches("stab|slash|crush|ranged|magic"))
 		{
-			case "stab":
-				type = Type.STAB;
-				break;
-			case "slash":
-				type = Type.SLASH;
-				break;
-			case "crush":
-				type = Type.CRUSH;
-				break;
-			case "ranged":
-				type = Type.RANGED;
-				break;
-			case "magic":
-				type = Type.MAGIC;
-				break;
-			default:
-				return null;
+			return null;
 		}
-		return new Style(parts[0].trim(), type, parts[2].trim());
+		return new Style(parts[0].trim(), Type.valueOf(type.toUpperCase(Locale.ROOT)), parts[2].trim());
 	}
 
 	public boolean isMelee()

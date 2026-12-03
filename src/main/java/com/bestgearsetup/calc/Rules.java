@@ -9,6 +9,15 @@ final class Rules
 	private static final int[] TOA = ids("toa");
 	private static final int[] DUSK_AND_CYCLOPES = ids("dusk and cyclopes");
 	private static final int[] DEFENCE_MAGIC = ids("defence-based magic");
+	private static final int[] WARDEN_CORE = ids("warden core");
+	private static final int[] WARDEN_P2 = ids("warden p2");
+	private static final int[] ONE_HIT = ids("one hit");
+	private static final int[] MAX_MELEE = ids("always max melee");
+	private static final int[] MAX_RANGED = ids("always max ranged");
+	private static final int[] MAX_MAGIC = ids("always max magic");
+	/** Defence drain floors of named bosses, tried after the name rules in {@link #defenceFloor}. */
+	private static final Names.NameTable DEFENCE_FLOORS = Names.table("defence floors");
+	private static final Names.NameList TFA_DRAIN_CAPPED = Names.list("tfa drain-capped bosses");
 
 	private Rules()
 	{
@@ -33,9 +42,12 @@ final class Rules
 		switch (phase)
 		{
 			case HUEYCOATL_PILLAR:
-				return hueycoatlPillarTarget(m);
+				// Head and tail receive the pillar damage buff; the body cannot.
+				return named(m, "the hueycoatl") ? m.getLowerName().contains("(head)") || m.getLowerName().contains("(tail)")
+					: m.getId() == 14009 || m.getId() == 14010 || m.getId() == 14013 || m.getId() == 14014;
 			case ROYAL_TITANS_OUT_OF_MELEE:
-				return titanBoss(m);
+				return m.getId() == 12596 || m.getId() == 14147 || named(m, "branda the fire queen")
+					|| named(m, "eldric the ice king");
 			case ABYSSAL_SIRE_TRANSITION:
 				return m.getId() == 5886 || m.getId() == 5889 || m.getId() == 5891
 					|| named(m, "abyssal sire") && !m.getLowerName().contains("stage 2");
@@ -65,21 +77,6 @@ final class Rules
 		String name = m.getLowerName();
 		return named(m, "yama") && !name.contains("enraged") && !name.contains("phase 3")
 			&& !name.contains("mage tank") && !name.contains("deadman");
-	}
-
-	/** Head and tail receive the pillar damage buff; the body cannot. */
-	static boolean hueycoatlPillarTarget(Monster m)
-	{
-		String name = m.getLowerName();
-		int id = m.getId();
-		return named(m, "the hueycoatl") ? name.contains("(head)") || name.contains("(tail)")
-			: id == 14009 || id == 14010 || id == 14013 || id == 14014;
-	}
-
-	static boolean titanBoss(Monster m)
-	{
-		return m.getId() == 12596 || m.getId() == 14147 || named(m, "branda the fire queen")
-			|| named(m, "eldric the ice king");
 	}
 
 	static boolean titanElemental(Monster m)
@@ -139,28 +136,12 @@ final class Rules
 			: name.startsWith("akkha") && !name.contains("shadow") ? 70 : name.startsWith("ba-ba") ? 60
 			: name.startsWith("kephri") || name.startsWith("obelisk") && toa(m) ? 60
 			: name.startsWith("zebak") ? 50 : name.contains("warden") && name.contains("phase 3") ? 120
-			: named(m, "nex") ? 250 : named(m, "araxxor") ? 90
-			: named(m, "the hueycoatl") ? 120 : named(m, "yama") ? 145
-			: named(m, "doom of mokhaiotl") ? 60
-			: tfaDrainCapped(m) ? m.getDefenceLevel() * 3 / 5 : 0;
+			// The Fractured Archive's bosses whose Defence can only be drained to 60% of its original value ("The
+			// Fractured Archive - Out Today", 2026-10-21 hotfix): not the Dagon'hai, Dreadnoth, the Smorks or the adds,
+			// nor Ocellus's second phase (the Blade), whose Defence can be drained to 0 (Wiki "Ocellus").
+			: DEFENCE_FLOORS.get(name, m.hasAttribute("the fractured archive") && (TFA_DRAIN_CAPPED.matches(name)
+			|| named(m, "ocellus") && Scaling.tfaScaled(m)) ? m.getDefenceLevel() * 3 / 5 : 0);
 		return Math.min(m.getDefenceLevel(), Math.max(floor, m.getDefenceFloor()));
-	}
-
-	/**
-	 * The Fractured Archive's bosses whose Defence can only be drained to 60% of its original value ("The Fractured
-	 * Archive - Out Today", 2026-10-21 hotfix): not the Dagon'hai, Dreadnoth, the Smorks or the adds, nor Ocellus's
-	 * second phase (the Blade), whose Defence can be drained to 0 (Wiki "Ocellus").
-	 */
-	static boolean tfaDrainCapped(Monster m)
-	{
-		if (!m.hasAttribute("the fractured archive"))
-		{
-			return false;
-		}
-		return named(m, "archive guardian") || named(m, "bork")
-			|| named(m, "ezekiel") || named(m, "moia")
-			|| named(m, "xarth")
-			|| named(m, "ocellus") && Scaling.tfaScaled(m);
 	}
 
 	static boolean wardenCore(Monster m)
@@ -171,7 +152,7 @@ final class Rules
 			// A named variant takes priority over the NPC id.
 			return name.contains("core");
 		}
-		return m.getId() == 11755 || m.getId() == 11758;
+		return in(WARDEN_CORE, m);
 	}
 
 	static boolean wardenP2(Monster m)
@@ -181,7 +162,7 @@ final class Rules
 		{
 			return name.contains("phase 2");
 		}
-		return m.getId() == 11753 || m.getId() == 11754 || m.getId() == 11756 || m.getId() == 11757;
+		return in(WARDEN_P2, m);
 	}
 
 	static long[] bounds(Monster m, long attack, long defence, long max)
@@ -237,17 +218,10 @@ final class Rules
 			return false;
 		}
 		Combat cls = Weapons.classOf(loadout.getStyle());
-		return cls == Combat.MAGIC || cls == Combat.RANGED && standardRanged(loadout.getWeapon());
-	}
-
-	/**
-	 * Standard ranged weapons: bows (the eclipse atlatl is one), and salamanders' ranged attack (Wiki: Ranged). Crossbows, including
-	 * Karil's, and chinchompas are heavy; thrown weapons are light.
-	 */
-	static boolean standardRanged(Gear weapon)
-	{
-		String sub = weapon.getSubcategory();
-		return sub.equals("bow") || sub.equals("salamander");
+		// Standard ranged weapons: bows (the eclipse atlatl is one), and salamanders' ranged attack (Wiki: Ranged).
+		// Crossbows, including Karil's, and chinchompas are heavy; thrown weapons are light.
+		return cls == Combat.MAGIC || cls == Combat.RANGED && (loadout.getWeapon().getSubcategory().equals("bow")
+			|| loadout.getWeapon().getSubcategory().equals("salamander"));
 	}
 
 	static int demonBonus(Monster m, int percent)
@@ -257,25 +231,24 @@ final class Rules
 
 	static boolean alwaysMax(Monster m, Combat cls)
 	{
-		int id = m.getId();
-		if (id == 14180)
+		if (m.getId() == 14180)
 		{
 			return true;
 		}
 		switch (cls)
 		{
 			case MELEE:
-				return id == 11710 || id == 11713 || id == 12814 || wardenCore(m);
+				return in(MAX_MELEE, m) || wardenCore(m);
 			case RANGED:
-				return id == 11711 || id == 11714 || id == 12815 || id == 11717 || id == 11715;
+				return in(MAX_RANGED, m);
 			default:
-				return id == 11709 || id == 11712 || id == 12816 || id == 14150 || id == 14151;
+				return in(MAX_MAGIC, m);
 		}
 	}
 
 	static boolean oneHit(Monster m)
 	{
-		return m.getId() == 7223 || m.getId() == 8584 || m.getId() == 11193;
+		return in(ONE_HIT, m);
 	}
 
 	static double accuracy(Monster m, Outfit l, double normal)

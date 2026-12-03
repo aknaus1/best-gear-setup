@@ -132,25 +132,13 @@ public final class Dragonfire
 		String base = "Fire protection required: " + (settings.getAntifire() == Antifire.NONE
 			? "no antifire (excluded in Rules)" : settings.getAntifire().toString())
 			+ (settings.isProtectMagic() ? " + Protect from Magic (requires 37 Prayer). " : ". ");
-		if (wyvern(monster))
-		{
-			return base + "Wyverns need an icy breath shield; antifire and anti-dragon shields do not work. "
-				+ "Icy breath can still hit 10; only the ancient wyvern shield prevents freezing.";
-		}
 		String n = name(monster);
-		if (n.startsWith("vorkath"))
+		String key = wyvern(monster) ? "wyvern" : n.startsWith("vorkath") ? "vorkath"
+			: n.startsWith("king black dragon") ? "king black dragon"
+			: n.startsWith("galvek") || n.startsWith("elvarg") ? "quest dragon" : null;
+		if (key != null)
 		{
-			return base + "Requires potion + fire shield, or super antifire + Protect from Magic. "
-				+ "Standard fire can still hit 10 without super antifire + shield; avoidable specials remain.";
-		}
-		if (n.startsWith("king black dragon"))
-		{
-			return base + "Requires antifire + shield or super antifire + Protect from Magic. "
-				+ "Special breaths can still hit 10 with a shield, or 15 with super antifire + prayer.";
-		}
-		if (n.startsWith("galvek") || n.startsWith("elvarg"))
-		{
-			return base + "Requires antifire + fire shield; quest boss chip damage and special attacks may remain.";
+			return base + Mitigation.note(key);
 		}
 		return (base + (metal(monster) ? "Metal dragons and drakes ignore Protect from Magic. " : "")
 			+ (n.contains("brutal") ? "Brutal dragons also have a separate magic attack." : "")).trim();

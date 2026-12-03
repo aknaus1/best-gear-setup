@@ -45,5 +45,15 @@
   "_cox magic defence": "Chambers of Xeric targets whose Magic level scales as a defensive level, besides Tekton, Olm's hands and those matched by name.",
   "cox magic defence": [
     7530, 7531, 7532, 7533, 7538, 7539, 7559
-  ]
+  ],
+  "_warden core": "Tombs of Amascut Warden cores by id (Rules.wardenCore), used only when the name does not say.",
+  "warden core": [11755, 11758],
+  "_warden p2": "The Wardens' second phase by id (Rules.wardenP2), used only when the name does not say.",
+  "warden p2": [11753, 11754, 11756, 11757],
+  "_one hit": "Targets that die to one landed hit (Rules.oneHit).",
+  "one hit": [7223, 8584, 11193],
+  "_always max": "Targets that always take a maximum hit from the class (Rules.alwaysMax), besides 14180 and Warden cores.",
+  "always max melee": [11710, 11713, 12814],
+  "always max ranged": [11711, 11714, 11715, 11717, 12815],
+  "always max magic": [11709, 11712, 12816, 14150, 14151]
 }

@@ -201,16 +201,21 @@ public final class EquipmentRequirements
 		public boolean raise(Gear item)
 		{
 			int[] before = levels(item);
-			item.setAttackReq(Math.max(item.getAttackReq(), requirements.getOrDefault("attack", 1)));
-			item.setDefenceReq(Math.max(item.getDefenceReq(), requirements.getOrDefault("defence", 1)));
-			item.setStrengthReq(Math.max(item.getStrengthReq(), requirements.getOrDefault("strength", 1)));
-			item.setHitpointsReq(Math.max(item.getHitpointsReq(), requirements.getOrDefault("hitpoints", 1)));
-			item.setRangedReq(Math.max(item.getRangedReq(), requirements.getOrDefault("ranged", 1)));
-			item.setPrayerReq(Math.max(item.getPrayerReq(), requirements.getOrDefault("prayer", 1)));
-			item.setMagicReq(Math.max(item.getMagicReq(), requirements.getOrDefault("magic", 1)));
-			item.setSlayerReq(Math.max(item.getSlayerReq(), requirements.getOrDefault("slayer", 1)));
+			item.setAttackReq(raised(item.getAttackReq(), "attack"));
+			item.setDefenceReq(raised(item.getDefenceReq(), "defence"));
+			item.setStrengthReq(raised(item.getStrengthReq(), "strength"));
+			item.setHitpointsReq(raised(item.getHitpointsReq(), "hitpoints"));
+			item.setRangedReq(raised(item.getRangedReq(), "ranged"));
+			item.setPrayerReq(raised(item.getPrayerReq(), "prayer"));
+			item.setMagicReq(raised(item.getMagicReq(), "magic"));
+			item.setSlayerReq(raised(item.getSlayerReq(), "slayer"));
 			item.setCombatReq(Math.max(item.getCombatReq(), combat));
 			return !Arrays.equals(before, levels(item));
+		}
+
+		private int raised(int level, String skill)
+		{
+			return Math.max(level, requirements.getOrDefault(skill, 1));
 		}
 
 		private static int[] levels(Gear item)

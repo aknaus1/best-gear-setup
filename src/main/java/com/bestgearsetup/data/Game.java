@@ -6,6 +6,7 @@ import com.google.gson.Gson;
 import java.util.*;
 import java.util.function.IntFunction;
 import java.util.function.IntPredicate;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.Getter;
 
@@ -31,6 +32,14 @@ public class Game
 	private final List<MonsterGroup> bossGroups = new ArrayList<>();
 	private final Map<String, List<Potion>> potions = new HashMap<>();
 
+	{
+		for (Slot slot : Slot.values())
+		{
+			itemsBySlot.put(slot, new ArrayList<>());
+			itemsBySlotAndId.put(slot, new HashMap<>());
+		}
+	}
+
 	/**
 	 * Wear requirements are taken as given: the bundled Wiki snapshot already combines cache parameters,
 	 * Wiki text and the reviewed rule table.
@@ -46,11 +55,6 @@ public class Game
 		this.monsters = Collections.unmodifiableList(new ArrayList<>(monsters));
 		indexMonsters();
 
-		for (Slot slot : Slot.values())
-		{
-			itemsBySlot.put(slot, new ArrayList<>());
-			itemsBySlotAndId.put(slot, new HashMap<>());
-		}
 		for (Map.Entry<String, List<Gear>> e : equipmentBySlotKey.entrySet())
 		{
 			Slot slot = Slot.fromApiKey(e.getKey());
@@ -72,19 +76,9 @@ public class Game
 		buildPrayers(prayersByCategory);
 		if (potionsBySkill != null)
 		{
-			for (Map.Entry<String, List<Potion>> e : potionsBySkill.entrySet())
-			{
-				List<Potion> list = new ArrayList<>();
-				for (Potion p : e.getValue())
-				{
-					// The dragon battleaxe "boost" depends on levels drained elsewhere; not modelled.
-					if (p != null && !p.getName().equalsIgnoreCase("dragon battleaxe"))
-					{
-						list.add(p);
-					}
-				}
-				potions.put(e.getKey().toLowerCase(Locale.ROOT), Collections.unmodifiableList(list));
-			}
+			// The dragon battleaxe "boost" depends on levels drained elsewhere; not modelled.
+			potionsBySkill.forEach((skill, list) -> potions.put(skill.toLowerCase(Locale.ROOT), Collections.unmodifiableList(
+				list.stream().filter(p -> p != null && !p.getName().equalsIgnoreCase("dragon battleaxe")).collect(Collectors.toList()))));
 		}
 	}
 
@@ -119,8 +113,6 @@ public class Game
 		indexMonsters();
 		for (Slot slot : Slot.values())
 		{
-			itemsBySlot.put(slot, new ArrayList<>());
-			itemsBySlotAndId.put(slot, new HashMap<>());
 			for (Gear item : base.itemsBySlot.get(slot))
 			{
 				addItem(slot, gson.fromJson(gson.toJson(item), Gear.class));
