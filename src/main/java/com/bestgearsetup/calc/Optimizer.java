@@ -321,15 +321,9 @@ public class Optimizer
 	 * two-handed weapons, ammunition and the encounter's protection rules still apply, as does the Wilderness risk
 	 * limit. Items that change nothing, and copies as good as a cheaper one, are left out. A weapon swap keeps the
 	 * worn ammunition when it fits, else takes the best the search could use, and attacks with its best allowed style.
-	 */
-	public List<Setup> swaps(Setup setup, Slot slot, int count)
-	{
-		return swaps(setup, slot, count, "");
-	}
-
-	/**
-	 * Like {@link #swaps(Setup, Slot, int)}; with a {@code search}, only the items whose names contain it that suit the
-	 * setup's combat style, the best {@code count} of them whichever side of the worn item they fall.
+	 *
+	 * <p>With a non-blank {@code search}, only the items whose names contain it that suit the setup's combat style, the
+	 * best {@code count} of them whichever side of the worn item they fall.
 	 */
 	public List<Setup> swaps(Setup setup, Slot slot, int count, String search)
 	{
@@ -2416,7 +2410,7 @@ public class Optimizer
 	{
 		Outfit l = new Outfit();
 		l.set(Slot.WEAPON, weapon);
-		for (String raw : weapon.getStyles() == null ? java.util.Collections.<String>emptyList() : weapon.getStyles())
+		for (String raw : weapon.getStyles() == null ? Collections.<String>emptyList() : weapon.getStyles())
 		{
 			Style style = Style.parse(raw);
 			if (style != null && classOf(style) == cls)

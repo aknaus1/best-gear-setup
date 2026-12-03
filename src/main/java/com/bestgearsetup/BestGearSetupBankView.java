@@ -7,6 +7,8 @@ import java.util.*;
 import java.util.function.Function;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import net.runelite.api.*;
 import net.runelite.api.events.*;
 import net.runelite.api.gameval.*;
@@ -23,6 +25,7 @@ import net.runelite.client.plugins.banktags.BankTagsPlugin;
 
 /** Temporary equipment tab; never changes the bank's item slots or opens a search input. */
 @Singleton
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE, onConstructor_ = @Inject)
 class BestGearSetupBankView
 {
 	// Equipment silhouette on the bank's eight-column grid, matching the sidebar.
@@ -55,17 +58,6 @@ class BestGearSetupBankView
 	private boolean active;
 	/** The layout was showing when the bank last closed, so it opens again with the bank. */
 	private boolean reopen;
-
-	@Inject
-	BestGearSetupBankView(Client client, ItemManager itemManager, BankSearch bankSearch, EventBus eventBus,
-		ClientThread clientThread)
-	{
-		this.clientThread = clientThread;
-		this.client = client;
-		this.itemManager = itemManager;
-		this.bankSearch = bankSearch;
-		this.eventBus = eventBus;
-	}
 
 	/**
 	 * Publish a selection from the sidebar; the bank reads one immutable snapshot per rebuild. Each item's ids are in

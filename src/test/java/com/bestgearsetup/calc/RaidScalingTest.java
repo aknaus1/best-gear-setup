@@ -119,7 +119,7 @@ public class RaidScalingTest
 	public void coxSoloAtMaximumLevelsKeepsBaseStats()
 	{
 		Monster tekton = raidMonster(7540, "tekton (normal)", "xerician", 300, 205, 205, 390, 390, 1);
-		Monster solo = RaidScaling.apply(tekton, RaidScaling.Settings.SOLO);
+		Monster solo = RaidScaling.apply(tekton, RaidScaling.Settings.builder().build());
 		assertEquals(300, solo.getHitpoints());
 		assertEquals(205, solo.getDefenceLevel());
 		assertEquals(390, solo.getAttackLevel());
@@ -178,7 +178,7 @@ public class RaidScalingTest
 		Monster copy = RaidScaling.apply(ordinary, party(5).toaRaidLevel(500).build());
 		assertEquals(250, copy.getHitpoints());
 		assertEquals(RaidScaling.Raid.NONE, RaidScaling.raid(ordinary));
-		assertNull(RaidScaling.describe(ordinary, copy, RaidScaling.Settings.SOLO));
+		assertNull(RaidScaling.describe(ordinary, copy, RaidScaling.Settings.builder().build()));
 		assertSame(ordinary.getAttributes(), copy.getAttributes());
 	}
 

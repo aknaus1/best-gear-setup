@@ -26,6 +26,7 @@ public class GameDataLoaderTest
 		assertEquals(vorkath.getName(), first.getName());
 		// Each lookup is a copy, so search-time adjustments never leak into the bundle.
 		assertNotSame(first, loader.getMonster(vorkath));
-		assertTrue(loader.describeSource().startsWith("Game data: bundled OSRS Wiki snapshots (equipment 20"));
+		assertTrue(WikiGameData.get(RuneLiteAPI.GSON).getRetrieved().startsWith("20"));
+		assertTrue(WikiMonsters.get(RuneLiteAPI.GSON).getRetrieved().startsWith("20"));
 	}
 }

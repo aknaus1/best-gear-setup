@@ -89,7 +89,7 @@ public class SlotSwapsTest
 		assertSame(boughtHelm, found.getLoadout().get(Slot.HEAD));
 		Dps before = found.getDps();
 
-		List<Setup> swaps = optimizer.swaps(found, Slot.HEAD, 4);
+		List<Setup> swaps = optimizer.swaps(found, Slot.HEAD, 4, "");
 		// Over budget above, owned below; the excluded and unwearable helms never, nor a copy as good as a cheaper one.
 		assertEquals(Arrays.asList(bestHelm, dearHelm, ownedHelm, weakHelm), items(swaps, Slot.HEAD));
 		for (int i = 1; i < swaps.size(); i++)
@@ -105,9 +105,9 @@ public class SlotSwapsTest
 		assertSame(before, found.getDps());
 
 		// An odd count gives the worse side the extra one; fewer on one side gives the other side more.
-		assertEquals(Arrays.asList(dearHelm, ownedHelm, weakHelm), items(optimizer.swaps(found, Slot.HEAD, 3), Slot.HEAD));
-		assertEquals(Arrays.asList(bestHelm, dearHelm, ownedHelm, weakHelm), items(optimizer.swaps(found, Slot.HEAD, 6), Slot.HEAD));
-		List<Setup> two = optimizer.swaps(found, Slot.HEAD, 2);
+		assertEquals(Arrays.asList(dearHelm, ownedHelm, weakHelm), items(optimizer.swaps(found, Slot.HEAD, 3, ""), Slot.HEAD));
+		assertEquals(Arrays.asList(bestHelm, dearHelm, ownedHelm, weakHelm), items(optimizer.swaps(found, Slot.HEAD, 6, ""), Slot.HEAD));
+		List<Setup> two = optimizer.swaps(found, Slot.HEAD, 2, "");
 		assertEquals(Arrays.asList(dearHelm, ownedHelm), items(two, Slot.HEAD));
 	}
 
@@ -147,7 +147,7 @@ public class SlotSwapsTest
 		// The owned helm has the higher max hit, which the search aims for, but the accurate helm more DPS, which the
 		// swaps show and are ranked by.
 		List<Setup> swaps = Optimizers.of(TestData.gameData(Arrays.asList(sword, weakHelm, ownedHelm, accurateHelm),
-			Collections.emptyList()), tough, maxHit, owned::contains, Gear::getPrice).swaps(found, Slot.HEAD, 4);
+			Collections.emptyList()), tough, maxHit, owned::contains, Gear::getPrice).swaps(found, Slot.HEAD, 4, "");
 		assertEquals(Arrays.asList(accurateHelm, ownedHelm), items(swaps, Slot.HEAD));
 		assertTrue(swaps.get(0).getDps().getMaxHit() < swaps.get(1).getDps().getMaxHit());
 		assertTrue(swaps.get(1).getDps().getDps() > found.getDps().getDps());
@@ -159,7 +159,7 @@ public class SlotSwapsTest
 		Setup found = optimizer(Style.Type.SLASH, sword, ownedHelm, boughtHelm, dearHelm)
 			.optimize(Combat.MELEE, () -> false, done -> { }).get(0);
 		// A fresh optimiser, as the panel builds one per tab after the search.
-		for (Setup swap : optimizer(Style.Type.SLASH, sword, ownedHelm, boughtHelm, dearHelm).swaps(found, Slot.HEAD, 4))
+		for (Setup swap : optimizer(Style.Type.SLASH, sword, ownedHelm, boughtHelm, dearHelm).swaps(found, Slot.HEAD, 4, ""))
 		{
 			Dps expected = DpsCalculator.calculate(swap.getLoadout(), ctx);
 			assertEquals(expected.getDps(), swap.getDps().getDps(), 1e-9);
@@ -178,11 +178,11 @@ public class SlotSwapsTest
 		assertSame(shield, found.getLoadout().get(Slot.SHIELD));
 
 		// Nothing goes in the shield slot beside a two-handed weapon; a two-handed weapon takes the shield off.
-		List<Setup> weapons = optimizer.swaps(found, Slot.WEAPON, 4);
+		List<Setup> weapons = optimizer.swaps(found, Slot.WEAPON, 4, "");
 		assertEquals(Collections.singletonList(maul), items(weapons, Slot.WEAPON));
 		assertNull(weapons.get(0).getLoadout().get(Slot.SHIELD));
 		assertEquals(Style.Type.SLASH, weapons.get(0).getLoadout().getStyle().getType());
-		assertTrue(optimizer.swaps(weapons.get(0), Slot.SHIELD, 4).isEmpty());
+		assertTrue(optimizer.swaps(weapons.get(0), Slot.SHIELD, 4, "").isEmpty());
 	}
 
 	@Test
@@ -203,7 +203,7 @@ public class SlotSwapsTest
 		Setup found = optimizer.optimize(Combat.RANGED, () -> false, done -> { }).get(0);
 		assertSame(arrows, found.getLoadout().get(Slot.AMMO));
 
-		List<Setup> swaps = optimizer.swaps(found, Slot.AMMO, 4);
+		List<Setup> swaps = optimizer.swaps(found, Slot.AMMO, 4, "");
 		assertEquals(Collections.singletonList(betterArrows), items(swaps, Slot.AMMO));
 	}
 }

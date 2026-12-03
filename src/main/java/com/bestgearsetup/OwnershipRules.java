@@ -34,28 +34,25 @@ public final class OwnershipRules
 			{
 				// The cached catalogue the plugin also loads: no second parse, monster list or deep copy.
 				GameData data = catalogue().getEquipment();
-				for (Slot slot : Slot.values())
+				for (Gear item : data.allItems())
 				{
-					for (Gear item : data.getItems(slot))
+					equipmentFamilies.add(ItemVariationMapping.map(item.getId()));
+					for (int variant : item.getVariants())
 					{
-						equipmentFamilies.add(ItemVariationMapping.map(item.getId()));
+						equipmentFamilies.add(ItemVariationMapping.map(variant));
+					}
+					if (CHARGE_STATES.matches(item.getName()))
+					{
+						states.put(item.getId(), item.getId());
 						for (int variant : item.getVariants())
 						{
-							equipmentFamilies.add(ItemVariationMapping.map(variant));
+							states.put(variant, item.getId());
 						}
-						if (CHARGE_STATES.matches(item.getName()))
-						{
-							states.put(item.getId(), item.getId());
-							for (int variant : item.getVariants())
-							{
-								states.put(variant, item.getId());
-							}
-						}
-						if (EARNED.matches(item.getName()))
-						{
-							earned.add(item.getId());
-							earned.addAll(item.getVariants());
-						}
+					}
+					if (EARNED.matches(item.getName()))
+					{
+						earned.add(item.getId());
+						earned.addAll(item.getVariants());
 					}
 				}
 			}

@@ -17,6 +17,15 @@ import org.junit.Test;
 
 public class EquipmentRequirementsTest
 {
+	/**
+	 * Replace API skill fields only for reviewed families. All other equipment keeps its current
+	 * baseline until the local equipment loader is ready. The pegasian exception stays review-only.
+	 */
+	static boolean applyReviewed(EquipmentRequirements rules, Gear item)
+	{
+		return rules.resolve(item, id -> 0, id -> false).applyTo(item);
+	}
+
 	private final EquipmentRequirements rules = EquipmentRequirements.get();
 
 	private static Gear item(int id, String name, Slot slot)
@@ -125,17 +134,17 @@ public class EquipmentRequirementsTest
 	public void metalFamilyGuardsDoNotCatchRfdGlovesOrUnrelatedBlackAndDragonGear()
 	{
 		Gear sword = item(1301, "Adamant longsword", Slot.WEAPON);
-		assertTrue(rules.applyReviewed(sword));
+		assertTrue(applyReviewed(rules, sword));
 		assertEquals(30, sword.getAttackReq());
 		Gear gloves = item(7461, "dragon gloves", Slot.HANDS);
 		gloves.setDefenceReq(41);
-		assertFalse(rules.applyReviewed(gloves));
+		assertFalse(applyReviewed(rules, gloves));
 		assertEquals(41, gloves.getDefenceReq());
-		assertFalse(rules.applyReviewed(item(1, "dragon hunter lance", Slot.WEAPON)));
-		assertFalse(rules.applyReviewed(item(1, "black robe", Slot.BODY)));
-		assertFalse(rules.applyReviewed(item(11720, "mithril pickaxe (nz)", Slot.WEAPON)));
-		assertFalse(rules.applyReviewed(item(1, "rune sword (beta)", Slot.WEAPON)));
-		assertFalse(rules.applyReviewed(item(1, "rune sword", Slot.BODY)));
+		assertFalse(applyReviewed(rules, item(1, "dragon hunter lance", Slot.WEAPON)));
+		assertFalse(applyReviewed(rules, item(1, "black robe", Slot.BODY)));
+		assertFalse(applyReviewed(rules, item(11720, "mithril pickaxe (nz)", Slot.WEAPON)));
+		assertFalse(applyReviewed(rules, item(1, "rune sword (beta)", Slot.WEAPON)));
+		assertFalse(applyReviewed(rules, item(1, "rune sword", Slot.BODY)));
 	}
 
 	@Test
@@ -143,11 +152,11 @@ public class EquipmentRequirementsTest
 	{
 		Gear hammer = item(1347, "rune warhammer", Slot.WEAPON);
 		hammer.setAttackReq(40);
-		assertTrue(rules.applyReviewed(hammer));
+		assertTrue(applyReviewed(rules, hammer));
 		assertEquals(1, hammer.getAttackReq());
 		assertEquals(40, hammer.getStrengthReq());
 		Gear axe = item(20849, "dragon thrownaxe", Slot.WEAPON);
-		assertTrue(rules.applyReviewed(axe));
+		assertTrue(applyReviewed(rules, axe));
 		assertEquals(61, axe.getRangedReq());
 	}
 
@@ -157,9 +166,9 @@ public class EquipmentRequirementsTest
 		Gear body = item(10386, "saradomin d'hide body", Slot.BODY);
 		Gear chaps = item(10388, "saradomin chaps", Slot.LEGS);
 		Gear bracers = item(10384, "saradomin bracers", Slot.HANDS);
-		assertTrue(rules.applyReviewed(body));
-		assertTrue(rules.applyReviewed(chaps));
-		assertTrue(rules.applyReviewed(bracers));
+		assertTrue(applyReviewed(rules, body));
+		assertTrue(applyReviewed(rules, chaps));
+		assertTrue(applyReviewed(rules, bracers));
 		assertEquals(40, body.getDefenceReq());
 		assertEquals(1, chaps.getDefenceReq());
 		assertEquals(1, bracers.getDefenceReq());
@@ -173,7 +182,7 @@ public class EquipmentRequirementsTest
 		Gear salve = item(12018, "salve amulet(ei)", Slot.NECK);
 		salve.setStrengthReq(34);
 		salve.setSlayerReq(40);
-		assertTrue(rules.applyReviewed(salve));
+		assertTrue(applyReviewed(rules, salve));
 		assertEquals(1, salve.getStrengthReq());
 		assertEquals(1, salve.getSlayerReq());
 	}
@@ -189,7 +198,7 @@ public class EquipmentRequirementsTest
 		assertFalse(result.applyTo(pegasian));
 		assertEquals(1, pegasian.getAttackReq());
 		assertEquals(75, pegasian.getDefenceReq());
-		assertFalse(rules.applyReviewed(item(3194, "steel halberd", Slot.WEAPON)));
+		assertFalse(applyReviewed(rules, item(3194, "steel halberd", Slot.WEAPON)));
 	}
 
 	@Test
@@ -207,7 +216,7 @@ public class EquipmentRequirementsTest
 	public void blackMaskChecksStrengthAndCombatLevelUsingBaseSkills()
 	{
 		Gear mask = item(8921, "black mask", Slot.HEAD);
-		assertTrue(rules.applyReviewed(mask));
+		assertTrue(applyReviewed(rules, mask));
 		assertEquals(20, mask.getStrengthReq());
 		assertEquals(40, mask.getCombatReq());
 		PlayerLevels lowCombat = new PlayerLevels(1, 20, 10, 1, 1, 1, 10, 1);

@@ -5,7 +5,10 @@ import java.util.stream.Collectors;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import com.bestgearsetup.calc.SearchMode;
+import com.bestgearsetup.data.Names;
+import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import lombok.Value;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
@@ -29,6 +32,7 @@ import net.runelite.client.game.ItemVariationMapping;
  * consecutive game ticks, which also covers a transfer whose two updates land on different ticks.
  */
 @Singleton
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE, onConstructor_ = @Inject)
 public class OwnedItems
 {
 	private static final String BANK_KEY = "ownedBank";
@@ -91,13 +95,6 @@ public class OwnedItems
 
 	@Getter
 	private volatile boolean bankKnown;
-
-	@Inject
-	OwnedItems(ConfigManager configManager, ItemManager itemManager)
-	{
-		this.configManager = configManager;
-		this.itemManager = itemManager;
-	}
 
 	/** Reload the persisted containers for the current profile. */
 	public void load()
@@ -528,22 +525,6 @@ public class OwnedItems
 	private Set<Integer> read(String key)
 	{
 		String value = configManager.getRSProfileConfiguration(Options.GROUP, key);
-		if (value == null || value.isEmpty())
-		{
-			return Collections.emptySet();
-		}
-		Set<Integer> ids = new HashSet<>();
-		for (String part : value.split(","))
-		{
-			try
-			{
-				ids.add(Integer.parseInt(part.trim()));
-			}
-			catch (NumberFormatException ignored)
-			{
-				// skip corrupt entries
-			}
-		}
-		return ids;
+		return value == null || value.isEmpty() ? Collections.emptySet() : Names.ids(Arrays.asList(value.split(",")), new HashSet<>());
 	}
 }

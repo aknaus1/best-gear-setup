@@ -25,8 +25,6 @@ public final class RaidScaling
 	@Builder(toBuilder = true)
 	public static class Settings
 	{
-		public static final Settings SOLO = Settings.builder().build();
-
 		@Builder.Default
 		int partySize = 1;
 		int toaRaidLevel;

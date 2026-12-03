@@ -22,6 +22,23 @@ public final class Names
 	{
 	}
 
+	/** Adds each part that is an item id to {@code ids}, skipping malformed ones. */
+	public static <C extends Collection<Integer>> C ids(Iterable<String> parts, C ids)
+	{
+		for (String part : parts)
+		{
+			try
+			{
+				ids.add(Integer.parseInt(part.trim()));
+			}
+			catch (NumberFormatException ignored)
+			{
+				// skip malformed ids
+			}
+		}
+		return ids;
+	}
+
 	/** Bundled JSON resource, parsed once. Missing or malformed data fails loudly at class load. */
 	public static JsonObject load(String resource)
 	{

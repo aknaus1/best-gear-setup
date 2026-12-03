@@ -24,7 +24,7 @@ final class LiveRaid
 	{
 		Monster target = new Monster();
 		target.setId(summary.getId()); target.setName(summary.getName());
-		java.util.List<Monster.Attribute> attrs = new java.util.ArrayList<>();
+		List<Monster.Attribute> attrs = new ArrayList<>();
 		for (String name : summary.getAttributes())
 		{
 			Monster.Attribute attribute = new Monster.Attribute(); attribute.setName(name); attrs.add(attribute);

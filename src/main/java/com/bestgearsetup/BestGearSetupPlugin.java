@@ -58,6 +58,8 @@ public class BestGearSetupPlugin extends Plugin
 	/** The skills a potion can boost, each with the combat class whose potion setting applies to it. */
 	private static final String[] BOOST_SKILLS = {"attack", "strength", "ranged", "magic"};
 	private static final Combat[] BOOST_CLASSES = {Combat.MELEE, Combat.MELEE, Combat.RANGED, Combat.MAGIC};
+	/** The spellbooks searched, in the order the spell rules list them. */
+	private static final List<String> SPELLBOOKS = Arrays.asList("standard", "ancient", "arceuus");
 	/** Ticks without combat before an encounter ends, about ten seconds: longer than any attack or phase gap. */
 	private static final int ENGAGEMENT_TICKS = 16;
 	/** Settings that change neither a search nor the sidebar. */
@@ -216,7 +218,7 @@ public class BestGearSetupPlugin extends Plugin
 	{
 		// Before any event handler can reach ownership rules (bank and inventory changes).
 		OwnershipRules.init(gson);
-		int life = lifecycle.incrementAndGet();
+		lifecycle.incrementAndGet();
 		// "Yama tank on Magic" (+60 Magic defence) became the default phase; drop the retired value.
 		if ("YAMA_MAGIC_TANK".equals(configManager.getConfiguration(Options.GROUP,
 			Options.PHASE_KEY)))
@@ -336,11 +338,7 @@ public class BestGearSetupPlugin extends Plugin
 		gameData = null;
 		gearIds = Collections.emptySet();
 		consumableIds = Collections.emptySet();
-		searchOwned = null;
-		searchQuantities = null;
-		observedQuantities = null;
-		lastSearched = null;
-		lookupTarget = null;
+		forgetSearch();
 		dropTarget();
 		if (supplyRefresh != null)
 		{
@@ -460,15 +458,12 @@ public class BestGearSetupPlugin extends Plugin
 	private static Set<Integer> idsWithVariants(GameData data, Predicate<Gear> wanted)
 	{
 		Set<Integer> ids = new HashSet<>();
-		for (Slot slot : Slot.values())
+		for (Gear item : data.allItems())
 		{
-			for (Gear item : data.getItems(slot))
+			if (wanted.test(item))
 			{
-				if (wanted.test(item))
-				{
-					ids.add(item.getId());
-					ids.addAll(item.getVariants());
-				}
+				ids.add(item.getId());
+				ids.addAll(item.getVariants());
 			}
 		}
 		return Collections.unmodifiableSet(ids);
@@ -498,13 +493,10 @@ public class BestGearSetupPlugin extends Plugin
 				prepared.addVariantItems(gson, id -> client.getItemDefinition(id).getName(),
 					id -> client.getItemDefinition(id).isTradeable());
 				int raised = 0;
-				for (Slot slot : Slot.values())
+				for (Gear item : prepared.allItems())
 				{
-					for (Gear item : prepared.getItems(slot))
-					{
-						raised += EquipmentRequirements.get().resolve(item, client.getItemDefinition(item.getId()))
-							.raise(item) ? 1 : 0;
-					}
+					raised += EquipmentRequirements.get().resolve(item, client.getItemDefinition(item.getId()))
+						.raise(item) ? 1 : 0;
 				}
 				log.debug("Live cache raised wear levels on {} items", raised);
 				read.complete(prepared);
@@ -844,11 +836,7 @@ public class BestGearSetupPlugin extends Plugin
 		{
 			search.cancel(false);
 		}
-		lastSearched = null;
-		searchOwned = null;
-		searchQuantities = null;
-		observedQuantities = null;
-		lookupTarget = null;
+		forgetSearch();
 		lastRememberedLevels = null;
 		ownedItems.load();
 		StoredItemsBridge bridge = storedItemsBridge;
@@ -1369,10 +1357,11 @@ public class BestGearSetupPlugin extends Plugin
 			SearchInputs inputs = SearchInputs.of(data, summary.getName(), levels, boosted, prayerUnlocks, eliteDiary,
 				karuulmDungeon, mining, liveRaid.maxCombat, quotes, owned, quantities, config);
 			List<List<Setup>> tabs = new ArrayList<>();
+			Function<OptimizerSettings, Optimizer> optimizerFor = s -> new Optimizer(data, ctx, s, owned::contains,
+				id -> quantities.getOrDefault(id, 0L), item -> price(quotes, item));
 			Function<Style.Type, Optimizer> optimizer = type ->
 			{
-				Optimizer o = new Optimizer(data, ctx, settings.toBuilder().styles(EnumSet.of(type)).build(), owned::contains,
-					id -> quantities.getOrDefault(id, 0L), item -> price(quotes, item));
+				Optimizer o = optimizerFor.apply(settings.toBuilder().styles(EnumSet.of(type)).build());
 				o.setRiskPriceFn(item -> price(geQuotes, item));
 				return o;
 			};
@@ -1409,8 +1398,7 @@ public class BestGearSetupPlugin extends Plugin
 				return;
 			}
 			// Also asked whether fire protection could be met, so the note, warning and antifire agree with the search.
-			Optimizer checker = new Optimizer(data, ctx, settings, owned::contains, id -> quantities.getOrDefault(id, 0L),
-				item -> price(quotes, item));
+			Optimizer checker = optimizerFor.apply(settings);
 			// A fire shield without an antifire meets the requirement too, so it gets the note and no warning.
 			boolean fireProtected = checker.isFireProtectionRequired() || checker.isFireShieldRequired();
 			List<String> notes = describeSearch(baseMonster, scaled, monster, ctx, settings, raid, config,
@@ -1572,12 +1560,13 @@ public class BestGearSetupPlugin extends Plugin
 				addBankHighlightItem(ids, setup.getLoadout().get(slot));
 			}
 			addBankHighlightItem(ids, setup.getLoadout().getLoadedAmmo());
-			if (setup.getSpecial() != null)
+			SpecialPlan special = setup.getSpecial();
+			if (special != null)
 			{
-				addBankHighlightItem(ids, setup.getSpecial().getWeapon());
-				addBankHighlightItem(ids, setup.getSpecial().getOffhand());
-				addBankHighlightItem(ids, setup.getSpecial().getAmmo());
-				addBankHighlightItem(ids, setup.getSpecial().getLoadedAmmo());
+				for (Gear item : Arrays.asList(special.getWeapon(), special.getOffhand(), special.getAmmo(), special.getLoadedAmmo()))
+				{
+					addBankHighlightItem(ids, item);
+				}
 			}
 			List<Integer> runes = SpellRunes.required(setup);
 			if (!runes.isEmpty())
@@ -1627,17 +1616,23 @@ public class BestGearSetupPlugin extends Plugin
 		{
 			supplyRefresh.stop();
 		}
-		lastSearched = null;
-		lookupTarget = null;
+		forgetSearch();
 		activeSequence.incrementAndGet();
-		searchOwned = null;
-		searchQuantities = null;
-		observedQuantities = null;
 		setBankHighlightedSetup(null);
 		if (panel != null)
 		{
 			panel.clearSearch();
 		}
+	}
+
+	/** Forget the latest search and the ownership and target it was computed with. */
+	private void forgetSearch()
+	{
+		lastSearched = null;
+		searchOwned = null;
+		searchQuantities = null;
+		observedQuantities = null;
+		lookupTarget = null;
 	}
 
 	private void addBankHighlightItem(Set<Integer> ids, Gear item)
@@ -1775,7 +1770,7 @@ public class BestGearSetupPlugin extends Plugin
 			.maxExpensiveItems(Math.max(0, Math.min(11, config.maxExpensiveItems())))
 			.expensiveItemThreshold(Math.max(0, Budget.parse(config.expensiveItemThreshold())))
 			.maxTotalRisk(Math.max(0, Budget.parse(config.maxTotalRisk())))
-			.spellbooks(new HashSet<>(Arrays.asList("standard", "ancient", "arceuus")))
+			.spellbooks(new HashSet<>(SPELLBOOKS))
 			.spellFilter(SpellFilter.parse(config.blockedSpells(), config.forcedSpells()))
 			.styles(styles)
 			.weaponHands(config.weaponHands())
@@ -2054,19 +2049,12 @@ public class BestGearSetupPlugin extends Plugin
 	/** Orders the supported spellbooks before other spellbooks. */
 	private static int spellbookOrder(String spellbook)
 	{
-		if ("standard".equalsIgnoreCase(spellbook))
+		int order = 0;
+		while (order < SPELLBOOKS.size() && !SPELLBOOKS.get(order).equalsIgnoreCase(spellbook))
 		{
-			return 0;
+			order++;
 		}
-		if ("ancient".equalsIgnoreCase(spellbook))
-		{
-			return 1;
-		}
-		if ("arceuus".equalsIgnoreCase(spellbook))
-		{
-			return 2;
-		}
-		return 3;
+		return order;
 	}
 
 	/** Explains when spell rules leave no spell to cast; most allowed spells can at least be cast by hand. */
@@ -2145,22 +2133,7 @@ public class BestGearSetupPlugin extends Plugin
 
 	private static Set<Integer> excluded(Options config)
 	{
-		Set<Integer> ids = new LinkedHashSet<>();
-		for (String part : config.excluded().split(","))
-		{
-			try
-			{
-				if (!part.trim().isEmpty())
-				{
-					ids.add(Integer.parseInt(part.trim()));
-				}
-			}
-			catch (NumberFormatException ignored)
-			{
-				// skip malformed entries
-			}
-		}
-		return ids;
+		return Names.ids(Arrays.asList(config.excluded().split(",")), new LinkedHashSet<>());
 	}
 
 	public void setExcluded(int itemId, boolean excluded)
@@ -2226,14 +2199,8 @@ public class BestGearSetupPlugin extends Plugin
 		{
 			return false;
 		}
-		for (Plugin plugin : pluginManager.getPlugins())
-		{
-			if (name.equals(plugin.getName()) && pluginManager.isPluginActive(plugin))
-			{
-				return true;
-			}
-		}
-		return false;
+		return pluginManager.getPlugins().stream()
+			.anyMatch(plugin -> name.equals(plugin.getName()) && pluginManager.isPluginActive(plugin));
 	}
 
 	/** Open Field Guide on an item; it moves the request to the client thread itself. */
@@ -2304,13 +2271,10 @@ public class BestGearSetupPlugin extends Plugin
 	private Map<Integer, Long> snapshotPrices(GameData data, ShopStock shops)
 	{
 		Map<Integer, Long> map = new HashMap<>();
-		for (Slot slot : Slot.values())
+		for (Gear item : data.allItems())
 		{
-			for (Gear item : data.getItems(slot))
-			{
-				map.computeIfAbsent(item.getId(), key -> shops != null && shops.stocks(item) ? shops.price(item)
-					: ItemCosts.price(item, itemManager::getItemPrice, id -> itemManager.getItemComposition(id).isTradeable()));
-			}
+			map.computeIfAbsent(item.getId(), key -> shops != null && shops.stocks(item) ? shops.price(item)
+				: ItemCosts.price(item, itemManager::getItemPrice, id -> itemManager.getItemComposition(id).isTradeable()));
 		}
 		if (shops != null)
 		{
@@ -2392,14 +2356,11 @@ public class BestGearSetupPlugin extends Plugin
 			return null;
 		}
 		Set<Integer> unpriced = new HashSet<>();
-		for (Slot slot : Slot.values())
+		for (Gear item : data.allItems())
 		{
-			for (Gear item : data.getItems(slot))
+			if (!ItemCosts.isKnown(price(quotes, item)))
 			{
-				if (!ItemCosts.isKnown(price(quotes, item)))
-				{
-					unpriced.add(item.getId());
-				}
+				unpriced.add(item.getId());
 			}
 		}
 		return unpriced.isEmpty() ? null : unpriced.size() + " item(s) have no current Grand Exchange price, so the"

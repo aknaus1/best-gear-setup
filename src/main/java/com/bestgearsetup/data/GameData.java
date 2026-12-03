@@ -1,6 +1,7 @@
 package com.bestgearsetup.data;
 
 import com.bestgearsetup.OwnershipRules;
+import com.google.common.collect.Iterables;
 import com.google.gson.Gson;
 import java.util.*;
 import java.util.function.IntFunction;
@@ -242,6 +243,12 @@ public class GameData
 		return Collections.unmodifiableList(itemsBySlot.get(slot));
 	}
 
+	/** Every catalogued item, slot by slot. */
+	public Iterable<Gear> allItems()
+	{
+		return Iterables.unmodifiableIterable(Iterables.concat(itemsBySlot.values()));
+	}
+
 	/**
 	 * Before publication, expose folded cosmetics as exact items using client-thread cache identities.
 	 * They retain the snapshot's identical stats, but have their own name, price and ownership evidence.
@@ -360,7 +367,7 @@ public class GameData
 		{
 			return prefix;
 		}
-		java.util.Set<Integer> seen = new java.util.HashSet<>();
+		Set<Integer> seen = new HashSet<>();
 		for (Slot slot : only == null ? Slot.values() : new Slot[]{only})
 		{
 			for (Gear item : itemsBySlot.get(slot))
@@ -373,8 +380,8 @@ public class GameData
 				(n.startsWith(q) ? prefix : contains).add(item);
 			}
 		}
-		prefix.sort(java.util.Comparator.comparing(Gear::getName));
-		contains.sort(java.util.Comparator.comparing(Gear::getName));
+		prefix.sort(Comparator.comparing(Gear::getName));
+		contains.sort(Comparator.comparing(Gear::getName));
 		prefix.addAll(contains);
 		return prefix.size() > limit ? new ArrayList<>(prefix.subList(0, limit)) : prefix;
 	}
