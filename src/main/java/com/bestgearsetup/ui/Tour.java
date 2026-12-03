@@ -8,6 +8,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.geom.Area;
 import java.awt.geom.RoundRectangle2D;
 import java.util.Arrays;
+import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -48,8 +49,8 @@ public final class Tour extends JPanel
 		}
 	};
 	private final JLabel title = new JLabel();
-	private final JLabel text = new JLabel();
-	private final JLabel count = new JLabel();
+	private final JLabel text = Sidebar.small("", Color.WHITE);
+	private final JLabel count = Sidebar.small("", ColorScheme.LIGHT_GRAY_COLOR);
 	final JButton back = new JButton("Back");
 	final JButton next = new JButton();
 	/** Opens the recommended plugin's Plugin Hub page, on steps that have one. */
@@ -89,22 +90,19 @@ public final class Tour extends JPanel
 		close.setName("guideClose");
 		Controls.ghost(close);
 		close.setMargin(new Insets(4, 5, 4, 5));
-		close.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+		Sidebar.hand(close);
 		close.setToolTipText("End the tour");
 		close.getAccessibleContext().setAccessibleName("End the tour");
 		close.addActionListener(e -> setShown(false));
-		JPanel head = new JPanel(new BorderLayout());
-		head.setOpaque(false);
+		JPanel head = Sidebar.clearPanel(new BorderLayout());
 		head.add(title, BorderLayout.CENTER);
 		head.add(close, BorderLayout.EAST);
 		callout.add(head, BorderLayout.NORTH);
-		Sidebar.setSmall(text, Color.WHITE);
 		link.setName("guideLink");
 		Controls.ghost(link);
 		link.setHorizontalAlignment(SwingConstants.LEFT);
 		link.addActionListener(e -> LinkBrowser.browse(field(page, "link")));
-		JPanel body = new JPanel(new BorderLayout(0, 2));
-		body.setOpaque(false);
+		JPanel body = Sidebar.clearPanel(new BorderLayout(0, 2));
 		body.add(text, BorderLayout.CENTER);
 		body.add(link, BorderLayout.SOUTH);
 		callout.add(body, BorderLayout.CENTER);
@@ -120,10 +118,8 @@ public final class Tour extends JPanel
 		});
 		Controls.secondary(back);
 		Controls.primary(next);
-		JPanel nav = new JPanel(new BorderLayout(4, 0));
-		nav.setOpaque(false);
+		JPanel nav = Sidebar.clearPanel(new BorderLayout(4, 0));
 		nav.add(back, BorderLayout.WEST);
-		Sidebar.setSmall(count, ColorScheme.LIGHT_GRAY_COLOR);
 		count.setHorizontalAlignment(SwingConstants.CENTER);
 		nav.add(count, BorderLayout.CENTER);
 		nav.add(next, BorderLayout.EAST);
@@ -255,7 +251,7 @@ public final class Tour extends JPanel
 	{
 		if (!isShowing()) { return; }
 		Rectangle now = spot();
-		if (!java.util.Objects.equals(now, spot))
+		if (!Objects.equals(now, spot))
 		{
 			spot = now;
 			place();

@@ -2,8 +2,6 @@ package com.bestgearsetup.ui;
 
 import com.bestgearsetup.*;
 import java.awt.*;
-import java.awt.event.FocusAdapter;
-import java.awt.event.FocusEvent;
 import java.util.*;
 import java.util.function.Function;
 import javax.swing.*;
@@ -66,10 +64,7 @@ final class SettingRows
 		if (type == boolean.class)
 		{
 			JCheckBox box = new JCheckBox(item.name());
-			Controls.checkBox(box);
-			box.setOpaque(false);
-			box.setForeground(Color.WHITE);
-			box.setFont(FontManager.getRunescapeSmallFont());
+			Sidebar.smallCheckBox(box);
 			box.addActionListener(e -> save(item, box.isSelected()));
 			control = box;
 			row = Sidebar.left(box);
@@ -94,15 +89,7 @@ final class SettingRows
 					save(item, field.getText());
 				}
 			};
-			field.addActionListener(e -> commit.run());
-			field.addFocusListener(new FocusAdapter()
-			{
-				@Override
-				public void focusLost(FocusEvent e)
-				{
-					commit.run();
-				}
-			});
+			Sidebar.onCommit(field, commit);
 			control = field;
 			row = captioned(item, field);
 		}
@@ -280,8 +267,7 @@ final class SettingRows
 	/** A caption above a full-width control. */
 	private static JPanel captioned(ConfigItem item, JComponent control)
 	{
-		JPanel row = new JPanel(new BorderLayout(4, 2));
-		row.setOpaque(false);
+		JPanel row = Sidebar.clearPanel(new BorderLayout(4, 2));
 		JLabel label = Controls.caption(item.name());
 		label.setLabelFor(control);
 		row.add(label, BorderLayout.NORTH);
@@ -292,12 +278,10 @@ final class SettingRows
 	/** A label beside a compact control such as a spinner or color swatch. */
 	private static JPanel inline(ConfigItem item, ConfigItemDescriptor descriptor, JComponent control)
 	{
-		JPanel row = new JPanel(new BorderLayout(4, 0));
-		row.setOpaque(false);
+		JPanel row = Sidebar.clearPanel(new BorderLayout(4, 0));
 		Units units = descriptor.getUnits();
-		JLabel label = new JLabel(units == null ? item.name() : item.name() + " (" + units.value().trim() + ")");
+		JLabel label = Sidebar.small(units == null ? item.name() : item.name() + " (" + units.value().trim() + ")", Color.WHITE);
 		label.setLabelFor(control);
-		Sidebar.setSmall(label, Color.WHITE);
 		label.setToolTipText(item.description());
 		row.add(label, BorderLayout.CENTER);
 		row.add(control, BorderLayout.EAST);

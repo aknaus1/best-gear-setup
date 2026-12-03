@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import javax.swing.*;
 import net.runelite.api.gameval.SpriteID;
+import net.runelite.api.gameval.SpriteID.Wornicons;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.util.AsyncBufferedImage;
 
@@ -45,6 +46,10 @@ class EquipmentGrid extends JPanel
 	private static final String TIP_FOOTER = "<i>Click: swaps; right-click: options</i>";
 	/** Same-stats variants named in a tooltip before the rest are only counted. */
 	private static final int MAX_SAME_STATS_NAMES = 1;
+
+	/** The empty-slot icon of each slot, in {@link Slot} order. */
+	private static final int[] PLACEHOLDERS = {Wornicons.HEAD, Wornicons.CAPE, Wornicons.NECK, Wornicons.AMMUNITION,
+		Wornicons.WEAPON, Wornicons.TORSO, Wornicons.SHIELD, Wornicons.LEGS, Wornicons.HANDS, Wornicons.FEET, Wornicons.RING};
 
 	private static final Slot[] LAYOUT = {
 		null, Slot.HEAD, null,
@@ -102,31 +107,7 @@ class EquipmentGrid extends JPanel
 	/** The empty-slot icon the equipment screen shows for this slot. */
 	static int placeholderSprite(Slot slot)
 	{
-		switch (slot)
-		{
-			case HEAD:
-				return SpriteID.Wornicons.HEAD;
-			case CAPE:
-				return SpriteID.Wornicons.CAPE;
-			case NECK:
-				return SpriteID.Wornicons.NECK;
-			case AMMO:
-				return SpriteID.Wornicons.AMMUNITION;
-			case WEAPON:
-				return SpriteID.Wornicons.WEAPON;
-			case BODY:
-				return SpriteID.Wornicons.TORSO;
-			case SHIELD:
-				return SpriteID.Wornicons.SHIELD;
-			case LEGS:
-				return SpriteID.Wornicons.LEGS;
-			case HANDS:
-				return SpriteID.Wornicons.HANDS;
-			case FEET:
-				return SpriteID.Wornicons.FEET;
-			default:
-				return SpriteID.Wornicons.RING;
-		}
+		return PLACEHOLDERS[slot.ordinal()];
 	}
 
 	private static final class SlotBox extends JComponent
@@ -160,7 +141,7 @@ class EquipmentGrid extends JPanel
 			this.wearable = item != null && !darts;
 			this.open = open;
 			setPreferredSize(new Dimension(SLOT_SIZE, SLOT_SIZE));
-			setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+			Sidebar.hand(this);
 			boolean locked = lock != null;
 			Gear lockedItem = locked ? lock.getItem() : null;
 

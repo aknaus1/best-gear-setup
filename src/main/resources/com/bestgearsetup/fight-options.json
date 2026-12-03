@@ -1,0 +1,31 @@
+{
+  "_comment": "The Assumptions editor's cards, top to bottom: card key (its setName prefix), title, an optional hover 'tip', whether it starts 'open', and the config keys of its rows in order.",
+  "sections": [
+    {
+      "key": "fightConditions",
+      "title": "Fight conditions",
+      "open": true,
+      "rows": ["activeEncounter", "taskMode", "currentHitpoints", "aoe", "aoeTargets", "godItems", "wilderness",
+        "limitWildernessRisk", "maxExpensiveItems", "expensiveItemThreshold", "maxTotalRisk", "forinthrySurge",
+        "soulreaperStacks"]
+    },
+    {
+      "key": "trip",
+      "title": "Trip",
+      "open": true,
+      "rows": ["killsPerTrip", "specEnergy", "fillFood"]
+    },
+    {
+      "key": "raidScaling",
+      "title": "Raid scaling",
+      "rows": ["autoRaid", "raidPartySize", "toaRaidLevel", "toaPathLevel", "coxChallengeMode", "miningLevel"]
+    },
+    {
+      "key": "preparation",
+      "title": "Pre-fight preparation",
+      "tip": "Specs and defence drains landed before the fight",
+      "rows": ["autoSpecs", "specVulnerability", "specTomeOfWater", "specElderMaul", "specDwh", "specEmberlight",
+        "specArclight", "specTonalztics", "specBgsDamage", "specSeercullDamage", "specAyakDamage"]
+    }
+  ]
+}
