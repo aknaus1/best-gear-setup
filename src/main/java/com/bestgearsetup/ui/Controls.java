@@ -199,29 +199,30 @@ final class Controls
 			return;
 		}
 		String painter = Theme.style(kind);
+		boolean primary = kind.equals("primary");
 		boolean wiki = kind.equals("wiki");
-		if (!wiki)
-		{
-			if (button.getClientProperty(BUILT_FONT) == null)
-			{
-				button.putClientProperty(BUILT_FONT, button.getFont());
-			}
-			String font = Theme.style(kind.equals("primary") ? "primaryFont" : "buttonFont");
-			button.setFont(font.equals("default") ? (Font) button.getClientProperty(BUILT_FONT)
-				: plain(font.equals("bold") ? FontManager.getRunescapeBoldFont()
-				: font.equals("small") ? FontManager.getRunescapeSmallFont() : FontManager.getRunescapeFont()));
-		}
 		if (wiki)
 		{
 			boolean ribbon = painter.equals("ribbon");
 			button.setFont(plain(ribbon ? FontManager.getRunescapeBoldFont() : FontManager.getRunescapeSmallFont()));
 			button.setMargin(ribbon ? new Insets(BANNER_PAD, 10, 0, 10) : new Insets(1, 6, 1, 6));
 		}
+		else
+		{
+			if (button.getClientProperty(BUILT_FONT) == null)
+			{
+				button.putClientProperty(BUILT_FONT, button.getFont());
+			}
+			String font = Theme.style(primary ? "primaryFont" : "buttonFont");
+			button.setFont(font.equals("default") ? (Font) button.getClientProperty(BUILT_FONT)
+				: plain(font.equals("bold") ? FontManager.getRunescapeBoldFont()
+				: font.equals("small") ? FontManager.getRunescapeSmallFont() : FontManager.getRunescapeFont()));
+		}
 		if (!painter.equals("flat") && !painter.equals("edge"))
 		{
-			if (!(button.getUI() instanceof Forged) || !((Forged) button.getUI()).paints(kind.equals("primary"), painter))
+			if (!(button.getUI() instanceof Forged) || !((Forged) button.getUI()).paints(primary, painter))
 			{
-				button.setUI(new Forged(kind.equals("primary"), painter));
+				button.setUI(new Forged(primary, painter));
 			}
 			button.repaint();
 			return;
@@ -233,36 +234,27 @@ final class Controls
 			button.setBorder(null);
 			button.updateUI();
 		}
-		if (kind.equals("primary"))
+		if (primary)
 		{
 			button.putClientProperty(MINIMUM_HEIGHT, PRIMARY_HEIGHT);
-			// The edge painter's border is the plugin's own, which takes no FlatLaf border settings
-			button.putClientProperty(STYLE, (edge ? "" : "borderWidth: 0; focusWidth: 0; arc: 0; ")
-				+ "hoverBackground: " + hex("primaryHover")
-				+ "; pressedBackground: " + hex("primaryPressed")
-				+ "; disabledBackground: #2C2C2C"
-				+ "; disabledText: " + hex(DISABLED_TEXT));
-			button.setBackground(Theme.color("primaryFill"));
-			button.setForeground(Theme.color("primaryText"));
-			if (edge)
-			{
-				button.setBorder(new Lip());
-			}
-			return;
 		}
-		button.putClientProperty(STYLE, (edge ? "" : "focusWidth: 0; arc: 0"
+		// The main button's colours are the primary* keys, the others' the button* keys. The edge painter's border is
+		// the plugin's own, which takes no FlatLaf border settings.
+		String keys = primary ? "primary" : "button";
+		button.putClientProperty(STYLE, (edge ? "" : primary ? "borderWidth: 0; focusWidth: 0; arc: 0; "
+			: "focusWidth: 0; arc: 0"
 			+ "; borderColor: " + hex("buttonBorder")
 			+ "; hoverBorderColor: " + hex("buttonHoverBorder")
 			+ "; disabledBorderColor: " + hex(OUTLINE) + "; ")
-			+ "hoverBackground: " + hex("buttonHover")
-			+ "; pressedBackground: " + hex("buttonPressed")
-			+ "; disabledBackground: " + hex(ColorScheme.DARK_GRAY_COLOR)
+			+ "hoverBackground: " + hex(keys + "Hover")
+			+ "; pressedBackground: " + hex(keys + "Pressed")
+			+ "; disabledBackground: " + (primary ? "#2C2C2C" : hex(ColorScheme.DARK_GRAY_COLOR))
 			+ "; disabledText: " + hex(DISABLED_TEXT));
-		button.setBackground(Theme.color("buttonFill"));
-		button.setForeground(Theme.color("buttonText"));
+		button.setBackground(Theme.color(keys + "Fill"));
+		button.setForeground(Theme.color(keys + "Text"));
 		if (edge)
 		{
-			button.setBorder(new Edge(Theme.color(wiki ? "wikiAccent" : "accent")));
+			button.setBorder(primary ? new Lip() : new Edge(Theme.color(wiki ? "wikiAccent" : "accent")));
 		}
 	}
 
@@ -525,8 +517,7 @@ final class Controls
 			g.fillRect(0, 0, w, h);
 			if (frame.equals("plank") && textured())
 			{
-				g.setPaint(new TexturePaint(woodGrain(), new Rectangle(0, 0, 96, 16)));
-				g.fillRect(0, 0, w, h);
+				woodGrain(g, w, h);
 				g.setColor(new Color(255, 255, 255, 22));
 				g.drawLine(1, 1, w - 2, 1);
 			}
@@ -554,15 +545,16 @@ final class Controls
 
 	private static BufferedImage woodGrain;
 
-	/** A tile of wood grain, dark streaks with paler rings, laid over any wood colour. */
-	static BufferedImage woodGrain()
+	/** Fills {@code w} by {@code h} with tiles of wood grain, dark streaks with paler rings, laid over any wood colour. */
+	private static void woodGrain(Graphics2D g, int w, int h)
 	{
 		woodGrain = texture(woodGrain, 96, 16, 0, (x, y) ->
 		{
 			double v = Math.sin((x + 5 * Math.sin(y * .7 + x * .065)) * .065 * Math.PI * 2 / 6 + y * 1.3);
 			return v > .55 ? (int) ((v - .55) / .45 * 70) << 24 : v < -.88 ? 0x10FFFFFF : 0;
 		});
-		return woodGrain;
+		g.setPaint(new TexturePaint(woodGrain, new Rectangle(0, 0, 96, 16)));
+		g.fillRect(0, 0, w, h);
 	}
 
 	/**
@@ -631,7 +623,7 @@ final class Controls
 		{
 			ButtonModel model = ((AbstractButton) c).getModel();
 			boolean lit = c.isEnabled() && (model.isRollover() || model.isPressed());
-			g.setColor(lit ? Theme.color("buttonHoverBorder") : Theme.color("cardRim"));
+			g.setColor(Theme.color(lit ? "buttonHoverBorder" : "cardRim"));
 			g.drawRect(x, y, w - 1, h - 1);
 			g.setColor(!c.isEnabled() ? OUTLINE : lit ? accent : dim);
 			g.fillRect(x, y, 2, h);
@@ -1028,8 +1020,7 @@ final class Controls
 			{
 				if (textured())
 				{
-					g.setPaint(new TexturePaint(woodGrain(), new Rectangle(0, 0, 96, 16)));
-					g.fillRect(0, 0, w, h);
+					woodGrain(g, w, h);
 				}
 				shine(g, w, white(.12f * (1 - pr)));
 				if (h >= 18)
