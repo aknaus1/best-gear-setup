@@ -1,7 +1,6 @@
 package com.bestgearsetup.ui;
 
-import com.bestgearsetup.BestGearSetupPlugin;
-import com.bestgearsetup.Options;
+import com.bestgearsetup.*;
 import com.bestgearsetup.calc.*;
 import com.bestgearsetup.data.*;
 import com.google.gson.JsonObject;
@@ -10,14 +9,12 @@ import java.awt.event.*;
 import java.awt.image.BufferedImage;
 import java.util.*;
 import java.util.List;
-import java.util.function.Consumer;
-import java.util.function.Predicate;
+import java.util.function.*;
 import java.util.stream.Stream;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import net.runelite.client.game.ItemManager;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.FontManager;
+import net.runelite.client.ui.*;
 import net.runelite.client.ui.components.IconTextField;
 import net.runelite.client.util.ImageUtil;
 
@@ -90,8 +87,7 @@ class ConstraintsPanel extends JPanel
 		all.add(allButton("excludeAllPrayers", "Exclude all", String.join(",", PrayerBook.SPRITES.keySet())));
 		all.add(allButton("allowAllPrayers", "Allow all", ""));
 		prayers.getContent().add(transparent(all));
-		otherPrayers.setLayout(new BoxLayout(otherPrayers, BoxLayout.Y_AXIS));
-		otherPrayers.setOpaque(false);
+		Sidebar.clearColumn(otherPrayers);
 		prayers.getContent().add(transparent(otherPrayers));
 
 		forcedSpells = new RuleCard("forcedSpells");
@@ -256,19 +252,8 @@ class ConstraintsPanel extends JPanel
 				show.run();
 				plugin.setPrayerExcluded(name, excluded[0]);
 			}
-
-			@Override
-			public void mouseEntered(MouseEvent e)
-			{
-				toggle.setBackground(Theme.color("rowHover"));
-			}
-
-			@Override
-			public void mouseExited(MouseEvent e)
-			{
-				toggle.setBackground(Theme.color("well"));
-			}
 		});
+		Sidebar.hover(toggle, () -> Theme.color("rowHover"), () -> Theme.color("well"));
 		return toggle;
 	}
 
@@ -574,8 +559,7 @@ class ConstraintsPanel extends JPanel
 				section.setToolTip(word("tip"));
 			}
 			add(Sidebar.left(section));
-			list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
-			list.setOpaque(false);
+			Sidebar.clearColumn(list);
 			JPanel body = section.getContent();
 			body.add(hint(word("hint")));
 			body.add(transparent(list));

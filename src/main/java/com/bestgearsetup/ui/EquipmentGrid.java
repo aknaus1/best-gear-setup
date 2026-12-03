@@ -4,8 +4,7 @@ import com.bestgearsetup.*;
 import com.bestgearsetup.calc.*;
 import com.bestgearsetup.data.*;
 import java.awt.*;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
+import java.awt.event.*;
 import java.awt.image.BufferedImage;
 import java.util.*;
 import java.util.List;
@@ -34,15 +33,15 @@ import net.runelite.client.util.AsyncBufferedImage;
 class EquipmentGrid extends JPanel
 {
 	static final int SLOT_SIZE = 44;
-	private static final Color TILE = new Color(0x3E, 0x35, 0x29);
-	private static final Color TILE_EDGE = new Color(0x5A, 0x4D, 0x3B);
-	private static final Color FILLED = new Color(0x3D, 0x6F, 0xC4);
-	private static final Color LOCKED = new Color(0xFF, 0x98, 0x1F);
-	private static final Color BLOCKED = new Color(0xFF, 0x4D, 0x4D);
-	private static final Color OWNED = new Color(0x6B, 0xD5, 0x6B);
-	private static final Color BUY = new Color(0xFF, 0xD2, 0x4D);
-	private static final Color UNTRADEABLE = new Color(0xFF, 0x9F, 0x40);
-	private static final Color WORN = new Color(0x7C, 0xF0, 0x7C);
+	private static final Color TILE = new Color(0x3E3529);
+	private static final Color TILE_EDGE = new Color(0x5A4D3B);
+	private static final Color FILLED = new Color(0x3D6FC4);
+	private static final Color LOCKED = new Color(0xFF981F);
+	private static final Color BLOCKED = new Color(0xFF4D4D);
+	private static final Color OWNED = new Color(0x6BD56B);
+	private static final Color BUY = new Color(0xFFD24D);
+	private static final Color UNTRADEABLE = new Color(0xFF9F40);
+	private static final Color WORN = new Color(0x7CF07C);
 	private static final String TIP_FOOTER = "<i>Click: swaps; right-click: options</i>";
 	/** Same-stats variants named in a tooltip before the rest are only counted. */
 	private static final int MAX_SAME_STATS_NAMES = 1;
@@ -181,11 +180,13 @@ class EquipmentGrid extends JPanel
 				marker = owned ? OWNED : !item.isTradeable() && !plugin.shopPriced(item) ? UNTRADEABLE : BUY;
 				List<String> tip = new ArrayList<>();
 				tip.add("<b>" + Sidebar.escape(Game.titleCase(item.getName())) + "</b>");
-				boolean countedAmmo = Weapons.consumedPerAttack(item) && ammoCount > 0;
+				boolean ammo = Weapons.consumedPerAttack(item);
+				boolean countedAmmo = ammo && ammoCount > 0;
 				long held = countedAmmo && owned ? plugin.heldQuantity(item) : 0;
+				long cost = plugin.price(item);
+				String each = ammo ? " each" : "";
 				if (owned && countedAmmo && held < ammoCount)
 				{
-					long cost = plugin.price(item);
 					tip.add("Owned " + held + "; buy " + (ammoCount - held)
 						+ (ItemCosts.isKnown(cost) ? ": " + Budget.format(cost * (ammoCount - held)) + " gp" : ""));
 				}
@@ -197,19 +198,15 @@ class EquipmentGrid extends JPanel
 				{
 					// No GE: the cheapest shop that stocks it, in coins or its own currency.
 					String currency = plugin.shopCurrency(item);
-					tip.add("Shop: " + Sidebar.escape(currency != null ? currency : Budget.format(plugin.price(item)) + " gp"
-						+ (Weapons.consumedPerAttack(item) ? " each" : "")));
+					tip.add("Shop: " + Sidebar.escape(currency != null ? currency : Budget.format(cost) + " gp" + each));
 				}
 				else if (!item.isTradeable())
 				{
-					long cost = plugin.price(item);
 					tip.add("Untradeable" + (ItemCosts.isKnown(cost) && cost > 0 ? "; parts " + Budget.format(cost) + " gp" : ""));
 				}
 				else
 				{
-					long cost = plugin.price(item);
-					tip.add("Buy: " + (ItemCosts.isKnown(cost) ? Budget.format(cost) + " gp"
-						+ (Weapons.consumedPerAttack(item) ? " each" : "") : "no current price"));
+					tip.add("Buy: " + (ItemCosts.isKnown(cost) ? Budget.format(cost) + " gp" + each : "no current price"));
 				}
 				if (darts) { tip.add("Loaded in blowpipe"); }
 				if (filled) { tip.add("Filled for defence or prayer"); }
@@ -276,23 +273,13 @@ class EquipmentGrid extends JPanel
 			for (Gear other : others)
 			{
 				String name = Sidebar.escape(Game.titleCase(other.getName()));
-				if (plugin.owns(other))
-				{
-					owned.add(name + " (owned)");
-				}
-				else
-				{
-					rest.add(name);
-				}
+				boolean mine = plugin.owns(other);
+				(mine ? owned : rest).add(mine ? name + " (owned)" : name);
 			}
 			owned.addAll(rest);
 			int shown = Math.min(owned.size(), MAX_SAME_STATS_NAMES);
-			StringBuilder line = new StringBuilder("Same stats: ").append(String.join(", ", owned.subList(0, shown)));
-			if (owned.size() > shown)
-			{
-				line.append(" and ").append(owned.size() - shown).append(" more");
-			}
-			return line.toString();
+			return "Same stats: " + String.join(", ", owned.subList(0, shown))
+				+ (owned.size() > shown ? " and " + (owned.size() - shown) + " more" : "");
 		}
 
 		private static boolean variantOfExcluded(Gear item, BestGearSetupPlugin plugin)

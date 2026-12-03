@@ -1,7 +1,6 @@
 package com.bestgearsetup.ui;
 
-import com.bestgearsetup.Options;
-import com.bestgearsetup.BestGearSetupPlugin;
+import com.bestgearsetup.*;
 import java.awt.font.TextAttribute;
 import java.util.*;
 import java.util.stream.Collectors;

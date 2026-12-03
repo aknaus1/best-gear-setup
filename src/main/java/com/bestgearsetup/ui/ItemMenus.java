@@ -5,10 +5,8 @@ import com.bestgearsetup.calc.Lock;
 import com.bestgearsetup.data.*;
 import java.util.*;
 import java.util.stream.Collectors;
-import javax.swing.JMenuItem;
-import javax.swing.JPopupMenu;
-import javax.swing.event.PopupMenuEvent;
-import javax.swing.event.PopupMenuListener;
+import javax.swing.*;
+import javax.swing.event.*;
 
 /**
  * Right-click menus for an item, slot or boost in a result.
@@ -58,12 +56,8 @@ final class ItemMenus
 				// Variants are separate entries ("(b)", "(e)"); offer the whole family so it can't simply reappear.
 				add(menu, "Exclude all " + Game.titleCase(Game.familyName(item.getName())) + " variants ("
 					+ family.size() + ")", () -> plugin.setExcluded(family, true));
-				add(menu, "Exclude only " + name, () -> plugin.setExcluded(item.getId(), true));
 			}
-			else
-			{
-				add(menu, "Exclude " + name, () -> plugin.setExcluded(item.getId(), true));
-			}
+			add(menu, (family.size() > 1 ? "Exclude only " : "Exclude ") + name, () -> plugin.setExcluded(item.getId(), true));
 			if (plugin.getOwnedItems().isManual(item.getId()))
 			{
 				add(menu, "Unmark as owned", () -> plugin.setManualOwned(item.getId(), false));

@@ -128,11 +128,6 @@ final class SettingRows
 		return row;
 	}
 
-	JPanel row(String key)
-	{
-		return rows.get(key);
-	}
-
 	/**
 	 * Dims a row that doesn't apply to this search, and its hover says why ({@code reason}); null brings it back with its
 	 * own hover. Dimmed rows stay in view, so options never come and go, and they don't count as changed.

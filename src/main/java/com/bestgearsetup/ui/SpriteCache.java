@@ -3,22 +3,19 @@ package com.bestgearsetup.ui;
 import java.awt.image.BufferedImage;
 import java.util.*;
 import javax.swing.SwingUtilities;
+import lombok.RequiredArgsConstructor;
 import net.runelite.client.game.SpriteManager;
 
 /**
  * Loads game sprites (slot tiles, empty-slot icons, prayer icons) once and notifies waiting
  * components on the Swing thread. Swing thread only.
  */
+@RequiredArgsConstructor
 class SpriteCache
 {
 	private final SpriteManager spriteManager;
 	private final Map<Integer, BufferedImage> images = new HashMap<>();
 	private final Map<Integer, List<Runnable>> waiting = new HashMap<>();
-
-	SpriteCache(SpriteManager spriteManager)
-	{
-		this.spriteManager = spriteManager;
-	}
 
 	/** The sprite if loaded; otherwise starts loading it and runs {@code onReady} when done. */
 	BufferedImage get(int spriteId, Runnable onReady)
@@ -28,27 +25,23 @@ class SpriteCache
 		{
 			return img;
 		}
-		List<Runnable> list = waiting.get(spriteId);
-		if (list != null)
+		boolean loading = waiting.containsKey(spriteId);
+		waiting.computeIfAbsent(spriteId, id -> new ArrayList<>()).add(onReady);
+		if (!loading)
 		{
-			list.add(onReady);
-			return null;
+			spriteManager.getSpriteAsync(spriteId, 0, loaded -> SwingUtilities.invokeLater(() ->
+			{
+				if (loaded != null)
+				{
+					images.put(spriteId, loaded);
+				}
+				List<Runnable> callbacks = waiting.remove(spriteId);
+				if (callbacks != null && loaded != null)
+				{
+					callbacks.forEach(Runnable::run);
+				}
+			}));
 		}
-		list = new ArrayList<>();
-		list.add(onReady);
-		waiting.put(spriteId, list);
-		spriteManager.getSpriteAsync(spriteId, 0, loaded -> SwingUtilities.invokeLater(() ->
-		{
-			if (loaded != null)
-			{
-				images.put(spriteId, loaded);
-			}
-			List<Runnable> callbacks = waiting.remove(spriteId);
-			if (callbacks != null && loaded != null)
-			{
-				callbacks.forEach(Runnable::run);
-			}
-		}));
 		return null;
 	}
 }
