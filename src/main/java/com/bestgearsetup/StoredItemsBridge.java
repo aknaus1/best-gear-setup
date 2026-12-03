@@ -141,11 +141,10 @@ final class StoredItemsBridge
 		if ("poh".equals(category))
 		{
 			// The message also includes pets, mounted displays and capes from potentially someone else's house.
-			return name.startsWith("Treasure Chest (") || "Armour Case".equals(name)
-				|| "Magic Wardrobe".equals(name) || "Fancy Dress Box".equals(name) || "Cape Rack".equals(name)
-				|| "Toy Box".equals(name) || "Spice Rack".equals(name) || "Uncategorised".equals(name);
+			return name.startsWith("Treasure Chest (") || Set.of("Armour Case", "Magic Wardrobe", "Fancy Dress Box",
+				"Cape Rack", "Toy Box", "Spice Rack", "Uncategorised").contains(name);
 		}
 		// DWMS excludes expired deathpiles and lost deathbanks from this response.
-		return "stash".equals(category) || "death".equals(category) || "sailing".equals(category);
+		return Set.of("stash", "death", "sailing").contains(category);
 	}
 }
