@@ -100,15 +100,11 @@ public final class StatusEffects
 					poisonMiss *= 1 - accuracy / 4;
 					severity = Math.max(severity, option.getSeverity());
 				}
-				if (w.startsWith("abyssal tentacle"))
+				int own = w.startsWith("abyssal tentacle") ? 20 : w.equals("swamp lizard") ? 30 : 0;
+				if (own > 0)
 				{
 					poisonMiss *= 1 - accuracy / 4;
-					severity = Math.max(severity, 20);
-				}
-				if (w.equals("swamp lizard"))
-				{
-					poisonMiss *= 1 - accuracy / 4;
-					severity = Math.max(severity, 30);
+					severity = Math.max(severity, own);
 				}
 				if (w.startsWith("toxic staff of the dead"))
 				{

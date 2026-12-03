@@ -61,6 +61,11 @@
   "wilderness magic weapons": ["thammaron's sceptre*", "accursed sceptre*"],
 
   "salamander magic bonus": {"swamp lizard": 56, "orange salamander": 59, "red salamander": 77, "black salamander": 92, "tecu salamander": 104},
+  "powered staff magic penalty": {
+    "_about": "Powered staves whose built-in attack's max hit is floor(Magic / 3) less this, at least 1 (OSRS Wiki).",
+    "thammaron's sceptre*": 8, "accursed sceptre*": 6, "trident of the swamp*": 2, "dawnbringer": 2,
+    "trident of the seas*": 5, "eye of ayak*": 6, "zorya's tome*": 9
+  },
   "ammo recovery capes": [
     "ava's attractor*", "ava's accumulator*", "ava's assembler*", "assembler max cape*", "masori assembler*",
     "dizana's quiver*", "blessed dizana's quiver*", "dizana's max cape*"

@@ -106,10 +106,11 @@ public final class Calc
 
 	static Dps snapshot(Outfit loadout, Context ctx)
 	{
+		Monster m = ctx.getMonster();
 		Gear weapon = loadout.getWeapon();
 		Style style = loadout.getStyle();
-		if (weapon == null || style == null || !EncounterImmunities.attackAllowed(ctx.getMonster(), loadout)
-			|| !AttackReach.canReach(ctx.getMonster(), weapon, style, ctx.getTargetDistance()))
+		if (weapon == null || style == null || !EncounterImmunities.attackAllowed(m, loadout)
+			|| !AttackReach.canReach(m, weapon, style, ctx.getTargetDistance()))
 		{
 			return Dps.ZERO;
 		}
@@ -133,18 +134,18 @@ public final class Calc
 				r = melee(loadout, weapon, style, b, ctx, spec);
 				break;
 		}
-		if (oneHit(ctx.getMonster()) && r.getMaxHit() > 0)
+		if (oneHit(m) && r.getMaxHit() > 0)
 		{
-			int hp = ctx.getModifiers().targetHp(ctx.getMonster());
+			int hp = ctx.getModifiers().targetHp(m);
 			int speed = ratWeapon(weapon) ? 1 : r.getAttackSpeedTicks();
 			r = result(hp, hp, 1, speed).withDetail("Target dies in one successful attack");
 		}
-		else if (named(ctx.getMonster(), "respiratory system") && demonbane(loadout))
+		else if (named(m, "respiratory system") && demonbane(loadout))
 		{
-			int hp = ctx.getMonster().getHitpoints();
+			int hp = m.getHitpoints();
 			r = result(hp * r.getAccuracy(), hp, r.getAccuracy(), r.getAttackSpeedTicks()).withDetail("Demonbane one-hit kill");
 		}
-		else if (titanElemental(ctx.getMonster()) && classOf(style) == Combat.MAGIC)
+		else if (titanElemental(m) && classOf(style) == Combat.MAGIC)
 		{
 			// Royal Titans elementals: accuracy from the Magic attack bonus alone; successful hits are maximum.
 			double accuracy = Math.min(1.0, Math.max(0, b.magic) / 100.0 + 0.3);
@@ -155,12 +156,12 @@ public final class Calc
 			r = result(r.getMaxHit() * accuracy, r.getMaxHit(), accuracy, r.getAttackSpeedTicks())
 				.withDetail("Bonus-based accuracy; guaranteed maximum damage");
 		}
-		else if (alwaysMax(ctx.getMonster(), classOf(style))
-			|| flareMax(ctx.getMonster(), loadout) || araxyteMax(ctx.getMonster(), loadout))
+		else if (alwaysMax(m, classOf(style))
+			|| flareMax(m, loadout) || araxyteMax(m, loadout))
 		{
 			r = result(r.getMaxHit(), r.getMaxHit(), 1, r.getAttackSpeedTicks()).withDetail("Guaranteed maximum damage");
 		}
-		if (tormentedBonus(ctx.getMonster(), loadout))
+		if (tormentedBonus(m, loadout))
 		{
 			r = r.withExpectedSpeed(Math.max(1, r.getExpectedSpeedTicks() - 1));
 		}
@@ -1142,8 +1143,7 @@ public final class Calc
 	 */
 	static final class Bonuses
 	{
-		static final Set<String> QUIVERS = new HashSet<>(Arrays.asList(
-			"dizana's quiver", "blessed dizana's quiver", "dizana's max cape"));
+		static final Set<String> QUIVERS = Set.of("dizana's quiver", "blessed dizana's quiver", "dizana's max cape");
 
 		int stab;
 		int slash;

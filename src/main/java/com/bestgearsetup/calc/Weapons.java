@@ -11,6 +11,7 @@ public final class Weapons
 	/** Bolt racks, Karil's crossbow's only ammunition, which Ava's devices cannot retrieve (OSRS Wiki). */
 	private static final int BOLT_RACK = 4740;
 	private static final Names.NameTable SALAMANDER_BONUS = Names.table("salamander magic bonus");
+	private static final Names.NameTable STAFF_PENALTY = Names.table("powered staff magic penalty");
 	private static final Names.NameList RECOVERY_CAPES = Names.list("ammo recovery capes");
 
 	private Weapons()
@@ -124,13 +125,10 @@ public final class Weapons
 		{
 			return -1;
 		}
-		if (name.startsWith("thammaron's sceptre"))
+		int penalty = STAFF_PENALTY.get(name, -1);
+		if (penalty >= 0)
 		{
-			return Math.max(1, third - 8);
-		}
-		if (name.startsWith("accursed sceptre"))
-		{
-			return Math.max(1, third - 6);
+			return Math.max(1, third - penalty);
 		}
 		if (name.equals("starter staff"))
 		{
@@ -148,18 +146,6 @@ public final class Weapons
 		{
 			return third;
 		}
-		if (name.startsWith("trident of the swamp") || name.equals("dawnbringer"))
-		{
-			return Math.max(1, third - 2);
-		}
-		if (name.startsWith("trident of the seas"))
-		{
-			return Math.max(1, third - 5);
-		}
-		if (name.startsWith("eye of ayak"))
-		{
-			return Math.max(1, third - 6);
-		}
 		if (name.startsWith("warped sceptre"))
 		{
 			return (8 * magic + 96) / 37;
@@ -167,11 +153,6 @@ public final class Weapons
 		if (name.startsWith("bone staff"))
 		{
 			return Math.max(1, third - 5) + 10;
-		}
-		if (name.startsWith("zorya's tome"))
-		{
-			// Wiki "Zorya's tome", Maximum hit: floor(Magic / 3) - 9, so 24 at 99 Magic.
-			return Math.max(1, third - 9);
 		}
 		return -1;
 	}
