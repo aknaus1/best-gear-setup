@@ -442,23 +442,23 @@ public class ResultViewTest
 		{
 			SearchResults results = styles();
 			ResultView view = new ResultView(results, plugin, images, null, null, 0, null, style -> { });
-			javax.swing.JButton button = (javax.swing.JButton) all(view).stream()
-				.filter(c -> "showBestInSlot".equals(c.getName())).findFirst().get();
-			assertTrue("no comparison yet", !button.isVisible());
+			assertTrue("no comparison yet", all(view).stream().noneMatch(c -> "showBestInSlot".equals(c.getName())));
 			Setup found = best(results, Style.Type.CRUSH);
 			assertEquals(found, highlighted(plugin));
 			Map<Style.Type, List<Setup>> best = new EnumMap<>(Style.Type.class);
 			best.put(Style.Type.CRUSH, Collections.singletonList(styleSetup("maul", 8)));
 			view.compareWith(best, true);
-			assertTrue(button.isVisible());
-			assertEquals("Hold to see GE Best in slot", button.getText());
+			javax.swing.JButton button = (javax.swing.JButton) all(view).stream()
+				.filter(c -> "showBestInSlot".equals(c.getName())).findFirst().get();
+			assertTrue("beside the helmet", button.getParent().getParent() instanceof EquipmentGrid);
+			assertEquals("Hold to see GE Best in slot", button.getToolTipText());
 			press(button);
-			assertEquals("Showing GE Best in slot", button.getText());
+			assertEquals("Showing GE Best in slot", button.getToolTipText());
 			assertTrue(shownDps(view).contains("DPS: 8.00"));
 			for (java.awt.event.MouseListener l : button.getMouseListeners())
 				l.mouseReleased(new java.awt.event.MouseEvent(button, java.awt.event.MouseEvent.MOUSE_RELEASED, 0, 0, 1, 1, 1, false));
 			assertTrue(shownDps(view).contains("DPS: 5.00"));
-			assertEquals("Hold to see GE Best in slot", button.getText());
+			assertEquals("Hold to see GE Best in slot", button.getToolTipText());
 			org.mockito.Mockito.verify(plugin, org.mockito.Mockito.never())
 				.setBankHighlightedSetup(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
 		});
@@ -476,16 +476,16 @@ public class ResultViewTest
 		SwingUtilities.invokeAndWait(() ->
 		{
 			ResultView view = new ResultView(styles(), plugin, images, null, null, 0, null, style -> { });
-			javax.swing.JButton button = (javax.swing.JButton) all(view).stream()
-				.filter(c -> "showBestInSlot".equals(c.getName())).findFirst().get();
 			Map<Style.Type, List<Setup>> best = new EnumMap<>(Style.Type.class);
 			best.put(Style.Type.CRUSH, Collections.singletonList(styleSetup("maul", 8)));
 			best.put(Style.Type.STAB, Collections.singletonList(styleSetup("lance", 7)));
 			view.compareWith(best, false);
+			javax.swing.JButton button = (javax.swing.JButton) all(view).stream()
+				.filter(c -> "showBestInSlot".equals(c.getName())).findFirst().get();
 			press(button);
 			view.refreshSupplies();
 			assertTrue(shownDps(view).contains("DPS: 5.00"));
-			assertEquals("Hold to see Best in slot", button.getText());
+			assertEquals("Hold to see Best in slot", button.getToolTipText());
 			press(button);
 			Component stab = all(view).stream().filter(c -> c instanceof javax.swing.JComponent
 				&& String.valueOf(((javax.swing.JComponent) c).getToolTipText()).startsWith("Stab:")).findFirst().get();
