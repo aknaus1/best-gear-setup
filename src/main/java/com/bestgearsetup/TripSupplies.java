@@ -123,9 +123,11 @@ public final class TripSupplies
 	 * ({@link Antifire#NONE} when fire protection isn't required), prayer restores, a bottle of cure against a target
 	 * that poisons, a God Wars trip's god items the setup doesn't wear ({@link GodWarsProtection}), then with
 	 * {@code food} food in the free slots. Empty for raid targets, whose supplies come from the raid.
+	 *
+	 * @param excluded whether an item id is on the Excluded items list, which drops that cure for the next
 	 */
 	public static List<Supply> plan(Setup setup, SearchResults results, List<Potion> potions, int kills,
-		boolean food, IntPredicate owns, Antifire antifire)
+		boolean food, IntPredicate owns, Antifire antifire, IntPredicate excluded)
 	{
 		List<Supply> out = new ArrayList<>();
 		if (setup == null || results.getMonster() == null || RaidScaling.raid(results.getMonster()) != RaidScaling.Raid.NONE)
@@ -146,7 +148,7 @@ public final class TripSupplies
 				: doses(ItemID._4DOSE1ANTIDRAGON, ItemID._4DOSE2ANTIDRAGON), (doses + 3) / 4));
 		}
 		addRestores(out, prayerPerKill(setup, results) * kills, levels.getPrayer(), owns);
-		Supply cure = cure(setup, results.getMonster());
+		Supply cure = cure(setup, results.getMonster(), excluded);
 		if (cure != null)
 			out.add(cure);
 		List<Gear> godItems = new ArrayList<>();
@@ -164,29 +166,47 @@ public final class TripSupplies
 
 	/**
 	 * The bottle of cure a trip brings against a target that poisons or envenoms, or null: anti-venom+ also cures
-	 * poison, and a superantipoison is the usual bottle against poison alone. Raids hand out their own supplies, and a
+	 * poison, and a superantipoison is the usual bottle against poison alone. An excluded bottle (by its 4-dose id)
+	 * gives way to the next, which any later bottle still stands in for. Raids hand out their own supplies, and a
 	 * serpentine helm makes the wearer immune to both.
 	 */
-	public static Supply cure(Setup setup, Monster monster)
+	public static Supply cure(Setup setup, Monster monster, IntPredicate excluded)
 	{
 		if (setup == null || monster == null || RaidScaling.raid(monster) != RaidScaling.Raid.NONE
 			|| StatusEffects.serpentineHelm(setup.getLoadout()))
 			return null;
+		List<Integer> antivenom = withExtended(doses(ItemID.ANTIVENOM_4));
+		Map<String, List<Integer>> bottles = new LinkedHashMap<>();
 		if ("venom".equals(monster.getPoisons()))
-			return new Supply("Anti-venom+", withExtended(doses(ItemID.ANTIVENOM_4), ItemID.ANTIVENOM4), 1);
-		if ("poison".equals(monster.getPoisons()))
-			return new Supply("Superantipoison", withExtended(doses(ItemID._4DOSE2ANTIPOISON, ItemID.ANTIDOTE__4,
-				ItemID.ANTIVENOM_4)), 1);
-		return null;
+		{
+			bottles.put("Anti-venom+", antivenom);
+			bottles.put("Anti-venom", doses(ItemID.ANTIVENOM4));
+		}
+		else if ("poison".equals(monster.getPoisons()))
+		{
+			bottles.put("Superantipoison", doses(ItemID._4DOSE2ANTIPOISON));
+			bottles.put("Antidote++", doses(ItemID.ANTIDOTE__4));
+			bottles.put("Anti-venom+", antivenom);
+		}
+		String name = null;
+		List<Integer> ids = new ArrayList<>();
+		for (Map.Entry<String, List<Integer>> bottle : bottles.entrySet())
+		{
+			if (!excluded.test(bottle.getValue().get(0)))
+			{
+				name = name == null ? bottle.getKey() : name;
+				ids.addAll(bottle.getValue());
+			}
+		}
+		return name == null ? null : new Supply(name, ids, 1);
 	}
 
-	/** {@code ids}, then every dose of extended anti-venom+, then each of {@code after}'s doses. */
-	private static List<Integer> withExtended(List<Integer> ids, int... after)
+	/** {@code ids}, then every dose of extended anti-venom+. */
+	private static List<Integer> withExtended(List<Integer> ids)
 	{
 		Set<Integer> out = new LinkedHashSet<>(ids);
 		out.addAll(Arrays.asList(ItemID.EXTENDED_ANTIVENOM_4, ItemID.EXTENDED_ANTIVENOM_3, ItemID.EXTENDED_ANTIVENOM_2,
 			ItemID.EXTENDED_ANTIVENOM_1));
-		out.addAll(doses(after));
 		return new ArrayList<>(out);
 	}
 
