@@ -5,17 +5,14 @@ import java.util.*;
 import lombok.Getter;
 
 /** Expected base runes consumed per kill by attack and support spells. */
+@Getter
 public final class RuneUse
 {
 	private static final RuneUse EMPTY = new RuneUse(Collections.emptyMap(), Collections.emptyMap(), 0, 0);
 
-	@Getter
 	private final Map<Integer, Double> attack;
-	@Getter
 	private final Map<Integer, Double> support;
-	@Getter
 	private final double castsPerKill;
-	@Getter
 	private final double secondsPerKill;
 
 	private RuneUse(Map<Integer, Double> attack, Map<Integer, Double> support, double castsPerKill,
