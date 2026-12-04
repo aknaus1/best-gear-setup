@@ -13,14 +13,14 @@ public class SpellFilterNoteTest
 	@Test
 	public void noNoteForEmptyFilter()
 	{
-		assertNull(BestGearSetupPlugin.spellFilterNote(SpellFilter.NONE, Collections.emptyList()));
+		assertNull(SearchRunner.spellFilterNote(SpellFilter.NONE, Collections.emptyList()));
 	}
 
 	@Test
 	public void noNoteWhenForcedSpellIsAvailable()
 	{
 		SpellFilter forced = SpellFilter.of(Collections.emptySet(), Collections.singleton("fire bolt"));
-		assertNull(BestGearSetupPlugin.spellFilterNote(forced, Collections.singletonList(new Spell())));
+		assertNull(SearchRunner.spellFilterNote(forced, Collections.singletonList(new Spell())));
 	}
 
 	@Test
@@ -29,7 +29,7 @@ public class SpellFilterNoteTest
 		SpellFilter forced = SpellFilter.of(Collections.emptySet(), Arrays.asList("ice barrage", "fire bolt"));
 		assertEquals("Spells: none of the allowed spells (Ice Barrage, Fire Bolt) can be cast here; "
 			+ "check your Magic level and the target.",
-			BestGearSetupPlugin.spellFilterNote(forced, Collections.emptyList()));
+			SearchRunner.spellFilterNote(forced, Collections.emptyList()));
 	}
 
 	@Test
@@ -41,9 +41,9 @@ public class SpellFilterNoteTest
 		bolt.setName("fire bolt");
 		SpellFilter forced = SpellFilter.of(Collections.emptySet(), Collections.singleton("iban blast"));
 		assertEquals("Spells: Iban Blast can only be cast with the right staff wielded, and none is available to this search.",
-			BestGearSetupPlugin.staffBoundNote(forced, Collections.singletonList(iban), Collections.emptyList()));
-		assertNull(BestGearSetupPlugin.staffBoundNote(forced, Arrays.asList(iban, bolt), Collections.emptyList()));
-		assertNull(BestGearSetupPlugin.staffBoundNote(SpellFilter.NONE, Collections.singletonList(iban), Collections.emptyList()));
+			SearchRunner.staffBoundNote(forced, Collections.singletonList(iban), Collections.emptyList()));
+		assertNull(SearchRunner.staffBoundNote(forced, Arrays.asList(iban, bolt), Collections.emptyList()));
+		assertNull(SearchRunner.staffBoundNote(SpellFilter.NONE, Collections.singletonList(iban), Collections.emptyList()));
 	}
 
 	@Test
@@ -51,6 +51,6 @@ public class SpellFilterNoteTest
 	{
 		SpellFilter blocked = SpellFilter.of(Collections.singleton("fire bolt"), Collections.emptySet());
 		assertEquals("Spells: every spell you could cast here is excluded.",
-			BestGearSetupPlugin.spellFilterNote(blocked, Collections.emptyList()));
+			SearchRunner.spellFilterNote(blocked, Collections.emptyList()));
 	}
 }

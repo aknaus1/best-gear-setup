@@ -11,9 +11,7 @@ public class WildernessSettingsTest
 {
 	private Limits settings(Options config)
 	{
-		BestGearSetupPlugin plugin = new BestGearSetupPlugin();
-		plugin.config = config;
-		return plugin.buildSettings(config);
+		return SearchRunner.buildSettings(config);
 	}
 
 	@Test
