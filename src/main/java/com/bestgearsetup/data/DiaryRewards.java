@@ -1,4 +1,4 @@
-package com.bestgearsetup;
+package com.bestgearsetup.data;
 
 import java.util.*;
 import net.runelite.api.gameval.ItemID;

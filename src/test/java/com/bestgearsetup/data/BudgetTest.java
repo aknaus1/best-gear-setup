@@ -1,4 +1,4 @@
-package com.bestgearsetup;
+package com.bestgearsetup.data;
 
 import static org.junit.Assert.assertEquals;
 import org.junit.Test;

@@ -10,6 +10,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import com.bestgearsetup.calc.SearchMode;
+import com.bestgearsetup.data.OwnershipRules;
 import com.google.gson.Gson;
 import java.util.ArrayList;
 import java.util.Arrays;

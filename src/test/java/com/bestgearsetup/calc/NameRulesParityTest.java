@@ -194,7 +194,7 @@ public class NameRulesParityTest
 			raw.add("decorative armour " + n);
 		}
 		same("pvp repair fee", items, i -> LegacyNameRules.repairFee(i.getName() == null ? "" : i.getName().toLowerCase(java.util.Locale.ROOT)),
-			com.bestgearsetup.ItemCosts::pvpRepairCost);
+			com.bestgearsetup.data.ItemCosts::pvpRepairCost);
 		java.util.Map<String, Integer> fees = com.bestgearsetup.data.Names.exact("pvp repair fees");
 		assertEquals(LegacyNameRules.REPAIR_COSTS.size(), fees.size());
 		LegacyNameRules.REPAIR_COSTS.forEach((n, fee) -> assertEquals(n, fee.longValue(), (long) fees.get(n)));

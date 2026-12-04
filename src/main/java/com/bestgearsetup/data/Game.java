@@ -1,6 +1,5 @@
 package com.bestgearsetup.data;
 
-import com.bestgearsetup.OwnershipRules;
 import com.google.common.collect.Iterables;
 import com.google.gson.Gson;
 import java.util.*;

@@ -5,7 +5,7 @@ import java.util.stream.Collectors;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import com.bestgearsetup.calc.SearchMode;
-import com.bestgearsetup.data.Names;
+import com.bestgearsetup.data.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;

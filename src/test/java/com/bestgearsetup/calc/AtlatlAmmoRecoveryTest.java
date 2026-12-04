@@ -11,7 +11,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.Options;
 import com.bestgearsetup.ConfigItemsForTests;
-import com.bestgearsetup.OwnershipRules;
+import com.bestgearsetup.data.OwnershipRules;
 import com.bestgearsetup.data.Combat;
 import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;

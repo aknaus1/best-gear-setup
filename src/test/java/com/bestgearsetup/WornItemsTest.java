@@ -3,6 +3,7 @@ package com.bestgearsetup;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.data.Gear;
+import com.bestgearsetup.data.OwnershipRules;
 import com.google.gson.Gson;
 import java.util.Arrays;
 import java.util.Collections;

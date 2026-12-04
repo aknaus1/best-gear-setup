@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import com.bestgearsetup.calc.SearchMode;
+import com.bestgearsetup.data.OwnershipRules;
 import com.bestgearsetup.data.Summary;
 import com.google.gson.Gson;
 import java.util.Arrays;

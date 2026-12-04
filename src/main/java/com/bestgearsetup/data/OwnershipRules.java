@@ -1,6 +1,5 @@
-package com.bestgearsetup;
+package com.bestgearsetup.data;
 
-import com.bestgearsetup.data.*;
 import com.google.common.base.Suppliers;
 import com.google.gson.*;
 import java.io.IOException;
@@ -111,7 +110,7 @@ public final class OwnershipRules
 	}
 
 	/** Acquisition identity for gear; non-equipment such as potion doses keeps its RuneLite family. */
-	public static int identity(int id)
+	static int identity(int id)
 	{
 		if (DiaryRewards.isReward(id))
 		{

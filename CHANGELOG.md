@@ -7,6 +7,9 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Internal reorganisation with no visible change: item price, ownership, diary reward and budget rules moved into
+  the data package, so the calculator and data code no longer depend on the plugin's root package.
+
 ## 1.1.6 (released 2026-12-02)
 
 - Items and setups with the same DPS now go to the higher prayer bonus, then the higher defence, then the cheaper

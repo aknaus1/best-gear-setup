@@ -1,6 +1,5 @@
 package com.bestgearsetup.calc;
 
-import com.bestgearsetup.*;
 import com.bestgearsetup.data.*;
 import com.google.gson.*;
 import java.util.*;

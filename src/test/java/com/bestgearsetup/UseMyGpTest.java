@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.calc.Lock;
+import com.bestgearsetup.data.Budget;
 import com.bestgearsetup.data.Slot;
 import com.bestgearsetup.ui.PanelInternals;
 import com.bestgearsetup.ui.Sidebar;

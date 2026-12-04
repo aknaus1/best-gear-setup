@@ -1,7 +1,5 @@
-package com.bestgearsetup;
+package com.bestgearsetup.data;
 
-import com.bestgearsetup.data.Gear;
-import com.bestgearsetup.data.Names;
 import java.util.*;
 import java.util.function.IntPredicate;
 import java.util.function.IntToLongFunction;

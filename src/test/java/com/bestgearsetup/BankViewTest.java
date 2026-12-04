@@ -18,6 +18,7 @@ import com.bestgearsetup.calc.Outfit;
 import com.bestgearsetup.calc.Setup;
 import com.bestgearsetup.data.Combat;
 import com.bestgearsetup.data.Gear;
+import com.bestgearsetup.data.OwnershipRules;
 import com.bestgearsetup.data.Potion;
 import com.bestgearsetup.data.Slot;
 import com.bestgearsetup.data.Spell;

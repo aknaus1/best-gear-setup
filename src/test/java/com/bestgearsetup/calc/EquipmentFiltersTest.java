@@ -8,7 +8,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
-import com.bestgearsetup.OwnershipRules;
+import com.bestgearsetup.data.OwnershipRules;
 import com.bestgearsetup.data.Combat;
 import com.bestgearsetup.data.EquipmentRequirements;
 import com.bestgearsetup.data.EquipmentRequirementsTest;

@@ -18,6 +18,7 @@ import com.bestgearsetup.calc.Style;
 import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.GameDataLoader;
 import com.bestgearsetup.data.Gear;
+import com.bestgearsetup.data.OwnershipRules;
 import com.bestgearsetup.data.Slot;
 import com.bestgearsetup.data.Summary;
 import com.bestgearsetup.ui.Sidebar;

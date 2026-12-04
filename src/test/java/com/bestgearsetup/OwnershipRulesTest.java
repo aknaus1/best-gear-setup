@@ -14,6 +14,8 @@ import com.bestgearsetup.calc.SearchMode;
 import com.bestgearsetup.calc.Weapons;
 import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
+import com.bestgearsetup.data.ItemCosts;
+import com.bestgearsetup.data.OwnershipRules;
 import com.bestgearsetup.data.Slot;
 import com.bestgearsetup.data.WikiData;
 import com.bestgearsetup.data.Monsters;

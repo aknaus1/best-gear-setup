@@ -12,6 +12,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import com.bestgearsetup.calc.SearchMode;
+import com.bestgearsetup.data.OwnershipRules;
 import com.bestgearsetup.data.Summary;
 import java.util.ArrayDeque;
 import java.util.Collections;

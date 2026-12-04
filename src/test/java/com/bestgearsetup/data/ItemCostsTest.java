@@ -1,12 +1,9 @@
-package com.bestgearsetup;
+package com.bestgearsetup.data;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
-import com.bestgearsetup.data.Game;
-import com.bestgearsetup.data.Gear;
-import com.bestgearsetup.data.WikiData;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.IntPredicate;
