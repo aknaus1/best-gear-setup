@@ -5,6 +5,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import com.bestgearsetup.calc.SearchMode;
 import com.bestgearsetup.data.ShopStock;
+import com.bestgearsetup.search.SearchRunner;
 import java.util.Collections;
 import org.junit.Test;
 
@@ -26,17 +27,17 @@ public class NoGeSettingTest
 	public void offByDefault()
 	{
 		assertFalse(new Options() {}.noGe());
-		assertNull(BestGearSetupPlugin.shopStock(new Options() {}, STOCK));
+		assertNull(SearchRunner.shopStock(new Options() {}, STOCK));
 	}
 
 	@Test
 	public void onlySearchesThatBuyUseShopStock()
 	{
-		assertNotNull(BestGearSetupPlugin.shopStock(config(SearchMode.BUDGET, true), STOCK));
-		assertNotNull(BestGearSetupPlugin.shopStock(config(SearchMode.UNLIMITED, true), STOCK));
-		assertNull(BestGearSetupPlugin.shopStock(config(SearchMode.OWNED_ONLY, true), STOCK));
-		assertNull(BestGearSetupPlugin.shopStock(config(SearchMode.INVENTORY_ONLY, true), STOCK));
-		assertNull(BestGearSetupPlugin.shopStock(config(SearchMode.BUDGET, false), STOCK));
-		assertNull("Without Field Guide, No GE is off", BestGearSetupPlugin.shopStock(config(SearchMode.BUDGET, true), null));
+		assertNotNull(SearchRunner.shopStock(config(SearchMode.BUDGET, true), STOCK));
+		assertNotNull(SearchRunner.shopStock(config(SearchMode.UNLIMITED, true), STOCK));
+		assertNull(SearchRunner.shopStock(config(SearchMode.OWNED_ONLY, true), STOCK));
+		assertNull(SearchRunner.shopStock(config(SearchMode.INVENTORY_ONLY, true), STOCK));
+		assertNull(SearchRunner.shopStock(config(SearchMode.BUDGET, false), STOCK));
+		assertNull("Without Field Guide, No GE is off", SearchRunner.shopStock(config(SearchMode.BUDGET, true), null));
 	}
 }

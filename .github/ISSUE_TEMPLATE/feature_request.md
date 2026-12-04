@@ -12,4 +12,4 @@ assignees: ''
 <!-- Links to the OSRS Wiki pages that describe the mechanic make it much quicker to add. -->
 
 **Is it already listed as unsupported?**
-<!-- The README, docs/mechanics.md and COMBAT_AUDIT.md list known gaps, such as weapon-switch and protection-prayer timing. -->
+<!-- The README, docs/mechanics.md and docs/COMBAT_AUDIT.md list known gaps, such as weapon-switch and protection-prayer timing. -->

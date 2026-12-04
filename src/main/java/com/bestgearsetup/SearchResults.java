@@ -2,6 +2,7 @@ package com.bestgearsetup;
 
 import com.bestgearsetup.calc.*;
 import com.bestgearsetup.data.*;
+import com.bestgearsetup.supplies.GodWarsProtection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;

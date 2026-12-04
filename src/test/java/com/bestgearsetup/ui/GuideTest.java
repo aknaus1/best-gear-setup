@@ -7,7 +7,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.BestGearSetupPlugin;
 import com.bestgearsetup.Options;
-import com.bestgearsetup.OwnedItems;
+import com.bestgearsetup.account.OwnedItems;
 import com.bestgearsetup.calc.Lock;
 import com.bestgearsetup.data.Names;
 import com.bestgearsetup.data.Slot;

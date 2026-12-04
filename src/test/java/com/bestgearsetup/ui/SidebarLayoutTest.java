@@ -5,7 +5,7 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertFalse;
 import com.bestgearsetup.Options;
 import com.bestgearsetup.BestGearSetupPlugin;
-import com.bestgearsetup.OwnedItems;
+import com.bestgearsetup.account.OwnedItems;
 import com.bestgearsetup.calc.Outfit;
 import com.bestgearsetup.calc.Setup;
 import com.bestgearsetup.calc.Lock;

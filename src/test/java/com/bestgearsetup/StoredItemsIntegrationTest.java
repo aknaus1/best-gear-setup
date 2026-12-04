@@ -1,8 +1,8 @@
 package com.bestgearsetup;
 
-import static com.bestgearsetup.StoredItemsBridgeTest.item;
-import static com.bestgearsetup.StoredItemsBridgeTest.reply;
-import static com.bestgearsetup.StoredItemsBridgeTest.storage;
+import static com.bestgearsetup.account.StoredItemsBridgeTest.item;
+import static com.bestgearsetup.account.StoredItemsBridgeTest.reply;
+import static com.bestgearsetup.account.StoredItemsBridgeTest.storage;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -11,7 +11,11 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import com.bestgearsetup.account.AccountInternals;
+import com.bestgearsetup.account.OwnedItems;
+import com.bestgearsetup.account.StoredItemsBridge;
 import com.bestgearsetup.calc.SearchMode;
+import com.bestgearsetup.data.OwnershipRules;
 import com.bestgearsetup.data.Summary;
 import java.util.ArrayDeque;
 import java.util.Collections;
@@ -143,7 +147,7 @@ public class StoredItemsIntegrationTest
 		assertEquals(0, searches.get());
 		storageData = Collections.emptyList();
 		// No container changes: the loss arrives with the next unprompted refresh, then settles over two ticks.
-		for (int i = 0; i < StoredItemsBridge.POLL_TICKS + 3; i++) { tick(); }
+		for (int i = 0; i < AccountInternals.STORED_POLL_TICKS + 3; i++) { tick(); }
 		assertEquals(1, searches.get());
 		assertFalse(plugin.ownedItems.owns(4151));
 	}

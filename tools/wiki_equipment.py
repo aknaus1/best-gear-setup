@@ -4,7 +4,7 @@ Inputs (CC BY-NC-SA 3.0 unless noted):
   * infobox_item joined with infobox_bonuses: stats, slot, category, speed, members, tradeable;
   * infobox_spell: spell level and spellbook;
   * item page wikitext: wear requirements stated in prose ("requires 70 Ranged to wield");
-  * game cache item params 434..617 read offline by tools/spike/ReqDump.java (optional, not Wiki data);
+  * game cache item params 434..617 read offline by tools/cache/ReqDump.java (optional, not Wiki data);
   * RuneLite's item_variations.json (BSD), to fold stat-identical variants into one catalogue entry.
 
 Everything the Wiki has no structured field for is a documented table below: weapon styles per category

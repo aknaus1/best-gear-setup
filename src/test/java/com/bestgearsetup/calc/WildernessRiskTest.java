@@ -8,8 +8,8 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
-import com.bestgearsetup.ItemCosts;
-import com.bestgearsetup.OwnershipRules;
+import com.bestgearsetup.data.ItemCosts;
+import com.bestgearsetup.data.OwnershipRules;
 import com.bestgearsetup.data.Combat;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Slot;
@@ -84,7 +84,7 @@ public class WildernessRiskTest
 			Setup result = best(optimizer);
 			assertEquals(cheapHelm, result.getLoadout().get(Slot.HEAD));
 			assertEquals(ring, result.getLoadout().get(Slot.RING));
-			assertEquals(1, optimizer.expensiveItemCount(result.getLoadout()));
+			assertEquals(1, optimizer.getAccess().expensiveItemCount(result.getLoadout()));
 			assertEquals(0, result.getBuyCost());
 		}
 	}
@@ -96,7 +96,7 @@ public class WildernessRiskTest
 		Context context = new Context(monster(1, 0), Levels.maxed(), false, 99, 99, 99, 99, null, false);
 		Optimizer optimizer = com.bestgearsetup.calc.Optimizers.of(gameData(Arrays.asList(sword, cheapHelm, expensiveHelm, ring,
 			boots), Collections.emptyList()), context, settings().maxExpensiveItems(0).build(), id -> false, item -> 0);
-		optimizer.setRiskPriceFn(Gear::getPrice);
+		optimizer.getAccess().setRiskPriceFn(Gear::getPrice);
 		Setup result = best(optimizer);
 		assertEquals(cheapHelm, result.getLoadout().get(Slot.HEAD));
 		assertNull(result.getLoadout().get(Slot.RING));
@@ -108,7 +108,7 @@ public class WildernessRiskTest
 		Optimizer optimizer = optimizer(settings().maxExpensiveItems(0).build(), false);
 		Setup result = best(optimizer);
 		assertEquals(cheapHelm, result.getLoadout().get(Slot.HEAD));
-		assertEquals(0, optimizer.expensiveItemCount(result.getLoadout()));
+		assertEquals(0, optimizer.getAccess().expensiveItemCount(result.getLoadout()));
 	}
 
 	@Test
@@ -131,7 +131,7 @@ public class WildernessRiskTest
 		{
 			Optimizer optimizer = optimizer(settings().fillMode(FillMode.PRAYER).locks(locks).build(), true);
 			Setup result = best(optimizer);
-			assertEquals(1, optimizer.expensiveItemCount(result.getLoadout()));
+			assertEquals(1, optimizer.getAccess().expensiveItemCount(result.getLoadout()));
 			assertNull(result.getLoadout().get(Slot.FEET));
 		}
 	}
@@ -171,7 +171,7 @@ public class WildernessRiskTest
 			Collections.emptyList()), context, settings().build(), id -> true, Gear::getPrice);
 		for (Setup result : optimizer.optimize(Combat.MELEE, () -> false, done -> { }))
 		{
-			assertTrue(optimizer.expensiveItemCount(result.getLoadout()) <= 1);
+			assertTrue(optimizer.getAccess().expensiveItemCount(result.getLoadout()) <= 1);
 		}
 		assertFalse(optimizer.optimize(Combat.MELEE, () -> false, done -> { }).isEmpty());
 	}
@@ -186,11 +186,11 @@ public class WildernessRiskTest
 		loadout.set(Slot.RING, ring);
 		loadout.set(Slot.WEAPON, sword);
 		loadout.set(Slot.BODY, cheapHelm);
-		assertEquals(2, optimizer.expensiveItemCount(loadout));
+		assertEquals(2, optimizer.getAccess().expensiveItemCount(loadout));
 		Setup result = best(optimizer(settings().maxExpensiveItems(0).build(), true));
 		assertEquals(cheapHelm, result.getLoadout().get(Slot.HEAD));
 		expensiveHelm.setPrice(1_000);
-		assertEquals(2, optimizer(settings().build(), false).expensiveItemCount(loadout));
+		assertEquals(2, optimizer(settings().build(), false).getAccess().expensiveItemCount(loadout));
 	}
 
 	@Test
@@ -206,10 +206,10 @@ public class WildernessRiskTest
 			Collections.emptyList()), context, limit, id -> true, Gear::getPrice);
 		Outfit loadout = new Outfit();
 		loadout.set(Slot.CAPE, fireCape);
-		assertEquals("A 150k repair fee reaches the 100k threshold", 1, optimizer.expensiveItemCount(loadout));
+		assertEquals("A 150k repair fee reaches the 100k threshold", 1, optimizer.getAccess().expensiveItemCount(loadout));
 		expensiveHelm.setPrice(100_000);
 		Setup result = best(optimizer);
-		assertEquals(1, optimizer.expensiveItemCount(result.getLoadout()));
+		assertEquals(1, optimizer.getAccess().expensiveItemCount(result.getLoadout()));
 		assertEquals(expensiveHelm, result.getLoadout().get(Slot.HEAD));
 		assertNull("The stronger helm takes the only allowance, so the cape can't join it",
 			result.getLoadout().get(Slot.CAPE));
@@ -222,7 +222,7 @@ public class WildernessRiskTest
 		Setup result = best(optimizer);
 		assertTrue(result.getBuyCost() <= 1_009);
 		assertEquals(cheapHelm, result.getLoadout().get(Slot.HEAD));
-		assertEquals(0, optimizer.expensiveItemCount(result.getLoadout()));
+		assertEquals(0, optimizer.getAccess().expensiveItemCount(result.getLoadout()));
 	}
 
 	/** Owned gear below the expensive threshold, so only the total cap on what dying loses tells the items apart. */
@@ -246,21 +246,21 @@ public class WildernessRiskTest
 		worn.set(Slot.WEAPON, sword);
 		worn.set(Slot.HEAD, expensiveHelm);
 		worn.set(Slot.RING, ring);
-		assertEquals(810, totalCapOptimizer(1, 0, sword).lostOnDeath(worn));
-		assertEquals(1_710, totalCapOptimizer(0, 0, sword).lostOnDeath(worn));
-		assertEquals(0, totalCapOptimizer(3, 0, sword).lostOnDeath(worn));
+		assertEquals(810, totalCapOptimizer(1, 0, sword).getAccess().lostOnDeath(worn));
+		assertEquals(1_710, totalCapOptimizer(0, 0, sword).getAccess().lostOnDeath(worn));
+		assertEquals(0, totalCapOptimizer(3, 0, sword).getAccess().lostOnDeath(worn));
 		Outfit held = new Outfit();
 		held.set(Slot.WEAPON, sword);
 		held.set(Slot.FEET, boots);
-		assertEquals("The shared weapon is risked once", 910, totalCapOptimizer(1, 0, sword).lostOnDeath(worn, held));
+		assertEquals("The shared weapon is risked once", 910, totalCapOptimizer(1, 0, sword).getAccess().lostOnDeath(worn, held));
 		Gear fireCape = item(6570, "fire cape", Slot.CAPE);
 		fireCape.setPrice(0);
 		worn.set(Slot.CAPE, fireCape);
 		assertEquals("The fire cape's 150k repair fee makes it the kept item", 1_710,
-			totalCapOptimizer(1, 0, sword).lostOnDeath(worn));
+			totalCapOptimizer(1, 0, sword).getAccess().lostOnDeath(worn));
 		ring.setPrice(ItemCosts.UNKNOWN);
-		assertEquals("An unknown value is kept first", 150_910, totalCapOptimizer(1, 0, sword).lostOnDeath(worn));
-		assertEquals(Long.MAX_VALUE, totalCapOptimizer(0, 0, sword).lostOnDeath(worn));
+		assertEquals("An unknown value is kept first", 150_910, totalCapOptimizer(1, 0, sword).getAccess().lostOnDeath(worn));
+		assertEquals(Long.MAX_VALUE, totalCapOptimizer(0, 0, sword).getAccess().lostOnDeath(worn));
 	}
 
 	@Test
@@ -278,7 +278,7 @@ public class WildernessRiskTest
 		Setup result = best(optimizer);
 		assertEquals(cheapHelm, result.getLoadout().get(Slot.HEAD));
 		assertEquals(ring, result.getLoadout().get(Slot.RING));
-		assertEquals(110, optimizer.lostOnDeath(result.getLoadout()));
+		assertEquals(110, optimizer.getAccess().lostOnDeath(result.getLoadout()));
 		// Under 100 only one item beside the sword fits: the ring, kept, beats either helm.
 		optimizer = totalCapOptimizer(1, 100, items);
 		result = best(optimizer);
@@ -286,7 +286,7 @@ public class WildernessRiskTest
 		assertEquals(ring, result.getLoadout().get(Slot.RING));
 		for (Setup setup : optimizer.optimize(Combat.MELEE, () -> false, done -> { }))
 		{
-			assertTrue(optimizer.lostOnDeath(setup.getLoadout()) <= 100);
+			assertTrue(optimizer.getAccess().lostOnDeath(setup.getLoadout()) <= 100);
 		}
 	}
 
@@ -307,8 +307,8 @@ public class WildernessRiskTest
 		Outfit loadout = new Outfit();
 		loadout.set(Slot.AMMO, cheapHelm);
 		loadout.setLoadedAmmo(ring);
-		assertEquals(0, optimizer.expensiveItemCount(loadout));
+		assertEquals(0, optimizer.getAccess().expensiveItemCount(loadout));
 		loadout.set(Slot.AMMO, ring);
-		assertEquals(1, optimizer.expensiveItemCount(loadout));
+		assertEquals(1, optimizer.getAccess().expensiveItemCount(loadout));
 	}
 }

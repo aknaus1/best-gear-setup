@@ -2,6 +2,7 @@ package com.bestgearsetup;
 
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
+import com.bestgearsetup.account.OwnedItems;
 import java.util.ArrayList;
 import java.util.List;
 import net.runelite.client.config.ConfigDescriptor;

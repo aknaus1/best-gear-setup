@@ -7,6 +7,12 @@ the Plugin Hub.
 
 ## Unreleased
 
+## 1.1.7 (in progress)
+
+- Internal: the source is reorganised into layered packages (data, calc, account, live, supplies, bank, search,
+  ui) with no visible change. docs/architecture.md describes them and where new code goes.
+- The combat audit moved to docs/COMBAT_AUDIT.md.
+
 ## 1.1.6 (released 2026-12-02)
 
 - Items and setups with the same DPS now go to the higher prayer bonus, then the higher defence, then the cheaper
@@ -377,7 +383,7 @@ First Plugin Hub submission.
   mark items as owned by hand, lock slots and exclude items.
 - DPS calculator based on the OSRS Wiki formulas, covering encounter rules, raid scaling, boss phases,
   special attacks, AoE, damage over time and effects that change with HP over the fight. See
-  [COMBAT_AUDIT.md](COMBAT_AUDIT.md).
+  [COMBAT_AUDIT.md](docs/COMBAT_AUDIT.md).
 - Mandatory slayer protection (facemasks, earmuffs, nose pegs, mirror shields, Karuulm boots and others)
   and dragonfire protection are enforced as gear requirements.
 - Ships with OSRS Wiki snapshots (retrieved 1 October 2026 UTC), so the plugin makes no network requests.

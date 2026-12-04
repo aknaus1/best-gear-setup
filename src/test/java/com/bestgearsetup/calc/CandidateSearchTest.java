@@ -5,7 +5,7 @@ import static com.bestgearsetup.calc.TestData.monster;
 import static com.bestgearsetup.calc.TestData.weapon;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
-import com.bestgearsetup.OwnershipRules;
+import com.bestgearsetup.data.OwnershipRules;
 import com.bestgearsetup.data.Combat;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Slot;

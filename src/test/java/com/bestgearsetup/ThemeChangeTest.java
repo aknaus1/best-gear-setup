@@ -3,6 +3,7 @@ package com.bestgearsetup;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import com.bestgearsetup.account.OwnedItems;
 import com.bestgearsetup.ui.Sidebar;
 import com.bestgearsetup.ui.Theme;
 import javax.swing.SwingUtilities;

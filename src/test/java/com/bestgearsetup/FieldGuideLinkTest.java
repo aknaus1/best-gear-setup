@@ -10,6 +10,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import com.bestgearsetup.account.OwnedItems;
 import com.bestgearsetup.calc.Lock;
 import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;

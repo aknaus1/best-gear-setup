@@ -6,7 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import com.bestgearsetup.Options;
 import com.bestgearsetup.BestGearSetupPlugin;
-import com.bestgearsetup.OwnedItems;
+import com.bestgearsetup.account.OwnedItems;
 import com.bestgearsetup.calc.Outfit;
 import com.bestgearsetup.calc.Setup;
 import com.bestgearsetup.data.Combat;

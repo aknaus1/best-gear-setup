@@ -1,9 +1,9 @@
 package com.bestgearsetup.calc;
 
 import static org.junit.Assert.assertTrue;
-import com.bestgearsetup.DiaryRewards;
-import com.bestgearsetup.ItemCosts;
-import com.bestgearsetup.OwnershipRules;
+import com.bestgearsetup.data.DiaryRewards;
+import com.bestgearsetup.data.ItemCosts;
+import com.bestgearsetup.data.OwnershipRules;
 import com.bestgearsetup.data.Combat;
 import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;

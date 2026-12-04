@@ -16,6 +16,12 @@ recommends Eclipse Temurin 11).
 3. If you log in with a Jagex account, follow RuneLite's
    [Using Jagex Accounts](https://github.com/runelite/runelite/wiki/Using-Jagex-Accounts) guide.
 
+## Code layout
+
+[docs/architecture.md](docs/architecture.md) describes the packages, the directions they may depend on
+each other (`LayeringTest` enforces them), where new code and tests go, and the main test class for each
+feature.
+
 ## Before you open a pull request
 
 The [Build workflow](.github/workflows/build.yml) runs the first two checks below on every pull request. It
@@ -37,7 +43,7 @@ plugin whenever RuneLite updates.
   attribution alone does not authorize copying its implementation. The checker can merge unrelated
   short matches and cannot prove independence. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and
   the [source-provenance review](docs/source-provenance.md).
-- Note calculation changes and their sources in [COMBAT_AUDIT.md](COMBAT_AUDIT.md), and add a line for each
+- Note calculation changes and their sources in [COMBAT_AUDIT.md](docs/COMBAT_AUDIT.md), and add a line for each
   change under `## Unreleased` in [CHANGELOG.md](CHANGELOG.md). They move into the next version when the
   branch merges.
 - Please don't add dependencies. The plugin uses the Plugin Hub's `build=standard`, which replaces
@@ -73,7 +79,7 @@ Names are lower case. A pattern is an exact name, or uses `*` for any text (`dra
 IDs that RuneLite provides as `ItemID`/`NpcID` constants in code. `NamesTest` fails if code asks for a name
 the files don't have.
 `NameRulesParityTest` and `SpecialAttackParityTest` compare both files with the original hand-written rules,
-kept as `Legacy*` test classes, over every bundled item and monster. A deliberate data change updates the
+kept as `Legacy*` classes in the `parity` test package, over every bundled item and monster. A deliberate data change updates the
 matching `Legacy*` rule in the same commit.
 
 ## Releasing

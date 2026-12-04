@@ -18,8 +18,12 @@ import com.bestgearsetup.calc.Style;
 import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.GameDataLoader;
 import com.bestgearsetup.data.Gear;
+import com.bestgearsetup.data.OwnershipRules;
 import com.bestgearsetup.data.Slot;
 import com.bestgearsetup.data.Summary;
+import com.bestgearsetup.live.LiveRaid;
+import com.bestgearsetup.search.SearchInputs;
+import com.bestgearsetup.search.SearchRunner;
 import com.bestgearsetup.ui.Sidebar;
 import java.awt.Color;
 import java.util.ArrayList;
@@ -62,10 +66,10 @@ public class SearchInputsTest
 				prices.put(item.getId(), 100_000L);
 			}
 		}
-		assertTrue(BestGearSetupPlugin.gearIds(data).contains(WHIP));
-		assertFalse(BestGearSetupPlugin.gearIds(data).contains(SHARK));
-		assertFalse(BestGearSetupPlugin.gearIds(data).contains(ItemID.COINS));
-		assertTrue(BestGearSetupPlugin.consumableIds(data).contains(ARROW));
+		assertTrue(SearchInputs.gearIds(data).contains(WHIP));
+		assertFalse(SearchInputs.gearIds(data).contains(SHARK));
+		assertFalse(SearchInputs.gearIds(data).contains(ItemID.COINS));
+		assertTrue(SearchInputs.consumableIds(data).contains(ARROW));
 	}
 
 	private static Options config(Map<String, Object> overrides)
@@ -249,10 +253,11 @@ public class SearchInputsTest
 	{
 		List<List<Setup>> returned = new ArrayList<>();
 		int[] searched = {0};
-		BestGearSetupPlugin plugin = new BestGearSetupPlugin()
+		BestGearSetupPlugin plugin = new BestGearSetupPlugin();
+		plugin.runner = new Runner(plugin)
 		{
 			@Override
-			List<Setup> searchTab(SearchInputs key, long epoch, BooleanSupplier cancelled, DoubleConsumer progress,
+			public List<Setup> searchTab(SearchInputs key, long epoch, BooleanSupplier cancelled, DoubleConsumer progress,
 				Supplier<List<Setup>> search)
 			{
 				List<Setup> found = super.searchTab(key, epoch, cancelled, progress, () ->
@@ -298,7 +303,7 @@ public class SearchInputsTest
 		search(plugin, target, settings);
 		assertEquals(10, searched[0]);
 		// Clearing (a data reload, account change or shutdown) drops every tab.
-		plugin.tabCache.clear();
+		plugin.runner.tabCache.clear();
 		settings.remove("currentHitpoints");
 		search(plugin, target, settings);
 		assertEquals(12, searched[0]);
@@ -317,10 +322,11 @@ public class SearchInputsTest
 	public void budgetChangeReusesBestInSlotComparison() throws Exception
 	{
 		int[] searched = {0};
-		BestGearSetupPlugin plugin = new BestGearSetupPlugin()
+		BestGearSetupPlugin plugin = new BestGearSetupPlugin();
+		plugin.runner = new Runner(plugin)
 		{
 			@Override
-			List<Setup> searchTab(SearchInputs key, long epoch, BooleanSupplier cancelled, DoubleConsumer progress,
+			public List<Setup> searchTab(SearchInputs key, long epoch, BooleanSupplier cancelled, DoubleConsumer progress,
 				Supplier<List<Setup>> search)
 			{
 				return super.searchTab(key, epoch, cancelled, progress, () ->
@@ -346,8 +352,8 @@ public class SearchInputsTest
 		settings.put("budget", "50m");
 		search(plugin, target, settings);
 		assertEquals("only the budget search's own tab", 3, searched[0]);
-		assertEquals(key(BestGearSetupPlugin.bestInSlot(config("budget", "10m")), Collections.emptySet(), Collections.emptyMap()),
-			key(BestGearSetupPlugin.bestInSlot(config("budget", "50m")), Collections.emptySet(), Collections.emptyMap()));
+		assertEquals(key(SearchRunner.bestInSlot(config("budget", "10m")), Collections.emptySet(), Collections.emptyMap()),
+			key(SearchRunner.bestInSlot(config("budget", "50m")), Collections.emptySet(), Collections.emptyMap()));
 	}
 
 	/**
@@ -358,15 +364,16 @@ public class SearchInputsTest
 	public void recalculationsRunBetweenComparisonTabsAndNotForAnOlderSearch()
 	{
 		List<String> order = new ArrayList<>();
-		BestGearSetupPlugin plugin = new BestGearSetupPlugin()
+		BestGearSetupPlugin plugin = new BestGearSetupPlugin();
+		plugin.runner = new Runner(plugin)
 		{
 			@Override
-			List<Setup> searchTab(SearchInputs key, long epoch, BooleanSupplier cancelled, DoubleConsumer progress,
+			public List<Setup> searchTab(SearchInputs key, long epoch, BooleanSupplier cancelled, DoubleConsumer progress,
 				Supplier<List<Setup>> search)
 			{
 				order.add("tab");
 				if (order.size() == 1)
-					offThread(() -> order.add("swaps"), () -> order.add("dropped"));
+					plugin.offThread(() -> order.add("swaps"), () -> order.add("dropped"));
 				return super.searchTab(key, epoch, cancelled, progress, search);
 			}
 		};
@@ -396,12 +403,12 @@ public class SearchInputsTest
 	{
 		Map<String, Object> budget = new HashMap<>();
 		budget.put("noGe", true);
-		Options compared = BestGearSetupPlugin.bestInSlot(config(budget));
+		Options compared = SearchRunner.bestInSlot(config(budget));
 		assertEquals(SearchMode.UNLIMITED, compared.mode());
 		assertFalse(compared.noGe());
 		SearchInputs key = key(compared, Collections.emptySet(), Collections.emptyMap());
 		Options owned = config(Collections.singletonMap("mode", SearchMode.OWNED_ONLY));
-		assertEquals(key, key(BestGearSetupPlugin.bestInSlot(owned), Collections.emptySet(), Collections.emptyMap()));
+		assertEquals(key, key(SearchRunner.bestInSlot(owned), Collections.emptySet(), Collections.emptyMap()));
 		Map<String, Object> plain = new HashMap<>();
 		plain.put("mode", SearchMode.UNLIMITED);
 		plain.put("antifire", Antifire.SUPER);
@@ -413,15 +420,15 @@ public class SearchInputsTest
 	@Test
 	public void cancelledTabIsNotRememberedAndReusedTabReportsDone()
 	{
-		BestGearSetupPlugin plugin = new BestGearSetupPlugin();
+		SearchRunner runner = new BestGearSetupPlugin().runner;
 		SearchInputs key = key(config("budget", "10m")).tab(Style.Type.STAB);
-		long epoch = plugin.tabCache.epoch();
+		long epoch = runner.tabCache.epoch();
 		List<Setup> partial = new ArrayList<>();
-		assertEquals(partial, plugin.searchTab(key, epoch, () -> true, done -> { }, () -> partial));
+		assertEquals(partial, runner.searchTab(key, epoch, () -> true, done -> { }, () -> partial));
 		double[] progress = {0};
-		List<Setup> complete = plugin.searchTab(key, epoch, () -> false, done -> progress[0] = done, ArrayList::new);
+		List<Setup> complete = runner.searchTab(key, epoch, () -> false, done -> progress[0] = done, ArrayList::new);
 		assertEquals("searched, not reused", 0, progress[0], 0);
-		assertSame(complete, plugin.searchTab(key, epoch, () -> false, done -> progress[0] = done, () ->
+		assertSame(complete, runner.searchTab(key, epoch, () -> false, done -> progress[0] = done, () ->
 		{
 			throw new AssertionError("searched again");
 		}));
@@ -430,8 +437,18 @@ public class SearchInputsTest
 
 	private static void search(BestGearSetupPlugin plugin, Summary target, Map<String, Object> settings)
 	{
-		plugin.runSearch(data, target, null, false, null, null, false, 99, prices, prices, null, Collections.singleton(WHIP),
+		plugin.runner.runSearch(data, target, null, false, null, null, false, 99, prices, prices, null, Collections.singleton(WHIP),
 			Collections.emptyMap(), plugin.searchGeneration.get(), config(settings), new LiveRaid(), new ArrayList<>(),
-			plugin.tabCache.epoch(), false);
+			plugin.runner.tabCache.epoch(), false);
+	}
+
+	/** Wired to the plugin like its own runner, for tests that watch or change how a tab is searched. */
+	private static class Runner extends SearchRunner
+	{
+		Runner(BestGearSetupPlugin plugin)
+		{
+			super(() -> plugin.api, plugin.searchGeneration, plugin::onPanel, plugin::recalculate,
+				() -> plugin.searchFailed = true);
+		}
 	}
 }

@@ -1,7 +1,5 @@
 package com.bestgearsetup.data;
 
-import com.bestgearsetup.ItemCosts;
-import com.bestgearsetup.OwnershipRules;
 import java.util.*;
 import java.util.stream.Collectors;
 import lombok.Data;

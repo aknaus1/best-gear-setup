@@ -3,7 +3,10 @@ package com.bestgearsetup;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import com.bestgearsetup.account.AccountInternals;
+import com.bestgearsetup.account.OwnedItems;
 import com.bestgearsetup.calc.Lock;
+import com.bestgearsetup.data.Budget;
 import com.bestgearsetup.data.Slot;
 import com.bestgearsetup.ui.PanelInternals;
 import com.bestgearsetup.ui.Sidebar;
@@ -42,8 +45,8 @@ public class UseMyGpTest
 				return bankKnown;
 			}
 		};
-		owned.bank = bank;
-		owned.inventory = inventory;
+		AccountInternals.setBank(owned, bank);
+		AccountInternals.setInventory(owned, inventory);
 		owned.rebuild();
 		return owned;
 	}
@@ -71,18 +74,18 @@ public class UseMyGpTest
 	@Test
 	public void coinsAndPlatinumTokensAddUpAcrossTheBankAndInventory()
 	{
-		assertEquals(3_500_000, OwnedItems.coins(stacks(1_500_000, 2_000)));
+		assertEquals(3_500_000, AccountInternals.coins(stacks(1_500_000, 2_000)));
 		assertEquals(1_253_000, owned(true, stacks(1_000_000, 3), stacks(250_000, 0)).coins());
-		assertEquals(0, OwnedItems.coins(Collections.emptyMap()));
+		assertEquals(0, AccountInternals.coins(Collections.emptyMap()));
 	}
 
 	@Test
 	public void hugeOrUncountedStacksNeitherOverflowNorCount()
 	{
 		// A stack marked owned by hand has no count.
-		assertEquals(0, OwnedItems.coins(Collections.singletonMap(ItemID.COINS, OwnedItems.UNLIMITED)));
-		assertEquals(OwnedItems.UNLIMITED, OwnedItems.coins(stacks(Integer.MAX_VALUE, Long.MAX_VALUE / 10)));
-		assertTrue(OwnedItems.coins(stacks(Integer.MAX_VALUE, Integer.MAX_VALUE)) > 0);
+		assertEquals(0, AccountInternals.coins(Collections.singletonMap(ItemID.COINS, OwnedItems.UNLIMITED)));
+		assertEquals(OwnedItems.UNLIMITED, AccountInternals.coins(stacks(Integer.MAX_VALUE, Long.MAX_VALUE / 10)));
+		assertTrue(AccountInternals.coins(stacks(Integer.MAX_VALUE, Integer.MAX_VALUE)) > 0);
 		// The field rounds amounts to what it shows; the filled budget never rounds above the coins.
 		assertEquals(1_230_000, Budget.floorShown(1_235_999));
 		assertEquals(2_140_000_000L, Budget.floorShown(2_147_483_647L));

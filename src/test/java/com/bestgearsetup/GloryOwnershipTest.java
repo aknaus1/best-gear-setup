@@ -2,6 +2,7 @@ package com.bestgearsetup;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import com.bestgearsetup.account.OwnedItems;
 import com.bestgearsetup.calc.TestFactories;
 import com.bestgearsetup.calc.Context;
 import com.bestgearsetup.calc.Optimizer;
@@ -12,6 +13,7 @@ import com.bestgearsetup.calc.Setup;
 import com.bestgearsetup.data.Combat;
 import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
+import com.bestgearsetup.data.ItemCosts;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Slot;
 import com.bestgearsetup.data.WikiData;

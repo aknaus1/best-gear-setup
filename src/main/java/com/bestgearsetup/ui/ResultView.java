@@ -3,6 +3,7 @@ package com.bestgearsetup.ui;
 import com.bestgearsetup.*;
 import com.bestgearsetup.calc.*;
 import com.bestgearsetup.data.*;
+import com.bestgearsetup.supplies.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.awt.image.BufferedImage;
@@ -270,7 +271,7 @@ class ResultView extends JPanel
 		plugin.offThread(() ->
 		{
 			Optimizer mine = results.getRecalculators() == null ? null : results.getRecalculators().apply(type);
-			Setup kept = bestInSlotCalculators.apply(type).keepingTies(top.get(0), shown, g -> mine != null && mine.owns(g));
+			Setup kept = bestInSlotCalculators.apply(type).keepingTies(top.get(0), shown, g -> mine != null && mine.getAccess().owns(g));
 			SwingUtilities.invokeLater(() ->
 			{
 				if (peekFor == shown)

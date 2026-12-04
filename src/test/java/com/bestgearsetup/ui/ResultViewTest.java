@@ -6,7 +6,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.calc.TestFactories;
-import com.bestgearsetup.RuneUse;
+import com.bestgearsetup.supplies.RuneUse;
 import com.bestgearsetup.SearchResults;
 import com.bestgearsetup.TestResults;
 import com.bestgearsetup.calc.Style;
@@ -121,8 +121,8 @@ public class ResultViewTest
 	{
 		Outfit loadout = new Outfit();
 		Setup setup = new Setup(Combat.MELEE, loadout, dps(5), 0, 0, java.util.Collections.emptySet(), java.util.Collections.emptySet(), null, null);
-		java.util.List<com.bestgearsetup.Supplies.Supply> supplies = Collections.singletonList(
-			new com.bestgearsetup.Supplies.Supply("Prayer potion", Collections.singletonList(2434), 3));
+		java.util.List<com.bestgearsetup.supplies.Supplies.Supply> supplies = Collections.singletonList(
+			new com.bestgearsetup.supplies.Supplies.Supply("Prayer potion", Collections.singletonList(2434), 3));
 		SwingUtilities.invokeAndWait(() ->
 		{
 			JPanel box = view(100, "vorkath (post-quest)").statsBox(dps(5), null, null, false, false);
@@ -156,7 +156,7 @@ public class ResultViewTest
 			// More supplies than one inventory holds get a warning.
 			JPanel full = view(100, "vorkath (post-quest)").statsBox(dps(5), null, null, false, false);
 			view(100, "vorkath (post-quest)").addTripLines(full, setup, 30, Collections.singletonList(
-				new com.bestgearsetup.Supplies.Supply("Prayer potion", Collections.singletonList(2434), 29)));
+				new com.bestgearsetup.supplies.Supplies.Supply("Prayer potion", Collections.singletonList(2434), 29)));
 			assertNotNull(named(full, "tripOverflow"));
 		});
 		assertEquals("1h 05m", ResultView.duration(3900));
@@ -378,7 +378,7 @@ public class ResultViewTest
 	public void aRecalculationOpensOnThePickedStyle() throws Exception
 	{
 		com.bestgearsetup.BestGearSetupPlugin plugin = org.mockito.Mockito.mock(com.bestgearsetup.BestGearSetupPlugin.class);
-		org.mockito.Mockito.when(plugin.getOwnedItems()).thenReturn(org.mockito.Mockito.mock(com.bestgearsetup.OwnedItems.class));
+		org.mockito.Mockito.when(plugin.getOwnedItems()).thenReturn(org.mockito.Mockito.mock(com.bestgearsetup.account.OwnedItems.class));
 		net.runelite.client.game.ItemManager images = org.mockito.Mockito.mock(net.runelite.client.game.ItemManager.class);
 		org.mockito.Mockito.when(images.getImage(org.mockito.ArgumentMatchers.anyInt()))
 			.thenReturn(org.mockito.Mockito.mock(net.runelite.client.util.AsyncBufferedImage.class));
@@ -411,7 +411,7 @@ public class ResultViewTest
 		assertEquals("never over 100", 100, ResultView.percentOf(6, 5));
 		assertEquals("no Best in slot setup", -1, ResultView.percentOf(3, 0));
 		com.bestgearsetup.BestGearSetupPlugin plugin = org.mockito.Mockito.mock(com.bestgearsetup.BestGearSetupPlugin.class);
-		org.mockito.Mockito.when(plugin.getOwnedItems()).thenReturn(org.mockito.Mockito.mock(com.bestgearsetup.OwnedItems.class));
+		org.mockito.Mockito.when(plugin.getOwnedItems()).thenReturn(org.mockito.Mockito.mock(com.bestgearsetup.account.OwnedItems.class));
 		net.runelite.client.game.ItemManager images = org.mockito.Mockito.mock(net.runelite.client.game.ItemManager.class);
 		org.mockito.Mockito.when(images.getImage(org.mockito.ArgumentMatchers.anyInt()))
 			.thenReturn(org.mockito.Mockito.mock(net.runelite.client.util.AsyncBufferedImage.class));
@@ -434,7 +434,7 @@ public class ResultViewTest
 	public void holdingTheButtonShowsBestInSlotUntilReleased() throws Exception
 	{
 		com.bestgearsetup.BestGearSetupPlugin plugin = org.mockito.Mockito.mock(com.bestgearsetup.BestGearSetupPlugin.class);
-		org.mockito.Mockito.when(plugin.getOwnedItems()).thenReturn(org.mockito.Mockito.mock(com.bestgearsetup.OwnedItems.class));
+		org.mockito.Mockito.when(plugin.getOwnedItems()).thenReturn(org.mockito.Mockito.mock(com.bestgearsetup.account.OwnedItems.class));
 		net.runelite.client.game.ItemManager images = org.mockito.Mockito.mock(net.runelite.client.game.ItemManager.class);
 		org.mockito.Mockito.when(images.getImage(org.mockito.ArgumentMatchers.anyInt()))
 			.thenReturn(org.mockito.Mockito.mock(net.runelite.client.util.AsyncBufferedImage.class));
@@ -469,7 +469,7 @@ public class ResultViewTest
 	public void aLostReleaseDoesNotLeaveBestInSlotShown() throws Exception
 	{
 		com.bestgearsetup.BestGearSetupPlugin plugin = org.mockito.Mockito.mock(com.bestgearsetup.BestGearSetupPlugin.class);
-		org.mockito.Mockito.when(plugin.getOwnedItems()).thenReturn(org.mockito.Mockito.mock(com.bestgearsetup.OwnedItems.class));
+		org.mockito.Mockito.when(plugin.getOwnedItems()).thenReturn(org.mockito.Mockito.mock(com.bestgearsetup.account.OwnedItems.class));
 		net.runelite.client.game.ItemManager images = org.mockito.Mockito.mock(net.runelite.client.game.ItemManager.class);
 		org.mockito.Mockito.when(images.getImage(org.mockito.ArgumentMatchers.anyInt()))
 			.thenReturn(org.mockito.Mockito.mock(net.runelite.client.util.AsyncBufferedImage.class));
@@ -505,7 +505,7 @@ public class ResultViewTest
 	public void aSuppliesRefreshKeepsTheOpenSwaps() throws Exception
 	{
 		com.bestgearsetup.BestGearSetupPlugin plugin = org.mockito.Mockito.mock(com.bestgearsetup.BestGearSetupPlugin.class);
-		org.mockito.Mockito.when(plugin.getOwnedItems()).thenReturn(org.mockito.Mockito.mock(com.bestgearsetup.OwnedItems.class));
+		org.mockito.Mockito.when(plugin.getOwnedItems()).thenReturn(org.mockito.Mockito.mock(com.bestgearsetup.account.OwnedItems.class));
 		net.runelite.client.game.ItemManager images = org.mockito.Mockito.mock(net.runelite.client.game.ItemManager.class);
 		org.mockito.Mockito.when(images.getImage(org.mockito.ArgumentMatchers.anyInt()))
 			.thenReturn(org.mockito.Mockito.mock(net.runelite.client.util.AsyncBufferedImage.class));

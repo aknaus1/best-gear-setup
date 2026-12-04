@@ -3,6 +3,8 @@ package com.bestgearsetup.ui;
 import com.bestgearsetup.*;
 import com.bestgearsetup.calc.*;
 import com.bestgearsetup.data.*;
+import com.bestgearsetup.supplies.GodWarsProtection;
+import com.bestgearsetup.supplies.Supplies;
 import com.google.gson.*;
 import java.util.Collection;
 import java.util.stream.Collectors;

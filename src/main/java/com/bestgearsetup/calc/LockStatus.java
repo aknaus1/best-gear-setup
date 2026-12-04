@@ -37,7 +37,7 @@ public class LockStatus
 	{
 		String slotName = slot.getDisplayName().toLowerCase(Locale.ROOT);
 		Gear locked = lock.getKind() == Lock.Kind.ITEM ? data.getItem(slot, lock.getItemId()) : null;
-		String unprotected = optimizer.protectionLockReason(slot, locked);
+		String unprotected = optimizer.getAccess().protectionLockReason(slot, locked);
 		if (unprotected != null)
 		{
 			return new LockStatus(slot, lock, locked, unprotected, "No setup can be found while this lock is set.");
@@ -61,7 +61,7 @@ public class LockStatus
 		{
 			return new LockStatus(slot, lock, null, "it's not in the bundled data", blocked);
 		}
-		String problem = slot == Slot.WEAPON ? optimizer.weaponLockReason(item) : optimizer.unusableReason(item);
+		String problem = slot == Slot.WEAPON ? optimizer.weaponLockReason(item) : optimizer.getAccess().unusableReason(item);
 		if (problem != null)
 		{
 			return new LockStatus(slot, lock, item, problem, blocked);

@@ -118,7 +118,7 @@ public final class ConfigSettings
 	}
 
 	/** Position of a setting, by config key, in captured values. */
-	static int index(String name)
+	public static int index(String name)
 	{
 		Integer index = INDICES.get(name);
 		if (index == null)
@@ -148,7 +148,7 @@ public final class ConfigSettings
 	}
 
 	/** Every setting's current value, in table order; each getter is called once. */
-	static Object[] capture(Options config)
+	public static Object[] capture(Options config)
 	{
 		return GETTERS.stream().map(getter -> getter.apply(config)).toArray();
 	}
