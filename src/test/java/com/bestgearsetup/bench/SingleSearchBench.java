@@ -1,5 +1,6 @@
-package com.bestgearsetup.calc;
+package com.bestgearsetup.bench;
 
+import com.bestgearsetup.calc.*;
 import com.bestgearsetup.data.Combat;
 import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
@@ -63,7 +64,7 @@ public class SingleSearchBench
 						Limits s = Limits.builder().mode(mode).budget(10_000_000).killSpecials(specs)
 							.spellbooks(new HashSet<>(Arrays.asList("standard", "arceuus", "ancient"))).build();
 						long t0 = System.nanoTime();
-						List<Setup> list = com.bestgearsetup.calc.Optimizers.of(data, ctx, s, id -> false, SingleSearchBench::price)
+						List<Setup> list = Optimizers.of(data, ctx, s, id -> false, SingleSearchBench::price)
 							.optimize(cls, () -> false, done -> { });
 						long ms = (System.nanoTime() - t0) / 1_000_000;
 						out.printf(Locale.ROOT, "\"%s\",%s,%s,%d,%.12f,%.12f,\"%s\"%n", sum.getName(), mode, cls, ms,
@@ -77,7 +78,7 @@ public class SingleSearchBench
 	}
 
 	/** Offline prices are all zero: a fixed pseudo-random price up to 20m per item gives the budget something to trade. */
-	static long price(Gear item)
+	public static long price(Gear item)
 	{
 		return (item.getId() * 2654435761L >>> 8) % 20_000_000;
 	}

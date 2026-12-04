@@ -1,7 +1,8 @@
-package com.bestgearsetup.calc;
+package com.bestgearsetup.parity;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+import com.bestgearsetup.calc.*;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Monsters;
 import com.bestgearsetup.data.Summary;
@@ -45,12 +46,12 @@ public class MonsterIdsParityTest
 
 	private static void sameIds(String key, IntPredicate was)
 	{
-		int[] ids = Mitigation.ids(key);
+		int[] ids = CalcInternals.ids(key);
 		Monster m = new Monster();
 		for (int id = -1; id <= LAST_ID; id++)
 		{
 			m.setId(id);
-			assertEquals(key + ": " + id, was.test(id), Mitigation.in(ids, m));
+			assertEquals(key + ": " + id, was.test(id), CalcInternals.in(ids, m));
 		}
 	}
 
@@ -109,15 +110,15 @@ public class MonsterIdsParityTest
 	@Test
 	public void rulesMatchTheOriginals() throws Exception
 	{
-		same("toa", LegacyMonsterIds::toa, Rules::toa);
-		same("burn immune", LegacyMonsterIds::burnImmune, Rules::burnImmune);
-		same("defence-based magic", LegacyMonsterIds::defenceBasedMagic, Rules::defenceBasedMagic);
-		same("verzik p1", LegacyMonsterIds::verzikP1, Mitigation::verzikP1);
+		same("toa", LegacyMonsterIds::toa, CalcInternals::toa);
+		same("burn immune", LegacyMonsterIds::burnImmune, CalcInternals::burnImmune);
+		same("defence-based magic", LegacyMonsterIds::defenceBasedMagic, CalcInternals::defenceBasedMagic);
+		same("verzik p1", LegacyMonsterIds::verzikP1, CalcInternals::verzikP1);
 		same("raid", m -> LegacyMonsterIds.raid(m), m -> Scaling.raid(m));
 		for (com.bestgearsetup.data.Combat cls : com.bestgearsetup.data.Combat.values())
 		{
 			same("class allowed " + cls, m -> LegacyMonsterIds.classAllowed(m, cls),
-				m -> EncounterImmunities.classAllowed(m, cls));
+				m -> CalcInternals.classAllowed(m, cls));
 		}
 		same("flying", LegacyMonsterIds::flying, m -> invoke(AttackReach.class, "flying", m));
 		same("cox magic defence", LegacyMonsterIds::coxMagicIsDefensive,

@@ -1,5 +1,6 @@
-package com.bestgearsetup.calc;
+package com.bestgearsetup.parity;
 
+import com.bestgearsetup.calc.*;
 import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import java.util.Locale;
@@ -185,7 +186,7 @@ final class LegacySpecialAttack
 		{
 			return null;
 		}
-		String n = Mitigation.lower(weapon);
+		String n = CalcInternals.lower(weapon);
 		Style.Type type = l.getStyle().getType();
 		boolean melee = l.getStyle().isMelee();
 		boolean ranged = type == Style.Type.RANGED;
@@ -220,7 +221,7 @@ final class LegacySpecialAttack
 			// The ordinary 15% minimum remains but the maximum is not reduced; accuracy still rolls twice.
 			return spec("Osmumten's fang", 25, Kind.FANG, 1, 3, 2, null);
 		}
-		if (n.equals("dual macuahuitl") && Effects.bloodMoon(l))
+		if (n.equals("dual macuahuitl") && CalcInternals.bloodMoon(l))
 		{
 			return spec("Dual macuahuitl", 25, Kind.BLOOD_MOON, 2, 1, 1, null, 1, 1);
 		}

@@ -1,5 +1,6 @@
-package com.bestgearsetup.calc;
+package com.bestgearsetup.parity;
 
+import com.bestgearsetup.calc.*;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Slot;
@@ -60,7 +61,7 @@ final class LegacySlayerEquipment
 		{
 			for (String base : bases)
 			{
-				if (Mitigation.versionOf(n, base))
+				if (CalcInternals.versionOf(n, base))
 				{
 					return true;
 				}

@@ -1,6 +1,7 @@
-package com.bestgearsetup.calc;
+package com.bestgearsetup.parity;
 
 import static org.junit.Assert.assertEquals;
+import com.bestgearsetup.calc.*;
 import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Combat;
 import com.bestgearsetup.data.Gear;
@@ -80,7 +81,7 @@ public class NameRulesParityTest
 	@Test
 	public void attackReach()
 	{
-		same("AttackReach.baseRange", items, LegacyNameRules::baseRange, AttackReach::baseRange);
+		same("AttackReach.baseRange", items, LegacyNameRules::baseRange, CalcInternals::baseRange);
 		same("AttackReach.flying", monsters, LegacyNameRules::flying,
 			m -> unchecked(() -> call(AttackReach.class, "flying", new Class<?>[]{Monster.class}, m)));
 	}
@@ -91,7 +92,7 @@ public class NameRulesParityTest
 		for (Gear item : items)
 		{
 			names.add(item.getLowerCombatName());
-			names.add(Mitigation.lower(item));
+			names.add(CalcInternals.lower(item));
 		}
 		for (Monster m : monsters)
 		{
@@ -120,7 +121,7 @@ public class NameRulesParityTest
 	public void nameListsAndTables()
 	{
 		List<String> names = names();
-		same("protective shields", items, LegacyNameRules::isProtectiveShield, Dragonfire::isProtectiveShield);
+		same("protective shields", items, LegacyNameRules::isProtectiveShield, CalcInternals::isProtectiveShield);
 		same("demonbane melee", names, LegacyNameRules::demonbaneMelee, n -> in("demonbane melee weapons", n));
 		same("abyssal", names, LegacyNameRules::abyssalWeapon, n -> in("abyssal weapons", n));
 		same("vampyrebane t3", names, n -> LegacyNameRules.vampyrebaneMelee(n, true), n -> in("vampyrebane melee weapons", n));
@@ -170,9 +171,9 @@ public class NameRulesParityTest
 					for (Gear item : items)
 					{
 						assertEquals(where + " " + item.getName(), LegacySlayerEquipment.isRequired(m, settings, item),
-							SlayerEquipment.isRequired(m, settings, item));
+							CalcInternals.isRequired(m, settings, item));
 						assertEquals(where + " " + item.getName(), LegacySlayerEquipment.lockConflict(m, settings, item.getSlot(), item),
-							SlayerEquipment.lockConflict(m, settings, item.getSlot(), item));
+							CalcInternals.lockConflict(m, settings, item.getSlot(), item));
 						checked++;
 					}
 				}
@@ -206,27 +207,27 @@ public class NameRulesParityTest
 	@Test
 	public void defenceFloors()
 	{
-		same("Rules.defenceFloor", monsters, NameRulesParityTest::legacyDefenceFloor, Rules::defenceFloor);
+		same("Rules.defenceFloor", monsters, NameRulesParityTest::legacyDefenceFloor, CalcInternals::defenceFloor);
 	}
 
 	/** Rules.defenceFloor before its named floors and TFA bosses moved into name-lists.json. */
 	private static int legacyDefenceFloor(Monster m)
 	{
-		if (Mitigation.named(m, "vardorvis") || Mitigation.named(m, "verzik vitur"))
+		if (CalcInternals.named(m, "vardorvis") || CalcInternals.named(m, "verzik vitur"))
 		{
 			return m.getDefenceLevel();
 		}
 		String name = m.getLowerName();
 		int floor = name.startsWith("sotetseg") ? 100 : name.contains("nightmare") && !name.contains("totem") ? 120
 			: name.startsWith("akkha") && !name.contains("shadow") ? 70 : name.startsWith("ba-ba") ? 60
-			: name.startsWith("kephri") || name.startsWith("obelisk") && Rules.toa(m) ? 60
+			: name.startsWith("kephri") || name.startsWith("obelisk") && CalcInternals.toa(m) ? 60
 			: name.startsWith("zebak") ? 50 : name.contains("warden") && name.contains("phase 3") ? 120
-			: Mitigation.named(m, "nex") ? 250 : Mitigation.named(m, "araxxor") ? 90
-			: Mitigation.named(m, "the hueycoatl") ? 120 : Mitigation.named(m, "yama") ? 145
-			: Mitigation.named(m, "doom of mokhaiotl") ? 60
-			: m.hasAttribute("the fractured archive") && (Mitigation.named(m, "archive guardian")
-			|| Mitigation.named(m, "bork") || Mitigation.named(m, "ezekiel") || Mitigation.named(m, "moia")
-			|| Mitigation.named(m, "xarth") || Mitigation.named(m, "ocellus") && Scaling.tfaScaled(m))
+			: CalcInternals.named(m, "nex") ? 250 : CalcInternals.named(m, "araxxor") ? 90
+			: CalcInternals.named(m, "the hueycoatl") ? 120 : CalcInternals.named(m, "yama") ? 145
+			: CalcInternals.named(m, "doom of mokhaiotl") ? 60
+			: m.hasAttribute("the fractured archive") && (CalcInternals.named(m, "archive guardian")
+			|| CalcInternals.named(m, "bork") || CalcInternals.named(m, "ezekiel") || CalcInternals.named(m, "moia")
+			|| CalcInternals.named(m, "xarth") || CalcInternals.named(m, "ocellus") && CalcInternals.tfaScaled(m))
 			? m.getDefenceLevel() * 3 / 5 : 0;
 		return Math.min(m.getDefenceLevel(), Math.max(floor, m.getDefenceFloor()));
 	}

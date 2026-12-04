@@ -1,6 +1,7 @@
-package com.bestgearsetup.calc;
+package com.bestgearsetup.parity;
 
-import static com.bestgearsetup.calc.Mitigation.*;
+import static com.bestgearsetup.calc.CalcInternals.*;
+import com.bestgearsetup.calc.*;
 import com.bestgearsetup.data.Combat;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Names;
@@ -61,7 +62,7 @@ final class LegacyMonsterIds
 		int id = monster.getId();
 		boolean dusk = id == 7851 || id == 7854 || id == 7855 || id == 7882 || id == 7883
 			|| id >= 7886 && id <= 7889 || named(monster, "dusk");
-		if (Rules.eclipseClone(monster) || dusk || guardian(monster)
+		if (CalcInternals.eclipseClone(monster) || dusk || guardian(monster)
 			|| id >= 2463 && id <= 2468 || id >= 2137 && id <= 2142)
 		{
 			return cls == Combat.MELEE;
@@ -111,7 +112,7 @@ final class LegacyMonsterIds
 		}
 		if (m.hasAttribute("the fractured archive"))
 		{
-			return Scaling.tfaScaled(m) ? Scaling.Raid.TFA : Scaling.Raid.NONE;
+			return CalcInternals.tfaScaled(m) ? Scaling.Raid.TFA : Scaling.Raid.NONE;
 		}
 		String name = m.getLowerName();
 		int id = m.getId();

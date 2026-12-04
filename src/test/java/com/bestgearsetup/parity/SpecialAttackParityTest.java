@@ -1,9 +1,10 @@
-package com.bestgearsetup.calc;
+package com.bestgearsetup.parity;
 
-import static com.bestgearsetup.calc.TestData.monster;
+import static com.bestgearsetup.calc.CalcInternals.monster;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import com.bestgearsetup.calc.*;
 import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Monster;
@@ -30,7 +31,7 @@ public class SpecialAttackParityTest
 		Game data = WikiData.get(RuneLiteAPI.GSON).gameData(RuneLiteAPI.GSON);
 		List<Gear> weapons = new ArrayList<>(data.getItems(Slot.WEAPON));
 		// Names the legacy chain tests, with suffixes that exercise prefix, (i) and uncharged checks.
-		String legacy = new String(Files.readAllBytes(Paths.get("src/test/java/com/bestgearsetup/calc/LegacySpecialAttack.java")));
+		String legacy = new String(Files.readAllBytes(Paths.get("src/test/java/com/bestgearsetup/parity/LegacySpecialAttack.java")));
 		Matcher m = Pattern.compile("n\\.(?:startsWith|equals|contains)\\(\"([^\"]+)\"\\)").matcher(legacy);
 		Set<String> names = new LinkedHashSet<>();
 		while (m.find())
@@ -45,7 +46,7 @@ public class SpecialAttackParityTest
 		{
 			for (String styles : new String[]{"slash,slash,aggressive", "rapid,ranged,rapid", "accurate,magic,accurate"})
 			{
-				weapons.add(TestData.weapon(id++, name, "slash sword", 4, styles));
+				weapons.add(CalcInternals.weapon(id++, name, "slash sword", 4, styles));
 			}
 		}
 		Monster plain = monster(100, 50);

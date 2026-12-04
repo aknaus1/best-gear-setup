@@ -1,5 +1,6 @@
-package com.bestgearsetup.calc;
+package com.bestgearsetup.parity;
 
+import com.bestgearsetup.calc.*;
 import com.bestgearsetup.data.Combat;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Monster;
@@ -129,7 +130,7 @@ final class LegacyNameRules
 
 	static boolean reachNamed(Monster monster, String target)
 	{
-		return Mitigation.versionOf(monster.getLowerName().replace('\u2019', '\''), target);
+		return CalcInternals.versionOf(monster.getLowerName().replace('\u2019', '\''), target);
 	}
 
 	// ---- Dragonfire
