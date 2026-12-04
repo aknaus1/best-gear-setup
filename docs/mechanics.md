@@ -23,6 +23,16 @@ This page covers what the plugin assumes and what it enforces. For installation 
   an item moves it through the inventory) and otherwise about every 30 seconds. Each reply replaces
   the whole set, so emptied storage drops out; no reply clears it. Logging out clears it (another account may
   log in), a world hop keeps it. *Inventory + equipped only* ignores other storage.
+- **Extensions**: another plugin can show its panel inside this one's side panel, through plugin messages
+  (version 1; only JDK types cross; one panel at a time). `bestgearsetup`/`extension`
+  `{version, id, title, component}` adds the component as one more view, with a button below Assumptions /
+  Rules / Settings, replacing any panel already hosted, and answers `<id>`/`hosted` `{version}` on the Swing
+  thread; the same message without a component removes it. Starting posts `bestgearsetup`/`ready`, so a running
+  extension offers its panel again; stopping removes the panel and posts `<id>`/`unhosted`.
+  `bestgearsetup`/`account` `{version, reply}` answers `<reply>`/`account` with what a search reads: `owned`
+  (item id to quantity, as *Owned items only* counts them, `Long.MAX_VALUE` for items marked owned by hand),
+  `mode`, `budget` (GP), `locks` and `excluded` item ids. It is sent again whenever owned items settle to new
+  totals or those settings change.
 - **Moving items**: a deposit, withdrawal or equip arrives as one container update per side, sometimes on
   different game ticks, so in between the item looks lost or doubled. The bank, inventory, worn equipment,
   looting bag and costume room (and DWMS's reply, when it was asked) are added up every tick, and a new total

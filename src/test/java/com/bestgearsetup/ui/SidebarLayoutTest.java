@@ -147,6 +147,8 @@ public class SidebarLayoutTest
 				assertTrue(notes.getText().contains("provenance explanation"));
 				panel.clearResults("Account changed");
 				assertTrue(named(panel, "searchDetails") == null);
+				// A hosted extension's button shares the row.
+				panel.host("Fights", new JPanel());
 				// Each editor's change dot is painted inside its button, so marking all three leaves the labels room.
 				for (String name : new String[]{"fightEditorButton", "gearEditorButton", "settingsButton"})
 				{
@@ -154,7 +156,7 @@ public class SidebarLayoutTest
 				}
 				layout(panel);
 				layout(panel);
-				for (String label : new String[]{"Assumptions", "Rules", "Settings"})
+				for (String label : new String[]{"Assumptions", "Rules", "Settings", "Fights"})
 				{
 					JButton action = button(panel, label);
 					assertTrue(label + " must fit its button at " + width + "px",

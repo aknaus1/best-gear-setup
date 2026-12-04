@@ -21,6 +21,7 @@ import java.util.concurrent.atomic.*;
 import java.util.function.*;
 import java.util.stream.Collectors;
 import javax.inject.Inject;
+import javax.swing.JComponent;
 import javax.swing.SwingUtilities;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -146,6 +147,9 @@ public class BestGearSetupPlugin extends Plugin
 	private volatile ShopStock shopPrices;
 	/** What shops sell this account, as Field Guide last said; null while Field Guide is off. No GE needs it. */
 	private volatile ShopStock fieldGuideShops;
+	/** The plugin whose panel the sidebar hosts (Swing thread), and the plugins sent the account snapshot. */
+	private String extensionId;
+	private final Set<String> accountReplies = ConcurrentHashMap.newKeySet();
 	volatile Summary lastSearched;
 	/** Equipment ids and their variants: the only ownership changes that can alter a result. */
 	volatile Set<Integer> gearIds = Collections.emptySet();
@@ -271,7 +275,11 @@ public class BestGearSetupPlugin extends Plugin
 	public void onPluginChanged(PluginChanged event)
 	{
 		if (event.getPlugin() == this && event.isLoaded())
+		{
 			askFieldGuideForShops();
+			// Extensions offer their panels again.
+			eventBus.post(new PluginMessage("bestgearsetup", "ready"));
+		}
 	}
 
 	private void askFieldGuideForShops()
@@ -310,6 +318,13 @@ public class BestGearSetupPlugin extends Plugin
 		// The lifecycle guard skips the usual refresh: release the layout and restore dragging unconditionally.
 		clientThread.invokeLater(bankView::clear);
 		clientToolbar.removeNavigation(navButton);
+		// RuneLite stops plugins on the Swing thread: hand the hosted panel back, detached.
+		if (extensionId != null)
+		{
+			panel.host(null, null);
+			eventBus.post(new PluginMessage(extensionId, "unhosted"));
+			extensionId = null;
+		}
 		// Running work stops itself on the lifecycle and search generations bumped above.
 		executor.shutdown();
 		executor = null;
@@ -699,6 +714,7 @@ public class BestGearSetupPlugin extends Plugin
 		if (changed)
 		{
 			invalidateIfOwnershipChanged();
+			sendAccount(accountReplies);
 		}
 		// Firing ammunition only changes stack sizes: repaint the owned markers, but rebuild the Gear lists only
 		// when items come or go, or recorded storage changes.
@@ -845,6 +861,10 @@ public class BestGearSetupPlugin extends Plugin
 		{
 			return;
 		}
+		if (Arrays.asList(Options.MODE_KEY, Options.BUDGET_KEY, Options.LOCKS_KEY, Options.EXCLUDED_KEY).contains(key))
+		{
+			sendAccount(accountReplies);
+		}
 		if (Options.THEME_KEY.equals(key) || Options.CUSTOM_THEME_KEY.equals(key))
 		{
 			applyTheme();
@@ -940,6 +960,63 @@ public class BestGearSetupPlugin extends Plugin
 		int combatLevel = level == null ? 0 : (Integer) level;
 		// No live NPC: the search plans the fight, as for a monster searched in the panel.
 		clientThread.invoke(() -> lookupNpc(id, (String) name, combatLevel, null));
+	}
+
+	/**
+	 * Extensions (version 1): "extension" {id, title, component} hosts another plugin's panel, replying "hosted",
+	 * and without a component drops it; "account" {reply} subscribes to the account snapshot. One panel at a time.
+	 */
+	@Subscribe
+	public void onExtensionMessage(PluginMessage message)
+	{
+		Map<String, Object> data = message.getData();
+		if (!"bestgearsetup".equals(message.getNamespace()) || !Integer.valueOf(1).equals(data.get("version")))
+		{
+			return;
+		}
+		Object id = data.get("id");
+		Object title = data.get("title");
+		Object body = data.get("component");
+		Object reply = data.get("reply");
+		if ("account".equals(message.getName()) && reply instanceof String)
+		{
+			accountReplies.add((String) reply);
+			sendAccount(List.of((String) reply));
+		}
+		if (!"extension".equals(message.getName()) || !(id instanceof String) || !(title instanceof String)
+			|| body != null && !(body instanceof JComponent))
+		{
+			return;
+		}
+		onPanel(p ->
+		{
+			if (body == null && !id.equals(extensionId))
+			{
+				return;
+			}
+			if (extensionId != null && !extensionId.equals(id))
+			{
+				eventBus.post(new PluginMessage(extensionId, "unhosted"));
+			}
+			p.host((String) title, (JComponent) body);
+			extensionId = body == null ? null : (String) id;
+			if (body != null)
+			{
+				eventBus.post(new PluginMessage((String) id, "hosted", Map.of("version", 1)));
+			}
+		});
+	}
+
+	/** Send the owned items a My items search reads, and the search settings, to the plugins subscribed to them. */
+	private void sendAccount(Collection<String> to)
+	{
+		for (String id : to)
+		{
+			eventBus.post(new PluginMessage(id, "account", Map.of("version", 1,
+				"owned", new HashMap<>(ownedItems.quantitySnapshot()), "mode", config.mode().name(),
+				"budget", Math.max(0, Budget.parse(config.budget())), "locks", config.locks(),
+				"excluded", new ArrayList<>(getExcluded()))));
+		}
 	}
 
 	private static boolean isAttackable(NPC npc)

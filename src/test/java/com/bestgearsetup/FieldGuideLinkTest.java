@@ -226,7 +226,8 @@ public class FieldGuideLinkTest
 		// Started ourselves: asked once RuneLite has us listening for the answer, not on another plugin's start.
 		plugin.onPluginChanged(new PluginChanged(mock(Plugin.class), true));
 		plugin.onPluginChanged(new PluginChanged(plugin, true));
-		verify(bus, times(2)).post(any(PluginMessage.class));
+		// Plus "ready" for extensions.
+		verify(bus, times(3)).post(any(PluginMessage.class));
 
 		Map<String, Object> answer = new HashMap<>();
 		answer.put("version", 1);

@@ -30,6 +30,7 @@ import java.util.function.Predicate;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
+import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import net.runelite.client.ui.components.ColorJButton;
 import org.junit.After;
@@ -483,14 +484,19 @@ public class ThemeTest
 			byType.put(Style.Type.SLASH, Collections.singletonList(setup("Dragon hunter lance", 13)));
 			panel.showResults(com.bestgearsetup.TestResults.of(monster, 750, byType, Collections.emptyList(), Collections.emptyMap(),
 				Collections.emptyMap(), false, Collections.emptyList(), false, false, Collections.singletonList("Careful")));
-			Theme.setCustom("{\"warning\": \"#123456\"}");
+			// Another plugin's hosted panel is recoloured with the rest.
+			JPanel hosted = new JPanel();
+			hosted.setBackground(net.runelite.client.ui.ColorScheme.DARKER_GRAY_COLOR);
+			panel.host("Fights", hosted);
+			Theme.setCustom("{\"warning\": \"#123456\", \"well\": \"#654321\"}");
 			Theme.use(Theme.CUSTOM);
 			panel.applyTheme();
 			assertEquals(new Color(0x123456), all(panel).stream().filter(c -> "assumptionWarnings".equals(c.getName())).findFirst()
 				.get().getForeground());
+			assertEquals(new Color(0x654321), hosted.getBackground());
 			List<java.awt.Component> backs = new java.util.ArrayList<>();
 			all(panel).stream().filter(c -> c.getName() != null && c.getName().endsWith("Back")).forEach(backs::add);
-			assertEquals(3, backs.size());
+			assertEquals(4, backs.size());
 			for (java.awt.Component back : backs)
 				assertEquals(back.getName(), Controls.plain(net.runelite.client.ui.FontManager.getRunescapeFont()), back.getFont());
 		});

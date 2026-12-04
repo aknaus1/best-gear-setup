@@ -36,6 +36,12 @@ public final class PanelInternals
 		return panel.useGpButton;
 	}
 
+	/** The first component under the panel with this name, or null. */
+	public static java.awt.Component named(Sidebar panel, String name)
+	{
+		return Sidebar.named(panel, name);
+	}
+
 	/** The right-click menu of an unlocked result item in a slot. */
 	public static JPopupMenu itemMenu(Gear item, Slot slot, BestGearSetupPlugin plugin)
 	{
