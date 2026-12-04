@@ -88,7 +88,7 @@ public class AmmunitionOwnershipTest
 		Limits ownedOnly = budget.toBuilder().mode(SearchMode.OWNED_ONLY).build();
 		Optimizer tooFew = new Optimizer(small, context, ownedOnly, owned, held, item -> 7);
 		assertTrue(tooFew.optimize(Combat.RANGED, () -> false, done -> { }).isEmpty());
-		assertTrue(tooFew.unusableReason(dart).contains("159 of the 100000"));
+		assertTrue(tooFew.getAccess().unusableReason(dart).contains("159 of the 100000"));
 		Setup enough = new Optimizer(small, context, ownedOnly.toBuilder().ammoCount(159).build(), owned, held,
 			item -> 7).optimize(Combat.RANGED, () -> false, done -> { }).get(0);
 		assertEquals(0, enough.getBuyCost());
@@ -157,8 +157,8 @@ public class AmmunitionOwnershipTest
 				.spellbooks(Collections.emptySet()).build();
 			// Best in slot has no limit, so every diary tier is assumed.
 			assertEquals(mode == SearchMode.UNLIMITED,
-				com.bestgearsetup.calc.Optimizers.of(data, context, settings, id -> id == 22943, Gear::getPrice).available(elite));
-			assertTrue(com.bestgearsetup.calc.Optimizers.of(data, context, settings, id -> id == 22947, Gear::getPrice).available(elite));
+				com.bestgearsetup.calc.Optimizers.of(data, context, settings, id -> id == 22943, Gear::getPrice).getAccess().available(elite));
+			assertTrue(com.bestgearsetup.calc.Optimizers.of(data, context, settings, id -> id == 22947, Gear::getPrice).getAccess().available(elite));
 		}
 	}
 }

@@ -109,7 +109,7 @@ public class OptimizerSpellFilterTest
 		List<Setup> results = search(filtered);
 		assertFalse(results.isEmpty());
 		assertTrue(results.stream().allMatch(r -> r.getLoadout().getSpell() == null));
-		assertTrue(Optimizer.autocastSpells(data, 99, monster, filtered).isEmpty());
+		assertTrue(SpellRules.autocastSpells(data, 99, monster, filtered).isEmpty());
 	}
 
 	@Test
@@ -118,7 +118,7 @@ public class OptimizerSpellFilterTest
 		Limits filtered = settings().spellFilter(SpellFilter.of(
 			data.getSpells().stream().map(Spell::getName).collect(Collectors.toList()), Collections.emptySet())).build();
 		assertTrue(search(filtered).stream().allMatch(r -> r.getLoadout().getSpell() == null));
-		assertTrue(Optimizer.autocastSpells(data, 99, monster, filtered).isEmpty());
+		assertTrue(SpellRules.autocastSpells(data, 99, monster, filtered).isEmpty());
 	}
 
 	@Test
@@ -131,7 +131,7 @@ public class OptimizerSpellFilterTest
 		List<Setup> results = search(settings().spellFilter(filter).build());
 		assertNotNull(firstSpell(results));
 		assertTrue(results.stream().allMatch(r -> !best.getLowerName().equals(spellName(r.getLoadout().getSpell()))));
-		assertTrue(Optimizer.autocastSpells(data, 99, monster, settings().spellFilter(filter).build())
+		assertTrue(SpellRules.autocastSpells(data, 99, monster, settings().spellFilter(filter).build())
 			.stream().noneMatch(s -> s.getLowerName().equals(best.getLowerName())));
 	}
 
@@ -157,11 +157,11 @@ public class OptimizerSpellFilterTest
 	{
 		Monster target = TestData.monster(100, 0);
 		Limits unfiltered = settings().spellFilter(SpellFilter.NONE).build();
-		List<Spell> at99 = Optimizer.autocastSpells(data, 99, target, unfiltered);
+		List<Spell> at99 = SpellRules.autocastSpells(data, 99, target, unfiltered);
 		assertTrue(at99.stream().noneMatch(s -> s.getLowerName().contains("demonbane")));
 		assertTrue(at99.stream().noneMatch(s -> s.getLowerName().equals("crumble undead")));
 		assertTrue(at99.stream().anyMatch(s -> s.getLowerName().equals("ice barrage")));
-		List<Spell> at1 = Optimizer.autocastSpells(data, 1, target, unfiltered);
+		List<Spell> at1 = SpellRules.autocastSpells(data, 1, target, unfiltered);
 		assertFalse(at1.isEmpty());
 		assertTrue(at1.stream().allMatch(s -> s.getLevel() <= 1));
 	}

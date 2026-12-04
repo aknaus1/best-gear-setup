@@ -88,7 +88,7 @@ public class ChaosDwarfOptimizerTest
 		assertEquals(29280, result.getLoadout().get(Slot.BODY).getId());
 		assertEquals(2497, result.getLoadout().get(Slot.LEGS).getId());
 		assertEquals(11773, result.getLoadout().get(Slot.RING).getId());
-		assertEquals(4, optimizer.expensiveItemCount(result.getLoadout()));
+		assertEquals(4, optimizer.getAccess().expensiveItemCount(result.getLoadout()));
 		assertEquals(0, result.getBuyCost());
 	}
 
@@ -139,7 +139,7 @@ public class ChaosDwarfOptimizerTest
 			assertTrue(l.get(slot) == null || CRUSH_BANK.containsKey(l.get(slot).getId()));
 		}
 		assertEquals(0, result.getBuyCost());
-		assertEquals(4, optimizer.expensiveItemCount(l));
+		assertEquals(4, optimizer.getAccess().expensiveItemCount(l));
 
 		// Climbing boots' +2 strength reach no new max hit beside the Strength amulet, so the search takes them off.
 		assertNull(l.get(Slot.FEET));
@@ -181,6 +181,6 @@ public class ChaosDwarfOptimizerTest
 		assertEquals(29035, result.getLoadout().get(Slot.HEAD).getId());
 		assertEquals(22114, result.getLoadout().get(Slot.CAPE).getId());
 		assertEquals(0, result.getBuyCost());
-		assertTrue(optimizer.expensiveItemCount(result.getLoadout()) <= 4);
+		assertTrue(optimizer.getAccess().expensiveItemCount(result.getLoadout()) <= 4);
 	}
 }

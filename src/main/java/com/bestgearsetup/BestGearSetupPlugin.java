@@ -1332,7 +1332,7 @@ public class BestGearSetupPlugin extends Plugin
 			Function<Style.Type, Optimizer> optimizer = type ->
 			{
 				Optimizer o = optimizerFor.apply(settings.toBuilder().styles(EnumSet.of(type)).build());
-				o.setRiskPriceFn(item -> price(geQuotes, item));
+				o.getAccess().setRiskPriceFn(item -> price(geQuotes, item));
 				return o;
 			};
 			for (int i = 0; i < types.size() && !cancelled.getAsBoolean(); i++)
@@ -1373,7 +1373,7 @@ public class BestGearSetupPlugin extends Plugin
 				fireProtected);
 			// The god items a God Wars trip wears or carries, from the items this search could wear.
 			List<GodWarsProtection.Need> godItems = config.godItems() ? GodWarsProtection.needs(data, monster,
-				checker::unusableReason, owned::contains, item -> price(quotes, item)) : Collections.emptyList();
+				checker.getAccess()::unusableReason, owned::contains, item -> price(quotes, item)) : Collections.emptyList();
 			addNote(notes, GodWarsProtection.note(godItems));
 			notes.addAll(detectedNotes);
 			if (prayerUnlocks == null)
@@ -1397,7 +1397,7 @@ public class BestGearSetupPlugin extends Plugin
 			}
 			if (settings.getStyles().contains(Style.Type.MAGIC))
 			{
-				List<Spell> castable = Optimizer.autocastSpells(data, ctx.getMagic(), monster, settings);
+				List<Spell> castable = SpellRules.autocastSpells(data, ctx.getMagic(), monster, settings);
 				String spellNote = spellFilterNote(settings.getSpellFilter(), castable);
 				addNote(warnings, spellNote != null ? spellNote : staffBoundNote(settings.getSpellFilter(), castable,
 					byType.getOrDefault(Style.Type.MAGIC, Collections.emptyList())));
@@ -1413,7 +1413,7 @@ public class BestGearSetupPlugin extends Plugin
 				type -> recalculators.computeIfAbsent(type, optimizer),
 				// At Grand Exchange value, as the Wilderness limits count it; the kept items are "Expensive items allowed".
 				!ctx.getModifiers().isWilderness() ? null
-					: setup -> Optimizer.lostOnDeath(setup, settings.getMaxExpensiveItems(), item -> price(geQuotes, item)));
+					: setup -> Access.lostOnDeath(setup, settings.getMaxExpensiveItems(), item -> price(geQuotes, item)));
 			// Loads the overhead notes here rather than on the Swing thread when the first result is shown.
 			Overheads.recommend(monster, Combat.MELEE);
 			onPanel(generation, p -> p.showResults(found));
@@ -2034,7 +2034,7 @@ public class BestGearSetupPlugin extends Plugin
 	/** Explains when the only allowed spells need their own staff and no setup found wields one. */
 	static String staffBoundNote(SpellFilter filter, List<Spell> castable, List<Setup> magic)
 	{
-		if (filter.getForced().isEmpty() || castable.isEmpty() || !castable.stream().allMatch(Optimizer::staffBound)
+		if (filter.getForced().isEmpty() || castable.isEmpty() || !castable.stream().allMatch(SpellRules::staffBound)
 			|| magic.stream().anyMatch(r -> r.getLoadout().getSpell() != null))
 		{
 			return null;

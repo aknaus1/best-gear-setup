@@ -68,7 +68,7 @@ public class OptionCouplingTest
 			prayers ? TestData.piety() : null).withModifiers(CombatModifiers.builder().wilderness(wilderness).build());
 		Optimizer optimizer = com.bestgearsetup.calc.Optimizers.of(data, ctx, settings, owned::contains, item -> prices.get(item.getId()));
 		Setup result = optimizer.optimize(cls, () -> false, done -> { }).get(0);
-		assertTrue(optimizer.expensiveItemCount(result.getLoadout()) <= settings.getMaxExpensiveItems()
+		assertTrue(optimizer.getAccess().expensiveItemCount(result.getLoadout()) <= settings.getMaxExpensiveItems()
 			|| !settings.isWildernessRiskLimited());
 		assertTrue(settings.getMode() != SearchMode.BUDGET || result.getBuyCost() <= settings.getBudget());
 		return result;

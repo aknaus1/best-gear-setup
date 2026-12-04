@@ -63,19 +63,19 @@ public class NoGeTest
 	public void budgetSearchesBuyOnlyWhatAShopStocksAtItsShopPrice()
 	{
 		Optimizer ge = optimizer(SearchMode.BUDGET, false, 100_000, Collections.emptySet());
-		assertTrue(ge.available(whip));
-		assertFalse(ge.available(voidTop));
+		assertTrue(ge.getAccess().available(whip));
+		assertFalse(ge.getAccess().available(voidTop));
 
 		Optimizer shops = optimizer(SearchMode.BUDGET, true, 100_000, Collections.emptySet());
-		assertFalse(shops.available(whip));
-		assertEquals("no shop stocks it (No GE)", shops.unusableReason(whip));
-		assertTrue(shops.available(runeBody));
+		assertFalse(shops.getAccess().available(whip));
+		assertEquals("no shop stocks it (No GE)", shops.getAccess().unusableReason(whip));
+		assertTrue(shops.getAccess().available(runeBody));
 		// Bought for Void Knight commendation points: no coins against the budget, untradeable or not.
-		assertTrue(optimizer(SearchMode.BUDGET, true, 0, Collections.emptySet()).available(voidTop));
+		assertTrue(optimizer(SearchMode.BUDGET, true, 0, Collections.emptySet()).getAccess().available(voidTop));
 		// The rune platebody's coin price is over a 1,000 gp budget.
-		assertFalse(optimizer(SearchMode.BUDGET, true, 1_000, Collections.emptySet()).available(runeBody));
+		assertFalse(optimizer(SearchMode.BUDGET, true, 1_000, Collections.emptySet()).getAccess().available(runeBody));
 		// Owned gear works as without No GE.
-		assertTrue(optimizer(SearchMode.BUDGET, true, 0, Collections.singleton(4151)).available(whip));
+		assertTrue(optimizer(SearchMode.BUDGET, true, 0, Collections.singleton(4151)).getAccess().available(whip));
 	}
 
 	@Test
@@ -121,11 +121,11 @@ public class NoGeTest
 	@Test
 	public void bestInSlotUsesOnlyShopItemsInAnyCurrency()
 	{
-		assertTrue(optimizer(SearchMode.UNLIMITED, false, 0, Collections.emptySet()).available(whip));
+		assertTrue(optimizer(SearchMode.UNLIMITED, false, 0, Collections.emptySet()).getAccess().available(whip));
 		Optimizer shops = optimizer(SearchMode.UNLIMITED, true, 0, Collections.singleton(4151));
-		assertFalse(shops.available(whip));
-		assertTrue(shops.available(runeBody));
-		assertTrue(shops.available(voidTop));
-		assertNull(shops.unusableReason(runeBody));
+		assertFalse(shops.getAccess().available(whip));
+		assertTrue(shops.getAccess().available(runeBody));
+		assertTrue(shops.getAccess().available(voidTop));
+		assertNull(shops.getAccess().unusableReason(runeBody));
 	}
 }

@@ -75,11 +75,11 @@ public class ExclusionFamilyTest
 
 		Optimizer onlyBase = com.bestgearsetup.calc.Optimizers.of(data, ctx, base.toBuilder().excluded(Collections.singleton(crossbow.getId()))
 			.build(), id -> false, item -> 1L);
-		assertNull(onlyBase.unusableReason(crossbowB));
+		assertNull(onlyBase.getAccess().unusableReason(crossbowB));
 
 		Set<Integer> family = ids(data.variantFamily(crossbow));
 		Optimizer whole = com.bestgearsetup.calc.Optimizers.of(data, ctx, base.toBuilder().excluded(family).build(), id -> false, item -> 1L);
-		assertEquals("you excluded it", whole.unusableReason(crossbowB));
+		assertEquals("you excluded it", whole.getAccess().unusableReason(crossbowB));
 		for (Setup r : whole.optimize(Combat.RANGED, () -> false, done -> { }))
 		{
 			assertFalse(r.getLoadout().getWeapon().getName(), family.contains(r.getLoadout().getWeapon().getId()));

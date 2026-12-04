@@ -61,16 +61,16 @@ public class OwnershipRulesTest
 			assertFalse(pair[0] + " grants " + pair[1],
 				OwnedItems.expand(Collections.singleton(pair[0])).contains(pair[1]));
 			Gear target = data.findItem(pair[1]);
-			assertNotNull(optimizer(pair[0], SearchMode.OWNED_ONLY).unusableReason(target));
+			assertNotNull(optimizer(pair[0], SearchMode.OWNED_ONLY).getAccess().unusableReason(target));
 			if (OwnershipRules.requiresOwnership(pair[1]))
 			{
-				assertNotNull(optimizer(pair[0], SearchMode.BUDGET).unusableReason(target));
+				assertNotNull(optimizer(pair[0], SearchMode.BUDGET).getAccess().unusableReason(target));
 			}
 			else
 			{
-				assertNull(optimizer(pair[0], SearchMode.BUDGET).unusableReason(target));
+				assertNull(optimizer(pair[0], SearchMode.BUDGET).getAccess().unusableReason(target));
 			}
-			assertNull(optimizer(pair[1], SearchMode.OWNED_ONLY).unusableReason(target));
+			assertNull(optimizer(pair[1], SearchMode.OWNED_ONLY).getAccess().unusableReason(target));
 		}
 	}
 
@@ -122,7 +122,7 @@ public class OwnershipRulesTest
 		Set<Integer> ordinary = OwnedItems.expand(Collections.singleton(1201));
 		Optimizer search = com.bestgearsetup.calc.Optimizers.of(expanded, context,
 			Limits.builder().mode(SearchMode.OWNED_ONLY).build(), ordinary::contains, item -> 1);
-		assertNotNull(search.unusableReason(expanded.getItem(Slot.SHIELD, 8714)));
+		assertNotNull(search.getAccess().unusableReason(expanded.getItem(Slot.SHIELD, 8714)));
 	}
 
 	@Test
@@ -145,7 +145,7 @@ public class OwnershipRulesTest
 				{
 					if (!OwnershipRules.equivalent(source, target.getId()))
 					{
-						assertNotNull(source + " incorrectly grants " + target.getName(), search.unusableReason(target));
+						assertNotNull(source + " incorrectly grants " + target.getName(), search.getAccess().unusableReason(target));
 					}
 				}
 			}

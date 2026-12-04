@@ -1,11 +1,13 @@
 package com.bestgearsetup.calc;
 
-import com.bestgearsetup.data.Spell;
-import java.util.Arrays;
+import com.bestgearsetup.data.*;
+import java.util.*;
 
-/** Elemental spell scaling and equipment compatibility, independent of API max-hit snapshots. */
-final class SpellRules
+/** Which spells a search may cast, elemental spell scaling and equipment compatibility, independent of API max-hit snapshots. */
+public final class SpellRules
 {
+	/** Spells that need one of their staves wielded to be cast at all, so no other weapon casts them by hand. */
+	private static final Names.NameList STAFF_BOUND_SPELLS = Names.list("staff-bound spells");
 	private static final String[] ELEMENTS = {"water", "earth", "fire"};
 	private static final String[] STANDARD_TIERS = {"strike", "bolt", "blast", "wave", "surge"};
 	private static final String[] ANCIENT_TIERS = {"rush", "burst", "blitz", "barrage"};
@@ -117,5 +119,29 @@ final class SpellRules
 			}
 		}
 		return -1;
+	}
+
+	/** Whether the spell needs one of its own staves wielded to be cast at all. */
+	public static boolean staffBound(Spell spell)
+	{
+		return STAFF_BOUND_SPELLS.matches(spell.getLowerName());
+	}
+
+	/** Spells that pass every non-weapon gate and the spell filter, in data order. */
+	public static List<Spell> autocastSpells(Game data, int magic, Monster monster, Limits settings)
+	{
+		List<Spell> out = new ArrayList<>();
+		for (Spell spell : data.getSpells())
+		{
+			String name = spell.getName().toLowerCase(Locale.ROOT);
+			String book = spell.getSpellbook() == null ? "" : spell.getSpellbook().toLowerCase(Locale.ROOT);
+			if (spell.getMaxHit() > 0 && spell.getLevel() <= magic && settings.getSpellbooks().contains(book)
+				&& (!name.contains("demonbane") || monster.hasAttribute("demon"))
+				&& (!name.equals("crumble undead") || monster.hasAttribute("undead")) && settings.getSpellFilter().allows(spell))
+			{
+				out.add(spell);
+			}
+		}
+		return out;
 	}
 }
