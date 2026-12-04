@@ -12,6 +12,8 @@ the Plugin Hub.
   ownership, availability, cost and Wilderness risk rules moved out of the optimizer into their own class, and the
   search itself (limits, style tabs and their cache, notes and results) out of the plugin class. The root package
   is grouped into account, live, bank, supplies and search packages, leaving the plugin, its config and overlays.
+- docs/architecture.md describes the packages and where new code goes; LayeringTest enforces their dependency
+  directions. The combat audit moved to docs/COMBAT_AUDIT.md and the cache dump tool to tools/cache.
 
 ## 1.1.6 (released 2026-12-02)
 

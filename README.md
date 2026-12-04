@@ -77,4 +77,5 @@ Code is under the [BSD 2-Clause licence](LICENSE). Monster, equipment and immuni
 [Old School RuneScape Wiki](https://oldschool.runescape.wiki/) contributors under
 [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/); see
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Not affiliated with Jagex or the OSRS Wiki.
-To build from source, see [CONTRIBUTING.md](CONTRIBUTING.md).
+To build from source, see [CONTRIBUTING.md](CONTRIBUTING.md); for the code layout, see
+[docs/architecture.md](docs/architecture.md).
