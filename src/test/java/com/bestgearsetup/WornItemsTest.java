@@ -2,6 +2,8 @@ package com.bestgearsetup;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import com.bestgearsetup.account.AccountInternals;
+import com.bestgearsetup.account.OwnedItems;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.OwnershipRules;
 import com.google.gson.Gson;
@@ -37,9 +39,9 @@ public class WornItemsTest
 		{
 			equipped.add(id);
 		}
-		owned.equipped = equipped;
+		AccountInternals.setEquipped(owned, equipped);
 		// Held in the bank only: owned but not worn.
-		owned.bank = Collections.singletonMap(4151, 1L);
+		AccountInternals.setBank(owned, Collections.singletonMap(4151, 1L));
 		return owned;
 	}
 
@@ -83,7 +85,7 @@ public class WornItemsTest
 		OwnedItems owned = new OwnedItems(null, null);
 		Map<Integer, Long> remembered = new HashMap<>();
 		remembered.put(1704, 1L);
-		owned.worn = remembered;
+		AccountInternals.setWorn(owned, remembered);
 		assertFalse(plugin(owned).wears(item(1704)));
 	}
 

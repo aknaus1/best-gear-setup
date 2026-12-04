@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import com.bestgearsetup.bank.BankView;
 import com.bestgearsetup.calc.Outfit;
 import com.bestgearsetup.calc.Setup;
 import com.bestgearsetup.data.Combat;

@@ -7,7 +7,7 @@ import java.util.Map;
  * the config key. Each config default reads its captured value through {@link #value}, so this class needs
  * no override per setting; AssumptionsTest checks that every config item is copied and can be overridden.
  */
-final class Assumptions implements Options
+public final class Assumptions implements Options
 {
 	private final Object[] values;
 
@@ -17,7 +17,7 @@ final class Assumptions implements Options
 	}
 
 	/** Copy every setting of {@code source}, then apply the overrides; an unknown or mistyped override is rejected. */
-	static Options capture(Options source, Map<String, Object> overrides)
+	public static Options capture(Options source, Map<String, Object> overrides)
 	{
 		Object[] values = ConfigSettings.capture(source);
 		overrides.forEach((name, value) -> ConfigSettings.set(values, name, value));

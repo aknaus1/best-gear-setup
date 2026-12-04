@@ -6,6 +6,8 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import com.bestgearsetup.account.AccountInternals;
+import com.bestgearsetup.account.OwnedItems;
 import com.bestgearsetup.calc.SearchMode;
 import com.bestgearsetup.data.OwnershipRules;
 import com.bestgearsetup.data.Summary;
@@ -86,7 +88,7 @@ public class SearchInvalidationTest
 	private void searchedWithBolts()
 	{
 		owned = new OwnedItems(null, null);
-		owned.bank = Collections.singletonMap(9242, 159L);
+		AccountInternals.setBank(owned, Collections.singletonMap(9242, 159L));
 		owned.rebuild();
 		plugin = new BestGearSetupPlugin()
 		{
@@ -116,8 +118,8 @@ public class SearchInvalidationTest
 	{
 		Map<Integer, Long> bank = new HashMap<>();
 		bank.put(9242, bolts);
-		owned.bank = bank;
-		owned.inventory = Collections.singletonMap(379, lobsters);
+		AccountInternals.setBank(owned, bank);
+		AccountInternals.setInventory(owned, Collections.singletonMap(379, lobsters));
 		owned.rebuild();
 		plugin.invalidateIfOwnershipChanged();
 		// Scheduling is queued on the Swing thread.
@@ -172,7 +174,7 @@ public class SearchInvalidationTest
 	public void inventoryOnlySearchesIgnoreBankChanges()
 	{
 		owned = new OwnedItems(null, null);
-		owned.bank = Collections.singletonMap(4151, 1L);
+		AccountInternals.setBank(owned, Collections.singletonMap(4151, 1L));
 		owned.rebuild();
 		plugin = new BestGearSetupPlugin()
 		{
@@ -189,12 +191,12 @@ public class SearchInvalidationTest
 		plugin.lastSearched = new Summary();
 		plugin.gearIds = ids(4151, 11840);
 
-		owned.bank = Collections.singletonMap(11840, 1L);
+		AccountInternals.setBank(owned, Collections.singletonMap(11840, 1L));
 		owned.rebuild();
 		plugin.invalidateIfOwnershipChanged();
 		assertEquals("Bank changes don't affect carried gear", 0, reruns.get());
 
-		owned.inventory = Collections.singletonMap(4151, 1L);
+		AccountInternals.setInventory(owned, Collections.singletonMap(4151, 1L));
 		owned.rebuild();
 		plugin.invalidateIfOwnershipChanged();
 		assertEquals(1, reruns.get());

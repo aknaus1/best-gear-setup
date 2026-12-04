@@ -1,7 +1,13 @@
 package com.bestgearsetup;
 
+import com.bestgearsetup.account.*;
+import com.bestgearsetup.bank.*;
 import com.bestgearsetup.calc.*;
 import com.bestgearsetup.data.*;
+import com.bestgearsetup.live.*;
+import com.bestgearsetup.search.*;
+import com.bestgearsetup.supplies.Runes;
+import com.bestgearsetup.supplies.Supplies;
 import com.bestgearsetup.ui.Sidebar;
 import com.bestgearsetup.ui.Theme;
 import com.google.gson.Gson;
@@ -44,8 +50,6 @@ import net.runelite.client.util.Text;
 )
 public class BestGearSetupPlugin extends Plugin
 {
-	/** The spellbooks searched, in the order the spell rules list them. */
-	static final List<String> SPELLBOOKS = Arrays.asList("standard", "ancient", "arceuus");
 	/** Ticks without combat before an encounter ends, about ten seconds: longer than any attack or phase gap. */
 	private static final int ENGAGEMENT_TICKS = 16;
 	/** Settings that change neither a search nor the sidebar. */
@@ -385,8 +389,8 @@ public class BestGearSetupPlugin extends Plugin
 			}
 			// Without live cache identities, folded cosmetics are neither listed nor owned: retry on the next state change.
 			boolean incomplete = data == bundled;
-			Set<Integer> gear = gearIds(data);
-			Set<Integer> consumables = consumableIds(data);
+			Set<Integer> gear = SearchInputs.gearIds(data);
+			Set<Integer> consumables = SearchInputs.consumableIds(data);
 			SwingUtilities.invokeLater(() ->
 			{
 				if (life == lifecycle.get())
@@ -419,30 +423,6 @@ public class BestGearSetupPlugin extends Plugin
 				}
 			});
 		}
-	}
-
-	static Set<Integer> gearIds(Game data)
-	{
-		return idsWithVariants(data, item -> true);
-	}
-
-	static Set<Integer> consumableIds(Game data)
-	{
-		return idsWithVariants(data, Weapons::consumedPerAttack);
-	}
-
-	private static Set<Integer> idsWithVariants(Game data, Predicate<Gear> wanted)
-	{
-		Set<Integer> ids = new HashSet<>();
-		for (Gear item : data.allItems())
-		{
-			if (wanted.test(item))
-			{
-				ids.add(item.getId());
-				ids.addAll(item.getVariants());
-			}
-		}
-		return Collections.unmodifiableSet(ids);
 	}
 
 	/**
@@ -1132,7 +1112,7 @@ public class BestGearSetupPlugin extends Plugin
 			Boolean eliteDiary = kourendElite == null && ownedItems.snapshot().contains(ItemID.ZEAH_BLESSING_ELITE)
 				? Boolean.TRUE : kourendElite;
 			// The antifire follows ownership, so it is settled with it, for the search and its tab cache key.
-			Antifire antifire = BoostAccess.antifire(mode, owned, excluded(assumptions));
+			Antifire antifire = BoostAccess.antifire(mode, owned, SearchInputs.excluded(assumptions));
 			if (antifire == Antifire.REGULAR && !owned.contains(antifire.getItemId()) && !owned.contains(antifire.getExtendedId())
 				&& (mode == SearchMode.OWNED_ONLY || mode == SearchMode.INVENTORY_ONLY))
 			{ detectedNotes.add("Antifire: none owned, so an antifire potion is assumed against dragonfire."); }
@@ -1473,7 +1453,7 @@ public class BestGearSetupPlugin extends Plugin
 	private static int spellbookOrder(String spellbook)
 	{
 		int order = 0;
-		while (order < SPELLBOOKS.size() && !SPELLBOOKS.get(order).equalsIgnoreCase(spellbook))
+		while (order < SearchRunner.SPELLBOOKS.size() && !SearchRunner.SPELLBOOKS.get(order).equalsIgnoreCase(spellbook))
 		{
 			order++;
 		}
@@ -1517,12 +1497,7 @@ public class BestGearSetupPlugin extends Plugin
 
 	public Set<Integer> getExcluded()
 	{
-		return excluded(config);
-	}
-
-	static Set<Integer> excluded(Options config)
-	{
-		return Names.ids(Arrays.asList(config.excluded().split(",")), new LinkedHashSet<>());
+		return SearchInputs.excluded(config);
 	}
 
 	public void setExcluded(int itemId, boolean excluded)
@@ -1646,12 +1621,7 @@ public class BestGearSetupPlugin extends Plugin
 	/** No GE's shop stock when the search may buy (budget or best in slot) and Field Guide has answered, else null. */
 	ShopStock shopStock(Options config)
 	{
-		return shopStock(config, fieldGuideShops);
-	}
-
-	static ShopStock shopStock(Options config, ShopStock fieldGuide)
-	{
-		return config.noGe() && !config.mode().isHeldOnly() ? fieldGuide : null;
+		return SearchRunner.shopStock(config, fieldGuideShops);
 	}
 
 	/**

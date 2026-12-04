@@ -10,7 +10,8 @@ the Plugin Hub.
 - Internal reorganisation with no visible change: item price, ownership, diary reward and budget rules moved into
   the data package, so the calculator and data code no longer depend on the plugin's root package. The search's
   ownership, availability, cost and Wilderness risk rules moved out of the optimizer into their own class, and the
-  search itself (limits, style tabs and their cache, notes and results) out of the plugin class.
+  search itself (limits, style tabs and their cache, notes and results) out of the plugin class. The root package
+  is grouped into account, live, bank, supplies and search packages, leaving the plugin, its config and overlays.
 
 ## 1.1.6 (released 2026-12-02)
 

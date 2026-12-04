@@ -1,5 +1,6 @@
 package com.bestgearsetup;
 
+import com.bestgearsetup.bank.*;
 import com.bestgearsetup.ui.Tour;
 import java.awt.*;
 import java.util.*;

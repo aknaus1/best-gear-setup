@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Summary;
+import com.bestgearsetup.live.LiveRaid;
 import com.bestgearsetup.ui.Sidebar;
 import java.util.Arrays;
 import java.util.Collections;

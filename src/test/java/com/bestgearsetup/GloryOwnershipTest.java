@@ -2,6 +2,7 @@ package com.bestgearsetup;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import com.bestgearsetup.account.OwnedItems;
 import com.bestgearsetup.calc.TestFactories;
 import com.bestgearsetup.calc.Context;
 import com.bestgearsetup.calc.Optimizer;

@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import com.bestgearsetup.account.OwnedItems;
 import com.bestgearsetup.calc.TestFactories;
 import com.bestgearsetup.calc.Context;
 import com.bestgearsetup.calc.Optimizer;

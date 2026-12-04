@@ -4,7 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import com.bestgearsetup.BestGearSetupPlugin;
 import com.bestgearsetup.ConfigItemsForTests;
-import com.bestgearsetup.OwnedItems;
+import com.bestgearsetup.account.OwnedItems;
 import com.bestgearsetup.calc.Lock;
 import com.bestgearsetup.calc.SpellFilter;
 import com.bestgearsetup.data.Game;

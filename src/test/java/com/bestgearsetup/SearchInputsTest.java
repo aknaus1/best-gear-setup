@@ -21,6 +21,9 @@ import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.OwnershipRules;
 import com.bestgearsetup.data.Slot;
 import com.bestgearsetup.data.Summary;
+import com.bestgearsetup.live.LiveRaid;
+import com.bestgearsetup.search.SearchInputs;
+import com.bestgearsetup.search.SearchRunner;
 import com.bestgearsetup.ui.Sidebar;
 import java.awt.Color;
 import java.util.ArrayList;
@@ -63,10 +66,10 @@ public class SearchInputsTest
 				prices.put(item.getId(), 100_000L);
 			}
 		}
-		assertTrue(BestGearSetupPlugin.gearIds(data).contains(WHIP));
-		assertFalse(BestGearSetupPlugin.gearIds(data).contains(SHARK));
-		assertFalse(BestGearSetupPlugin.gearIds(data).contains(ItemID.COINS));
-		assertTrue(BestGearSetupPlugin.consumableIds(data).contains(ARROW));
+		assertTrue(SearchInputs.gearIds(data).contains(WHIP));
+		assertFalse(SearchInputs.gearIds(data).contains(SHARK));
+		assertFalse(SearchInputs.gearIds(data).contains(ItemID.COINS));
+		assertTrue(SearchInputs.consumableIds(data).contains(ARROW));
 	}
 
 	private static Options config(Map<String, Object> overrides)
@@ -254,7 +257,7 @@ public class SearchInputsTest
 		plugin.runner = new Runner(plugin)
 		{
 			@Override
-			List<Setup> searchTab(SearchInputs key, long epoch, BooleanSupplier cancelled, DoubleConsumer progress,
+			public List<Setup> searchTab(SearchInputs key, long epoch, BooleanSupplier cancelled, DoubleConsumer progress,
 				Supplier<List<Setup>> search)
 			{
 				List<Setup> found = super.searchTab(key, epoch, cancelled, progress, () ->
@@ -323,7 +326,7 @@ public class SearchInputsTest
 		plugin.runner = new Runner(plugin)
 		{
 			@Override
-			List<Setup> searchTab(SearchInputs key, long epoch, BooleanSupplier cancelled, DoubleConsumer progress,
+			public List<Setup> searchTab(SearchInputs key, long epoch, BooleanSupplier cancelled, DoubleConsumer progress,
 				Supplier<List<Setup>> search)
 			{
 				return super.searchTab(key, epoch, cancelled, progress, () ->
@@ -365,7 +368,7 @@ public class SearchInputsTest
 		plugin.runner = new Runner(plugin)
 		{
 			@Override
-			List<Setup> searchTab(SearchInputs key, long epoch, BooleanSupplier cancelled, DoubleConsumer progress,
+			public List<Setup> searchTab(SearchInputs key, long epoch, BooleanSupplier cancelled, DoubleConsumer progress,
 				Supplier<List<Setup>> search)
 			{
 				order.add("tab");

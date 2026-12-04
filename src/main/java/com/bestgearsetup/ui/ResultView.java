@@ -3,6 +3,7 @@ package com.bestgearsetup.ui;
 import com.bestgearsetup.*;
 import com.bestgearsetup.calc.*;
 import com.bestgearsetup.data.*;
+import com.bestgearsetup.supplies.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.awt.image.BufferedImage;
