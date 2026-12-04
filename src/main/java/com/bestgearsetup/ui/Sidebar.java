@@ -574,6 +574,13 @@ public class Sidebar extends PluginPanel
 		repaint();
 	}
 
+	/** Theme the hosted panel again, after its plugin changed its components. */
+	public void restyleExtension()
+	{
+		restyle(extension);
+		revalidate();
+	}
+
 	/** A view's body at the top of a vertical scroll pane that keeps it to the sidebar's width. */
 	private static JScrollPane scroll(JComponent body)
 	{

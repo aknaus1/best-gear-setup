@@ -322,9 +322,10 @@ public class BestGearSetupPlugin extends Plugin
 		if (extensionId != null)
 		{
 			panel.host(null, null);
-			eventBus.post(new PluginMessage(extensionId, "unhosted"));
+			eventBus.post(new PluginMessage(extensionId, "unhosted", Map.of("version", 1)));
 			extensionId = null;
 		}
+		accountReplies.clear();
 		// Running work stops itself on the lifecycle and search generations bumped above.
 		executor.shutdown();
 		executor = null;
@@ -965,7 +966,8 @@ public class BestGearSetupPlugin extends Plugin
 
 	/**
 	 * Extensions (version 1): "extension" {id, title, component} hosts another plugin's panel, replying "hosted",
-	 * and without a component drops it; "account" {reply} subscribes to the account snapshot. One panel at a time.
+	 * and without a component drops it (and its account subscription); "restyle" {id} themes the hosted panel's new
+	 * components; "account" {reply} subscribes to the account snapshot. One panel at a time.
 	 */
 	@Subscribe
 	public void onExtensionMessage(PluginMessage message)
@@ -984,10 +986,25 @@ public class BestGearSetupPlugin extends Plugin
 			accountReplies.add((String) reply);
 			sendAccount(List.of((String) reply));
 		}
+		// The hosted panel changed its components: theme them too.
+		if ("restyle".equals(message.getName()))
+		{
+			onPanel(p ->
+			{
+				if (extensionId != null && extensionId.equals(id))
+				{
+					p.restyleExtension();
+				}
+			});
+		}
 		if (!"extension".equals(message.getName()) || !(id instanceof String) || !(title instanceof String)
 			|| body != null && !(body instanceof JComponent))
 		{
 			return;
+		}
+		if (body == null)
+		{
+			accountReplies.remove(id);
 		}
 		onPanel(p ->
 		{
@@ -997,24 +1014,25 @@ public class BestGearSetupPlugin extends Plugin
 			}
 			if (extensionId != null && !extensionId.equals(id))
 			{
-				eventBus.post(new PluginMessage(extensionId, "unhosted"));
+				eventBus.post(new PluginMessage(extensionId, "unhosted", Map.of("version", 1)));
 			}
-			p.host((String) title, (JComponent) body);
-			extensionId = body == null ? null : (String) id;
+			// Before hosting, so the extension rebuilds for its new place before the theme is applied.
 			if (body != null)
 			{
 				eventBus.post(new PluginMessage((String) id, "hosted", Map.of("version", 1)));
 			}
+			p.host((String) title, (JComponent) body);
+			extensionId = body == null ? null : (String) id;
 		});
 	}
 
-	/** Send the owned items a My items search reads, and the search settings, to the plugins subscribed to them. */
+	/** Send the owned items a search in the current mode reads, and the search settings, to the plugins subscribed to them. */
 	private void sendAccount(Collection<String> to)
 	{
 		for (String id : to)
 		{
 			eventBus.post(new PluginMessage(id, "account", Map.of("version", 1,
-				"owned", new HashMap<>(ownedItems.quantitySnapshot()), "mode", config.mode().name(),
+				"owned", new HashMap<>(ownedItems.capture(config.mode()).getQuantities()), "mode", config.mode().name(),
 				"budget", Math.max(0, Budget.parse(config.budget())), "locks", config.locks(),
 				"excluded", new ArrayList<>(getExcluded()))));
 		}

@@ -15,6 +15,8 @@ import com.bestgearsetup.calc.SearchMode;
 import com.bestgearsetup.data.Slot;
 import com.bestgearsetup.ui.PanelInternals;
 import com.bestgearsetup.ui.Sidebar;
+import com.bestgearsetup.ui.Theme;
+import java.awt.Color;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -33,6 +35,7 @@ import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.events.PluginChanged;
 import net.runelite.client.events.PluginMessage;
 import net.runelite.client.ui.ClientToolbar;
+import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.overlay.OverlayManager;
 import org.junit.Test;
 
@@ -129,6 +132,60 @@ public class ExtensionHostTest
 	}
 
 	@Test
+	public void hostedIsSaidBeforeThePanelIsShownAndThemed() throws Exception
+	{
+		BestGearSetupPlugin plugin = plugin();
+		JPanel fights = new JPanel();
+		boolean[] shownWhenTold = {true};
+		plugin.eventBus = new EventBus()
+		{
+			@Override public void post(Object event)
+			{
+				shownWhenTold[0] = SwingUtilities.isDescendingFrom(fights, plugin.panel);
+			}
+		};
+		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", fights);
+		assertFalse("the extension rebuilds for its new place before the theme is applied", shownWhenTold[0]);
+		assertTrue(SwingUtilities.isDescendingFrom(fights, plugin.panel));
+	}
+
+	@Test
+	public void theHostedPanelIsThemedAgainWhenItAsksSoNestedRebuildsMatch() throws Exception
+	{
+		BestGearSetupPlugin plugin = plugin();
+		JPanel fights = new JPanel();
+		JPanel result = new JPanel();
+		fights.add(result);
+		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", fights);
+		Theme.setCustom("{\"well\": \"#654321\"}");
+		Theme.use(Theme.CUSTOM);
+		try
+		{
+			// A plan finishing adds to a panel two levels down: no container event reaches the host.
+			JPanel row = new JPanel();
+			row.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+			SwingUtilities.invokeAndWait(() -> result.add(row));
+			send(plugin, "restyle", "version", 1, "id", "other");
+			assertEquals("only the hosted extension may ask", ColorScheme.DARKER_GRAY_COLOR, row.getBackground());
+			send(plugin, "restyle", "version", 1, "id", "bestgearsetupfights");
+			assertEquals(new Color(0x654321), row.getBackground());
+
+			// Withdrawn: a late request themes nothing.
+			send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights");
+			JPanel late = new JPanel();
+			late.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+			SwingUtilities.invokeAndWait(() -> result.add(late));
+			send(plugin, "restyle", "version", 1, "id", "bestgearsetupfights");
+			assertEquals(ColorScheme.DARKER_GRAY_COLOR, late.getBackground());
+		}
+		finally
+		{
+			Theme.use(Theme.CLASSIC);
+			Theme.setCustom("");
+		}
+	}
+
+	@Test
 	public void startingPostsReadyAndStoppingHandsThePanelBack() throws Exception
 	{
 		BestGearSetupPlugin plugin = plugin();
@@ -151,6 +208,31 @@ public class ExtensionHostTest
 		assertEquals(1, posted.size());
 		assertEquals("bestgearsetupfights", posted.get(0).getNamespace());
 		assertEquals("unhosted", posted.get(0).getName());
+		assertEquals(Collections.singletonMap("version", 1), posted.get(0).getData());
+	}
+
+	@Test
+	public void subscribersAreForgottenWhenTheyWithdrawOrThePluginStops() throws Exception
+	{
+		BestGearSetupPlugin plugin = plugin();
+		send(plugin, "account", "version", 1, "reply", "bestgearsetupfights");
+		send(plugin, "account", "version", 1, "reply", "another");
+		// Withdrawing forgets the subscription even when the panel was never hosted.
+		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights");
+		posted.clear();
+		plugin.onConfigChanged(changed(Options.BUDGET_KEY));
+		assertEquals(1, posted.size());
+		assertEquals("another", posted.get(0).getNamespace());
+
+		set(plugin, "overlayManager", mock(OverlayManager.class));
+		set(plugin, "bankView", mock(BankView.class));
+		set(plugin, "bankButton", mock(BankButton.class));
+		plugin.storedItemsBridge = mock(com.bestgearsetup.account.StoredItemsBridge.class);
+		plugin.executor = mock(ExecutorService.class);
+		SwingUtilities.invokeAndWait(plugin::shutDown);
+		Field replies = BestGearSetupPlugin.class.getDeclaredField("accountReplies");
+		replies.setAccessible(true);
+		assertTrue(((Set<?>) replies.get(plugin)).isEmpty());
 	}
 
 	@Test
@@ -185,6 +267,13 @@ public class ExtensionHostTest
 		plugin.onConfigChanged(changed("killsPerTrip"));
 		assertEquals(2, posted.size());
 		assertEquals(1_000_000L, posted.get(1).getData().get("budget"));
+
+		// Inventory + equipped only sends what that mode searches: nothing is carried here.
+		settings.put("mode", "INVENTORY_ONLY");
+		plugin.onConfigChanged(changed(Options.MODE_KEY));
+		assertEquals(3, posted.size());
+		assertEquals("INVENTORY_ONLY", posted.get(2).getData().get("mode"));
+		assertEquals(Collections.emptyMap(), posted.get(2).getData().get("owned"));
 	}
 
 	@Test

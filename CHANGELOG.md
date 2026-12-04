@@ -7,8 +7,9 @@ the Plugin Hub.
 
 ## Unreleased
 
-- Extensions: another plugin can show its panel in this side panel, with its own button, and read the owned
-  items and search settings a search uses, through plugin messages (see docs/mechanics.md).
+- Extensions: another plugin can show its panel in this side panel, with its own button and this panel's theme
+  (applied again when it asks after a rebuild), and read the owned items a search in the current mode uses and
+  the search settings, through plugin messages (see docs/mechanics.md).
 
 ## 1.1.7 (in progress)
 
