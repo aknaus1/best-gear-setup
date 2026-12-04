@@ -7,13 +7,11 @@ the Plugin Hub.
 
 ## Unreleased
 
-- Internal reorganisation with no visible change: item price, ownership, diary reward and budget rules moved into
-  the data package, so the calculator and data code no longer depend on the plugin's root package. The search's
-  ownership, availability, cost and Wilderness risk rules moved out of the optimizer into their own class, and the
-  search itself (limits, style tabs and their cache, notes and results) out of the plugin class. The root package
-  is grouped into account, live, bank, supplies and search packages, leaving the plugin, its config and overlays.
-- docs/architecture.md describes the packages and where new code goes; LayeringTest enforces their dependency
-  directions. The combat audit moved to docs/COMBAT_AUDIT.md and the cache dump tool to tools/cache.
+## 1.1.7 (in progress)
+
+- Internal: the source is reorganised into layered packages (data, calc, account, live, supplies, bank, search,
+  ui) with no visible change. docs/architecture.md describes them and where new code goes.
+- The combat audit moved to docs/COMBAT_AUDIT.md.
 
 ## 1.1.6 (released 2026-12-02)
 

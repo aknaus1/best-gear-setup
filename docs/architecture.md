@@ -10,9 +10,10 @@ All code is under `src/main/java/com/bestgearsetup`.
 
 - **root** (`com.bestgearsetup`): the plugin itself. `BestGearSetupPlugin` wires everything together, listens to
   game events and starts searches. `Options` is the config interface (every setting is a `@ConfigItem`),
-  `ConfigSettings` is the table of setting getters, `Assumptions` is the immutable settings snapshot one search
-  reads, and `SearchResults` is what the results view shows. The bank and inventory highlight overlays and the
-  one-time preference migration live here too.
+  `ConfigSettings` is the table of setting getters, `AutoState` is the Auto/On/Off value of settings that can
+  follow the account, `Assumptions` is the immutable settings snapshot one search reads, and `SearchResults` is
+  what the results view shows. The bank and inventory highlight overlays and the one-time preference migration
+  live here too.
 - **data**: the game-data model and loaders for the bundled JSON: monsters, gear, spells, prayers, potions, name
   lists (`Names`), wear requirements, item costs, ownership families and shop stock. It knows nothing about the
   rest of the plugin.
@@ -35,7 +36,7 @@ All code is under `src/main/java/com/bestgearsetup`.
 
 ## Dependency directions
 
-Each package may depend only on the packages below it in this list, and on the root classes named:
+Each package may depend only on the packages and root classes named in its row:
 
 | Package  | May use                                                                                        |
 |----------|------------------------------------------------------------------------------------------------|
@@ -72,9 +73,9 @@ be rare and deliberate: change the table in the test and here in the same commit
 
 ## Tests
 
-Tests are under `src/test/java/com/bestgearsetup` and mirror the main packages, so a test can reach
-package-private code in its own package. Tests in another package use a public `*Internals` helper that sits
-in the package it reads: `ui/PanelInternals` (panel fields), `account/AccountInternals` (owned-item state) and
+Tests are under `src/test/java/com/bestgearsetup` and mostly mirror the main packages, so a test can reach
+package-private code in its own package; tests that drive the whole plugin stay in the root package. Tests in
+another package use a public `*Internals` helper that sits in the package it reads: `ui/PanelInternals` (panel fields), `account/AccountInternals` (owned-item state) and
 `calc/CalcInternals` (package-private calculator rules). Shared builders are `calc/TestData`,
 `calc/TestFactories`, `calc/Optimizers` and `ConfigItemsForTests`.
 

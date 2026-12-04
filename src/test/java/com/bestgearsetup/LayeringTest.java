@@ -50,8 +50,12 @@ public class LayeringTest
 		ALLOWED.put(pkg, new HashSet<>(Arrays.asList(targets)));
 	}
 
-	/** An import, static import or fully-qualified name: optional sub-package, then a class or {@code *}. */
-	private static final Pattern REFERENCE = Pattern.compile("com\\.bestgearsetup\\.(?:([a-z]\\w*)\\.)?([A-Z]\\w*|\\*)");
+	/**
+	 * An import, static import or fully-qualified name: optional sub-package (nested ones count as their first
+	 * segment), then a class or {@code *}.
+	 */
+	private static final Pattern REFERENCE =
+		Pattern.compile("com\\.bestgearsetup\\.(?:([a-z]\\w*)\\.(?:[a-z]\\w*\\.)*)?([A-Z]\\w*|\\*)");
 
 	@Test
 	public void packagesOnlyDependOnTheLayersBelowThem() throws IOException

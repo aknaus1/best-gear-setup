@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
  * part is an immutable copy compared by value; the game data is not a part, as the cache is cleared (and its epoch
  * moved on) whenever new data is published.
  *
- * <p>Ownership is narrowed to what the optimiser can ask: {@code Optimizer.isOwned} tests an item's id and its
+ * <p>Ownership is narrowed to what the optimiser can ask: {@code Access.owns} tests an item's id and its
  * ownership variants, all of which {@link #gearIds} holds, and {@code heldQuantity} is read only
  * for ammunition shortfalls, where a stack counts up to the requested ammo quantity (as in
  * {@code BestGearSetupPlugin.supplyDiffers}). Potions owned reach a tab only through the boosted levels, which are
