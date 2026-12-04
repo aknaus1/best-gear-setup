@@ -13,7 +13,7 @@ import net.runelite.cache.definitions.ItemDefinition;
 import net.runelite.cache.fs.Store;
 
 /**
- * Spike: dump wear requirements (skill index -> level) and name/members/tradeable for every item with
+ * Dump wear requirements (skill index -> level) and name/members/tradeable for every item with
  * any requirement or equipment stat params. Requirement pairs: 434/436, 435/437, 191/613, 579/614,
  * 610/615, 611/616, 612/617 (skill param / level param).
  */

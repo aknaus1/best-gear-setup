@@ -383,7 +383,7 @@ First Plugin Hub submission.
   mark items as owned by hand, lock slots and exclude items.
 - DPS calculator based on the OSRS Wiki formulas, covering encounter rules, raid scaling, boss phases,
   special attacks, AoE, damage over time and effects that change with HP over the fight. See
-  [COMBAT_AUDIT.md](COMBAT_AUDIT.md).
+  [COMBAT_AUDIT.md](docs/COMBAT_AUDIT.md).
 - Mandatory slayer protection (facemasks, earmuffs, nose pegs, mirror shields, Karuulm boots and others)
   and dragonfire protection are enforced as gear requirements.
 - Ships with OSRS Wiki snapshots (retrieved 1 October 2026 UTC), so the plugin makes no network requests.

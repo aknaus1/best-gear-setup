@@ -10,8 +10,8 @@ Monsters, equipment, spells, prayers and potions come from bundled Wiki snapshot
 (`wiki-monsters.json.gz`, 3,167 variants; `wiki-gamedata.json.gz`, 641 weapons and 1,314 other slot
 entries, 48 spells). The plugin makes no network requests. Wear requirements combine cache parameters,
 Wiki item text and the reviewed rules, and the live client cache can only raise them; see
-[the bundled data notes](docs/equipment-requirements.md). Sources and licences are listed in
-[the source notices](THIRD_PARTY_NOTICES.md).
+[the bundled data notes](equipment-requirements.md). Sources and licences are listed in
+[the source notices](../THIRD_PARTY_NOTICES.md).
 
 Some encounter rules also recognise variant names from before the Wiki snapshot (such as
 "(100% accuracy)" or "(unshielded)" variants). These are harmless aliases: the Wiki variants and the
@@ -24,7 +24,7 @@ historical equipment was also checked against the
 [Raging Echoes equipment list](https://oldschool.runescape.wiki/w/Raging_Echoes_League/Guide/Magic)
 and [Drygore blowpipe](https://oldschool.runescape.wiki/w/Drygore_blowpipe).
 Matching another calculator is good evidence, but it isn't independent proof from the game itself.
-The [source-provenance review](docs/source-provenance.md) records the manual comparison with the GPL
+The [source-provenance review](source-provenance.md) records the manual comparison with the GPL
 reference, the retained reference-derived mechanics, and the limits of that comparison.
 
 ## Calculation order
@@ -414,8 +414,8 @@ These limits can noticeably change results:
   every formula**.
 - `python tools/reference_similarity.py` flags short normalized-token and comment-vocabulary matches
   against the GPL-3.0 reference for manual inspection. It cannot prove that code is not a translation;
-  see the [source-provenance review](docs/source-provenance.md) and [notices](THIRD_PARTY_NOTICES.md).
+  see the [source-provenance review](source-provenance.md) and [notices](../THIRD_PARTY_NOTICES.md).
 - The build only applies the Java plugin, so there are **no Checkstyle or PMD tasks**. The tests don't
   cover the UI or in-game combat.
 
-To regenerate the bundled data, follow [the bundled data notes](docs/equipment-requirements.md).
+To regenerate the bundled data, follow [the bundled data notes](equipment-requirements.md).

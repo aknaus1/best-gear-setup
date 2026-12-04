@@ -1,7 +1,7 @@
 # How Best Gear Setup works
 
 This page covers what the plugin assumes and what it enforces. For installation and a quick tour, see the
-[README](../README.md). For the calculation audit, sources and known gaps, see [COMBAT_AUDIT.md](../COMBAT_AUDIT.md).
+[README](../README.md). For the calculation audit, sources and known gaps, see [COMBAT_AUDIT.md](COMBAT_AUDIT.md).
 
 ## Items, ownership and prices
 
@@ -553,7 +553,7 @@ searches never cast by hand.
 The search is exact: each weapon gets the best combination of your allowed gear, so there's no search depth
 to set. Setups tied on score wear the cheapest gear, and a slot whose item changes nothing is left empty
 unless **Fill empty slots** fills it. Searching again with unchanged gear and settings returns at once, and
-turning styles on or off reuses the styles already searched. [COMBAT_AUDIT.md](../COMBAT_AUDIT.md) explains
+turning styles on or off reuses the styles already searched. [COMBAT_AUDIT.md](COMBAT_AUDIT.md) explains
 how the search prunes and how it was checked.
 
 Modelled effects: void (including elite), slayer helmet and black mask (including imbued), salve amulet
@@ -698,6 +698,6 @@ casts trying to freeze it again get the bonus. Bosses without Wiki freeze data a
 
 ### Known gaps
 
-See [COMBAT_AUDIT.md](../COMBAT_AUDIT.md) for calculation adjustments, sources, validation and remaining
+See [COMBAT_AUDIT.md](COMBAT_AUDIT.md) for calculation adjustments, sources, validation and remaining
 gaps. Weapon-switch timing, overkill, protection-prayer timing and attackable windows still aren't
 supported, and the tests don't cover every mechanic.

@@ -57,7 +57,7 @@ search options, attack styles, equipment, experience filters, fill empty slots, 
 ## Good to know
 
 - Results are expected DPS, not a simulated fight: switch timing, overkill, movement and line of sight
-  aren't modelled. See [COMBAT_AUDIT.md](COMBAT_AUDIT.md) for known gaps and
+  aren't modelled. See [COMBAT_AUDIT.md](docs/COMBAT_AUDIT.md) for known gaps and
   [docs/mechanics.md](docs/mechanics.md) for how everything is worked out.
 - All data is bundled and the search runs locally, so the plugin makes no network requests. Prices come
   from RuneLite.

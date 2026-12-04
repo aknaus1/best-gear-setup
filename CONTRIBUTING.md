@@ -37,7 +37,7 @@ plugin whenever RuneLite updates.
   attribution alone does not authorize copying its implementation. The checker can merge unrelated
   short matches and cannot prove independence. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and
   the [source-provenance review](docs/source-provenance.md).
-- Note calculation changes and their sources in [COMBAT_AUDIT.md](COMBAT_AUDIT.md), and add a line for each
+- Note calculation changes and their sources in [COMBAT_AUDIT.md](docs/COMBAT_AUDIT.md), and add a line for each
   change under `## Unreleased` in [CHANGELOG.md](CHANGELOG.md). They move into the next version when the
   branch merges.
 - Please don't add dependencies. The plugin uses the Plugin Hub's `build=standard`, which replaces

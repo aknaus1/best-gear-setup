@@ -42,7 +42,7 @@ autocast lists (Autocast), spell max hits (Combat spells; the level and spellboo
 Each item's levels come from three sources, keeping the highest level for each skill:
 
 1. **Game cache parameters** 434/436, 435/437, 191/613, 579/614, 610/615, 611/616 and 612/617, read
-   offline by `tools/spike/ReqDump.java` from a copy of the local cache.
+   offline by `tools/cache/ReqDump.java` from a copy of the local cache.
 2. **The item's Wiki text**: the first sentence that states a requirement to wield, wear or equip it.
    Sentences about quests, history, polls, creating or enchanting the item, or saying it has "no
    requirements", are ignored. For example, this gives the twisted bow Ranged 85, the master wand Magic 60
@@ -91,5 +91,5 @@ On Windows, run `gradlew.bat build` instead of `./gradlew build`.
 
 Downloads are cached in the `build/combat-reference` folder, which Git ignores. Without `--refresh`, the
 generators reuse that cache. Wear levels from the game cache need `build/combat-reference/cache-reqs.json`,
-which `tools/spike/ReqDump.java` writes from a copy of the local game cache. Without it, requirements only
+which `tools/cache/ReqDump.java` writes from a copy of the local game cache. Without it, requirements only
 come from the Wiki text and the reviewed rules.
