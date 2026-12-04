@@ -542,6 +542,7 @@ public class BestGearSetupPlugin extends Plugin
 		// Nothing is moving: publish what was read rather than waiting for it to settle.
 		ownedItems.rebuild();
 		onPanel(Sidebar::updateOwnedStatus);
+		sendAccount(accountReplies);
 	}
 
 	@Subscribe
