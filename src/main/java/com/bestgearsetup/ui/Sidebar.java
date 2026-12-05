@@ -410,7 +410,7 @@ public class Sidebar extends PluginPanel
 		extension.setName("extension");
 		content.add(left(extension));
 		extensionCard.setName("extensionCard");
-		fightOptions.add(left(extensionCard));
+		fightOptions.add(left(extensionCard), 3);
 
 		JScrollPane results = scroll(content);
 		results.setName("resultsScroll");

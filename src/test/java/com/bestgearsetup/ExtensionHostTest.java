@@ -144,6 +144,11 @@ public class ExtensionHostTest
 		// Its settings are one more Assumptions card, under the title it gave; no page or button of its own.
 		assertTrue(cardTitle(plugin), cardTitle(plugin).contains("Fights"));
 		assertSame(PanelInternals.named(plugin.panel, "extensionCard"), card(plugin, options).getParent());
+		// Between the Trip and Raid scaling cards.
+		Component slot = PanelInternals.named(plugin.panel, "extensionCard").getParent();
+		List<Component> cards = Arrays.asList(slot.getParent().getComponents());
+		assertEquals(cards.indexOf(PanelInternals.named(plugin.panel, "tripSection").getParent()) + 1, cards.indexOf(slot));
+		assertEquals(cards.indexOf(PanelInternals.named(plugin.panel, "raidScalingSection").getParent()) - 1, cards.indexOf(slot));
 		assertNull(PanelInternals.named(plugin.panel, "extensionEditor"));
 		assertNull(PanelInternals.named(plugin.panel, "extensionButton"));
 		assertEquals(1, posted.size());
