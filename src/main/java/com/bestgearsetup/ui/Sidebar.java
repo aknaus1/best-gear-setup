@@ -60,6 +60,10 @@ public class Sidebar extends PluginPanel
 	private final EditorButton fightButton = new EditorButton("Assumptions", "Fight conditions, trip, raids and preparation");
 	private final EditorButton gearButton = new EditorButton("Rules", "Locks, exclusions, prayers, spells, owned items");
 	private final EditorButton settingsButton = new EditorButton("Settings", "Search, styles, equipment, boosts and highlights");
+	/** Another plugin's panel, hosted as one more editor; its button and heading show only while it is (see {@link #host}). */
+	private final JPanel extension = darkPanel(new BorderLayout());
+	private final JButton extensionButton = new JButton();
+	private final JLabel extensionHeading;
 	private final JLabel assumptionsLabel = small("", ColorScheme.LIGHT_GRAY_COLOR);
 	private final JButton filterBadge = new JButton("Bosses");
 	private JButton editorOrigin;
@@ -367,11 +371,20 @@ public class Sidebar extends PluginPanel
 		label(settingsButton, "settingsLabel");
 		gearButton.setName("gearEditorButton");
 		settingsButton.setName("settingsButton");
-		JButton[] buttons = {fightButton, gearButton, settingsButton};
+		extensionButton.setName("extensionButton");
+		extensionButton.setVisible(false);
+		JButton[] buttons = {fightButton, gearButton, settingsButton, extensionButton};
 		for (int i = 0; i < buttons.length; i++)
 		{
 			JButton action = buttons[i];
-			String key = EDITORS[i];
+			String key = i < EDITORS.length ? EDITORS[i] : "extension";
+			// The extension's button takes a row of its own: four don't fit at 225px.
+			if (i == EDITORS.length)
+			{
+				cell.gridy = 1;
+				cell.gridwidth = i;
+				cell.insets = new Insets(4, 0, 0, 0);
+			}
 			action.addActionListener(e -> { editorOrigin = action; openEditor(key); });
 			secondary(action);
 			action.setMargin(new Insets(3, 0, 3, 0));
@@ -411,6 +424,7 @@ public class Sidebar extends PluginPanel
 		addEditor("Fight assumptions", fightOptions, "fight");
 		addEditor("Rules", constraints, "gear");
 		addEditor("Settings", settingsPanel, "settings");
+		extensionHeading = addEditor("", extension, "extension");
 
 		syncFromConfig();
 		restyle(this);
@@ -505,7 +519,8 @@ public class Sidebar extends PluginPanel
 		return left(row);
 	}
 
-	private void addEditor(String title, JPanel body, String key)
+	/** Adds an editor card under this title, returning its heading. */
+	private JLabel addEditor(String title, JComponent body, String key)
 	{
 		JPanel editor = darkPanel(new BorderLayout(0, 6));
 		editor.setName(key + "Editor");
@@ -533,10 +548,41 @@ public class Sidebar extends PluginPanel
 		editor.add(header, BorderLayout.NORTH);
 		editor.add(scroll(body));
 		cards.add(editor, key);
+		return heading;
+	}
+
+	/**
+	 * Show another plugin's panel as the extension editor, under this title; null removes it, detached so its
+	 * plugin can take it back, and leaves the editor for the results if it was open.
+	 */
+	public void host(String title, JComponent body)
+	{
+		extension.removeAll();
+		extensionButton.setVisible(body != null);
+		if (body != null)
+		{
+			extension.add(body);
+			extensionButton.setText(title);
+			extensionHeading.setText(title);
+			restyle(extension);
+		}
+		else if (SwingUtilities.getAncestorNamed("extensionEditor", extension).isVisible())
+		{
+			openEditor("results");
+		}
+		revalidate();
+		repaint();
+	}
+
+	/** Theme the hosted panel again, after its plugin changed its components. */
+	public void restyleExtension()
+	{
+		restyle(extension);
+		revalidate();
 	}
 
 	/** A view's body at the top of a vertical scroll pane that keeps it to the sidebar's width. */
-	private static JScrollPane scroll(JPanel body)
+	private static JScrollPane scroll(JComponent body)
 	{
 		JPanel view = new SidebarContent();
 		view.setBackground(ColorScheme.DARK_GRAY_COLOR);

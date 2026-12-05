@@ -104,7 +104,7 @@ The main test classes by feature:
 - **Supplies:** `SuppliesTest`, `RunesTest`, `GodWarsProtectionTest`.
 - **Bank and overlays:** `BankViewTest`, `BankHighlightTest`.
 - **Panel:** `ResultViewTest`, `SidebarLayoutTest`, `SettingsPanelTest`, `LockSearchTest`, `MonsterSearchTest`,
-  `HoverTextLengthTest`, `ThemeTest`.
+  `HoverTextLengthTest`, `ThemeTest`, `ExtensionHostTest`.
 - **Settings:** `AssumptionsTest`, `SettingsMetadataTest`, `PreferenceMigrationTest`.
 - **Repository checks:** `LayeringTest`, `DistributionNoticesTest`.
 

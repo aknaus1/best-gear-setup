@@ -1593,7 +1593,7 @@ public class Optimizer
 	 * The worn setup holding the spec weapon instead, or null when it cannot fire: a blowpipe brings its own
 	 * darts (ammo-slot ammunition is chosen separately).
 	 */
-	private Outfit specLoadout(Outfit worn, Gear weapon)
+	Outfit specLoadout(Outfit worn, Gear weapon)
 	{
 		Outfit l = worn.copy();
 		if (weapon == worn.getWeapon())
@@ -1620,7 +1620,7 @@ public class Optimizer
 	}
 
 	/** Usable weapons of the class with a damaging special attack; weapon locks and hand limits apply to the worn weapon only. */
-	private List<Gear> specWeapons(Combat cls)
+	List<Gear> specWeapons(Combat cls)
 	{
 		return specWeapons.computeIfAbsent(cls, c -> withoutCosmeticCopies(data.getItems(Slot.WEAPON).stream()
 			.filter(w -> access.usable(w) && supports(w, c) && hasSpecialAttack(w, c)).collect(Collectors.toList())));
@@ -2279,7 +2279,7 @@ public class Optimizer
 	}
 
 	/** @param anyType allow every attack type of the class, not just the searched tab's (spec weapons) */
-	private List<Option> options(Gear weapon, Combat cls, boolean anyType)
+	List<Option> options(Gear weapon, Combat cls, boolean anyType)
 	{
 		List<Option> out = new ArrayList<>();
 		Set<String> seen = new HashSet<>();
@@ -2442,7 +2442,7 @@ public class Optimizer
 	}
 
 	@Value
-	private static class Option
+	static class Option
 	{
 		Style style;
 		Spell spell;

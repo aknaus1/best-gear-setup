@@ -9,6 +9,11 @@ the Plugin Hub.
 
 ## 1.1.7 (in progress)
 
+- Extensions: another plugin can show its panel in this side panel, with its own button and this panel's theme
+  (applied again when it asks after a rebuild), and read the owned items a search in the current mode uses and
+  the search settings, through plugin messages (see docs/mechanics.md).
+- Internal: the optimizer's spec weapon list, spec loadout and attack options are package-private, so code in
+  the calc package can plan specials with them. No visible change.
 - Internal: the source is reorganised into layered packages (data, calc, account, live, supplies, bank, search,
   ui) with no visible change. docs/architecture.md describes them and where new code goes.
 - The combat audit moved to docs/COMBAT_AUDIT.md.
