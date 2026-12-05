@@ -7,6 +7,12 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Extensions are part of the panel instead of a page of their own: the extension offers an entry in the Version
+  picker of a searched target (first, and picked by default), its section shows in place of the result while
+  that entry is picked, and it can give the bank layout the items to show meanwhile. Its settings are one more
+  Assumptions card, after Trip, with no extra button. The account snapshot also names the searched target and
+  is sent again when a search starts or is cleared (see docs/mechanics.md).
+
 ## 1.1.7 (in progress)
 
 - Extensions: another plugin can show its panel in this side panel, with its own button and this panel's theme

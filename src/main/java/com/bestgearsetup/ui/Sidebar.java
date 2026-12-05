@@ -45,7 +45,7 @@ public class Sidebar extends PluginPanel
 	final JToggleButton bossesButton = new JToggleButton("Bosses");
 	final JToggleButton allButton = new JToggleButton("All monsters");
 	final JPanel suggestions = new JPanel();
-	final JComboBox<Summary> versionBox = new JComboBox<>();
+	final JComboBox<Object> versionBox = new JComboBox<>();
 	final JPanel versionRow = darkPanel(new BorderLayout(0, 2));
 	final JComboBox<Phase> phaseBox = new JComboBox<>();
 	final JPanel phaseRow = darkPanel(new BorderLayout(0, 2));
@@ -62,8 +62,7 @@ public class Sidebar extends PluginPanel
 	private final EditorButton settingsButton = new EditorButton("Settings", "Search, styles, equipment, boosts and highlights");
 	/** Another plugin's panel, hosted as one more editor; its button and heading show only while it is (see {@link #host}). */
 	private final JPanel extension = darkPanel(new BorderLayout());
-	private final JButton extensionButton = new JButton();
-	private final JLabel extensionHeading;
+	private final JPanel extensionCard = darkPanel(new BorderLayout());
 	private final JLabel assumptionsLabel = small("", ColorScheme.LIGHT_GRAY_COLOR);
 	private final JButton filterBadge = new JButton("Bosses");
 	private JButton editorOrigin;
@@ -237,10 +236,19 @@ public class Sidebar extends PluginPanel
 		});
 		versionBox.addActionListener(e ->
 		{
-			Summary variant = (Summary) versionBox.getSelectedItem();
-			if (!syncing && variant != null && !variant.equals(selected))
+			Object variant = versionBox.getSelectedItem();
+			if (syncing || variant == null)
 			{
-				select(selectedGroup, variant, true);
+				return;
+			}
+			boolean full = variant instanceof String;
+			if (full != extension.isVisible())
+			{
+				full(full);
+			}
+			if (!full && !variant.equals(selected))
+			{
+				select(selectedGroup, (Summary) variant, true);
 			}
 		});
 
@@ -371,20 +379,11 @@ public class Sidebar extends PluginPanel
 		label(settingsButton, "settingsLabel");
 		gearButton.setName("gearEditorButton");
 		settingsButton.setName("settingsButton");
-		extensionButton.setName("extensionButton");
-		extensionButton.setVisible(false);
-		JButton[] buttons = {fightButton, gearButton, settingsButton, extensionButton};
+		JButton[] buttons = {fightButton, gearButton, settingsButton};
 		for (int i = 0; i < buttons.length; i++)
 		{
 			JButton action = buttons[i];
-			String key = i < EDITORS.length ? EDITORS[i] : "extension";
-			// The extension's button takes a row of its own: four don't fit at 225px.
-			if (i == EDITORS.length)
-			{
-				cell.gridy = 1;
-				cell.gridwidth = i;
-				cell.insets = new Insets(4, 0, 0, 0);
-			}
+			String key = EDITORS[i];
 			action.addActionListener(e -> { editorOrigin = action; openEditor(key); });
 			secondary(action);
 			action.setMargin(new Insets(3, 0, 3, 0));
@@ -417,6 +416,11 @@ public class Sidebar extends PluginPanel
 		resultsPanel.setName("results");
 		column(resultsPanel);
 		content.add(left(resultsPanel));
+		extension.setName("extension");
+		extension.setVisible(false);
+		content.add(left(extension));
+		extensionCard.setName("extensionCard");
+		fightOptions.add(left(extensionCard), 3);
 
 		JScrollPane results = scroll(content);
 		results.setName("resultsScroll");
@@ -424,7 +428,6 @@ public class Sidebar extends PluginPanel
 		addEditor("Fight assumptions", fightOptions, "fight");
 		addEditor("Rules", constraints, "gear");
 		addEditor("Settings", settingsPanel, "settings");
-		extensionHeading = addEditor("", extension, "extension");
 
 		syncFromConfig();
 		restyle(this);
@@ -519,8 +522,8 @@ public class Sidebar extends PluginPanel
 		return left(row);
 	}
 
-	/** Adds an editor card under this title, returning its heading. */
-	private JLabel addEditor(String title, JComponent body, String key)
+	/** Adds an editor card under this title. */
+	private void addEditor(String title, JComponent body, String key)
 	{
 		JPanel editor = darkPanel(new BorderLayout(0, 6));
 		editor.setName(key + "Editor");
@@ -548,37 +551,73 @@ public class Sidebar extends PluginPanel
 		editor.add(header, BorderLayout.NORTH);
 		editor.add(scroll(body));
 		cards.add(editor, key);
-		return heading;
 	}
 
 	/**
-	 * Show another plugin's panel as the extension editor, under this title; null removes it, detached so its
-	 * plugin can take it back, and leaves the editor for the results if it was open.
+	 * Hold another plugin's section, shown in place of the results while its Version entry is picked (see
+	 * {@link #offer}), and show its settings as an Assumptions card under this title; nulls remove them, detached
+	 * so their plugin can take them back.
 	 */
-	public void host(String title, JComponent body)
+	public void host(String title, JComponent section, JComponent settings)
 	{
 		extension.removeAll();
-		extensionButton.setVisible(body != null);
-		if (body != null)
+		extensionCard.removeAll();
+		if (section != null)
 		{
-			extension.add(body);
-			extensionButton.setText(title);
-			extensionHeading.setText(title);
-			restyle(extension);
+			extension.add(section);
 		}
-		else if (SwingUtilities.getAncestorNamed("extensionEditor", extension).isVisible())
+		else
 		{
-			openEditor("results");
+			offer(null);
 		}
-		revalidate();
-		repaint();
+		if (settings != null)
+		{
+			SidebarSection card = fightOptions.accordion.create("extension", title);
+			card.getContent().add(settings);
+			extensionCard.add(card);
+		}
+		restyleExtension();
 	}
 
-	/** Theme the hosted panel again, after its plugin changed its components. */
+	/**
+	 * Put the hosted section's entry first in the Version picker of the searched target, picked, or take it out
+	 * (null). An entry already there stays as the user left it.
+	 */
+	public void offer(String entry)
+	{
+		boolean has = versionBox.getItemCount() > 0 && versionBox.getItemAt(0) instanceof String;
+		if (selectedGroup == null || has == (entry != null))
+		{
+			return;
+		}
+		if (has)
+		{
+			versionBox.setSelectedItem(selected);
+			versionBox.removeItemAt(0);
+		}
+		else
+		{
+			versionBox.insertItemAt(entry, 0);
+			versionBox.setSelectedIndex(0);
+		}
+		versionRow.setVisible(versionBox.getItemCount() > 1);
+	}
+
+	/** Show the hosted section in place of the results, or the results again. */
+	private void full(boolean on)
+	{
+		extension.setVisible(on);
+		resultsPanel.setVisible(!on);
+		plugin.extensionSelected(on);
+	}
+
+	/** Theme the hosted components again, after their plugin changed them. */
 	public void restyleExtension()
 	{
 		restyle(extension);
+		restyle(extensionCard);
 		revalidate();
+		repaint();
 	}
 
 	/** A view's body at the top of a vertical scroll pane that keeps it to the sidebar's width. */
@@ -794,10 +833,17 @@ public class Sidebar extends PluginPanel
 			{
 				selectedGroup = group;
 				versionBox.setModel(group == null ? new DefaultComboBoxModel<>()
-					: new DefaultComboBoxModel<>(group.getVariants().toArray(new Summary[0])));
+					: new DefaultComboBoxModel<>(group.getVariants().toArray()));
+				if (extension.isVisible())
+				{
+					full(false);
+				}
 			}
-			versionBox.setSelectedItem(monster);
-			versionRow.setVisible(group != null && group.getVariants().size() > 1);
+			if (!extension.isVisible())
+			{
+				versionBox.setSelectedItem(monster);
+			}
+			versionRow.setVisible(versionBox.getItemCount() > 1);
 		}
 		finally
 		{

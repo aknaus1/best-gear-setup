@@ -149,6 +149,9 @@ public class BestGearSetupPlugin extends Plugin
 	private volatile ShopStock fieldGuideShops;
 	/** The plugin whose panel the sidebar hosts (Swing thread), and the plugins sent the account snapshot. */
 	private String extensionId;
+	/** The extension's Version entry is picked: the bank follows its layout, and the result's own waits here. */
+	private volatile boolean extensionShown;
+	private volatile Runnable resultBank = () -> { };
 	private final Set<String> accountReplies = ConcurrentHashMap.newKeySet();
 	volatile Summary lastSearched;
 	/** Equipment ids and their variants: the only ownership changes that can alter a result. */
@@ -321,7 +324,7 @@ public class BestGearSetupPlugin extends Plugin
 		// RuneLite stops plugins on the Swing thread: hand the hosted panel back, detached.
 		if (extensionId != null)
 		{
-			panel.host(null, null);
+			panel.host(null, null, null);
 			eventBus.post(new PluginMessage(extensionId, "unhosted", Map.of("version", 1)));
 			extensionId = null;
 		}
@@ -966,9 +969,12 @@ public class BestGearSetupPlugin extends Plugin
 	}
 
 	/**
-	 * Extensions (version 1): "extension" {id, title, component} hosts another plugin's panel, replying "hosted",
-	 * and without a component drops it (and its account subscription); "restyle" {id} themes the hosted panel's new
-	 * components; "account" {reply} subscribes to the account snapshot. One panel at a time.
+	 * Extensions (version 1): "extension" {id, title, component, settings} hosts another plugin's section and its
+	 * settings as an Assumptions card, replying "hosted", and without a component drops them (and its account
+	 * subscription); "offer" {id, entry} names the section's entry in the Version picker, where picking it shows the
+	 * section in place of the result ("selected" {selected} tells the extension); "layout" {id, worn, carried} gives
+	 * the bank the item ids to lay out meanwhile; "restyle" {id} themes new components; "account" {reply} subscribes
+	 * to the account snapshot. One extension at a time.
 	 */
 	private void onExtensionMessage(PluginMessage message)
 	{
@@ -980,25 +986,56 @@ public class BestGearSetupPlugin extends Plugin
 		Object id = data.get("id");
 		Object title = data.get("title");
 		Object body = data.get("component");
+		Object settings = data.get("settings");
 		Object reply = data.get("reply");
 		if ("account".equals(message.getName()) && reply instanceof String)
 		{
 			accountReplies.add((String) reply);
 			sendAccount(List.of((String) reply));
 		}
-		// The hosted panel changed its components: theme them too.
-		if ("restyle".equals(message.getName()))
+		Object entry = data.get("entry");
+		Object worn = data.get("worn");
+		Object carried = data.get("carried");
+		onPanel(p ->
 		{
-			onPanel(p ->
+			if (extensionId == null || !extensionId.equals(id))
 			{
-				if (extensionId != null && extensionId.equals(id))
+				return;
+			}
+			// The hosted panel changed its components: theme them too.
+			if ("restyle".equals(message.getName()))
+			{
+				p.restyleExtension();
+			}
+			if ("offer".equals(message.getName()))
+			{
+				p.offer(entry instanceof String ? (String) entry : null);
+			}
+			if ("layout".equals(message.getName()) && extensionShown && worn instanceof List && carried instanceof List)
+			{
+				Outfit outfit = new Outfit();
+				for (Object item : (List<?>) worn)
 				{
-					p.restyleExtension();
+					Gear gear = item instanceof Integer ? gameData.findItem((Integer) item) : null;
+					if (gear != null)
+					{
+						outfit.set(gear.getSlot(), gear);
+					}
 				}
-			});
-		}
+				List<Supplies.Supply> carry = new ArrayList<>();
+				for (Object item : (List<?>) carried)
+				{
+					Gear gear = item instanceof Integer ? gameData.findItem((Integer) item) : null;
+					if (gear != null)
+					{
+						carry.add(new Supplies.Supply(gear.getName(), bankItemIds(gear), 1));
+					}
+				}
+				bank(new Setup(Combat.MELEE, outfit, Dps.ZERO, 0, 0, Set.of(), Set.of(), null, null), List.of(), carry);
+			}
+		});
 		if (!"extension".equals(message.getName()) || !(id instanceof String) || !(title instanceof String)
-			|| body != null && !(body instanceof JComponent))
+			|| body != null && !(body instanceof JComponent && settings instanceof JComponent))
 		{
 			return;
 		}
@@ -1021,9 +1058,27 @@ public class BestGearSetupPlugin extends Plugin
 			{
 				eventBus.post(new PluginMessage((String) id, "hosted", Map.of("version", 1)));
 			}
-			p.host((String) title, (JComponent) body);
+			p.host((String) title, (JComponent) body, body == null ? null : (JComponent) settings);
 			extensionId = body == null ? null : (String) id;
 		});
+	}
+
+	/** Swing thread: the extension's Version entry was picked or left; the bank drops, or takes back, the result's setup. */
+	public void extensionSelected(boolean on)
+	{
+		extensionShown = on;
+		if (on)
+		{
+			bank(null, List.of(), List.of());
+		}
+		else
+		{
+			resultBank.run();
+		}
+		if (extensionId != null)
+		{
+			eventBus.post(new PluginMessage(extensionId, "selected", Map.of("version", 1, "selected", on)));
+		}
 	}
 
 	/** Send the owned items a search in the current mode reads, and the search settings, to the plugins subscribed to them. */
@@ -1034,7 +1089,7 @@ public class BestGearSetupPlugin extends Plugin
 			eventBus.post(new PluginMessage(id, "account", Map.of("version", 1,
 				"owned", new HashMap<>(ownedItems.capture(config.mode()).getQuantities()), "mode", config.mode().name(),
 				"budget", Math.max(0, Budget.parse(config.budget())), "locks", config.locks(),
-				"excluded", new ArrayList<>(getExcluded()))));
+				"excluded", new ArrayList<>(getExcluded()), "target", lastSearched == null ? "" : lastSearched.getName())));
 		}
 	}
 
@@ -1106,6 +1161,7 @@ public class BestGearSetupPlugin extends Plugin
 			return;
 		}
 		lastSearched = summary;
+		sendAccount(accountReplies);
 		searchFailed = false;
 		searchedLive = false;
 		int generation = searchGeneration.incrementAndGet();
@@ -1363,6 +1419,15 @@ public class BestGearSetupPlugin extends Plugin
 	/** Publish the displayed setup's equipment, loaded ammunition, spell runes, boosts and trip supplies to the bank. */
 	public void setBankHighlightedSetup(Setup setup, List<Potion> potions, List<Supplies.Supply> supplies)
 	{
+		resultBank = () -> bank(setup, potions, supplies);
+		if (!extensionShown)
+		{
+			resultBank.run();
+		}
+	}
+
+	private void bank(Setup setup, List<Potion> potions, List<Supplies.Supply> supplies)
+	{
 		Set<Integer> ids = new HashSet<>();
 		if (setup != null)
 		{
@@ -1440,6 +1505,7 @@ public class BestGearSetupPlugin extends Plugin
 	private void forgetSearch()
 	{
 		lastSearched = null;
+		sendAccount(accountReplies);
 		searchOwned = null;
 		searchQuantities = null;
 		observedQuantities = null;
