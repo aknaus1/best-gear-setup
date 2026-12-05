@@ -321,7 +321,7 @@ public class BestGearSetupPlugin extends Plugin
 		// RuneLite stops plugins on the Swing thread: hand the hosted panel back, detached.
 		if (extensionId != null)
 		{
-			panel.host(null, null);
+			panel.host(null, null, null);
 			eventBus.post(new PluginMessage(extensionId, "unhosted", Map.of("version", 1)));
 			extensionId = null;
 		}
@@ -966,9 +966,10 @@ public class BestGearSetupPlugin extends Plugin
 	}
 
 	/**
-	 * Extensions (version 1): "extension" {id, title, component} hosts another plugin's panel, replying "hosted",
-	 * and without a component drops it (and its account subscription); "restyle" {id} themes the hosted panel's new
-	 * components; "account" {reply} subscribes to the account snapshot. One panel at a time.
+	 * Extensions (version 1): "extension" {id, title, component, settings} hosts another plugin's section under the
+	 * results and its settings as an Assumptions card, replying "hosted", and without a component drops them (and
+	 * its account subscription); "restyle" {id} themes their new components; "account" {reply} subscribes to the
+	 * account snapshot. One extension at a time.
 	 */
 	private void onExtensionMessage(PluginMessage message)
 	{
@@ -980,6 +981,7 @@ public class BestGearSetupPlugin extends Plugin
 		Object id = data.get("id");
 		Object title = data.get("title");
 		Object body = data.get("component");
+		Object settings = data.get("settings");
 		Object reply = data.get("reply");
 		if ("account".equals(message.getName()) && reply instanceof String)
 		{
@@ -998,7 +1000,7 @@ public class BestGearSetupPlugin extends Plugin
 			});
 		}
 		if (!"extension".equals(message.getName()) || !(id instanceof String) || !(title instanceof String)
-			|| body != null && !(body instanceof JComponent))
+			|| body != null && !(body instanceof JComponent && settings instanceof JComponent))
 		{
 			return;
 		}
@@ -1021,7 +1023,7 @@ public class BestGearSetupPlugin extends Plugin
 			{
 				eventBus.post(new PluginMessage((String) id, "hosted", Map.of("version", 1)));
 			}
-			p.host((String) title, (JComponent) body);
+			p.host((String) title, (JComponent) body, body == null ? null : (JComponent) settings);
 			extensionId = body == null ? null : (String) id;
 		});
 	}
@@ -1034,7 +1036,7 @@ public class BestGearSetupPlugin extends Plugin
 			eventBus.post(new PluginMessage(id, "account", Map.of("version", 1,
 				"owned", new HashMap<>(ownedItems.capture(config.mode()).getQuantities()), "mode", config.mode().name(),
 				"budget", Math.max(0, Budget.parse(config.budget())), "locks", config.locks(),
-				"excluded", new ArrayList<>(getExcluded()))));
+				"excluded", new ArrayList<>(getExcluded()), "target", lastSearched == null ? "" : lastSearched.getName())));
 		}
 	}
 
@@ -1106,6 +1108,7 @@ public class BestGearSetupPlugin extends Plugin
 			return;
 		}
 		lastSearched = summary;
+		sendAccount(accountReplies);
 		searchFailed = false;
 		searchedLive = false;
 		int generation = searchGeneration.incrementAndGet();
@@ -1440,6 +1443,7 @@ public class BestGearSetupPlugin extends Plugin
 	private void forgetSearch()
 	{
 		lastSearched = null;
+		sendAccount(accountReplies);
 		searchOwned = null;
 		searchQuantities = null;
 		observedQuantities = null;

@@ -13,12 +13,16 @@ import com.bestgearsetup.bank.BankView;
 import com.bestgearsetup.calc.Lock;
 import com.bestgearsetup.calc.SearchMode;
 import com.bestgearsetup.data.Slot;
+import com.bestgearsetup.data.Summary;
 import com.bestgearsetup.ui.PanelInternals;
 import com.bestgearsetup.ui.Sidebar;
 import com.bestgearsetup.ui.Theme;
 import java.awt.Color;
+import java.awt.Component;
+import java.awt.Container;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
@@ -26,7 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
-import javax.swing.JButton;
+import javax.swing.AbstractButton;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import net.runelite.client.callback.ClientThread;
@@ -39,7 +43,7 @@ import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.overlay.OverlayManager;
 import org.junit.Test;
 
-/** Another plugin's panel hosted in the sidebar, and the account snapshot it can subscribe to. */
+/** Another plugin's section and settings card hosted in the sidebar, and the account snapshot it can subscribe to. */
 public class ExtensionHostTest
 {
 	/** What the plugin posted, in order. */
@@ -94,9 +98,24 @@ public class ExtensionHostTest
 		SwingUtilities.invokeAndWait(() -> {});
 	}
 
-	private static JButton button(BestGearSetupPlugin plugin)
+	/** Whether the component is shown under the results, on the results page. */
+	private static boolean underResults(BestGearSetupPlugin plugin, JPanel section)
 	{
-		return (JButton) PanelInternals.named(plugin.panel, "extensionButton");
+		return section.getParent() == PanelInternals.named(plugin.panel, "extension")
+			&& SwingUtilities.isDescendingFrom(section, PanelInternals.named(plugin.panel, "resultsScroll"));
+	}
+
+	/** The Assumptions card holding these settings, or null. */
+	private static Container card(BestGearSetupPlugin plugin, JPanel settings)
+	{
+		return SwingUtilities.isDescendingFrom(settings, PanelInternals.named(plugin.panel, "fightEditor"))
+			? SwingUtilities.getAncestorNamed("extensionSection", settings) : null;
+	}
+
+	/** The title on the hosted settings card's header. */
+	private static String cardTitle(BestGearSetupPlugin plugin)
+	{
+		return ((AbstractButton) PanelInternals.named(plugin.panel, "extensionToggle")).getText();
 	}
 
 	/** The client refuses to start a plugin whose subscriber isn't named after its event. */
@@ -107,35 +126,66 @@ public class ExtensionHostTest
 	}
 
 	@Test
-	public void anOfferedPanelGetsAnEditorAndButtonUntilWithdrawn() throws Exception
+	public void anOfferedSectionSitsUnderTheResultsAndItsSettingsInAssumptionsUntilWithdrawn() throws Exception
 	{
 		BestGearSetupPlugin plugin = plugin();
-		assertFalse(button(plugin).isVisible());
 		JPanel fights = new JPanel();
-		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", fights);
-		assertTrue(button(plugin).isVisible());
-		assertEquals("Fights", button(plugin).getText());
-		assertSame(PanelInternals.named(plugin.panel, "extensionEditor"), SwingUtilities.getAncestorNamed("extensionEditor", fights));
+		JPanel options = new JPanel();
+		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", fights,
+			"settings", options);
+		assertTrue(underResults(plugin, fights));
+		// Below the result itself, which is rebuilt without it.
+		Component results = PanelInternals.named(plugin.panel, "results");
+		Container column = results.getParent().getParent();
+		List<Component> order = Arrays.asList(column.getComponents());
+		assertEquals(order.indexOf(results.getParent()) + 1, order.indexOf(fights.getParent().getParent()));
+		SwingUtilities.invokeAndWait(() -> plugin.panel.clearResults("Account changed"));
+		assertTrue(underResults(plugin, fights));
+		// Its settings are one more Assumptions card, under the title it gave; no page or button of its own.
+		assertTrue(cardTitle(plugin), cardTitle(plugin).contains("Fights"));
+		assertSame(PanelInternals.named(plugin.panel, "extensionCard"), card(plugin, options).getParent());
+		assertNull(PanelInternals.named(plugin.panel, "extensionEditor"));
+		assertNull(PanelInternals.named(plugin.panel, "extensionButton"));
 		assertEquals(1, posted.size());
 		assertEquals("bestgearsetupfights", posted.get(0).getNamespace());
 		assertEquals("hosted", posted.get(0).getName());
 		assertEquals(Collections.singletonMap("version", 1), posted.get(0).getData());
 
-		// Offered again (after "ready"): the new component replaces the old one.
+		// Offered again (after "ready"): the new components replace the old ones.
 		JPanel again = new JPanel();
-		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", again);
+		JPanel optionsAgain = new JPanel();
+		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", again,
+			"settings", optionsAgain);
 		assertNull(fights.getParent());
-		assertTrue(SwingUtilities.isDescendingFrom(again, plugin.panel));
+		assertNull(card(plugin, options));
+		assertTrue(underResults(plugin, again));
+		assertTrue(cardTitle(plugin), cardTitle(plugin).contains("Fights"));
+		assertSame(card(plugin, optionsAgain), PanelInternals.named(plugin.panel, "extensionSection"));
+		assertEquals(1, ((Container) PanelInternals.named(plugin.panel, "extensionCard")).getComponentCount());
 		assertEquals(2, posted.size());
 
-		// Opened, then withdrawn: back on the results, with no button.
-		SwingUtilities.invokeAndWait(button(plugin)::doClick);
-		assertTrue(PanelInternals.named(plugin.panel, "extensionEditor").isVisible());
+		// Withdrawn: both are handed back, detached, and nothing of them is left.
 		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights");
-		assertFalse(button(plugin).isVisible());
 		assertNull(again.getParent());
-		assertTrue(PanelInternals.named(plugin.panel, "resultsScroll").isVisible());
+		assertFalse(SwingUtilities.isDescendingFrom(optionsAgain, plugin.panel));
+		assertEquals(0, ((Container) PanelInternals.named(plugin.panel, "extension")).getComponentCount());
+		assertEquals(0, ((Container) PanelInternals.named(plugin.panel, "extensionCard")).getComponentCount());
 		assertEquals(2, posted.size());
+	}
+
+	/** A section that hides itself, as when the target isn't one of its fights, takes no room. */
+	@Test
+	public void aHiddenSectionTakesNoRoom() throws Exception
+	{
+		BestGearSetupPlugin plugin = plugin();
+		JPanel fights = new JPanel();
+		fights.setPreferredSize(new java.awt.Dimension(200, 80));
+		fights.setVisible(false);
+		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", fights,
+			"settings", new JPanel());
+		assertEquals(0, PanelInternals.named(plugin.panel, "extension").getPreferredSize().height);
+		fights.setVisible(true);
+		assertEquals(80, PanelInternals.named(plugin.panel, "extension").getPreferredSize().height);
 	}
 
 	@Test
@@ -151,7 +201,8 @@ public class ExtensionHostTest
 				shownWhenTold[0] = SwingUtilities.isDescendingFrom(fights, plugin.panel);
 			}
 		};
-		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", fights);
+		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", fights,
+			"settings", new JPanel());
 		assertFalse("the extension rebuilds for its new place before the theme is applied", shownWhenTold[0]);
 		assertTrue(SwingUtilities.isDescendingFrom(fights, plugin.panel));
 	}
@@ -163,7 +214,9 @@ public class ExtensionHostTest
 		JPanel fights = new JPanel();
 		JPanel result = new JPanel();
 		fights.add(result);
-		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", fights);
+		JPanel options = new JPanel();
+		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", fights,
+			"settings", options);
 		Theme.setCustom("{\"well\": \"#654321\"}");
 		Theme.use(Theme.CUSTOM);
 		try
@@ -174,8 +227,12 @@ public class ExtensionHostTest
 			SwingUtilities.invokeAndWait(() -> result.add(row));
 			send(plugin, "restyle", "version", 1, "id", "other");
 			assertEquals("only the hosted extension may ask", ColorScheme.DARKER_GRAY_COLOR, row.getBackground());
+			JPanel optionRow = new JPanel();
+			optionRow.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+			SwingUtilities.invokeAndWait(() -> options.add(optionRow));
 			send(plugin, "restyle", "version", 1, "id", "bestgearsetupfights");
 			assertEquals(new Color(0x654321), row.getBackground());
+			assertEquals("the settings card is themed with the section", new Color(0x654321), optionRow.getBackground());
 
 			// Withdrawn: a late request themes nothing.
 			send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights");
@@ -200,7 +257,8 @@ public class ExtensionHostTest
 		assertTrue(posted.stream().anyMatch(m -> "bestgearsetup".equals(m.getNamespace()) && "ready".equals(m.getName())));
 		posted.clear();
 		JPanel fights = new JPanel();
-		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", fights);
+		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", fights,
+			"settings", new JPanel());
 		posted.clear();
 
 		set(plugin, "overlayManager", mock(OverlayManager.class));
@@ -264,6 +322,7 @@ public class ExtensionHostTest
 		assertEquals(50_000_000L, data.get("budget"));
 		assertEquals("WEAPON:4151", data.get("locks"));
 		assertEquals(Collections.singletonList(4151), new ArrayList<>((Collection<?>) data.get("excluded")));
+		assertEquals("no target is searched yet", "", data.get("target"));
 		// A copy: changing it changes nothing here.
 		((Map<Integer, Long>) data.get("owned")).clear();
 		assertEquals(bank, plugin.ownedItems.quantitySnapshot());
@@ -283,25 +342,55 @@ public class ExtensionHostTest
 		assertEquals(Collections.emptyMap(), posted.get(2).getData().get("owned"));
 	}
 
+	/** The extension plans for the target searched here, so it hears when that changes or is cleared. */
+	@Test
+	public void theSnapshotNamesTheSearchedTargetAndIsSentAgainWhenItIsCleared() throws Exception
+	{
+		BestGearSetupPlugin plugin = plugin();
+		send(plugin, "account", "version", 1, "reply", "bestgearsetupfights");
+		posted.clear();
+		Summary zulrah = new Summary();
+		zulrah.setName("Zulrah (Serpentine)");
+		// Without loaded data no search starts, and nothing is said.
+		SwingUtilities.invokeAndWait(() -> plugin.findBestSetup(zulrah));
+		assertTrue(posted.isEmpty());
+
+		set(plugin, "lastSearched", zulrah);
+		plugin.onConfigChanged(changed(Options.BUDGET_KEY));
+		assertEquals("Zulrah (Serpentine)", posted.get(0).getData().get("target"));
+		posted.clear();
+		SwingUtilities.invokeAndWait(plugin::clearGearSearch);
+		assertEquals(1, posted.size());
+		assertEquals("account", posted.get(0).getName());
+		assertEquals("", posted.get(0).getData().get("target"));
+	}
+
 	@Test
 	public void unknownVersionsAndWrongTypesAreIgnored() throws Exception
 	{
 		BestGearSetupPlugin plugin = plugin();
 		JPanel fights = new JPanel();
-		send(plugin, "extension", "version", 2, "id", "x", "title", "Fights", "component", fights);
-		send(plugin, "extension", "id", "x", "title", "Fights", "component", fights);
-		send(plugin, "extension", "version", 1L, "id", "x", "title", "Fights", "component", fights);
-		send(plugin, "extension", "version", 1, "id", 7, "title", "Fights", "component", fights);
+		send(plugin, "extension", "version", 2, "id", "x", "title", "Fights", "component", fights,
+			"settings", new JPanel());
+		send(plugin, "extension", "id", "x", "title", "Fights", "component", fights,
+			"settings", new JPanel());
+		send(plugin, "extension", "version", 1L, "id", "x", "title", "Fights", "component", fights,
+			"settings", new JPanel());
+		send(plugin, "extension", "version", 1, "id", 7, "title", "Fights", "component", fights,
+			"settings", new JPanel());
 		send(plugin, "extension", "version", 1, "id", "x", "component", fights);
-		send(plugin, "extension", "version", 1, "id", "x", "title", "Fights", "component", "not a component");
+		send(plugin, "extension", "version", 1, "id", "x", "title", "Fights", "component", "not a component",
+			"settings", new JPanel());
+		// A section needs its settings card.
+		send(plugin, "extension", "version", 1, "id", "x", "title", "Fights", "component", fights);
+		send(plugin, "extension", "version", 1, "id", "x", "title", "Fights", "component", fights, "settings", "no");
 		send(plugin, "account", "version", 1, "reply", 7);
 		send(plugin, "account", "version", 2, "reply", "x");
 		// Withdrawing a panel that isn't hosted does nothing.
 		send(plugin, "extension", "version", 1, "id", "x", "title", "Fights");
 		plugin.onPluginMessage(new PluginMessage("other", "extension",
-			Map.of("version", 1, "id", "x", "title", "Fights", "component", fights)));
+			Map.of("version", 1, "id", "x", "title", "Fights", "component", fights, "settings", new JPanel())));
 		SwingUtilities.invokeAndWait(() -> {});
-		assertFalse(button(plugin).isVisible());
 		assertNull(fights.getParent());
 		assertTrue(posted.isEmpty());
 	}
