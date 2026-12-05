@@ -90,13 +90,20 @@ public class ExtensionHostTest
 		{
 			data.put((String) keysAndValues[i], keysAndValues[i + 1]);
 		}
-		plugin.onExtensionMessage(new PluginMessage("bestgearsetup", name, data));
+		plugin.onPluginMessage(new PluginMessage("bestgearsetup", name, data));
 		SwingUtilities.invokeAndWait(() -> {});
 	}
 
 	private static JButton button(BestGearSetupPlugin plugin)
 	{
 		return (JButton) PanelInternals.named(plugin.panel, "extensionButton");
+	}
+
+	/** The client refuses to start a plugin whose subscriber isn't named after its event. */
+	@Test
+	public void theEventBusAcceptsThePluginsSubscribers()
+	{
+		new EventBus().register(new BestGearSetupPlugin());
 	}
 
 	@Test
@@ -291,7 +298,7 @@ public class ExtensionHostTest
 		send(plugin, "account", "version", 2, "reply", "x");
 		// Withdrawing a panel that isn't hosted does nothing.
 		send(plugin, "extension", "version", 1, "id", "x", "title", "Fights");
-		plugin.onExtensionMessage(new PluginMessage("other", "extension",
+		plugin.onPluginMessage(new PluginMessage("other", "extension",
 			Map.of("version", 1, "id", "x", "title", "Fights", "component", fights)));
 		SwingUtilities.invokeAndWait(() -> {});
 		assertFalse(button(plugin).isVisible());

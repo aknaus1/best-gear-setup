@@ -931,6 +931,7 @@ public class BestGearSetupPlugin extends Plugin
 	@Subscribe
 	public void onPluginMessage(PluginMessage message)
 	{
+		onExtensionMessage(message);
 		if ("fieldguide".equals(message.getNamespace()) && "ready".equals(message.getName()))
 		{
 			askFieldGuideForShops();
@@ -969,8 +970,7 @@ public class BestGearSetupPlugin extends Plugin
 	 * and without a component drops it (and its account subscription); "restyle" {id} themes the hosted panel's new
 	 * components; "account" {reply} subscribes to the account snapshot. One panel at a time.
 	 */
-	@Subscribe
-	public void onExtensionMessage(PluginMessage message)
+	private void onExtensionMessage(PluginMessage message)
 	{
 		Map<String, Object> data = message.getData();
 		if (!"bestgearsetup".equals(message.getNamespace()) || !Integer.valueOf(1).equals(data.get("version")))
