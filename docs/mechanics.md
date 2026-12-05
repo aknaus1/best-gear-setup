@@ -23,21 +23,26 @@ This page covers what the plugin assumes and what it enforces. For installation 
   an item moves it through the inventory) and otherwise about every 30 seconds. Each reply replaces
   the whole set, so emptied storage drops out; no reply clears it. Logging out clears it (another account may
   log in), a world hop keeps it. *Inventory + equipped only* ignores other storage.
-- **Extensions**: another plugin can show its panel inside this one's side panel, through plugin messages
-  (version 1; only JDK types cross; one panel at a time). `bestgearsetup`/`extension`
-  `{version, id, title, component}` adds the component as one more view, with a button below Assumptions /
-  Rules / Settings, replacing any panel already hosted (which is sent `<id>`/`unhosted` `{version}`). It answers
-  `<id>`/`hosted` `{version}` on the Swing thread just before showing and theming the component, so the
-  extension can rebuild for its new place first; the same message without a component removes it and ends that
-  plugin's `account` subscription. The theme reaches only the components there when it is applied, so after a
-  rebuild the hosted extension posts `bestgearsetup`/`restyle` `{version, id}` and its panel is themed again
-  (from any other id it does nothing). Starting posts `bestgearsetup`/`ready`, so a running extension offers its
-  panel again; stopping removes the panel and posts `<id>`/`unhosted` `{version}`.
+- **Extensions**: another plugin can add to this side panel, through plugin messages (version 1; only JDK
+  types cross; one extension at a time). `bestgearsetup`/`extension`
+  `{version, id, title, component, settings}` puts the component in the results view, right under the result
+  (outside it, so a new result leaves it in place), and the settings in the Assumptions editor as one more
+  card titled `title`; there is no page or button for it. Both replace any already hosted (whose plugin is
+  sent `<id>`/`unhosted` `{version}`). It answers `<id>`/`hosted` `{version}` on the Swing thread just before
+  showing and theming them, so the extension can rebuild for its new place first; the same message without a
+  component removes both and ends that plugin's `account` subscription. A component that hides itself takes
+  no room, which is how an extension shows nothing for a target it has nothing to say about. The theme
+  reaches only the components there when it is applied, so after a rebuild the hosted extension posts
+  `bestgearsetup`/`restyle` `{version, id}` and its section and card are themed again (from any other id it
+  does nothing). Starting posts `bestgearsetup`/`ready`, so a running extension offers its components again;
+  stopping removes them and posts `<id>`/`unhosted` `{version}`.
   `bestgearsetup`/`account` `{version, reply}` answers `<reply>`/`account` with what a search in the current
   mode reads: `owned` (item id to quantity, `Long.MAX_VALUE` for items marked owned by hand; the inventory and
   worn equipment alone in *Inventory + equipped only*, else every storage *Owned items only* counts), `mode`,
-  `budget` (GP), `locks` and `excluded` item ids. It is sent again whenever owned items settle to new totals or
-  those settings change.
+  `budget` (GP), `locks`, `excluded` item ids and `target` (the searched monster's name with its version, as
+  in the monster list; empty when nothing is searched). It is sent again whenever owned items settle to new
+  totals, those settings change, a search starts (each one, so the extension can follow it) or the search is
+  cleared.
 - **Moving items**: a deposit, withdrawal or equip arrives as one container update per side, sometimes on
   different game ticks, so in between the item looks lost or doubled. The bank, inventory, worn equipment,
   looting bag and costume room (and DWMS's reply, when it was asked) are added up every tick, and a new total
