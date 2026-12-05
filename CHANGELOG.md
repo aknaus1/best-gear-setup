@@ -11,7 +11,10 @@ the Plugin Hub.
   picker of a searched target (first, and picked by default), its section shows in place of the result while
   that entry is picked, and it can give the bank layout the items to show meanwhile. Its settings are one more
   Assumptions card, after Trip, with no extra button. The account snapshot also names the searched target and
-  is sent again when a search starts or is cleared (see docs/mechanics.md).
+  is sent again when a search starts or is cleared (see docs/mechanics.md). The bank layout it gives can carry
+  supplies (runes, potions, food), the status line and the Boss phase picker are hidden while its entry is
+  picked, and locks, exclusions, prayer and spell rules and owned marks changed in its section are stored as
+  those changed in a result are.
 
 ## 1.1.7 (in progress)
 

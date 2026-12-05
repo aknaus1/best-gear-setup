@@ -608,6 +608,9 @@ public class Sidebar extends PluginPanel
 	{
 		extension.setVisible(on);
 		resultsPanel.setVisible(!on);
+		// The section says its own target's status, and plans every phase.
+		statusLabel.setVisible(!on);
+		phaseRow.setVisible(!on && phaseBox.getItemCount() > 1);
 		plugin.extensionSelected(on);
 	}
 
@@ -878,7 +881,7 @@ public class Sidebar extends PluginPanel
 			phaseBox.setModel(phases);
 			Phase saved = config.encounterPhase();
 			phaseBox.setSelectedItem(phases.getIndexOf(saved) >= 0 ? saved : Phase.STANDARD);
-			phaseRow.setVisible(phases.getSize() > 1);
+			phaseRow.setVisible(phases.getSize() > 1 && !extension.isVisible());
 		}
 		finally
 		{

@@ -973,7 +973,9 @@ public class BestGearSetupPlugin extends Plugin
 	 * settings as an Assumptions card, replying "hosted", and without a component drops them (and its account
 	 * subscription); "offer" {id, entry} names the section's entry in the Version picker, where picking it shows the
 	 * section in place of the result ("selected" {selected} tells the extension); "layout" {id, worn, carried} gives
-	 * the bank the item ids to lay out meanwhile; "restyle" {id} themes new components; "account" {reply} subscribes
+	 * the bank the item ids to lay out meanwhile, with "supplies" as lists of a count and one supply's ids; "set" {id, key,
+	 * value} stores a rule setting its result changed, "owned" {id, item, owned} a mark and "chooseLock" {id, slot}
+	 * opens the lock search; "restyle" {id} themes new components; "account" {reply} subscribes
 	 * to the account snapshot. One extension at a time.
 	 */
 	private void onExtensionMessage(PluginMessage message)
@@ -996,6 +998,10 @@ public class BestGearSetupPlugin extends Plugin
 		Object entry = data.get("entry");
 		Object worn = data.get("worn");
 		Object carried = data.get("carried");
+		Object supplies = data.get("supplies");
+		Object key = data.get("key");
+		Object value = data.get("value");
+		Object item = data.get("item");
 		onPanel(p ->
 		{
 			if (extensionId == null || !extensionId.equals(id))
@@ -1011,24 +1017,55 @@ public class BestGearSetupPlugin extends Plugin
 			{
 				p.offer(entry instanceof String ? (String) entry : null);
 			}
+			if ("set".equals(message.getName()) && value instanceof String
+				&& List.of("locks", "excluded", "excludedPrayers", "blockedSpells", "forcedSpells").contains(key))
+			{
+				setConfig((String) key, value);
+			}
+			if ("owned".equals(message.getName()) && item instanceof Integer)
+			{
+				setManualOwned((Integer) item, Boolean.TRUE.equals(data.get("owned")));
+			}
+			for (Slot slot : Slot.values())
+			{
+				if ("chooseLock".equals(message.getName()) && slot.name().equals(data.get("slot")))
+				{
+					p.showLockSearch(slot);
+				}
+			}
 			if ("layout".equals(message.getName()) && extensionShown && worn instanceof List && carried instanceof List)
 			{
 				Outfit outfit = new Outfit();
-				for (Object item : (List<?>) worn)
+				for (Object held : (List<?>) worn)
 				{
-					Gear gear = item instanceof Integer ? gameData.findItem((Integer) item) : null;
+					Gear gear = held instanceof Integer ? gameData.findItem((Integer) held) : null;
 					if (gear != null)
 					{
 						outfit.set(gear.getSlot(), gear);
 					}
 				}
 				List<Supplies.Supply> carry = new ArrayList<>();
-				for (Object item : (List<?>) carried)
+				for (Object held : (List<?>) carried)
 				{
-					Gear gear = item instanceof Integer ? gameData.findItem((Integer) item) : null;
+					Gear gear = held instanceof Integer ? gameData.findItem((Integer) held) : null;
 					if (gear != null)
 					{
 						carry.add(new Supplies.Supply(gear.getName(), bankItemIds(gear), 1));
+					}
+				}
+				for (Object supply : supplies instanceof List ? (List<?>) supplies : List.of())
+				{
+					List<Integer> ids = new ArrayList<>();
+					for (Object n : supply instanceof List ? (List<?>) supply : List.of())
+					{
+						if (n instanceof Integer)
+						{
+							ids.add((Integer) n);
+						}
+					}
+					if (ids.size() > 1)
+					{
+						carry.add(new Supplies.Supply("", ids.subList(1, ids.size()), ids.get(0)));
 					}
 				}
 				bank(new Setup(Combat.MELEE, outfit, Dps.ZERO, 0, 0, Set.of(), Set.of(), null, null), List.of(), carry);

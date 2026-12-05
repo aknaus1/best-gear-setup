@@ -63,6 +63,7 @@ public class ExtensionHostTest
 			{ return ConfigItemsForTests.descriptor(); }
 			@Override public Map<Slot, Lock> getLocks() { return Collections.emptyMap(); }
 			@Override public Set<Integer> getExcluded() { return Collections.singleton(4151); }
+			@Override public void setConfig(String key, Object value) { settings.put("set:" + key, (String) value); }
 		};
 		plugin.config = new Options()
 		{
@@ -235,6 +236,20 @@ public class ExtensionHostTest
 		send(plugin, "layout", "version", 1, "id", "bestgearsetupfights", "worn", Arrays.asList(10828, 12926, "x", 5),
 			"carried", Arrays.asList(4151, 7L));
 		assertEquals(Set.of(10828, 12926, 4151), plugin.getBankHighlightIds());
+		// Its supplies too: a count, then the ids one of which is withdrawn.
+		send(plugin, "layout", "version", 1, "id", "bestgearsetupfights", "worn", Arrays.asList(10828, 12926),
+			"carried", Arrays.asList(4151), "supplies", Arrays.asList(Arrays.asList(2, 2444, 169), Arrays.asList(5), "x"));
+		assertEquals(Set.of(10828, 12926, 4151, 2444, 169), plugin.getBankHighlightIds());
+		send(plugin, "layout", "version", 1, "id", "bestgearsetupfights", "worn", Arrays.asList(10828, 12926),
+			"carried", Arrays.asList(4151));
+		assertFalse("the section says its own status", PanelInternals.statusLabel(plugin.panel).isVisible());
+		// A rule changed in the section's result is stored here, as one changed in a result is; nothing else is.
+		send(plugin, "set", "version", 1, "id", "bestgearsetupfights", "key", "excluded", "value", "4151,11802");
+		send(plugin, "set", "version", 1, "id", "bestgearsetupfights", "key", "mode", "value", "BUDGET");
+		send(plugin, "set", "version", 1, "id", "another", "key", "locks", "value", "");
+		assertEquals("4151,11802", settings.get("set:excluded"));
+		assertFalse(settings.containsKey("set:mode"));
+		assertFalse(settings.containsKey("set:locks"));
 		// A result arriving meanwhile, or a clear, waits; an offer repeated with each search changes nothing.
 		SwingUtilities.invokeAndWait(() -> plugin.setBankHighlightedSetup(single));
 		assertEquals(Set.of(10828, 12926, 4151), plugin.getBankHighlightIds());
@@ -247,6 +262,7 @@ public class ExtensionHostTest
 		assertFalse(section.isVisible());
 		assertTrue(results.isVisible());
 		assertEquals(Map.of("version", 1, "selected", false), posted.get(1).getData());
+		assertTrue(PanelInternals.statusLabel(plugin.panel).isVisible());
 		assertEquals(Set.of(4151), plugin.getBankHighlightIds());
 		send(plugin, "layout", "version", 1, "id", "bestgearsetupfights", "worn", Arrays.asList(10828),
 			"carried", Collections.emptyList());

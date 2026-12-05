@@ -41,6 +41,14 @@ This page covers what the plugin assumes and what it enforces. For installation 
   (lists of equipment item ids) gives the bank what the picked entry needs, in place of the result's setup:
   `worn` fills the equipment cells and `carried` the inventory, all highlighted like a selected setup; it
   is ignored while the entry isn't picked, and the result's own setup returns to the bank when it is left.
+  An optional `supplies` (lists of integers: a count, then one supply's item ids, its own first) adds
+  runes, potions and food to the inventory as a setup's trip supplies are. While the entry is picked the
+  status line and the Boss phase picker are hidden, as the section covers them. So a result shown in the
+  section can change the same rules a result here does, the hosted extension may post
+  `bestgearsetup`/`set` `{version, id, key, value}` (`key` one of `locks`, `excluded`, `excludedPrayers`,
+  `blockedSpells`, `forcedSpells`; stored as this plugin's own setting), `bestgearsetup`/`owned`
+  `{version, id, item, owned}` (a mark as owned, or taking it back) and `bestgearsetup`/`chooseLock`
+  `{version, id, slot}` (opens the lock search of that slot).
   The theme reaches only the components there when it is applied, so after a rebuild the hosted extension
   posts `bestgearsetup`/`restyle` `{version, id}` and its section and card are themed again (from any other
   id it does nothing). Starting posts `bestgearsetup`/`ready`, so a running extension offers its components
