@@ -11,7 +11,12 @@ import com.bestgearsetup.account.OwnedItems;
 import com.bestgearsetup.bank.BankButton;
 import com.bestgearsetup.bank.BankView;
 import com.bestgearsetup.calc.Lock;
+import com.bestgearsetup.calc.Outfit;
 import com.bestgearsetup.calc.SearchMode;
+import com.bestgearsetup.calc.Setup;
+import com.bestgearsetup.data.Combat;
+import com.bestgearsetup.data.Game;
+import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Slot;
 import com.bestgearsetup.data.Summary;
 import com.bestgearsetup.ui.PanelInternals;
@@ -126,7 +131,7 @@ public class ExtensionHostTest
 	}
 
 	@Test
-	public void anOfferedSectionSitsUnderTheResultsAndItsSettingsInAssumptionsUntilWithdrawn() throws Exception
+	public void aHostedSectionSitsWithTheResultsAndItsSettingsInAssumptionsUntilWithdrawn() throws Exception
 	{
 		BestGearSetupPlugin plugin = plugin();
 		JPanel fights = new JPanel();
@@ -176,6 +181,118 @@ public class ExtensionHostTest
 		assertEquals(0, ((Container) PanelInternals.named(plugin.panel, "extension")).getComponentCount());
 		assertEquals(0, ((Container) PanelInternals.named(plugin.panel, "extensionCard")).getComponentCount());
 		assertEquals(2, posted.size());
+	}
+
+	/** The section's entry leads the Version picker, picked; while it is, the section stands in for the result. */
+	@Test
+	public void theOfferedEntryLeadsTheVersionPickerAndTheSectionShowsInPlaceOfTheResult() throws Exception
+	{
+		BestGearSetupPlugin plugin = plugin();
+		Summary zulrah = new Summary();
+		zulrah.setName("Zulrah");
+		plugin.gameData = new Game(Collections.singletonList(zulrah), Collections.singletonMap("head", Arrays.asList(gear(10828, Slot.HEAD))),
+			Arrays.asList(gear(4151, Slot.WEAPON), gear(12926, Slot.WEAPON)), Collections.emptyList(), Collections.emptyMap(),
+			Collections.emptyMap());
+		JPanel fights = new JPanel();
+		Component section = PanelInternals.named(plugin.panel, "extension");
+		Component results = PanelInternals.named(plugin.panel, "results");
+		Component versionRow = PanelInternals.named(plugin.panel, "version");
+		javax.swing.JComboBox<Object> versions = PanelInternals.versionBox(plugin.panel);
+		Outfit worn = new Outfit();
+		worn.set(Slot.WEAPON, gear(4151, Slot.WEAPON));
+		Setup single = new Setup(Combat.MELEE, worn, null, 0, 0, Collections.emptySet(), Collections.emptySet(), null, null);
+		SwingUtilities.invokeAndWait(() ->
+		{
+			plugin.panel.onDataLoaded(plugin.gameData);
+			plugin.panel.selectMonster(zulrah, false);
+			plugin.setBankHighlightedSetup(single);
+		});
+		// Nothing hosted: an offer does nothing.
+		send(plugin, "offer", "version", 1, "id", "bestgearsetupfights", "entry", "Full fight");
+		assertEquals(1, versions.getItemCount());
+		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", fights,
+			"settings", new JPanel());
+		assertFalse("the section waits for its entry", section.isVisible());
+		assertFalse(versionRow.isVisible());
+		posted.clear();
+
+		send(plugin, "offer", "version", 1, "id", "another", "entry", "Full fight");
+		assertEquals(1, versions.getItemCount());
+		send(plugin, "offer", "version", 1, "id", "bestgearsetupfights", "entry", "Full fight");
+		assertEquals(2, versions.getItemCount());
+		assertEquals("Full fight", versions.getItemAt(0));
+		assertEquals("picked by default", "Full fight", versions.getSelectedItem());
+		assertTrue(versionRow.isVisible());
+		assertTrue(section.isVisible());
+		assertFalse("the single result isn't shown twice", results.isVisible());
+		assertEquals(1, posted.size());
+		assertEquals("bestgearsetupfights", posted.get(0).getNamespace());
+		assertEquals("selected", posted.get(0).getName());
+		assertEquals(Map.of("version", 1, "selected", true), posted.get(0).getData());
+		assertTrue("the result's setup leaves the bank", plugin.getBankHighlightIds().isEmpty());
+
+		// The fight's items take the bank: worn in the equipment cells, carried in the inventory.
+		send(plugin, "layout", "version", 1, "id", "bestgearsetupfights", "worn", Arrays.asList(10828, 12926, "x", 5),
+			"carried", Arrays.asList(4151, 7L));
+		assertEquals(Set.of(10828, 12926, 4151), plugin.getBankHighlightIds());
+		// A result arriving meanwhile, or a clear, waits; an offer repeated with each search changes nothing.
+		SwingUtilities.invokeAndWait(() -> plugin.setBankHighlightedSetup(single));
+		assertEquals(Set.of(10828, 12926, 4151), plugin.getBankHighlightIds());
+		send(plugin, "offer", "version", 1, "id", "bestgearsetupfights", "entry", "Full fight");
+		assertEquals(2, versions.getItemCount());
+		assertEquals(1, posted.size());
+
+		// Picking the single version brings the result and its bank setup back, without a search.
+		SwingUtilities.invokeAndWait(() -> versions.setSelectedItem(zulrah));
+		assertFalse(section.isVisible());
+		assertTrue(results.isVisible());
+		assertEquals(Map.of("version", 1, "selected", false), posted.get(1).getData());
+		assertEquals(Set.of(4151), plugin.getBankHighlightIds());
+		send(plugin, "layout", "version", 1, "id", "bestgearsetupfights", "worn", Arrays.asList(10828),
+			"carried", Collections.emptyList());
+		assertEquals("only while its entry is picked", Set.of(4151), plugin.getBankHighlightIds());
+		// The user's pick stays through the offers of later searches of the target.
+		send(plugin, "offer", "version", 1, "id", "bestgearsetupfights", "entry", "Full fight");
+		SwingUtilities.invokeAndWait(() -> plugin.panel.selectMonster(zulrah, false));
+		assertEquals(zulrah, versions.getSelectedItem());
+		assertEquals(2, posted.size());
+
+		// Picked again, then taken back (the target has no fight after all): the result returns.
+		SwingUtilities.invokeAndWait(() -> versions.setSelectedIndex(0));
+		assertTrue(section.isVisible());
+		SwingUtilities.invokeAndWait(() -> plugin.panel.selectMonster(zulrah, false));
+		assertEquals("searching the target again keeps the entry picked", "Full fight", versions.getSelectedItem());
+		send(plugin, "offer", "version", 1, "id", "bestgearsetupfights");
+		assertEquals(1, versions.getItemCount());
+		assertEquals(zulrah, versions.getSelectedItem());
+		assertFalse(versionRow.isVisible());
+		assertFalse(section.isVisible());
+		assertTrue(results.isVisible());
+		assertEquals(Map.of("version", 1, "selected", false), posted.get(posted.size() - 1).getData());
+
+		// Clearing the search, or the extension leaving, drops the entry and shows the results again.
+		send(plugin, "offer", "version", 1, "id", "bestgearsetupfights", "entry", "Full raid");
+		assertTrue(section.isVisible());
+		SwingUtilities.invokeAndWait(plugin.panel::clearSearch);
+		assertEquals(0, versions.getItemCount());
+		assertFalse(section.isVisible());
+		assertTrue(results.isVisible());
+		SwingUtilities.invokeAndWait(() -> plugin.panel.selectMonster(zulrah, false));
+		send(plugin, "offer", "version", 1, "id", "bestgearsetupfights", "entry", "Full raid");
+		assertTrue(section.isVisible());
+		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights");
+		assertEquals(1, versions.getItemCount());
+		assertFalse(section.isVisible());
+		assertTrue(results.isVisible());
+	}
+
+	private static Gear gear(int id, Slot slot)
+	{
+		Gear gear = new Gear();
+		gear.setId(id);
+		gear.setName("item " + id);
+		gear.setSlot(slot);
+		return gear;
 	}
 
 	/** A section that hides itself, as when the target isn't one of its fights, takes no room. */

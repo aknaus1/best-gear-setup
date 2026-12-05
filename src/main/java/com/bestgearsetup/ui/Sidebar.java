@@ -45,7 +45,7 @@ public class Sidebar extends PluginPanel
 	final JToggleButton bossesButton = new JToggleButton("Bosses");
 	final JToggleButton allButton = new JToggleButton("All monsters");
 	final JPanel suggestions = new JPanel();
-	final JComboBox<Summary> versionBox = new JComboBox<>();
+	final JComboBox<Object> versionBox = new JComboBox<>();
 	final JPanel versionRow = darkPanel(new BorderLayout(0, 2));
 	final JComboBox<Phase> phaseBox = new JComboBox<>();
 	final JPanel phaseRow = darkPanel(new BorderLayout(0, 2));
@@ -236,10 +236,19 @@ public class Sidebar extends PluginPanel
 		});
 		versionBox.addActionListener(e ->
 		{
-			Summary variant = (Summary) versionBox.getSelectedItem();
-			if (!syncing && variant != null && !variant.equals(selected))
+			Object variant = versionBox.getSelectedItem();
+			if (syncing || variant == null)
 			{
-				select(selectedGroup, variant, true);
+				return;
+			}
+			boolean full = variant instanceof String;
+			if (full != extension.isVisible())
+			{
+				full(full);
+			}
+			if (!full && !variant.equals(selected))
+			{
+				select(selectedGroup, (Summary) variant, true);
 			}
 		});
 
@@ -408,6 +417,7 @@ public class Sidebar extends PluginPanel
 		column(resultsPanel);
 		content.add(left(resultsPanel));
 		extension.setName("extension");
+		extension.setVisible(false);
 		content.add(left(extension));
 		extensionCard.setName("extensionCard");
 		fightOptions.add(left(extensionCard), 3);
@@ -544,8 +554,9 @@ public class Sidebar extends PluginPanel
 	}
 
 	/**
-	 * Show another plugin's section under the results and its settings as an Assumptions card under this title;
-	 * nulls remove them, detached so their plugin can take them back.
+	 * Hold another plugin's section, shown in place of the results while its Version entry is picked (see
+	 * {@link #offer}), and show its settings as an Assumptions card under this title; nulls remove them, detached
+	 * so their plugin can take them back.
 	 */
 	public void host(String title, JComponent section, JComponent settings)
 	{
@@ -555,6 +566,10 @@ public class Sidebar extends PluginPanel
 		{
 			extension.add(section);
 		}
+		else
+		{
+			offer(null);
+		}
 		if (settings != null)
 		{
 			SidebarSection card = fightOptions.accordion.create("extension", title);
@@ -562,6 +577,38 @@ public class Sidebar extends PluginPanel
 			extensionCard.add(card);
 		}
 		restyleExtension();
+	}
+
+	/**
+	 * Put the hosted section's entry first in the Version picker of the searched target, picked, or take it out
+	 * (null). An entry already there stays as the user left it.
+	 */
+	public void offer(String entry)
+	{
+		boolean has = versionBox.getItemCount() > 0 && versionBox.getItemAt(0) instanceof String;
+		if (selectedGroup == null || has == (entry != null))
+		{
+			return;
+		}
+		if (has)
+		{
+			versionBox.setSelectedItem(selected);
+			versionBox.removeItemAt(0);
+		}
+		else
+		{
+			versionBox.insertItemAt(entry, 0);
+			versionBox.setSelectedIndex(0);
+		}
+		versionRow.setVisible(versionBox.getItemCount() > 1);
+	}
+
+	/** Show the hosted section in place of the results, or the results again. */
+	private void full(boolean on)
+	{
+		extension.setVisible(on);
+		resultsPanel.setVisible(!on);
+		plugin.extensionSelected(on);
 	}
 
 	/** Theme the hosted components again, after their plugin changed them. */
@@ -786,10 +833,17 @@ public class Sidebar extends PluginPanel
 			{
 				selectedGroup = group;
 				versionBox.setModel(group == null ? new DefaultComboBoxModel<>()
-					: new DefaultComboBoxModel<>(group.getVariants().toArray(new Summary[0])));
+					: new DefaultComboBoxModel<>(group.getVariants().toArray()));
+				if (extension.isVisible())
+				{
+					full(false);
+				}
 			}
-			versionBox.setSelectedItem(monster);
-			versionRow.setVisible(group != null && group.getVariants().size() > 1);
+			if (!extension.isVisible())
+			{
+				versionBox.setSelectedItem(monster);
+			}
+			versionRow.setVisible(versionBox.getItemCount() > 1);
 		}
 		finally
 		{
