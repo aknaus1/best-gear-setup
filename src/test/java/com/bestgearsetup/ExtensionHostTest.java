@@ -234,14 +234,14 @@ public class ExtensionHostTest
 
 		// The fight's items take the bank: worn in the equipment cells, carried in the inventory.
 		send(plugin, "layout", "version", 1, "id", "bestgearsetupfights", "worn", Arrays.asList(10828, 12926, "x", 5),
-			"carried", Arrays.asList(4151, 7L));
+			"inventory", Arrays.asList(Arrays.asList(0, 4151, 7L), "x"));
 		assertEquals(Set.of(10828, 12926, 4151), plugin.getBankHighlightIds());
-		// Its supplies too: a count, then the ids one of which is withdrawn.
+		// Its supplies too, each in its inventory slot: what it is, then the ids one of which is withdrawn.
 		send(plugin, "layout", "version", 1, "id", "bestgearsetupfights", "worn", Arrays.asList(10828, 12926),
-			"carried", Arrays.asList(4151), "supplies", Arrays.asList(Arrays.asList(2, 2444, 169), Arrays.asList(5), "x"));
+			"inventory", Arrays.asList(Arrays.asList(0, 4151), List.of(), Arrays.asList(2, 2444, 169), Arrays.asList(2, 2444, 169)));
 		assertEquals(Set.of(10828, 12926, 4151, 2444, 169), plugin.getBankHighlightIds());
 		send(plugin, "layout", "version", 1, "id", "bestgearsetupfights", "worn", Arrays.asList(10828, 12926),
-			"carried", Arrays.asList(4151));
+			"inventory", Arrays.asList(Arrays.asList(0, 4151)));
 		assertFalse("the section says its own status", PanelInternals.statusLabel(plugin.panel).isVisible());
 		// A rule changed in the section's result is stored here, as one changed in a result is; nothing else is.
 		send(plugin, "set", "version", 1, "id", "bestgearsetupfights", "key", "excluded", "value", "4151,11802");
@@ -265,7 +265,7 @@ public class ExtensionHostTest
 		assertTrue(PanelInternals.statusLabel(plugin.panel).isVisible());
 		assertEquals(Set.of(4151), plugin.getBankHighlightIds());
 		send(plugin, "layout", "version", 1, "id", "bestgearsetupfights", "worn", Arrays.asList(10828),
-			"carried", Collections.emptyList());
+			"inventory", Collections.emptyList());
 		assertEquals("only while its entry is picked", Set.of(4151), plugin.getBankHighlightIds());
 		// The user's pick stays through the offers of later searches of the target.
 		send(plugin, "offer", "version", 1, "id", "bestgearsetupfights", "entry", "Full fight");
@@ -300,6 +300,75 @@ public class ExtensionHostTest
 		assertEquals(1, versions.getItemCount());
 		assertFalse(section.isVisible());
 		assertTrue(results.isVisible());
+	}
+
+	/** The extension's own search items are listed with the monsters; one searched shows the section, with no monster. */
+	@Test
+	public void theExtensionsTargetsAreSearchItemsOfTheirOwn() throws Exception
+	{
+		BestGearSetupPlugin plugin = plugin();
+		JPanel fights = new JPanel();
+		send(plugin, "account", "version", 1, "reply", "bestgearsetupfights");
+		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", fights,
+			"settings", new JPanel(), "targets", Arrays.asList("Chambers of Xeric", 7, "Theatre of Blood"));
+		Component section = PanelInternals.named(plugin.panel, "extension");
+		Component results = PanelInternals.named(plugin.panel, "results");
+		Container suggestions = (Container) PanelInternals.named(plugin.panel, "suggestions");
+		net.runelite.client.ui.components.IconTextField search =
+			(net.runelite.client.ui.components.IconTextField) PanelInternals.named(plugin.panel, "search");
+		javax.swing.JTextField typed = field(search);
+		SwingUtilities.invokeAndWait(() -> search.setText("of"));
+		assertEquals("the names, not what else came with them", 2, suggestions.getComponentCount());
+		SwingUtilities.invokeAndWait(() -> search.setText("tob"));
+		assertEquals("by its initials", 1, suggestions.getComponentCount());
+		SwingUtilities.invokeAndWait(() -> search.setText("toa"));
+		assertEquals(0, suggestions.getComponentCount());
+		SwingUtilities.invokeAndWait(() -> search.setText(" COX "));
+		assertEquals(1, suggestions.getComponentCount());
+		posted.clear();
+
+		SwingUtilities.invokeAndWait(typed::postActionEvent);
+		assertEquals("Chambers of Xeric", search.getText());
+		assertEquals(0, suggestions.getComponentCount());
+		assertTrue(section.isVisible());
+		assertFalse(results.isVisible());
+		assertEquals("no version of it to pick", 0, PanelInternals.versionBox(plugin.panel).getItemCount());
+		assertEquals(Map.of("version", 1, "selected", true), posted.get(posted.size() - 1).getData());
+		assertEquals("Chambers of Xeric", posted.get(posted.size() - 2).getData().get("target"));
+
+		// Cleared, the results are back and the extension hears that nothing is searched.
+		posted.clear();
+		SwingUtilities.invokeAndWait(plugin::clearGearSearch);
+		assertFalse(section.isVisible());
+		assertTrue(results.isVisible());
+		assertEquals("", search.getText());
+		assertTrue(posted.stream().anyMatch(m -> Map.of("version", 1, "selected", false).equals(m.getData())));
+		assertEquals("", posted.stream().filter(m -> "account".equals(m.getName())).reduce((x, y) -> y).get().getData().get("target"));
+
+		// Searched again, then the extension leaves: its items go with it.
+		SwingUtilities.invokeAndWait(() -> search.setText("theatre"));
+		SwingUtilities.invokeAndWait(typed::postActionEvent);
+		assertTrue(section.isVisible());
+		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights");
+		assertFalse(section.isVisible());
+		assertTrue(results.isVisible());
+		SwingUtilities.invokeAndWait(() -> search.setText("theatre"));
+		assertEquals(0, suggestions.getComponentCount());
+	}
+
+	/** The text field inside, where Enter is pressed. */
+	private static javax.swing.JTextField field(Container in)
+	{
+		for (Component c : in.getComponents())
+		{
+			javax.swing.JTextField found = c instanceof javax.swing.JTextField ? (javax.swing.JTextField) c
+				: c instanceof Container ? field((Container) c) : null;
+			if (found != null)
+			{
+				return found;
+			}
+		}
+		return null;
 	}
 
 	private static Gear gear(int id, Slot slot)
@@ -496,11 +565,16 @@ public class ExtensionHostTest
 		set(plugin, "lastSearched", zulrah);
 		plugin.onConfigChanged(changed(Options.BUDGET_KEY));
 		assertEquals("Zulrah (Serpentine)", posted.get(0).getData().get("target"));
+		assertEquals("its search found it off task", false, posted.get(0).getData().get("onTask"));
+		set(plugin, "searchedOnTask", true);
+		plugin.onConfigChanged(changed(Options.BUDGET_KEY));
+		assertEquals(true, posted.get(1).getData().get("onTask"));
 		posted.clear();
 		SwingUtilities.invokeAndWait(plugin::clearGearSearch);
 		assertEquals(1, posted.size());
 		assertEquals("account", posted.get(0).getName());
 		assertEquals("", posted.get(0).getData().get("target"));
+		assertEquals(false, posted.get(0).getData().get("onTask"));
 	}
 
 	@Test

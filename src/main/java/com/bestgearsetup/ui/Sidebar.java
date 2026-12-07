@@ -93,6 +93,10 @@ public class Sidebar extends PluginPanel
 	Summary selected;
 	/** The searched group of {@link #selected}; its variants fill the version list. */
 	private MonsterGroup selectedGroup;
+	/** The hosted extension's own search items, listed ahead of the monsters. */
+	private List<String> extensionTargets = List.of();
+	/** The one of them searched in place of a monster, or null. */
+	private String extensionTarget;
 	private boolean syncing;
 	/** Whether the status line shows an error, so a theme change keeps it red. */
 	private boolean statusError;
@@ -188,7 +192,12 @@ public class Sidebar extends PluginPanel
 		searchField.setEnabled(false);
 		searchField.addActionListener(e ->
 		{
-			if (data != null)
+			List<String> targets = matchingTargets();
+			if (!targets.isEmpty())
+			{
+				selectTarget(targets.get(0));
+			}
+			else if (data != null)
 			{
 				List<MonsterGroup> matches = data.searchMonsterGroups(searchField.getText(), 1, bossesButton.isSelected());
 				if (!matches.isEmpty())
@@ -555,13 +564,14 @@ public class Sidebar extends PluginPanel
 
 	/**
 	 * Hold another plugin's section, shown in place of the results while its Version entry is picked (see
-	 * {@link #offer}), and show its settings as an Assumptions card under this title; nulls remove them, detached
-	 * so their plugin can take them back.
+	 * {@link #offer}) or one of its own search items is searched, and show its settings as an Assumptions card under
+	 * this title; nulls remove them, detached so their plugin can take them back.
 	 */
-	public void host(String title, JComponent section, JComponent settings)
+	public void host(String title, JComponent section, JComponent settings, List<String> targets)
 	{
 		extension.removeAll();
 		extensionCard.removeAll();
+		extensionTargets = targets;
 		if (section != null)
 		{
 			extension.add(section);
@@ -569,6 +579,10 @@ public class Sidebar extends PluginPanel
 		else
 		{
 			offer(null);
+			if (extensionTarget != null)
+			{
+				plugin.clearGearSearch();
+			}
 		}
 		if (settings != null)
 		{
@@ -777,6 +791,7 @@ public class Sidebar extends PluginPanel
 	/** Reset the current target and recommendations after the plugin cancels outstanding work. */
 	public void clearSearch()
 	{
+		leaveTarget();
 		selected = null;
 		showVersions(null, null);
 		searchField.setText("");
@@ -802,6 +817,7 @@ public class Sidebar extends PluginPanel
 	/** Select one variant of a searched group; the group's other variants are offered as versions. */
 	private void select(MonsterGroup group, Summary monster, boolean run)
 	{
+		leaveTarget();
 		searchField.setText(group == null ? monster.getDisplayName() : group.getDisplayName());
 		showVersions(group, monster);
 		if (!monster.equals(selected)) { pickedStyle = null; }
@@ -824,6 +840,63 @@ public class Sidebar extends PluginPanel
 		{
 			plugin.findBestSetup(monster);
 		}
+	}
+
+	/** Search one of the extension's own items: its section shows in place of a result, with no monster targeted. */
+	private void selectTarget(String target)
+	{
+		plugin.clearGearSearch();
+		extensionTarget = target;
+		searchField.setText(target);
+		suggestions.removeAll();
+		outlineList(suggestions);
+		suggestions.revalidate();
+		noMatches.setVisible(false);
+		monsterLabel.setText("<html><div style='width:120px'><b>" + escape(target) + "</b></div></html>");
+		guideDone("target");
+		plugin.searchExtension(target);
+		full(true);
+	}
+
+	/** Back to the results from an extension's item, before a monster is selected or the search is cleared. */
+	private void leaveTarget()
+	{
+		if (extensionTarget != null)
+		{
+			extensionTarget = null;
+			full(false);
+			plugin.searchExtension(null);
+		}
+	}
+
+	/** The extension's search items with the typed text anywhere in their name. */
+	private List<String> matchingTargets()
+	{
+		String query = searchField.getText().trim().toLowerCase(Locale.ROOT);
+		List<String> matches = new ArrayList<>();
+		for (String target : extensionTargets)
+		{
+			String name = target.toLowerCase(Locale.ROOT);
+			if (!query.isEmpty() && (name.contains(query) || initials(name).startsWith(query)))
+			{
+				matches.add(target);
+			}
+		}
+		return matches;
+	}
+
+	/** The first letter of each word, so Chambers of Xeric is also found as cox. */
+	private static String initials(String name)
+	{
+		StringBuilder initials = new StringBuilder();
+		for (String word : name.split("\\s+"))
+		{
+			if (!word.isEmpty())
+			{
+				initials.append(word.charAt(0));
+			}
+		}
+		return initials.toString();
 	}
 
 	private void showVersions(MonsterGroup group, Summary monster)
@@ -1164,6 +1237,11 @@ public class Sidebar extends PluginPanel
 		suggestions.removeAll();
 		String query = searchField.getText();
 		boolean none = false;
+		List<String> targets = matchingTargets();
+		for (String target : targets)
+		{
+			suggestions.add(targetRow(target));
+		}
 		if (data != null)
 		{
 			List<MonsterGroup> matches = data.searchMonsterGroups(query, MAX_SUGGESTIONS, bossesButton.isSelected());
@@ -1171,7 +1249,7 @@ public class Sidebar extends PluginPanel
 			{
 				suggestions.add(suggestionRow(group));
 			}
-			none = matches.isEmpty() && !query.trim().isEmpty();
+			none = matches.isEmpty() && targets.isEmpty() && !query.trim().isEmpty();
 		}
 		if (none)
 		{
@@ -1192,6 +1270,18 @@ public class Sidebar extends PluginPanel
 		String message = hiddenByFilter ? "No bosses match. <u>Search all monsters</u> instead."
 			: "No matching monsters.";
 		return target == null ? message : message + " Still targeting <b>" + escape(target) + "</b>.";
+	}
+
+	/** A row for one of the extension's own search items. */
+	private JPanel targetRow(String target)
+	{
+		JPanel row = new JPanel(new BorderLayout());
+		row.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		row.setBorder(new EmptyBorder(3, 6, 3, 6));
+		row.add(small(html(escape(target)), Theme.color("boss")));
+		onClick(row, () -> selectTarget(target));
+		hover(row, () -> Theme.color("rowHover"), () -> Theme.color("well"));
+		return row;
 	}
 
 	private JPanel suggestionRow(MonsterGroup group)

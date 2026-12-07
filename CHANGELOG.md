@@ -15,6 +15,16 @@ the Plugin Hub.
   supplies (runes, potions, food), the status line and the Boss phase picker are hidden while its entry is
   picked, and locks, exclusions, prayer and spell rules and owned marks changed in its section are stored as
   those changed in a result are.
+- An extension can add search items of its own to the monster search (`targets` in its offer), found by name or
+  by initials. One picked shows
+  the extension's section in place of a result, and the account snapshot names it as the target.
+- The account snapshot also says whether the Slayer task setting puts the searched target on task, so an
+  extension needs no Slayer task setting of its own.
+- Bank layout: the alternatives under the layout sit in four blocks instead of full-width rows, in the same two
+  columns as the worn gear and the inventory above them: other boosts beside prayer restores, then cures and
+  antifires beside other foods.
+- An extension's bank layout names each inventory slot, so its switches sit where they are clicked, and what each
+  slot holds; this replaces the carried and supplies lists of its layout message.
 
 ## 1.1.7 (in progress)
 

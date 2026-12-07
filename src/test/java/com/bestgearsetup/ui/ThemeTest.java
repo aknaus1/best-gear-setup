@@ -489,7 +489,7 @@ public class ThemeTest
 			hosted.setBackground(net.runelite.client.ui.ColorScheme.DARKER_GRAY_COLOR);
 			JPanel hostedSettings = new JPanel();
 			hostedSettings.setBackground(net.runelite.client.ui.ColorScheme.DARKER_GRAY_COLOR);
-			panel.host("Fights", hosted, hostedSettings);
+			panel.host("Fights", hosted, hostedSettings, List.of());
 			Theme.setCustom("{\"warning\": \"#123456\", \"well\": \"#654321\"}");
 			Theme.use(Theme.CUSTOM);
 			panel.applyTheme();
