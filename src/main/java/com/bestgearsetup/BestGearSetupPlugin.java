@@ -54,6 +54,7 @@ public class BestGearSetupPlugin extends Plugin
 {
 	/** Ticks without combat before an encounter ends, about ten seconds: longer than any attack or phase gap. */
 	private static final int ENGAGEMENT_TICKS = 16;
+	private static final long PRICES_MILLIS = 300_000;
 	/** Settings that change neither a search nor the sidebar. */
 	private static final List<String> NO_SEARCH_KEYS = Arrays.asList("showMenuOption", "activeEncounter", Options.GUIDE_KEY,
 		Options.HIGHLIGHT_BANK_GEAR_KEY, Options.BANK_HIGHLIGHT_COLOR_KEY,
@@ -83,7 +84,7 @@ public class BestGearSetupPlugin extends Plugin
 	private Gson gson;
 
 	@Inject
-	private ItemManager itemManager;
+	ItemManager itemManager;
 
 	@Inject
 	private SpriteManager spriteManager;
@@ -145,6 +146,10 @@ public class BestGearSetupPlugin extends Plugin
 	/** Bumped on startup and shutdown so loading work queued by an earlier run cannot publish into this one. */
 	final AtomicInteger lifecycle = new AtomicInteger();
 	private volatile Map<Integer, Long> prices = Collections.emptyMap();
+	/** Client thread: the Grand Exchange prices last read, the catalogue they are of and when ({@link #gePrices}). */
+	private Map<Integer, Long> gePrices;
+	private Game pricedGame;
+	private long pricedAt;
 	/** The shop stock the latest search priced with (No GE), or null. */
 	private volatile ShopStock shopPrices;
 	/** What shops sell this account, as Field Guide last said; null while Field Guide is off. No GE needs it. */
@@ -1265,6 +1270,7 @@ public class BestGearSetupPlugin extends Plugin
 			{
 				return;
 			}
+			long began = System.nanoTime();
 			// Logged out, use the levels last seen on this profile so results match the logged-in ones.
 			Remembered live = readLevels();
 			Remembered known = live != null ? live : Remembered.parse(
@@ -1338,7 +1344,7 @@ public class BestGearSetupPlugin extends Plugin
 			ShopStock shops = shopStock(assumptions);
 			Map<Integer, Long> quotes = snapshotPrices(data, shops);
 			// The Best in slot comparison ignores No GE, so it is priced at the Grand Exchange like any other.
-			Map<Integer, Long> geQuotes = shops == null ? quotes : snapshotPrices(data, null);
+			Map<Integer, Long> geQuotes = gePrices(data);
 			prices = quotes;
 			shopPrices = shops;
 			// Ownership is fixed for the whole search; later gear changes invalidate the results instead.
@@ -1361,6 +1367,7 @@ public class BestGearSetupPlugin extends Plugin
 				&& (mode == SearchMode.OWNED_ONLY || mode == SearchMode.INVENTORY_ONLY))
 			{ detectedNotes.add("Antifire: none owned, so an antifire potion is assumed against dragonfire."); }
 			Options settled = Assumptions.capture(assumptions, Map.of("antifire", antifire));
+			log.debug("Search snapshot held the client thread {} ms", (System.nanoTime() - began) / 1_000_000);
 			search = executor.submit(() -> runner.runSearch(data, summary, levels, rememberedLevels, prayerUnlocks,
 				eliteDiary, karuulmDungeon, mining, quotes, geQuotes, shops, owned, quantities, generation, settled, liveRaid,
 				detectedNotes, epoch, false));
@@ -1892,23 +1899,47 @@ public class BestGearSetupPlugin extends Plugin
 	}
 
 	/**
+	 * Client thread only: each catalogue item's Grand Exchange price. Every read asks the client for each item's
+	 * definition, which stalls a frame when a search follows each gear change, so they are read again only after a
+	 * few minutes, and never kept from before the prices have loaded.
+	 */
+	Map<Integer, Long> gePrices(Game data)
+	{
+		long now = System.currentTimeMillis();
+		if (gePrices == null || data != pricedGame || now - pricedAt >= PRICES_MILLIS)
+		{
+			Map<Integer, Long> read = new HashMap<>();
+			for (Gear item : data.allItems())
+			{
+				read.computeIfAbsent(item.getId(), key -> ItemCosts.price(item, itemManager::getItemPrice,
+					id -> itemManager.getItemComposition(id).isTradeable()));
+			}
+			gePrices = Collections.unmodifiableMap(read);
+			pricedGame = data;
+			pricedAt = itemManager.getItemPrice(ItemID.ABYSSAL_WHIP) > 0 ? now : 0;
+		}
+		return gePrices;
+	}
+
+	/**
 	 * Client thread only. With No GE, an item a shop stocks costs its shop price (0 if bought with another
 	 * currency); everything else keeps its Grand Exchange price, as owned gear and the expensive-item limit use it.
 	 */
-	private Map<Integer, Long> snapshotPrices(Game data, ShopStock shops)
+	Map<Integer, Long> snapshotPrices(Game data, ShopStock shops)
 	{
+		Map<Integer, Long> ge = gePrices(data);
+		if (shops == null)
+		{
+			return ge;
+		}
 		Map<Integer, Long> map = new HashMap<>();
 		for (Gear item : data.allItems())
 		{
-			map.computeIfAbsent(item.getId(), key -> shops != null && shops.stocks(item) ? shops.price(item)
-				: ItemCosts.price(item, itemManager::getItemPrice, id -> itemManager.getItemComposition(id).isTradeable()));
+			map.computeIfAbsent(item.getId(), id -> shops.stocks(item) ? shops.price(item) : ge.get(id));
 		}
-		if (shops != null)
-		{
-			// No id is negative: this keys the search cache to Field Guide's answer, which can change what's stocked
-			// without changing a price.
-			map.put(-1, (long) shops.hashCode());
-		}
+		// No id is negative: this keys the search cache to Field Guide's answer, which can change what's stocked
+		// without changing a price.
+		map.put(-1, (long) shops.hashCode());
 		return map;
 	}
 

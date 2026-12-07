@@ -7,6 +7,10 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Fixed a stutter when a search starts, most noticeable when picking up or dropping an item re-ran it mid-fight:
+  the Grand Exchange prices are read on the game's thread once every few minutes instead of for every search
+  (twice with No GE). A debug log line says how long each search's snapshot held that thread.
+
 ## 1.1.7 (in progress)
 
 - The monster search's matches and the Version picker's entries each show the monster's picture, drawn from the
