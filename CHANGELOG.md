@@ -7,6 +7,8 @@ the Plugin Hub.
 
 ## Unreleased
 
+## 1.1.7 (in progress)
+
 - The monster search's matches and the Version picker's entries each show the monster's picture, drawn from the
   game's own model. An extension's search items can name a monster for theirs, and an extension can ask for a
   monster's picture (the "icon" message).
@@ -32,9 +34,6 @@ the Plugin Hub.
   antifires beside other foods.
 - An extension's bank layout names each inventory slot, so its switches sit where they are clicked, and what each
   slot holds; this replaces the carried and supplies lists of its layout message.
-
-## 1.1.7 (in progress)
-
 - Extensions: another plugin can show its panel in this side panel, with its own button and this panel's theme
   (applied again when it asks after a rebuild), and read the owned items a search in the current mode uses and
   the search settings, through plugin messages (see docs/mechanics.md).
