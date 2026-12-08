@@ -7,6 +7,13 @@ the Plugin Hub.
 
 ## Unreleased
 
+- The monster search's matches and the Version picker's entries each show the monster's picture, drawn from the
+  game's own model. An extension's search items can name a monster for theirs, and an extension can ask for a
+  monster's picture (the "icon" message).
+- The monster search's matches open over the panel instead of pushing what is below them down.
+- Text boxes, drop-downs and number boxes have rounded corners and more room around their values; their outline
+  lights under the pointer, and the caret and selection follow the theme's accent. Tick boxes are rounded, with
+  the tick and a ticked box's outline in the accent.
 - Extensions are part of the panel instead of a page of their own: the extension offers an entry in the Version
   picker of a searched target (first, and picked by default), its section shows in place of the result while
   that entry is picked, and it can give the bank layout the items to show meanwhile. Its settings are one more

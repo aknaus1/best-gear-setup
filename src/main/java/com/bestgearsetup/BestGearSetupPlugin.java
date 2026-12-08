@@ -8,6 +8,7 @@ import com.bestgearsetup.live.*;
 import com.bestgearsetup.search.*;
 import com.bestgearsetup.supplies.Runes;
 import com.bestgearsetup.supplies.Supplies;
+import com.bestgearsetup.ui.MonsterIcons;
 import com.bestgearsetup.ui.Sidebar;
 import com.bestgearsetup.ui.Theme;
 import com.google.gson.Gson;
@@ -103,6 +104,7 @@ public class BestGearSetupPlugin extends Plugin
 	private BankView bankView;
 
 	private BankButton bankButton;
+	private MonsterIcons monsterIcons;
 
 	@Inject
 	private PartyService partyService;
@@ -233,6 +235,8 @@ public class BestGearSetupPlugin extends Plugin
 		Theme.setCustom(config.customTheme());
 		Theme.use(config.theme());
 		panel = new Sidebar(this, config, itemManager, spriteManager, skillIconManager);
+		monsterIcons = new MonsterIcons(client, clientThread);
+		panel.setIcons(monsterIcons::get);
 		panel.showGuide(!"true".equals(configManager.getConfiguration(Options.GROUP, Options.GUIDE_KEY)));
 		panel.reloadSeenChanges();
 		navButton = NavigationButton.builder()
@@ -303,6 +307,7 @@ public class BestGearSetupPlugin extends Plugin
 		// Release the setups (and through them the catalogue) and stop running searches from storing more.
 		runner.tabCache.clear();
 		SearchInputs.SHARED.clear();
+		monsterIcons.stop();
 		overlayManager.remove(bankOverlay);
 		overlayManager.remove(inventoryOverlay);
 		eventBus.unregister(bankView);
@@ -973,10 +978,12 @@ public class BestGearSetupPlugin extends Plugin
 	}
 
 	/**
-	 * Extensions (version 1): "extension" {id, title, component, settings, targets} hosts another plugin's section and
+	 * Extensions (version 1): "extension" {id, title, component, settings, targets, icons} hosts another plugin's section and
 	 * its settings as an Assumptions card, replying "hosted", and without a component drops them (and its account
-	 * subscription); its targets are names the monster search lists as items of their own, and one searched shows the
-	 * section in place of a result; "offer" {id, entry} names the section's entry in the Version picker, where picking it shows the
+	 * subscription); its targets are names the monster search lists as items of their own, each with the picture of
+	 * the bundled monster icons names for it, and one searched shows the section in place of a result; "icon" {id,
+	 * monster, to} hands the Consumer the picture (an Image) of the bundled monster of that name, on the Swing thread
+	 * once it is drawn; "offer" {id, entry} names the section's entry in the Version picker, where picking it shows the
 	 * section in place of the result ("selected" {selected} tells the extension); "layout" {id, worn, inventory} gives
 	 * the bank the worn item ids to lay out meanwhile and the inventory by slot, each empty or a group
 	 * ({@link BankView#setSelection(Setup, java.util.function.Function, List)}) and its item ids; "set" {id, key,
@@ -1022,6 +1029,12 @@ public class BestGearSetupPlugin extends Plugin
 			if ("offer".equals(message.getName()))
 			{
 				p.offer(entry instanceof String ? (String) entry : null);
+			}
+			if ("icon".equals(message.getName()) && data.get("monster") instanceof String && data.get("to") instanceof Consumer)
+			{
+				@SuppressWarnings("unchecked")
+				Consumer<Image> to = (Consumer<Image>) data.get("to");
+				p.picture((String) data.get("monster"), to);
 			}
 			if ("set".equals(message.getName()) && value instanceof String
 				&& List.of("locks", "excluded", "excludedPrayers", "blockedSpells", "forcedSpells").contains(key))
@@ -1105,7 +1118,18 @@ public class BestGearSetupPlugin extends Plugin
 					targets.add((String) target);
 				}
 			}
-			p.host((String) title, (JComponent) body, body == null ? null : (JComponent) settings, targets);
+			Map<String, String> pictures = new HashMap<>();
+			if (body != null && data.get("icons") instanceof Map)
+			{
+				((Map<?, ?>) data.get("icons")).forEach((target, monster) ->
+				{
+					if (target instanceof String && monster instanceof String)
+					{
+						pictures.put((String) target, (String) monster);
+					}
+				});
+			}
+			p.host((String) title, (JComponent) body, body == null ? null : (JComponent) settings, targets, pictures);
 			extensionId = body == null ? null : (String) id;
 		});
 	}

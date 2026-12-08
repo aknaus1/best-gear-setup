@@ -471,6 +471,7 @@ public class ExtensionHostTest
 		set(plugin, "overlayManager", mock(OverlayManager.class));
 		set(plugin, "bankView", mock(BankView.class));
 		set(plugin, "bankButton", mock(BankButton.class));
+		set(plugin, "monsterIcons", new com.bestgearsetup.ui.MonsterIcons(null, null));
 		plugin.storedItemsBridge = mock(com.bestgearsetup.account.StoredItemsBridge.class);
 		plugin.executor = mock(ExecutorService.class);
 		Sidebar panel = plugin.panel;
@@ -499,6 +500,7 @@ public class ExtensionHostTest
 		set(plugin, "overlayManager", mock(OverlayManager.class));
 		set(plugin, "bankView", mock(BankView.class));
 		set(plugin, "bankButton", mock(BankButton.class));
+		set(plugin, "monsterIcons", new com.bestgearsetup.ui.MonsterIcons(null, null));
 		plugin.storedItemsBridge = mock(com.bestgearsetup.account.StoredItemsBridge.class);
 		plugin.executor = mock(ExecutorService.class);
 		SwingUtilities.invokeAndWait(plugin::shutDown);

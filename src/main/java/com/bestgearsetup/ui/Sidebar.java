@@ -95,6 +95,14 @@ public class Sidebar extends PluginPanel
 	private MonsterGroup selectedGroup;
 	/** The hosted extension's own search items, listed ahead of the monsters. */
 	private List<String> extensionTargets = List.of();
+	/** The bundled monster whose picture stands for each of them that has one. */
+	private Map<String, String> targetPictures = Map.of();
+	/** A monster's picture ({@link MonsterIcons#get}); none without the game client. */
+	private BiFunction<Summary, Runnable, Image> icons = (monster, onReady) -> null;
+	/** Where a picture that isn't drawn yet goes, so every row's text starts at the same place. */
+	private static final Icon NO_PICTURE = new ImageIcon(
+		new BufferedImage(MonsterIcons.WIDTH, MonsterIcons.HEIGHT, BufferedImage.TYPE_INT_ARGB));
+	private final Runnable repaintVersions = versionBox::repaint;
 	/** The one of them searched in place of a monster, or null. */
 	private String extensionTarget;
 	private boolean syncing;
@@ -206,12 +214,16 @@ public class Sidebar extends PluginPanel
 				}
 			}
 		});
-		content.add(left(searchField));
+		JPanel searchRow = left(searchField);
+		content.add(searchRow);
 
+		// The matches float over what is below the search, so typing doesn't move the panel.
+		JPanel matches = new JPanel();
+		column(matches);
 		suggestions.setName("suggestions");
 		suggestions.setLayout(new BoxLayout(suggestions, BoxLayout.Y_AXIS));
 		suggestions.setBackground(ColorScheme.DARKER_GRAY_COLOR);
-		content.add(left(suggestions));
+		matches.add(left(suggestions));
 		noMatches.setName("noMatches");
 		onClick(noMatches, () ->
 		{
@@ -223,7 +235,8 @@ public class Sidebar extends PluginPanel
 			}
 		});
 		noMatches.setVisible(false);
-		content.add(left(noMatches));
+		noMatches.setBorder(new EmptyBorder(2, 0, 4, 0));
+		matches.add(left(noMatches));
 		content.add(spacer(6));
 
 		versionRow.setName("version");
@@ -235,6 +248,9 @@ public class Sidebar extends PluginPanel
 				boolean isSelected, boolean cellHasFocus)
 			{
 				super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+				Image picture = value instanceof Summary ? icons.apply((Summary) value, repaintVersions) : null;
+				// In the list every entry keeps the picture's room; the picked one without a picture doesn't.
+				setIcon(picture != null ? new ImageIcon(picture) : index < 0 ? null : NO_PICTURE);
 				if (value instanceof Summary && selectedGroup != null)
 				{
 					Summary variant = (Summary) value;
@@ -431,7 +447,7 @@ public class Sidebar extends PluginPanel
 		extensionCard.setName("extensionCard");
 		fightOptions.add(left(extensionCard), 3);
 
-		JScrollPane results = scroll(content);
+		JScrollPane results = scroll(new Floated(content, searchRow, matches));
 		results.setName("resultsScroll");
 		cards.add(results, "results");
 		addEditor("Fight assumptions", fightOptions, "fight");
@@ -569,9 +585,16 @@ public class Sidebar extends PluginPanel
 	 */
 	public void host(String title, JComponent section, JComponent settings, List<String> targets)
 	{
+		host(title, section, settings, targets, Map.of());
+	}
+
+	/** As {@link #host(String, JComponent, JComponent, List)}, with the bundled monster whose picture a search item gets. */
+	public void host(String title, JComponent section, JComponent settings, List<String> targets, Map<String, String> pictures)
+	{
 		extension.removeAll();
 		extensionCard.removeAll();
 		extensionTargets = targets;
+		targetPictures = pictures;
 		if (section != null)
 		{
 			extension.add(section);
@@ -1272,12 +1295,56 @@ public class Sidebar extends PluginPanel
 		return target == null ? message : message + " Still targeting <b>" + escape(target) + "</b>.";
 	}
 
+	/** Draws the monsters' pictures for the search and the Version picker. */
+	public void setIcons(BiFunction<Summary, Runnable, Image> icons)
+	{
+		this.icons = icons;
+	}
+
+	/** Hand an extension the picture of the bundled monster of this name, now or once it is drawn. */
+	public void picture(String monster, Consumer<Image> to)
+	{
+		Summary named = named(monster);
+		Image drawn = icons.apply(named, () -> to.accept(icons.apply(named, null)));
+		if (drawn != null)
+		{
+			to.accept(drawn);
+		}
+	}
+
+	private Summary named(String monster)
+	{
+		return data == null || monster == null ? null
+			: data.getMonsters().stream().filter(m -> m.getName().equalsIgnoreCase(monster)).findFirst().orElse(null);
+	}
+
+	/** A monster's picture for the start of a row, empty until it is drawn or for good if it has none. */
+	private JLabel picture(Summary monster)
+	{
+		JLabel label = new JLabel(NO_PICTURE);
+		label.setName("picture");
+		Runnable show = () ->
+		{
+			Image drawn = icons.apply(monster, null);
+			if (drawn != null)
+			{
+				label.setIcon(new ImageIcon(drawn));
+			}
+		};
+		if (icons.apply(monster, show) != null)
+		{
+			show.run();
+		}
+		return label;
+	}
+
 	/** A row for one of the extension's own search items. */
 	private JPanel targetRow(String target)
 	{
-		JPanel row = new JPanel(new BorderLayout());
+		JPanel row = new JPanel(new BorderLayout(6, 0));
 		row.setBackground(ColorScheme.DARKER_GRAY_COLOR);
 		row.setBorder(new EmptyBorder(3, 6, 3, 6));
+		row.add(picture(named(targetPictures.get(target))), BorderLayout.WEST);
 		row.add(small(html(escape(target)), Theme.color("boss")));
 		onClick(row, () -> selectTarget(target));
 		hover(row, () -> Theme.color("rowHover"), () -> Theme.color("well"));
@@ -1286,9 +1353,10 @@ public class Sidebar extends PluginPanel
 
 	private JPanel suggestionRow(MonsterGroup group)
 	{
-		JPanel row = new JPanel(new BorderLayout());
+		JPanel row = new JPanel(new BorderLayout(6, 0));
 		row.setBackground(ColorScheme.DARKER_GRAY_COLOR);
 		row.setBorder(new EmptyBorder(3, 6, 3, 6));
+		row.add(picture(group.getPrimary()), BorderLayout.WEST);
 		JLabel name = small(html(escape(group.getDisplayName())), group.isBoss() ? Theme.color("boss") : Color.WHITE);
 		int min = group.getMinCombatLevel();
 		int max = group.getMaxCombatLevel();
@@ -1306,6 +1374,50 @@ public class Sidebar extends PluginPanel
 	}
 
 	// ------------------------------------------------------------ helpers
+
+	/** A view's body with a list floating over it under one of its rows, covering what is below instead of pushing it down. */
+	private static final class Floated extends JPanel
+	{
+		private final JComponent body;
+		private final JComponent anchor;
+		private final JComponent list;
+
+		private Floated(JComponent body, JComponent anchor, JComponent list)
+		{
+			super(null);
+			this.body = body;
+			this.anchor = anchor;
+			this.list = list;
+			setOpaque(false);
+			add(list);
+			add(body);
+		}
+
+		/** The list overlaps the body, so the body can't be painted as if nothing covered it. */
+		@Override
+		public boolean isOptimizedDrawingEnabled()
+		{
+			return false;
+		}
+
+		/** The body's size, or enough to show all of the list where the body ends sooner. */
+		@Override
+		public Dimension getPreferredSize()
+		{
+			Dimension size = body.getPreferredSize();
+			int listed = list.getPreferredSize().height;
+			return new Dimension(size.width, listed == 0 ? size.height
+				: Math.max(size.height, anchor.getY() + anchor.getHeight() + listed));
+		}
+
+		@Override
+		public void doLayout()
+		{
+			body.setBounds(0, 0, getWidth(), getHeight());
+			body.doLayout();
+			list.setBounds(anchor.getX(), anchor.getY() + anchor.getHeight(), anchor.getWidth(), list.getPreferredSize().height);
+		}
+	}
 
 	/** Keep wide controls from expanding the view beyond the sidebar's visible width. */
 	private static final class SidebarContent extends JPanel implements Scrollable

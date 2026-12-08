@@ -11,7 +11,9 @@ import com.bestgearsetup.data.Phase;
 import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Summary;
 import com.bestgearsetup.data.Slot;
+import java.awt.Image;
 import java.awt.event.MouseEvent;
+import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -19,7 +21,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import javax.swing.ImageIcon;
 import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JToggleButton;
 import javax.swing.SwingUtilities;
@@ -111,6 +116,112 @@ public class MonsterSearchTest
 			assertTrue(((javax.swing.JButton) panel.findButton).isEnabled());
 			assertEquals(Collections.singletonList(target), searched);
 		});
+	}
+
+	/** The matches open over what is below the search: nothing under it moves. */
+	@Test
+	public void theSuggestionsCoverThePanelInsteadOfPushingItDown() throws Exception
+	{
+		Game data = new Game(Arrays.asList(summary("goblin", 2, false), summary("goblin guard", 42, false)), Collections.emptyMap(),
+			Collections.emptyList(), Collections.emptyList(), Collections.emptyMap(), Collections.emptyMap());
+		SwingUtilities.invokeAndWait(() ->
+		{
+			Sidebar panel = new Sidebar(plugin, new Options() {}, null, null, null);
+			panel.onDataLoaded(data);
+			panel.setSize(242, 800);
+			layout(panel);
+			int before = SwingUtilities.convertPoint(panel.statusLabel, 0, 0, panel).y;
+			panel.searchField.setText("gob");
+			layout(panel);
+			assertEquals(2, panel.suggestions.getComponentCount());
+			assertTrue(panel.suggestions.getHeight() > 0);
+			assertEquals(before, SwingUtilities.convertPoint(panel.statusLabel, 0, 0, panel).y);
+			int under = SwingUtilities.convertPoint(panel.searchField, 0, panel.searchField.getHeight(), panel).y;
+			assertEquals(under, SwingUtilities.convertPoint(panel.suggestions, 0, 0, panel).y);
+			panel.searchField.setText("zzz");
+			layout(panel);
+			assertEquals("nor does the no-matches hint", before, SwingUtilities.convertPoint(panel.statusLabel, 0, 0, panel).y);
+		});
+	}
+
+	/** A match and a Version entry start with the monster's picture, which arrives once it is drawn. */
+	@Test
+	public void matchesAndVersionsShowTheMonstersPicture() throws Exception
+	{
+		Summary phase1 = summary("abyssal sire (phase 1)", 350, true);
+		Summary phase2 = summary("abyssal sire (phase 2)", 350, true);
+		Summary goblin = summary("goblin", 2, false);
+		Game data = new Game(Arrays.asList(phase1, phase2, goblin), Collections.emptyMap(),
+			Collections.emptyList(), Collections.emptyList(), Collections.emptyMap(), Collections.emptyMap());
+		Image picture = new BufferedImage(MonsterIcons.WIDTH, MonsterIcons.HEIGHT, BufferedImage.TYPE_INT_ARGB);
+		Map<Summary, Image> drawn = new HashMap<>();
+		Map<Summary, Runnable> waiting = new HashMap<>();
+		SwingUtilities.invokeAndWait(() ->
+		{
+			Sidebar panel = new Sidebar(plugin, new Options() {}, null, null, null);
+			panel.setIcons((monster, onReady) ->
+			{
+				if (!drawn.containsKey(monster) && onReady != null)
+				{
+					waiting.put(monster, onReady);
+				}
+				return drawn.get(monster);
+			});
+			panel.onDataLoaded(data);
+			panel.searchField.setText("gob");
+			JLabel shown = (JLabel) ((JPanel) panel.suggestions.getComponent(0)).getComponent(0);
+			assertEquals("picture", shown.getName());
+			assertEquals("room is kept for it", MonsterIcons.WIDTH, shown.getIcon().getIconWidth());
+			drawn.put(goblin, picture);
+			waiting.get(goblin).run();
+			assertEquals(picture, ((ImageIcon) shown.getIcon()).getImage());
+
+			drawn.put(phase1, picture);
+			panel.selectMonster(phase1, false);
+			JLabel entry = (JLabel) panel.versionBox.getRenderer()
+				.getListCellRendererComponent(new JList<>(), phase1, 0, false, false);
+			assertEquals(picture, ((ImageIcon) entry.getIcon()).getImage());
+			entry = (JLabel) panel.versionBox.getRenderer()
+				.getListCellRendererComponent(new JList<>(), phase2, 1, false, false);
+			assertEquals("an undrawn entry lines up with the others", MonsterIcons.WIDTH, entry.getIcon().getIconWidth());
+			entry = (JLabel) panel.versionBox.getRenderer()
+				.getListCellRendererComponent(new JList<>(), phase2, -1, false, false);
+			assertEquals("the picked one keeps no empty room", null, entry.getIcon());
+
+			// An extension's search item shows the monster it names, and an extension is handed a picture it asks for.
+			panel.host("Fights", new JPanel(), new JPanel(), Collections.singletonList("Sire raid"),
+				Collections.singletonMap("Sire raid", "Abyssal Sire (phase 1)"));
+			panel.searchField.setText("sire raid");
+			shown = (JLabel) ((JPanel) panel.suggestions.getComponent(0)).getComponent(0);
+			assertEquals(picture, ((ImageIcon) shown.getIcon()).getImage());
+			List<Image> handed = new ArrayList<>();
+			panel.picture("Abyssal Sire (phase 2)", handed::add);
+			assertTrue(handed.isEmpty());
+			drawn.put(phase2, picture);
+			waiting.get(phase2).run();
+			assertEquals(Collections.singletonList(picture), handed);
+			panel.picture("abyssal sire (phase 2)", handed::add);
+			assertEquals(2, handed.size());
+		});
+	}
+
+	/** Lays a panel out as a window would, there being none to validate it. */
+	private static void layout(java.awt.Container root)
+	{
+		each(root, java.awt.Container::invalidate);
+		each(root, java.awt.Container::doLayout);
+	}
+
+	private static void each(java.awt.Container root, java.util.function.Consumer<java.awt.Container> action)
+	{
+		action.accept(root);
+		for (java.awt.Component child : root.getComponents())
+		{
+			if (child instanceof java.awt.Container)
+			{
+				each((java.awt.Container) child, action);
+			}
+		}
 	}
 
 	@Test
