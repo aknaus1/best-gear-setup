@@ -15,6 +15,7 @@ import net.runelite.api.*;
 import net.runelite.api.events.*;
 import net.runelite.api.gameval.*;
 import net.runelite.api.gameval.InventoryID;
+import net.runelite.api.gameval.ItemID;
 import net.runelite.api.vars.InputType;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.callback.ClientThread;
@@ -37,14 +38,17 @@ public class BankView
 	// The carried inventory fills the 4×7 grid right of the silhouette; a rune pouch's runes sit under it.
 	private static final int POUCH_ROW = 7 * 8 + 4;
 	private static final int POUCH_RUNES = 3;
-	// Extra matches go below the layout, each group starting its own row: gear, spell items, boosts, then food.
+	// Extra matches go below the layout: gear and spell items each on rows of their own, then two bands of two
+	// four-column blocks: boosts beside prayer restores, then cures and antifires beside food.
 	private static final int EXTRA_ROWS_START = 8 * 8;
 	/** A repeated entry's opacity, fainter than the stack it repeats. */
 	private static final int COPY_OPACITY = 100;
 	private static final int GEAR = 0;
 	private static final int SPELL = 1;
 	private static final int BOOST = 2;
-	private static final int FOOD = 3;
+	private static final int RESTORE = 3;
+	private static final int ANTI = 4;
+	private static final int FOOD = 5;
 	private static final int BANKTAB_POTIONSTORE = 15;
 	private final Client client;
 	private final ItemManager itemManager;
@@ -71,6 +75,29 @@ public class BankView
 		List<Supplies.Supply> supplies)
 	{
 		selection = layoutFor(setup, potions, itemIds, supplies);
+	}
+
+	/**
+	 * An extension's selection: the worn setup and its inventory by slot, each empty or its group (gear 0, spell
+	 * item 1, boost 2, prayer restore 3, cure or antifire 4, food 5) and its ids, its own first. A slot holding an
+	 * earlier slot's item repeats it.
+	 */
+	public void setSelection(Setup setup, Function<Gear, List<Integer>> itemIds, List<List<Integer>> inventory)
+	{
+		Layout layout = layoutFor(setup, List.of(), itemIds, List.of());
+		for (int slot = 0; slot < Math.min(inventory.size(), Supplies.INVENTORY_SLOTS); slot++)
+		{
+			List<Integer> cell = inventory.get(slot);
+			if (cell.size() > 1 && cell.get(0) >= GEAR && cell.get(0) <= FOOD)
+			{
+				Integer first = layout.cells.get(cell.get(1));
+				if (first == null)
+					layout.add(cell.subList(1, cell.size()), inventoryCell(slot), cell.get(0));
+				else
+					layout.repeats.put(inventoryCell(slot), first);
+			}
+		}
+		selection = layout;
 	}
 
 	public static Map<Integer, Integer> cellsFor(Setup setup, List<Potion> potions, List<Supplies.Supply> supplies)
@@ -128,12 +155,15 @@ public class BankView
 					slot = layout.carry(ids, slot, count, BOOST);
 				}
 			}
-			// A food's other owned foods only fill its cell when it's missing, otherwise they share one row under the
-			// boost rows.
+			// A food's other owned foods only fill its cell when it's missing, otherwise they share the food block.
 			for (Supplies.Supply supply : supplies)
-				if (!layout.cells.containsKey(supply.getIds().get(0)))
-					slot = layout.carry(supply.getIds(), slot, supply.getCount(),
-						Supplies.isFood(supply.getIds().get(0)) ? FOOD : BOOST);
+			{
+				List<Integer> ids = supply.getIds();
+				if (!layout.cells.containsKey(ids.get(0)))
+					slot = layout.carry(ids, slot, supply.getCount(),
+						Supplies.isFood(ids.get(0)) || ids.contains(ItemID._4DOSEPOTIONOFSARADOMIN) ? FOOD
+							: ids.contains(ItemID._4DOSEPRAYERRESTORE) ? RESTORE : ANTI);
+			}
 		}
 		return layout;
 	}
@@ -168,7 +198,7 @@ public class BankView
 	}
 
 	/**
-	 * Each matching item's cell, extra-row group (gear, spell or boost) and rank, and the items that take their
+	 * Each matching item's cell, extras group (gear, spell, boost and so on) and rank, and the items that take their
 	 * cell ahead of any alternative. Built once in {@link #layoutFor}, then only read.
 	 */
 	static final class Layout
@@ -396,7 +426,9 @@ public class BankView
 			.thenComparing((Widget w) -> !layout.primary.contains(matches.get(w)))
 			.thenComparingInt(w -> layout.ranks.get(matches.get(w)))
 			.thenComparingInt(Widget::getOriginalY).thenComparingInt(Widget::getOriginalX));
-		List<List<Widget>> extras = Arrays.asList(new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+		List<List<Widget>> extras = new ArrayList<>();
+		for (int group = GEAR; group <= FOOD; group++)
+			extras.add(new ArrayList<>());
 		Map<Integer, Widget> placed = new HashMap<>();
 		int lastCell = 34;
 		for (Widget item : ordered)
@@ -429,24 +461,33 @@ public class BankView
 			}
 		}
 		missing = empty;
-		// Extra rows start below every placed cell; gear, spell items, boosts and food each begin a new row,
-		// and so does each potion type (every dose of one potion together, highest first). Spare foods share one row.
+		// Extras start below every placed cell: gear, then spell items, each beginning a new row. Under them boosts
+		// (left) share a band with prayer restores (right), and cures and antifires (left) with food (right). In a
+		// block each potion type begins a new row, its doses together, highest first; spare foods run on.
 		int next = Math.max(EXTRA_ROWS_START, (lastCell / 8 + 1) * 8);
-		for (int group = 0; group < extras.size(); group++)
+		int[] rows = new int[FOOD + 1];
+		for (int group = GEAR; group <= FOOD; group++)
 		{
+			int side = group < BOOST ? 0 : (group - BOOST) % 2 * 4;
+			int width = group < BOOST ? 8 : 4;
+			int at = 0;
 			Integer type = null;
 			for (Widget item : extras.get(group))
 			{
 				int itemType = ItemVariationMapping.map(matches.get(item));
-				if (group == BOOST && type != null && type != itemType)
-				{
-					next = (next + 7) / 8 * 8;
-				}
+				if (group >= BOOST && group != FOOD && type != null && type != itemType)
+					at = (at + width - 1) / width * width;
 				type = itemType;
-				place(item, next);
-				lastCell = next++;
+				int cell = next + at / width * 8 + side + at++ % width;
+				place(item, cell);
+				lastCell = Math.max(lastCell, cell);
 			}
-			next = (next + 7) / 8 * 8;
+			// A band ends under the taller of its two blocks.
+			rows[group] = (at + width - 1) / width;
+			if (group < BOOST)
+				next += rows[group] * 8;
+			else if (side == 4)
+				next += Math.max(rows[group - 1], rows[group]) * 8;
 		}
 		// Like Bank Tags layouts, an item carried more than once is repeated in the bank's unused slots after its
 		// real stacks: the game builds their menus, and a click is pointed at the real stack. A full bank has none.

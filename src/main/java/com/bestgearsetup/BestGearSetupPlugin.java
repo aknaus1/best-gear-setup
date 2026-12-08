@@ -8,6 +8,7 @@ import com.bestgearsetup.live.*;
 import com.bestgearsetup.search.*;
 import com.bestgearsetup.supplies.Runes;
 import com.bestgearsetup.supplies.Supplies;
+import com.bestgearsetup.ui.MonsterIcons;
 import com.bestgearsetup.ui.Sidebar;
 import com.bestgearsetup.ui.Theme;
 import com.google.gson.Gson;
@@ -103,6 +104,7 @@ public class BestGearSetupPlugin extends Plugin
 	private BankView bankView;
 
 	private BankButton bankButton;
+	private MonsterIcons monsterIcons;
 
 	@Inject
 	private PartyService partyService;
@@ -149,8 +151,15 @@ public class BestGearSetupPlugin extends Plugin
 	private volatile ShopStock fieldGuideShops;
 	/** The plugin whose panel the sidebar hosts (Swing thread), and the plugins sent the account snapshot. */
 	private String extensionId;
+	/** The extension's Version entry is picked: the bank follows its layout, and the result's own waits here. */
+	private volatile boolean extensionShown;
+	private volatile Runnable resultBank = () -> { };
 	private final Set<String> accountReplies = ConcurrentHashMap.newKeySet();
 	volatile Summary lastSearched;
+	/** The hosted extension's own search item that is searched in place of a monster, or null. */
+	private volatile String extensionTarget;
+	/** Whether that target is on the Slayer task, as its search resolved the Slayer task setting. */
+	private volatile boolean searchedOnTask;
 	/** Equipment ids and their variants: the only ownership changes that can alter a result. */
 	volatile Set<Integer> gearIds = Collections.emptySet();
 	/** Last levels written to the profile; client thread only. */
@@ -226,6 +235,8 @@ public class BestGearSetupPlugin extends Plugin
 		Theme.setCustom(config.customTheme());
 		Theme.use(config.theme());
 		panel = new Sidebar(this, config, itemManager, spriteManager, skillIconManager);
+		monsterIcons = new MonsterIcons(client, clientThread);
+		panel.setIcons(monsterIcons::get);
 		panel.showGuide(!"true".equals(configManager.getConfiguration(Options.GROUP, Options.GUIDE_KEY)));
 		panel.reloadSeenChanges();
 		navButton = NavigationButton.builder()
@@ -296,6 +307,7 @@ public class BestGearSetupPlugin extends Plugin
 		// Release the setups (and through them the catalogue) and stop running searches from storing more.
 		runner.tabCache.clear();
 		SearchInputs.SHARED.clear();
+		monsterIcons.stop();
 		overlayManager.remove(bankOverlay);
 		overlayManager.remove(inventoryOverlay);
 		eventBus.unregister(bankView);
@@ -321,7 +333,7 @@ public class BestGearSetupPlugin extends Plugin
 		// RuneLite stops plugins on the Swing thread: hand the hosted panel back, detached.
 		if (extensionId != null)
 		{
-			panel.host(null, null);
+			panel.host(null, null, null, List.of());
 			eventBus.post(new PluginMessage(extensionId, "unhosted", Map.of("version", 1)));
 			extensionId = null;
 		}
@@ -966,9 +978,19 @@ public class BestGearSetupPlugin extends Plugin
 	}
 
 	/**
-	 * Extensions (version 1): "extension" {id, title, component} hosts another plugin's panel, replying "hosted",
-	 * and without a component drops it (and its account subscription); "restyle" {id} themes the hosted panel's new
-	 * components; "account" {reply} subscribes to the account snapshot. One panel at a time.
+	 * Extensions (version 1): "extension" {id, title, component, settings, targets, icons} hosts another plugin's section and
+	 * its settings as an Assumptions card, replying "hosted", and without a component drops them (and its account
+	 * subscription); its targets are names the monster search lists as items of their own, each with the picture of
+	 * the bundled monster icons names for it, and one searched shows the section in place of a result; "icon" {id,
+	 * monster, to} hands the Consumer the picture (an Image) of the bundled monster of that name, on the Swing thread
+	 * once it is drawn; "offer" {id, entry} names the section's entry in the Version picker, where picking it shows the
+	 * section in place of the result ("selected" {selected} tells the extension); "layout" {id, worn, inventory} gives
+	 * the bank the worn item ids to lay out meanwhile and the inventory by slot, each empty or a group
+	 * ({@link BankView#setSelection(Setup, java.util.function.Function, List)}) and its item ids; "set" {id, key,
+	 * value} stores a rule setting its result changed, "owned" {id, item, owned} a mark and "chooseLock" {id, slot}
+	 * opens the lock search; "restyle" {id} themes new components; "account" {reply} subscribes
+	 * to the account snapshot, which names the searched target and whether the Slayer task setting puts it on task.
+	 * One extension at a time.
 	 */
 	private void onExtensionMessage(PluginMessage message)
 	{
@@ -980,25 +1002,92 @@ public class BestGearSetupPlugin extends Plugin
 		Object id = data.get("id");
 		Object title = data.get("title");
 		Object body = data.get("component");
+		Object settings = data.get("settings");
 		Object reply = data.get("reply");
 		if ("account".equals(message.getName()) && reply instanceof String)
 		{
 			accountReplies.add((String) reply);
 			sendAccount(List.of((String) reply));
 		}
-		// The hosted panel changed its components: theme them too.
-		if ("restyle".equals(message.getName()))
+		Object entry = data.get("entry");
+		Object worn = data.get("worn");
+		Object inventory = data.get("inventory");
+		Object key = data.get("key");
+		Object value = data.get("value");
+		Object item = data.get("item");
+		onPanel(p ->
 		{
-			onPanel(p ->
+			if (extensionId == null || !extensionId.equals(id))
 			{
-				if (extensionId != null && extensionId.equals(id))
+				return;
+			}
+			// The hosted panel changed its components: theme them too.
+			if ("restyle".equals(message.getName()))
+			{
+				p.restyleExtension();
+			}
+			if ("offer".equals(message.getName()))
+			{
+				p.offer(entry instanceof String ? (String) entry : null);
+			}
+			if ("icon".equals(message.getName()) && data.get("monster") instanceof String && data.get("to") instanceof Consumer)
+			{
+				@SuppressWarnings("unchecked")
+				Consumer<Image> to = (Consumer<Image>) data.get("to");
+				p.picture((String) data.get("monster"), to);
+			}
+			if ("set".equals(message.getName()) && value instanceof String
+				&& List.of("locks", "excluded", "excludedPrayers", "blockedSpells", "forcedSpells").contains(key))
+			{
+				setConfig((String) key, value);
+			}
+			if ("owned".equals(message.getName()) && item instanceof Integer)
+			{
+				setManualOwned((Integer) item, Boolean.TRUE.equals(data.get("owned")));
+			}
+			for (Slot slot : Slot.values())
+			{
+				if ("chooseLock".equals(message.getName()) && slot.name().equals(data.get("slot")))
 				{
-					p.restyleExtension();
+					p.showLockSearch(slot);
 				}
-			});
-		}
+			}
+			if ("layout".equals(message.getName()) && extensionShown && worn instanceof List && inventory instanceof List)
+			{
+				Outfit outfit = new Outfit();
+				for (Object held : (List<?>) worn)
+				{
+					Gear gear = held instanceof Integer ? gameData.findItem((Integer) held) : null;
+					if (gear != null)
+					{
+						outfit.set(gear.getSlot(), gear);
+					}
+				}
+				List<List<Integer>> cells = new ArrayList<>();
+				for (Object cell : (List<?>) inventory)
+				{
+					List<Integer> ids = new ArrayList<>();
+					for (Object n : cell instanceof List ? (List<?>) cell : List.of())
+					{
+						if (n instanceof Integer)
+						{
+							ids.add((Integer) n);
+						}
+					}
+					// A piece of gear brings its own variants.
+					Gear gear = ids.size() == 2 && ids.get(0) == 0 ? gameData.findItem(ids.get(1)) : null;
+					if (gear != null)
+					{
+						ids = new ArrayList<>(bankItemIds(gear));
+						ids.add(0, 0);
+					}
+					cells.add(ids);
+				}
+				bank(new Setup(Combat.MELEE, outfit, Dps.ZERO, 0, 0, Set.of(), Set.of(), null, null), List.of(), List.of(), cells);
+			}
+		});
 		if (!"extension".equals(message.getName()) || !(id instanceof String) || !(title instanceof String)
-			|| body != null && !(body instanceof JComponent))
+			|| body != null && !(body instanceof JComponent && settings instanceof JComponent))
 		{
 			return;
 		}
@@ -1021,20 +1110,70 @@ public class BestGearSetupPlugin extends Plugin
 			{
 				eventBus.post(new PluginMessage((String) id, "hosted", Map.of("version", 1)));
 			}
-			p.host((String) title, (JComponent) body);
+			List<String> targets = new ArrayList<>();
+			for (Object target : body != null && data.get("targets") instanceof List ? (List<?>) data.get("targets") : List.of())
+			{
+				if (target instanceof String)
+				{
+					targets.add((String) target);
+				}
+			}
+			Map<String, String> pictures = new HashMap<>();
+			if (body != null && data.get("icons") instanceof Map)
+			{
+				((Map<?, ?>) data.get("icons")).forEach((target, monster) ->
+				{
+					if (target instanceof String && monster instanceof String)
+					{
+						pictures.put((String) target, (String) monster);
+					}
+				});
+			}
+			p.host((String) title, (JComponent) body, body == null ? null : (JComponent) settings, targets, pictures);
 			extensionId = body == null ? null : (String) id;
 		});
+	}
+
+	/** Swing thread: the extension's Version entry was picked or left; the bank drops, or takes back, the result's setup. */
+	public void extensionSelected(boolean on)
+	{
+		extensionShown = on;
+		if (on)
+		{
+			bank(null, List.of(), List.of(), null);
+		}
+		else
+		{
+			resultBank.run();
+		}
+		if (extensionId != null)
+		{
+			eventBus.post(new PluginMessage(extensionId, "selected", Map.of("version", 1, "selected", on)));
+		}
+	}
+
+	/** Swing thread: one of the extension's own search items was searched in place of a monster, or with null left. */
+	public void searchExtension(String target)
+	{
+		if (!Objects.equals(target, extensionTarget))
+		{
+			extensionTarget = target;
+			sendAccount(accountReplies);
+		}
 	}
 
 	/** Send the owned items a search in the current mode reads, and the search settings, to the plugins subscribed to them. */
 	private void sendAccount(Collection<String> to)
 	{
+		Summary searched = lastSearched;
+		String target = searched != null ? searched.getName() : extensionTarget;
 		for (String id : to)
 		{
 			eventBus.post(new PluginMessage(id, "account", Map.of("version", 1,
 				"owned", new HashMap<>(ownedItems.capture(config.mode()).getQuantities()), "mode", config.mode().name(),
 				"budget", Math.max(0, Budget.parse(config.budget())), "locks", config.locks(),
-				"excluded", new ArrayList<>(getExcluded()))));
+				"excluded", new ArrayList<>(getExcluded()), "target", target == null ? "" : target,
+				"onTask", searchedOnTask)));
 		}
 	}
 
@@ -1105,7 +1244,11 @@ public class BestGearSetupPlugin extends Plugin
 		{
 			return;
 		}
+		// Another target's task state says nothing of this one; the search below resolves it.
+		searchedOnTask &= lastSearched != null && lastSearched.getName().equals(summary.getName());
 		lastSearched = summary;
+		extensionTarget = null;
+		sendAccount(accountReplies);
 		searchFailed = false;
 		searchedLive = false;
 		int generation = searchGeneration.incrementAndGet();
@@ -1161,6 +1304,11 @@ public class BestGearSetupPlugin extends Plugin
 				npc == null ? null : npc.getWorldLocation(), taskLocation);
 			boolean onTask = config.taskMode().resolve(matched, false);
 			detected.put("onSlayerTask", onTask);
+			if (onTask != searchedOnTask)
+			{
+				searchedOnTask = onTask;
+				sendAccount(accountReplies);
+			}
 			// The task summary's hover text: one short line.
 			String taskNote = config.taskMode() != AutoState.AUTO ? "Slayer task " + config.taskMode() + " (Fight override)."
 				: matched == null ? "Slayer task unknown; task bonus not assumed."
@@ -1363,6 +1511,15 @@ public class BestGearSetupPlugin extends Plugin
 	/** Publish the displayed setup's equipment, loaded ammunition, spell runes, boosts and trip supplies to the bank. */
 	public void setBankHighlightedSetup(Setup setup, List<Potion> potions, List<Supplies.Supply> supplies)
 	{
+		resultBank = () -> bank(setup, potions, supplies, null);
+		if (!extensionShown)
+		{
+			resultBank.run();
+		}
+	}
+
+	private void bank(Setup setup, List<Potion> potions, List<Supplies.Supply> supplies, List<List<Integer>> inventory)
+	{
 		Set<Integer> ids = new HashSet<>();
 		if (setup != null)
 		{
@@ -1398,11 +1555,22 @@ public class BestGearSetupPlugin extends Plugin
 				}
 			}
 			supplies.forEach(supply -> ids.addAll(supply.getIds()));
+			if (inventory != null)
+			{
+				inventory.forEach(cell -> ids.addAll(cell.subList(Math.min(1, cell.size()), cell.size())));
+			}
 		}
 		bankHighlightIds = Collections.unmodifiableSet(ids);
 		if (bankView != null)
 		{
-			bankView.setSelection(setup, setup == null ? Collections.emptyList() : potions, this::bankItemIds, supplies);
+			if (inventory != null)
+			{
+				bankView.setSelection(setup, this::bankItemIds, inventory);
+			}
+			else
+			{
+				bankView.setSelection(setup, setup == null ? Collections.emptyList() : potions, this::bankItemIds, supplies);
+			}
 			int life = lifecycle.get();
 			clientThread.invokeLater(() ->
 			{
@@ -1440,6 +1608,9 @@ public class BestGearSetupPlugin extends Plugin
 	private void forgetSearch()
 	{
 		lastSearched = null;
+		extensionTarget = null;
+		searchedOnTask = false;
+		sendAccount(accountReplies);
 		searchOwned = null;
 		searchQuantities = null;
 		observedQuantities = null;

@@ -487,16 +487,19 @@ public class ThemeTest
 			// Another plugin's hosted panel is recoloured with the rest.
 			JPanel hosted = new JPanel();
 			hosted.setBackground(net.runelite.client.ui.ColorScheme.DARKER_GRAY_COLOR);
-			panel.host("Fights", hosted);
+			JPanel hostedSettings = new JPanel();
+			hostedSettings.setBackground(net.runelite.client.ui.ColorScheme.DARKER_GRAY_COLOR);
+			panel.host("Fights", hosted, hostedSettings, List.of());
 			Theme.setCustom("{\"warning\": \"#123456\", \"well\": \"#654321\"}");
 			Theme.use(Theme.CUSTOM);
 			panel.applyTheme();
 			assertEquals(new Color(0x123456), all(panel).stream().filter(c -> "assumptionWarnings".equals(c.getName())).findFirst()
 				.get().getForeground());
 			assertEquals(new Color(0x654321), hosted.getBackground());
+			assertEquals(new Color(0x654321), hostedSettings.getBackground());
 			List<java.awt.Component> backs = new java.util.ArrayList<>();
 			all(panel).stream().filter(c -> c.getName() != null && c.getName().endsWith("Back")).forEach(backs::add);
-			assertEquals(4, backs.size());
+			assertEquals(3, backs.size());
 			for (java.awt.Component back : backs)
 				assertEquals(back.getName(), Controls.plain(net.runelite.client.ui.FontManager.getRunescapeFont()), back.getFont());
 		});

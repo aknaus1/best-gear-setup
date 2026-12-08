@@ -54,6 +54,9 @@ final class Controls
 	private static final String BUILT_FONT = "bestgearsetup.font";
 	private static final String PLACEHOLDER = "JTextField.placeholderText";
 	private static final String PADDING = "JTextField.padding";
+	/** Set on a field while the pointer is over it. */
+	private static final String HOVERED = "bestgearsetup.hovered";
+	private static final String HOVER_OUTLINE = "#5C5C5C";
 
 	private Controls()
 	{
@@ -305,14 +308,50 @@ final class Controls
 		button.setHorizontalAlignment(SwingConstants.LEFT);
 	}
 
-	/** Text fields, combo boxes and spinners: a dark well with an outline that turns orange on focus. */
+	/**
+	 * Text fields, combo boxes and spinners: a rounded dark well whose outline lights under the pointer and turns
+	 * orange on focus.
+	 */
 	static void field(JComponent field)
 	{
+		boolean fresh = field.getClientProperty(KIND) == null;
 		field.putClientProperty(KIND, "field");
 		skinInput(field);
+		if (fresh)
+		{
+			lit(field, field);
+		}
 		if (field instanceof JTextField)
 		{
-			field.putClientProperty(PADDING, new Insets(0, 4, 0, 4));
+			field.putClientProperty(PADDING, new Insets(2, 6, 2, 6));
+		}
+	}
+
+	/** Lights a field's outline while the pointer is over it or one of its parts. */
+	private static void lit(JComponent field, Component part)
+	{
+		part.addMouseListener(new MouseAdapter()
+		{
+			@Override
+			public void mouseEntered(MouseEvent e)
+			{
+				field.putClientProperty(HOVERED, true);
+				skinInput(field);
+			}
+
+			@Override
+			public void mouseExited(MouseEvent e)
+			{
+				field.putClientProperty(HOVERED, null);
+				skinInput(field);
+			}
+		});
+		if (part instanceof Container)
+		{
+			for (Component child : ((Container) part).getComponents())
+			{
+				lit(field, child);
+			}
 		}
 	}
 
@@ -377,12 +416,16 @@ final class Controls
 		String outline = hex("wellOutline");
 		if (kind.equals("check"))
 		{
-			c.putClientProperty(STYLE, "icon.borderColor: " + outline
-				+ "; icon.selectedBorderColor: " + outline
-				+ "; icon.hoverBorderColor: #5C5C5C"
-				+ "; icon.hoverSelectedBorderColor: #5C5C5C"
+			String accent = hex("accent");
+			c.putClientProperty(STYLE, "icon.arc: 6; icon.borderColor: " + outline
+				+ "; icon.selectedBorderColor: " + accent
+				+ "; icon.hoverBorderColor: " + HOVER_OUTLINE
+				+ "; icon.hoverSelectedBorderColor: " + accent
+				+ "; icon.focusedBorderColor: " + hex("focus")
+				+ "; icon.checkmarkColor: " + accent
 				+ "; icon.background: " + well
-				+ "; icon.selectedBackground: " + well);
+				+ "; icon.selectedBackground: " + well
+				+ "; icon.hoverBackground: #2C2C2C");
 			return;
 		}
 		c.setBackground(Theme.color("well"));
@@ -391,10 +434,21 @@ final class Controls
 			c.setBorder(BorderFactory.createLineBorder(Theme.color("wellOutline")));
 			return;
 		}
-		c.putClientProperty(STYLE, SQUARE
-			+ "; borderColor: " + outline
+		JTextField text = c instanceof JTextField ? (JTextField) c
+			: c instanceof JSpinner && ((JSpinner) c).getEditor() instanceof JSpinner.DefaultEditor
+			? ((JSpinner.DefaultEditor) ((JSpinner) c).getEditor()).getTextField() : null;
+		if (text != null)
+		{
+			text.setCaretColor(Theme.color("accent"));
+			text.setSelectionColor(Theme.color("accent"));
+			text.setSelectedTextColor(Theme.color("well"));
+		}
+		c.putClientProperty(STYLE, "focusWidth: 0; arc: 8"
+			+ "; borderColor: " + (c.getClientProperty(HOVERED) == null ? outline : HOVER_OUTLINE)
 			+ "; focusedBorderColor: " + hex("focus")
-			+ "; disabledBorderColor: " + hex(ColorScheme.DARK_GRAY_HOVER_COLOR));
+			+ "; disabledBorderColor: " + hex(ColorScheme.DARK_GRAY_HOVER_COLOR)
+			+ (c instanceof JTextField ? "" : "; padding: 2,6,2,6; buttonArrowColor: " + hex(ColorScheme.LIGHT_GRAY_COLOR)
+			+ "; buttonHoverArrowColor: " + hex("accent") + "; buttonPressedArrowColor: " + hex("focus")));
 	}
 
 	static void placeholder(JTextField field, String text)

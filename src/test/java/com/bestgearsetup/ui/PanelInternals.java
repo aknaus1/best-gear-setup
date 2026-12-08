@@ -37,6 +37,11 @@ public final class PanelInternals
 	}
 
 	/** The first component under the panel with this name, or null. */
+	public static javax.swing.JComboBox<Object> versionBox(Sidebar panel)
+	{
+		return panel.versionBox;
+	}
+
 	public static java.awt.Component named(Sidebar panel, String name)
 	{
 		return Sidebar.named(panel, name);

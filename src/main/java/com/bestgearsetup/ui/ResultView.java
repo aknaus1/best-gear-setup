@@ -1083,7 +1083,7 @@ class ResultView extends JPanel
 	 * A row of the item's icon and name with a right-aligned two-line note, highlighted when {@code current}; hovering
 	 * shows the tip and a click runs {@code onClick} when given.
 	 */
-	private JPanel pickRow(Gear item, String note, boolean current, String tip, Runnable onClick)
+	JPanel pickRow(Gear item, String note, boolean current, String tip, Runnable onClick)
 	{
 		JPanel row = new JPanel(new BorderLayout(4, 0));
 		Color bg = Theme.color(current ? "rowCurrent" : "rowFill");

@@ -23,21 +23,52 @@ This page covers what the plugin assumes and what it enforces. For installation 
   an item moves it through the inventory) and otherwise about every 30 seconds. Each reply replaces
   the whole set, so emptied storage drops out; no reply clears it. Logging out clears it (another account may
   log in), a world hop keeps it. *Inventory + equipped only* ignores other storage.
-- **Extensions**: another plugin can show its panel inside this one's side panel, through plugin messages
-  (version 1; only JDK types cross; one panel at a time). `bestgearsetup`/`extension`
-  `{version, id, title, component}` adds the component as one more view, with a button below Assumptions /
-  Rules / Settings, replacing any panel already hosted (which is sent `<id>`/`unhosted` `{version}`). It answers
-  `<id>`/`hosted` `{version}` on the Swing thread just before showing and theming the component, so the
-  extension can rebuild for its new place first; the same message without a component removes it and ends that
-  plugin's `account` subscription. The theme reaches only the components there when it is applied, so after a
-  rebuild the hosted extension posts `bestgearsetup`/`restyle` `{version, id}` and its panel is themed again
-  (from any other id it does nothing). Starting posts `bestgearsetup`/`ready`, so a running extension offers its
-  panel again; stopping removes the panel and posts `<id>`/`unhosted` `{version}`.
+- **Extensions**: another plugin can add to this side panel, through plugin messages (version 1; only JDK
+  types cross; one extension at a time). `bestgearsetup`/`extension`
+  `{version, id, title, component, settings, targets}` hosts the component in the results view and puts the settings
+  in the Assumptions editor as one more card titled `title`; there is no page or button for it. Both replace
+  any already hosted (whose plugin is sent `<id>`/`unhosted` `{version}`). It answers `<id>`/`hosted`
+  `{version}` on the Swing thread just before hosting and theming them, so the extension can rebuild for its
+  new place first; the same message without a component removes both and ends that plugin's `account`
+  subscription. `targets` (optional, a list of names) are the extension's own search items: the monster
+  search lists the ones that match what is typed (in the name, or its words' initials) above the monsters, and one picked takes the place of a
+  searched monster, with the component in place of a result, no search run, `<id>`/`selected` sent as for
+  an entry and its name as the snapshot's `target`, until a monster is searched or the search is cleared.
+  They go when the extension does. For a searched monster the component shows only through an entry in the
+  Version picker:
+  `bestgearsetup`/`offer` `{version, id, entry}` from the hosted extension puts `entry` (a label, e.g.
+  *Full fight*) first in the picker of the searched target, picked, and without an entry takes it out.
+  While the entry is picked the component stands in place of the result (which is still searched, and
+  returns when a single version is picked), and the extension is told with `<id>`/`selected`
+  `{version, selected}` each time it is picked or left. The entry lasts until another monster is searched
+  or the search is cleared, and a repeated offer leaves the user's pick alone, so the extension offers it
+  for each target it has something to show for. `bestgearsetup`/`layout` `{version, id, worn, inventory}`
+  gives the bank what the picked entry needs, in place of the result's setup: `worn` (a list of equipment
+  item ids) fills the equipment cells and `inventory` the inventory, all highlighted like a selected setup; it
+  is ignored while the entry isn't picked, and the result's own setup returns to the bank when it is left.
+  `inventory` is a list by inventory slot, up to 28, each an empty list for a free slot or a list of integers:
+  what the slot holds (0 gear, 1 a spell item, 2 a boost, 3 a prayer restore, 4 a cure or antifire, 5 food),
+  then its item ids, its own first and after it the ones that may stand in. The extension decides which slot
+  each item takes; an item carried more than once is listed in each of its slots. A piece of gear brings its
+  own variants, and what a slot holds decides the block its alternatives join under the layout. While the entry is picked the
+  status line and the Boss phase picker are hidden, as the section covers them. So a result shown in the
+  section can change the same rules a result here does, the hosted extension may post
+  `bestgearsetup`/`set` `{version, id, key, value}` (`key` one of `locks`, `excluded`, `excludedPrayers`,
+  `blockedSpells`, `forcedSpells`; stored as this plugin's own setting), `bestgearsetup`/`owned`
+  `{version, id, item, owned}` (a mark as owned, or taking it back) and `bestgearsetup`/`chooseLock`
+  `{version, id, slot}` (opens the lock search of that slot).
+  The theme reaches only the components there when it is applied, so after a rebuild the hosted extension
+  posts `bestgearsetup`/`restyle` `{version, id}` and its section and card are themed again (from any other
+  id it does nothing). Starting posts `bestgearsetup`/`ready`, so a running extension offers its components
+  again; stopping removes them and posts `<id>`/`unhosted` `{version}`.
   `bestgearsetup`/`account` `{version, reply}` answers `<reply>`/`account` with what a search in the current
   mode reads: `owned` (item id to quantity, `Long.MAX_VALUE` for items marked owned by hand; the inventory and
   worn equipment alone in *Inventory + equipped only*, else every storage *Owned items only* counts), `mode`,
-  `budget` (GP), `locks` and `excluded` item ids. It is sent again whenever owned items settle to new totals or
-  those settings change.
+  `budget` (GP), `locks`, `excluded` item ids and `target` (the searched monster's name with its version, as
+  in the monster list, or the extension's own search item that was picked; empty when nothing is searched) and `onTask` (whether the *Slayer task* setting puts that
+  target on task; false until its search has matched it). It is sent again whenever owned items settle to new
+  totals, those settings change, a search starts (each one, so the extension can follow it), its search finds
+  another task state or the search is cleared.
 - **Moving items**: a deposit, withdrawal or equip arrives as one container update per side, sometimes on
   different game ticks, so in between the item looks lost or doubled. The bank, inventory, worn equipment,
   looting bag and costume room (and DWMS's reply, when it was asked) are added up every tick, and a new total
@@ -162,10 +193,12 @@ This page covers what the plugin assumes and what it enforces. For installation 
   - An item carried more than once (a trip's second bottle, the rest of its food) is repeated in the bank's
     spare slots, fainter, and withdrawing it takes from the real stack. A full bank has no spare slots.
   - Each cell shows its own item if you have it (the basic rune, the 4-dose potion, the exact gear piece).
-    Combination runes, other doses and other variants then go in the extra rows underneath: gear first,
-    then spell items, then potions, then food, with each group starting a new row. Extra potions are grouped
-    by type, one row per potion, highest dose first, and other owned foods share one row. These alternatives only fill the main cell when its own item is
-    missing.
+    Combination runes, other doses and other variants then go underneath. Gear comes first, then spell
+    items, each starting a new row. Below them the alternatives sit in four blocks, each four cells wide, in
+    the same two columns as the layout above: boosts under the worn gear and prayer restores under the
+    inventory, then cures and antifires on the left and food on the right. In a block the potions are grouped
+    by type, one row per potion, highest dose first; other owned foods share their rows. These alternatives
+    only fill the main cell when its own item is missing.
   - When a cell has nothing left to withdraw, its item's placeholder stays in the cell, so withdrawing
     gear doesn't empty the layout. A real item (such as another variant or dose) still takes the cell
     ahead of a placeholder, and spare placeholders aren't shown in the extra rows.

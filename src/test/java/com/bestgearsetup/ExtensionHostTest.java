@@ -11,14 +11,23 @@ import com.bestgearsetup.account.OwnedItems;
 import com.bestgearsetup.bank.BankButton;
 import com.bestgearsetup.bank.BankView;
 import com.bestgearsetup.calc.Lock;
+import com.bestgearsetup.calc.Outfit;
 import com.bestgearsetup.calc.SearchMode;
+import com.bestgearsetup.calc.Setup;
+import com.bestgearsetup.data.Combat;
+import com.bestgearsetup.data.Game;
+import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Slot;
+import com.bestgearsetup.data.Summary;
 import com.bestgearsetup.ui.PanelInternals;
 import com.bestgearsetup.ui.Sidebar;
 import com.bestgearsetup.ui.Theme;
 import java.awt.Color;
+import java.awt.Component;
+import java.awt.Container;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
@@ -26,7 +35,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
-import javax.swing.JButton;
+import javax.swing.AbstractButton;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import net.runelite.client.callback.ClientThread;
@@ -39,7 +48,7 @@ import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.overlay.OverlayManager;
 import org.junit.Test;
 
-/** Another plugin's panel hosted in the sidebar, and the account snapshot it can subscribe to. */
+/** Another plugin's section and settings card hosted in the sidebar, and the account snapshot it can subscribe to. */
 public class ExtensionHostTest
 {
 	/** What the plugin posted, in order. */
@@ -54,6 +63,7 @@ public class ExtensionHostTest
 			{ return ConfigItemsForTests.descriptor(); }
 			@Override public Map<Slot, Lock> getLocks() { return Collections.emptyMap(); }
 			@Override public Set<Integer> getExcluded() { return Collections.singleton(4151); }
+			@Override public void setConfig(String key, Object value) { settings.put("set:" + key, (String) value); }
 		};
 		plugin.config = new Options()
 		{
@@ -94,9 +104,24 @@ public class ExtensionHostTest
 		SwingUtilities.invokeAndWait(() -> {});
 	}
 
-	private static JButton button(BestGearSetupPlugin plugin)
+	/** Whether the component is shown under the results, on the results page. */
+	private static boolean underResults(BestGearSetupPlugin plugin, JPanel section)
 	{
-		return (JButton) PanelInternals.named(plugin.panel, "extensionButton");
+		return section.getParent() == PanelInternals.named(plugin.panel, "extension")
+			&& SwingUtilities.isDescendingFrom(section, PanelInternals.named(plugin.panel, "resultsScroll"));
+	}
+
+	/** The Assumptions card holding these settings, or null. */
+	private static Container card(BestGearSetupPlugin plugin, JPanel settings)
+	{
+		return SwingUtilities.isDescendingFrom(settings, PanelInternals.named(plugin.panel, "fightEditor"))
+			? SwingUtilities.getAncestorNamed("extensionSection", settings) : null;
+	}
+
+	/** The title on the hosted settings card's header. */
+	private static String cardTitle(BestGearSetupPlugin plugin)
+	{
+		return ((AbstractButton) PanelInternals.named(plugin.panel, "extensionToggle")).getText();
 	}
 
 	/** The client refuses to start a plugin whose subscriber isn't named after its event. */
@@ -107,35 +132,267 @@ public class ExtensionHostTest
 	}
 
 	@Test
-	public void anOfferedPanelGetsAnEditorAndButtonUntilWithdrawn() throws Exception
+	public void aHostedSectionSitsWithTheResultsAndItsSettingsInAssumptionsUntilWithdrawn() throws Exception
 	{
 		BestGearSetupPlugin plugin = plugin();
-		assertFalse(button(plugin).isVisible());
 		JPanel fights = new JPanel();
-		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", fights);
-		assertTrue(button(plugin).isVisible());
-		assertEquals("Fights", button(plugin).getText());
-		assertSame(PanelInternals.named(plugin.panel, "extensionEditor"), SwingUtilities.getAncestorNamed("extensionEditor", fights));
+		JPanel options = new JPanel();
+		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", fights,
+			"settings", options);
+		assertTrue(underResults(plugin, fights));
+		// Below the result itself, which is rebuilt without it.
+		Component results = PanelInternals.named(plugin.panel, "results");
+		Container column = results.getParent().getParent();
+		List<Component> order = Arrays.asList(column.getComponents());
+		assertEquals(order.indexOf(results.getParent()) + 1, order.indexOf(fights.getParent().getParent()));
+		SwingUtilities.invokeAndWait(() -> plugin.panel.clearResults("Account changed"));
+		assertTrue(underResults(plugin, fights));
+		// Its settings are one more Assumptions card, under the title it gave; no page or button of its own.
+		assertTrue(cardTitle(plugin), cardTitle(plugin).contains("Fights"));
+		assertSame(PanelInternals.named(plugin.panel, "extensionCard"), card(plugin, options).getParent());
+		// Between the Trip and Raid scaling cards.
+		Component slot = PanelInternals.named(plugin.panel, "extensionCard").getParent();
+		List<Component> cards = Arrays.asList(slot.getParent().getComponents());
+		assertEquals(cards.indexOf(PanelInternals.named(plugin.panel, "tripSection").getParent()) + 1, cards.indexOf(slot));
+		assertEquals(cards.indexOf(PanelInternals.named(plugin.panel, "raidScalingSection").getParent()) - 1, cards.indexOf(slot));
+		assertNull(PanelInternals.named(plugin.panel, "extensionEditor"));
+		assertNull(PanelInternals.named(plugin.panel, "extensionButton"));
 		assertEquals(1, posted.size());
 		assertEquals("bestgearsetupfights", posted.get(0).getNamespace());
 		assertEquals("hosted", posted.get(0).getName());
 		assertEquals(Collections.singletonMap("version", 1), posted.get(0).getData());
 
-		// Offered again (after "ready"): the new component replaces the old one.
+		// Offered again (after "ready"): the new components replace the old ones.
 		JPanel again = new JPanel();
-		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", again);
+		JPanel optionsAgain = new JPanel();
+		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", again,
+			"settings", optionsAgain);
 		assertNull(fights.getParent());
-		assertTrue(SwingUtilities.isDescendingFrom(again, plugin.panel));
+		assertNull(card(plugin, options));
+		assertTrue(underResults(plugin, again));
+		assertTrue(cardTitle(plugin), cardTitle(plugin).contains("Fights"));
+		assertSame(card(plugin, optionsAgain), PanelInternals.named(plugin.panel, "extensionSection"));
+		assertEquals(1, ((Container) PanelInternals.named(plugin.panel, "extensionCard")).getComponentCount());
 		assertEquals(2, posted.size());
 
-		// Opened, then withdrawn: back on the results, with no button.
-		SwingUtilities.invokeAndWait(button(plugin)::doClick);
-		assertTrue(PanelInternals.named(plugin.panel, "extensionEditor").isVisible());
+		// Withdrawn: both are handed back, detached, and nothing of them is left.
 		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights");
-		assertFalse(button(plugin).isVisible());
 		assertNull(again.getParent());
-		assertTrue(PanelInternals.named(plugin.panel, "resultsScroll").isVisible());
+		assertFalse(SwingUtilities.isDescendingFrom(optionsAgain, plugin.panel));
+		assertEquals(0, ((Container) PanelInternals.named(plugin.panel, "extension")).getComponentCount());
+		assertEquals(0, ((Container) PanelInternals.named(plugin.panel, "extensionCard")).getComponentCount());
 		assertEquals(2, posted.size());
+	}
+
+	/** The section's entry leads the Version picker, picked; while it is, the section stands in for the result. */
+	@Test
+	public void theOfferedEntryLeadsTheVersionPickerAndTheSectionShowsInPlaceOfTheResult() throws Exception
+	{
+		BestGearSetupPlugin plugin = plugin();
+		Summary zulrah = new Summary();
+		zulrah.setName("Zulrah");
+		plugin.gameData = new Game(Collections.singletonList(zulrah), Collections.singletonMap("head", Arrays.asList(gear(10828, Slot.HEAD))),
+			Arrays.asList(gear(4151, Slot.WEAPON), gear(12926, Slot.WEAPON)), Collections.emptyList(), Collections.emptyMap(),
+			Collections.emptyMap());
+		JPanel fights = new JPanel();
+		Component section = PanelInternals.named(plugin.panel, "extension");
+		Component results = PanelInternals.named(plugin.panel, "results");
+		Component versionRow = PanelInternals.named(plugin.panel, "version");
+		javax.swing.JComboBox<Object> versions = PanelInternals.versionBox(plugin.panel);
+		Outfit worn = new Outfit();
+		worn.set(Slot.WEAPON, gear(4151, Slot.WEAPON));
+		Setup single = new Setup(Combat.MELEE, worn, null, 0, 0, Collections.emptySet(), Collections.emptySet(), null, null);
+		SwingUtilities.invokeAndWait(() ->
+		{
+			plugin.panel.onDataLoaded(plugin.gameData);
+			plugin.panel.selectMonster(zulrah, false);
+			plugin.setBankHighlightedSetup(single);
+		});
+		// Nothing hosted: an offer does nothing.
+		send(plugin, "offer", "version", 1, "id", "bestgearsetupfights", "entry", "Full fight");
+		assertEquals(1, versions.getItemCount());
+		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", fights,
+			"settings", new JPanel());
+		assertFalse("the section waits for its entry", section.isVisible());
+		assertFalse(versionRow.isVisible());
+		posted.clear();
+
+		send(plugin, "offer", "version", 1, "id", "another", "entry", "Full fight");
+		assertEquals(1, versions.getItemCount());
+		send(plugin, "offer", "version", 1, "id", "bestgearsetupfights", "entry", "Full fight");
+		assertEquals(2, versions.getItemCount());
+		assertEquals("Full fight", versions.getItemAt(0));
+		assertEquals("picked by default", "Full fight", versions.getSelectedItem());
+		assertTrue(versionRow.isVisible());
+		assertTrue(section.isVisible());
+		assertFalse("the single result isn't shown twice", results.isVisible());
+		assertEquals(1, posted.size());
+		assertEquals("bestgearsetupfights", posted.get(0).getNamespace());
+		assertEquals("selected", posted.get(0).getName());
+		assertEquals(Map.of("version", 1, "selected", true), posted.get(0).getData());
+		assertTrue("the result's setup leaves the bank", plugin.getBankHighlightIds().isEmpty());
+
+		// The fight's items take the bank: worn in the equipment cells, carried in the inventory.
+		send(plugin, "layout", "version", 1, "id", "bestgearsetupfights", "worn", Arrays.asList(10828, 12926, "x", 5),
+			"inventory", Arrays.asList(Arrays.asList(0, 4151, 7L), "x"));
+		assertEquals(Set.of(10828, 12926, 4151), plugin.getBankHighlightIds());
+		// Its supplies too, each in its inventory slot: what it is, then the ids one of which is withdrawn.
+		send(plugin, "layout", "version", 1, "id", "bestgearsetupfights", "worn", Arrays.asList(10828, 12926),
+			"inventory", Arrays.asList(Arrays.asList(0, 4151), List.of(), Arrays.asList(2, 2444, 169), Arrays.asList(2, 2444, 169)));
+		assertEquals(Set.of(10828, 12926, 4151, 2444, 169), plugin.getBankHighlightIds());
+		send(plugin, "layout", "version", 1, "id", "bestgearsetupfights", "worn", Arrays.asList(10828, 12926),
+			"inventory", Arrays.asList(Arrays.asList(0, 4151)));
+		assertFalse("the section says its own status", PanelInternals.statusLabel(plugin.panel).isVisible());
+		// A rule changed in the section's result is stored here, as one changed in a result is; nothing else is.
+		send(plugin, "set", "version", 1, "id", "bestgearsetupfights", "key", "excluded", "value", "4151,11802");
+		send(plugin, "set", "version", 1, "id", "bestgearsetupfights", "key", "mode", "value", "BUDGET");
+		send(plugin, "set", "version", 1, "id", "another", "key", "locks", "value", "");
+		assertEquals("4151,11802", settings.get("set:excluded"));
+		assertFalse(settings.containsKey("set:mode"));
+		assertFalse(settings.containsKey("set:locks"));
+		// A result arriving meanwhile, or a clear, waits; an offer repeated with each search changes nothing.
+		SwingUtilities.invokeAndWait(() -> plugin.setBankHighlightedSetup(single));
+		assertEquals(Set.of(10828, 12926, 4151), plugin.getBankHighlightIds());
+		send(plugin, "offer", "version", 1, "id", "bestgearsetupfights", "entry", "Full fight");
+		assertEquals(2, versions.getItemCount());
+		assertEquals(1, posted.size());
+
+		// Picking the single version brings the result and its bank setup back, without a search.
+		SwingUtilities.invokeAndWait(() -> versions.setSelectedItem(zulrah));
+		assertFalse(section.isVisible());
+		assertTrue(results.isVisible());
+		assertEquals(Map.of("version", 1, "selected", false), posted.get(1).getData());
+		assertTrue(PanelInternals.statusLabel(plugin.panel).isVisible());
+		assertEquals(Set.of(4151), plugin.getBankHighlightIds());
+		send(plugin, "layout", "version", 1, "id", "bestgearsetupfights", "worn", Arrays.asList(10828),
+			"inventory", Collections.emptyList());
+		assertEquals("only while its entry is picked", Set.of(4151), plugin.getBankHighlightIds());
+		// The user's pick stays through the offers of later searches of the target.
+		send(plugin, "offer", "version", 1, "id", "bestgearsetupfights", "entry", "Full fight");
+		SwingUtilities.invokeAndWait(() -> plugin.panel.selectMonster(zulrah, false));
+		assertEquals(zulrah, versions.getSelectedItem());
+		assertEquals(2, posted.size());
+
+		// Picked again, then taken back (the target has no fight after all): the result returns.
+		SwingUtilities.invokeAndWait(() -> versions.setSelectedIndex(0));
+		assertTrue(section.isVisible());
+		SwingUtilities.invokeAndWait(() -> plugin.panel.selectMonster(zulrah, false));
+		assertEquals("searching the target again keeps the entry picked", "Full fight", versions.getSelectedItem());
+		send(plugin, "offer", "version", 1, "id", "bestgearsetupfights");
+		assertEquals(1, versions.getItemCount());
+		assertEquals(zulrah, versions.getSelectedItem());
+		assertFalse(versionRow.isVisible());
+		assertFalse(section.isVisible());
+		assertTrue(results.isVisible());
+		assertEquals(Map.of("version", 1, "selected", false), posted.get(posted.size() - 1).getData());
+
+		// Clearing the search, or the extension leaving, drops the entry and shows the results again.
+		send(plugin, "offer", "version", 1, "id", "bestgearsetupfights", "entry", "Full raid");
+		assertTrue(section.isVisible());
+		SwingUtilities.invokeAndWait(plugin.panel::clearSearch);
+		assertEquals(0, versions.getItemCount());
+		assertFalse(section.isVisible());
+		assertTrue(results.isVisible());
+		SwingUtilities.invokeAndWait(() -> plugin.panel.selectMonster(zulrah, false));
+		send(plugin, "offer", "version", 1, "id", "bestgearsetupfights", "entry", "Full raid");
+		assertTrue(section.isVisible());
+		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights");
+		assertEquals(1, versions.getItemCount());
+		assertFalse(section.isVisible());
+		assertTrue(results.isVisible());
+	}
+
+	/** The extension's own search items are listed with the monsters; one searched shows the section, with no monster. */
+	@Test
+	public void theExtensionsTargetsAreSearchItemsOfTheirOwn() throws Exception
+	{
+		BestGearSetupPlugin plugin = plugin();
+		JPanel fights = new JPanel();
+		send(plugin, "account", "version", 1, "reply", "bestgearsetupfights");
+		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", fights,
+			"settings", new JPanel(), "targets", Arrays.asList("Chambers of Xeric", 7, "Theatre of Blood"));
+		Component section = PanelInternals.named(plugin.panel, "extension");
+		Component results = PanelInternals.named(plugin.panel, "results");
+		Container suggestions = (Container) PanelInternals.named(plugin.panel, "suggestions");
+		net.runelite.client.ui.components.IconTextField search =
+			(net.runelite.client.ui.components.IconTextField) PanelInternals.named(plugin.panel, "search");
+		javax.swing.JTextField typed = field(search);
+		SwingUtilities.invokeAndWait(() -> search.setText("of"));
+		assertEquals("the names, not what else came with them", 2, suggestions.getComponentCount());
+		SwingUtilities.invokeAndWait(() -> search.setText("tob"));
+		assertEquals("by its initials", 1, suggestions.getComponentCount());
+		SwingUtilities.invokeAndWait(() -> search.setText("toa"));
+		assertEquals(0, suggestions.getComponentCount());
+		SwingUtilities.invokeAndWait(() -> search.setText(" COX "));
+		assertEquals(1, suggestions.getComponentCount());
+		posted.clear();
+
+		SwingUtilities.invokeAndWait(typed::postActionEvent);
+		assertEquals("Chambers of Xeric", search.getText());
+		assertEquals(0, suggestions.getComponentCount());
+		assertTrue(section.isVisible());
+		assertFalse(results.isVisible());
+		assertEquals("no version of it to pick", 0, PanelInternals.versionBox(plugin.panel).getItemCount());
+		assertEquals(Map.of("version", 1, "selected", true), posted.get(posted.size() - 1).getData());
+		assertEquals("Chambers of Xeric", posted.get(posted.size() - 2).getData().get("target"));
+
+		// Cleared, the results are back and the extension hears that nothing is searched.
+		posted.clear();
+		SwingUtilities.invokeAndWait(plugin::clearGearSearch);
+		assertFalse(section.isVisible());
+		assertTrue(results.isVisible());
+		assertEquals("", search.getText());
+		assertTrue(posted.stream().anyMatch(m -> Map.of("version", 1, "selected", false).equals(m.getData())));
+		assertEquals("", posted.stream().filter(m -> "account".equals(m.getName())).reduce((x, y) -> y).get().getData().get("target"));
+
+		// Searched again, then the extension leaves: its items go with it.
+		SwingUtilities.invokeAndWait(() -> search.setText("theatre"));
+		SwingUtilities.invokeAndWait(typed::postActionEvent);
+		assertTrue(section.isVisible());
+		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights");
+		assertFalse(section.isVisible());
+		assertTrue(results.isVisible());
+		SwingUtilities.invokeAndWait(() -> search.setText("theatre"));
+		assertEquals(0, suggestions.getComponentCount());
+	}
+
+	/** The text field inside, where Enter is pressed. */
+	private static javax.swing.JTextField field(Container in)
+	{
+		for (Component c : in.getComponents())
+		{
+			javax.swing.JTextField found = c instanceof javax.swing.JTextField ? (javax.swing.JTextField) c
+				: c instanceof Container ? field((Container) c) : null;
+			if (found != null)
+			{
+				return found;
+			}
+		}
+		return null;
+	}
+
+	private static Gear gear(int id, Slot slot)
+	{
+		Gear gear = new Gear();
+		gear.setId(id);
+		gear.setName("item " + id);
+		gear.setSlot(slot);
+		return gear;
+	}
+
+	/** A section that hides itself, as when the target isn't one of its fights, takes no room. */
+	@Test
+	public void aHiddenSectionTakesNoRoom() throws Exception
+	{
+		BestGearSetupPlugin plugin = plugin();
+		JPanel fights = new JPanel();
+		fights.setPreferredSize(new java.awt.Dimension(200, 80));
+		fights.setVisible(false);
+		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", fights,
+			"settings", new JPanel());
+		assertEquals(0, PanelInternals.named(plugin.panel, "extension").getPreferredSize().height);
+		fights.setVisible(true);
+		assertEquals(80, PanelInternals.named(plugin.panel, "extension").getPreferredSize().height);
 	}
 
 	@Test
@@ -151,7 +408,8 @@ public class ExtensionHostTest
 				shownWhenTold[0] = SwingUtilities.isDescendingFrom(fights, plugin.panel);
 			}
 		};
-		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", fights);
+		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", fights,
+			"settings", new JPanel());
 		assertFalse("the extension rebuilds for its new place before the theme is applied", shownWhenTold[0]);
 		assertTrue(SwingUtilities.isDescendingFrom(fights, plugin.panel));
 	}
@@ -163,7 +421,9 @@ public class ExtensionHostTest
 		JPanel fights = new JPanel();
 		JPanel result = new JPanel();
 		fights.add(result);
-		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", fights);
+		JPanel options = new JPanel();
+		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", fights,
+			"settings", options);
 		Theme.setCustom("{\"well\": \"#654321\"}");
 		Theme.use(Theme.CUSTOM);
 		try
@@ -174,8 +434,12 @@ public class ExtensionHostTest
 			SwingUtilities.invokeAndWait(() -> result.add(row));
 			send(plugin, "restyle", "version", 1, "id", "other");
 			assertEquals("only the hosted extension may ask", ColorScheme.DARKER_GRAY_COLOR, row.getBackground());
+			JPanel optionRow = new JPanel();
+			optionRow.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+			SwingUtilities.invokeAndWait(() -> options.add(optionRow));
 			send(plugin, "restyle", "version", 1, "id", "bestgearsetupfights");
 			assertEquals(new Color(0x654321), row.getBackground());
+			assertEquals("the settings card is themed with the section", new Color(0x654321), optionRow.getBackground());
 
 			// Withdrawn: a late request themes nothing.
 			send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights");
@@ -200,12 +464,14 @@ public class ExtensionHostTest
 		assertTrue(posted.stream().anyMatch(m -> "bestgearsetup".equals(m.getNamespace()) && "ready".equals(m.getName())));
 		posted.clear();
 		JPanel fights = new JPanel();
-		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", fights);
+		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", fights,
+			"settings", new JPanel());
 		posted.clear();
 
 		set(plugin, "overlayManager", mock(OverlayManager.class));
 		set(plugin, "bankView", mock(BankView.class));
 		set(plugin, "bankButton", mock(BankButton.class));
+		set(plugin, "monsterIcons", new com.bestgearsetup.ui.MonsterIcons(null, null));
 		plugin.storedItemsBridge = mock(com.bestgearsetup.account.StoredItemsBridge.class);
 		plugin.executor = mock(ExecutorService.class);
 		Sidebar panel = plugin.panel;
@@ -234,6 +500,7 @@ public class ExtensionHostTest
 		set(plugin, "overlayManager", mock(OverlayManager.class));
 		set(plugin, "bankView", mock(BankView.class));
 		set(plugin, "bankButton", mock(BankButton.class));
+		set(plugin, "monsterIcons", new com.bestgearsetup.ui.MonsterIcons(null, null));
 		plugin.storedItemsBridge = mock(com.bestgearsetup.account.StoredItemsBridge.class);
 		plugin.executor = mock(ExecutorService.class);
 		SwingUtilities.invokeAndWait(plugin::shutDown);
@@ -264,6 +531,7 @@ public class ExtensionHostTest
 		assertEquals(50_000_000L, data.get("budget"));
 		assertEquals("WEAPON:4151", data.get("locks"));
 		assertEquals(Collections.singletonList(4151), new ArrayList<>((Collection<?>) data.get("excluded")));
+		assertEquals("no target is searched yet", "", data.get("target"));
 		// A copy: changing it changes nothing here.
 		((Map<Integer, Long>) data.get("owned")).clear();
 		assertEquals(bank, plugin.ownedItems.quantitySnapshot());
@@ -283,25 +551,60 @@ public class ExtensionHostTest
 		assertEquals(Collections.emptyMap(), posted.get(2).getData().get("owned"));
 	}
 
+	/** The extension plans for the target searched here, so it hears when that changes or is cleared. */
+	@Test
+	public void theSnapshotNamesTheSearchedTargetAndIsSentAgainWhenItIsCleared() throws Exception
+	{
+		BestGearSetupPlugin plugin = plugin();
+		send(plugin, "account", "version", 1, "reply", "bestgearsetupfights");
+		posted.clear();
+		Summary zulrah = new Summary();
+		zulrah.setName("Zulrah (Serpentine)");
+		// Without loaded data no search starts, and nothing is said.
+		SwingUtilities.invokeAndWait(() -> plugin.findBestSetup(zulrah));
+		assertTrue(posted.isEmpty());
+
+		set(plugin, "lastSearched", zulrah);
+		plugin.onConfigChanged(changed(Options.BUDGET_KEY));
+		assertEquals("Zulrah (Serpentine)", posted.get(0).getData().get("target"));
+		assertEquals("its search found it off task", false, posted.get(0).getData().get("onTask"));
+		set(plugin, "searchedOnTask", true);
+		plugin.onConfigChanged(changed(Options.BUDGET_KEY));
+		assertEquals(true, posted.get(1).getData().get("onTask"));
+		posted.clear();
+		SwingUtilities.invokeAndWait(plugin::clearGearSearch);
+		assertEquals(1, posted.size());
+		assertEquals("account", posted.get(0).getName());
+		assertEquals("", posted.get(0).getData().get("target"));
+		assertEquals(false, posted.get(0).getData().get("onTask"));
+	}
+
 	@Test
 	public void unknownVersionsAndWrongTypesAreIgnored() throws Exception
 	{
 		BestGearSetupPlugin plugin = plugin();
 		JPanel fights = new JPanel();
-		send(plugin, "extension", "version", 2, "id", "x", "title", "Fights", "component", fights);
-		send(plugin, "extension", "id", "x", "title", "Fights", "component", fights);
-		send(plugin, "extension", "version", 1L, "id", "x", "title", "Fights", "component", fights);
-		send(plugin, "extension", "version", 1, "id", 7, "title", "Fights", "component", fights);
+		send(plugin, "extension", "version", 2, "id", "x", "title", "Fights", "component", fights,
+			"settings", new JPanel());
+		send(plugin, "extension", "id", "x", "title", "Fights", "component", fights,
+			"settings", new JPanel());
+		send(plugin, "extension", "version", 1L, "id", "x", "title", "Fights", "component", fights,
+			"settings", new JPanel());
+		send(plugin, "extension", "version", 1, "id", 7, "title", "Fights", "component", fights,
+			"settings", new JPanel());
 		send(plugin, "extension", "version", 1, "id", "x", "component", fights);
-		send(plugin, "extension", "version", 1, "id", "x", "title", "Fights", "component", "not a component");
+		send(plugin, "extension", "version", 1, "id", "x", "title", "Fights", "component", "not a component",
+			"settings", new JPanel());
+		// A section needs its settings card.
+		send(plugin, "extension", "version", 1, "id", "x", "title", "Fights", "component", fights);
+		send(plugin, "extension", "version", 1, "id", "x", "title", "Fights", "component", fights, "settings", "no");
 		send(plugin, "account", "version", 1, "reply", 7);
 		send(plugin, "account", "version", 2, "reply", "x");
 		// Withdrawing a panel that isn't hosted does nothing.
 		send(plugin, "extension", "version", 1, "id", "x", "title", "Fights");
 		plugin.onPluginMessage(new PluginMessage("other", "extension",
-			Map.of("version", 1, "id", "x", "title", "Fights", "component", fights)));
+			Map.of("version", 1, "id", "x", "title", "Fights", "component", fights, "settings", new JPanel())));
 		SwingUtilities.invokeAndWait(() -> {});
-		assertFalse(button(plugin).isVisible());
 		assertNull(fights.getParent());
 		assertTrue(posted.isEmpty());
 	}

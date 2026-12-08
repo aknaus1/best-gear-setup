@@ -14,6 +14,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
+import com.bestgearsetup.account.BoostAccess;
 import com.bestgearsetup.calc.Outfit;
 import com.bestgearsetup.calc.Setup;
 import com.bestgearsetup.data.Combat;
@@ -496,7 +497,7 @@ public class BankViewTest
 	}
 
 	@Test
-	public void spareFoodsShareOneRowUnderTheBoosts() throws Exception
+	public void spareFoodsShareTheFoodBlock() throws Exception
 	{
 		Fixture bank = new Fixture(391, ItemID.SHARK, 11936, 7946);
 		bank.view.setSelection(setup(Slot.WEAPON, item(12926, 12924)), Collections.emptyList(), BankView::itemIds,
@@ -506,13 +507,68 @@ public class BankViewTest
 		// The manta rays take the first inventory slot.
 		assertEquals(243, bank.items[4].value("OriginalX"));
 		assertEquals(0, bank.items[4].value("OriginalY"));
-		// The gear extra has its row; the three other foods share the next, unlike potion types.
+		// The gear extra has its row; the three other foods share the next in the right-hand block, unlike potion types.
 		assertEquals(288, bank.items[1].value("OriginalY"));
 		for (int i = 0; i < 3; i++)
 		{
 			assertEquals(324, bank.items[5 + i].value("OriginalY"));
-			assertEquals(51 + 48 * i, bank.items[5 + i].value("OriginalX"));
+			assertEquals(243 + 48 * i, bank.items[5 + i].value("OriginalX"));
 		}
+	}
+
+	@Test
+	public void alternativesFillFourBlocksUnderTheLayout() throws Exception
+	{
+		// Items 4 to 6 are the trip's own; the rest are other doses, potions and foods the bank also holds.
+		Fixture bank = new Fixture(ItemID._4DOSE2ATTACK, ItemID._4DOSEPRAYERRESTORE, ItemID.SHARK,
+			ItemID._3DOSE2ATTACK, ItemID._2DOSE2COMBAT, ItemID._3DOSEPRAYERRESTORE, ItemID._4DOSE2RESTORE,
+			ItemID._3DOSE2RESTORE, ItemID._4DOSE2ANTIPOISON, ItemID._3DOSE2ANTIPOISON, ItemID.ANTIVENOM_4, 391, 7946);
+		Potion attack = new Potion();
+		attack.setId(ItemID._4DOSE2ATTACK);
+		List<Integer> restores = new ArrayList<>(BoostAccess.doseIds(ItemID._4DOSEPRAYERRESTORE));
+		restores.addAll(BoostAccess.doseIds(ItemID._4DOSE2RESTORE));
+		List<Integer> cures = new ArrayList<>(BoostAccess.doseIds(ItemID._4DOSE2ANTIPOISON));
+		cures.addAll(BoostAccess.doseIds(ItemID.ANTIVENOM_4));
+		bank.view.setSelection(setup(Slot.WEAPON, item(12926)), Collections.singletonList(attack), BankView::itemIds,
+			Arrays.asList(new Supplies.Supply("Prayer potion", restores, 1), new Supplies.Supply("Superantipoison", cures, 1),
+				new Supplies.Supply("Shark", Arrays.asList(ItemID.SHARK, 391, 7946), 2)));
+		assertTrue(bank.view.show());
+		// Boosts on the left of the first band, each potion on its own row; prayer restores on its right.
+		assertCell(bank, 7, 64);
+		assertCell(bank, 8, 72);
+		assertCell(bank, 9, 68);
+		assertCell(bank, 10, 76);
+		assertCell(bank, 11, 77);
+		// The second band starts under the taller block: cures on the left, other foods on the right.
+		assertCell(bank, 13, 80);
+		assertCell(bank, 14, 88);
+		assertCell(bank, 15, 84);
+		assertCell(bank, 16, 85);
+		assertEquals(12 * 36, bank.container.value("ScrollHeight"));
+	}
+
+	@Test
+	public void anExtensionsInventoryTakesItsSlotsAndRepeatsWhatIsCarriedTwice() throws Exception
+	{
+		Fixture bank = new Fixture(4151, ItemID.SHARK, 391);
+		bank.view.setSelection(setup(Slot.WEAPON, item(12926)), BankView::itemIds, Arrays.asList(
+			Arrays.asList(5, ItemID.SHARK, 391), List.of(), Arrays.asList(9, 1), Arrays.asList(5, ItemID.SHARK, 391),
+			Arrays.asList(0, 4151)));
+		assertTrue(bank.view.show());
+		// The shark in slot 0 and again, as a spare slot's copy, in slot 3; the whip in slot 4; the other food below.
+		assertCell(bank, 5, 4);
+		assertCell(bank, 4, 12);
+		assertCell(bank, 6, 68);
+		Widget copy = bank.spares[0].widget;
+		assertEquals(ItemID.SHARK, copy.getItemId());
+		assertEquals(51 + 7 * 48, copy.getOriginalX());
+		assertEquals(0, copy.getOriginalY());
+	}
+
+	private static void assertCell(Fixture bank, int item, int cell)
+	{
+		assertEquals("item " + item + " column", 51 + cell % 8 * 48, bank.items[item].value("OriginalX"));
+		assertEquals("item " + item + " row", cell / 8 * 36, bank.items[item].value("OriginalY"));
 	}
 
 	@Test

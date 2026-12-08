@@ -9,6 +9,31 @@ the Plugin Hub.
 
 ## 1.1.7 (in progress)
 
+- The monster search's matches and the Version picker's entries each show the monster's picture, drawn from the
+  game's own model. An extension's search items can name a monster for theirs, and an extension can ask for a
+  monster's picture (the "icon" message).
+- The monster search's matches open over the panel instead of pushing what is below them down.
+- Text boxes, drop-downs and number boxes have rounded corners and more room around their values; their outline
+  lights under the pointer, and the caret and selection follow the theme's accent. Tick boxes are rounded, with
+  the tick and a ticked box's outline in the accent.
+- Extensions are part of the panel instead of a page of their own: the extension offers an entry in the Version
+  picker of a searched target (first, and picked by default), its section shows in place of the result while
+  that entry is picked, and it can give the bank layout the items to show meanwhile. Its settings are one more
+  Assumptions card, after Trip, with no extra button. The account snapshot also names the searched target and
+  is sent again when a search starts or is cleared (see docs/mechanics.md). The bank layout it gives can carry
+  supplies (runes, potions, food), the status line and the Boss phase picker are hidden while its entry is
+  picked, and locks, exclusions, prayer and spell rules and owned marks changed in its section are stored as
+  those changed in a result are.
+- An extension can add search items of its own to the monster search (`targets` in its offer), found by name or
+  by initials. One picked shows
+  the extension's section in place of a result, and the account snapshot names it as the target.
+- The account snapshot also says whether the Slayer task setting puts the searched target on task, so an
+  extension needs no Slayer task setting of its own.
+- Bank layout: the alternatives under the layout sit in four blocks instead of full-width rows, in the same two
+  columns as the worn gear and the inventory above them: other boosts beside prayer restores, then cures and
+  antifires beside other foods.
+- An extension's bank layout names each inventory slot, so its switches sit where they are clicked, and what each
+  slot holds; this replaces the carried and supplies lists of its layout message.
 - Extensions: another plugin can show its panel in this side panel, with its own button and this panel's theme
   (applied again when it asks after a rebuild), and read the owned items a search in the current mode uses and
   the search settings, through plugin messages (see docs/mechanics.md).
