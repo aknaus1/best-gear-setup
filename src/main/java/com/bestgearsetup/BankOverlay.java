@@ -5,6 +5,7 @@ import com.bestgearsetup.ui.Tour;
 import java.awt.*;
 import java.util.*;
 import javax.inject.Inject;
+import lombok.RequiredArgsConstructor;
 import net.runelite.api.Client;
 import net.runelite.api.Point;
 import net.runelite.api.widgets.Widget;
@@ -18,6 +19,7 @@ import net.runelite.client.ui.overlay.tooltip.TooltipManager;
  * Outlines the selected setup's equipment and spell runes in the bank. Not over the equipment layout, which shows only
  * those items.
  */
+@RequiredArgsConstructor(onConstructor_ = @Inject)
 class BankOverlay extends WidgetItemOverlay
 {
 	private final BestGearSetupPlugin plugin;
@@ -27,16 +29,7 @@ class BankOverlay extends WidgetItemOverlay
 	private final Client client;
 	private final TooltipManager tooltips;
 
-	@Inject
-	BankOverlay(BestGearSetupPlugin plugin, Options config, ItemManager itemManager,
-		BankView bankView, Client client, TooltipManager tooltips)
 	{
-		this.plugin = plugin;
-		this.config = config;
-		this.itemManager = itemManager;
-		this.bankView = bankView;
-		this.client = client;
-		this.tooltips = tooltips;
 		showOnBank();
 	}
 

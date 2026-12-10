@@ -1,6 +1,7 @@
 package com.bestgearsetup.bank;
 
 import java.awt.Rectangle;
+import java.util.Arrays;
 import lombok.RequiredArgsConstructor;
 import net.runelite.api.*;
 import net.runelite.api.events.*;
@@ -123,17 +124,8 @@ public class BankButton
 	private boolean questHelperShown(Widget bank)
 	{
 		Widget[] children = bank.getChildren();
-		if (children != null)
-		{
-			for (Widget child : children)
-			{
-				if (child != null && "quest-helper".equals(child.getName()) && !child.isSelfHidden())
-				{
-					return true;
-				}
-			}
-		}
-		return false;
+		return children != null && Arrays.stream(children)
+			.anyMatch(child -> child != null && "quest-helper".equals(child.getName()) && !child.isSelfHidden());
 	}
 
 	private void place(int x)

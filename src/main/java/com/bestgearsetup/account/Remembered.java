@@ -1,6 +1,7 @@
 package com.bestgearsetup.account;
 
 import com.bestgearsetup.calc.Levels;
+import java.util.Arrays;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import lombok.Value;
@@ -59,19 +60,15 @@ public class Remembered
 		{
 			return null;
 		}
-		int[] v = new int[parts.length];
+		Remembered remembered;
 		try
 		{
-			for (int i = 0; i < parts.length; i++)
-			{
-				v[i] = Integer.parseInt(parts[i].trim());
-			}
+			remembered = of(Arrays.stream(parts).mapToInt(part -> Integer.parseInt(part.trim())).toArray());
 		}
 		catch (NumberFormatException e)
 		{
 			return null;
 		}
-		Remembered remembered = of(v);
 		return remembered.complete() ? remembered : null;
 	}
 }

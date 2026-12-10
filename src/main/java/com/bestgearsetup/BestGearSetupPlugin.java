@@ -338,8 +338,8 @@ public class BestGearSetupPlugin extends Plugin
 		// RuneLite stops plugins on the Swing thread: hand the hosted panel back, detached.
 		if (extensionId != null)
 		{
-			panel.host(null, null, null, List.of());
-			eventBus.post(new PluginMessage(extensionId, "unhosted", Map.of("version", 1)));
+			panel.host(null, null, null, List.of(), Map.of());
+			unhost();
 			extensionId = null;
 		}
 		accountReplies.clear();
@@ -949,37 +949,26 @@ public class BestGearSetupPlugin extends Plugin
 	public void onPluginMessage(PluginMessage message)
 	{
 		onExtensionMessage(message);
+		Map<String, Object> data = message.getData();
+		boolean ours = "bestgearsetup".equals(message.getNamespace());
 		if ("fieldguide".equals(message.getNamespace()) && "ready".equals(message.getName()))
 		{
 			askFieldGuideForShops();
-			return;
 		}
-		if ("bestgearsetup".equals(message.getNamespace()) && "shopAccess".equals(message.getName()))
+		else if (ours && "shopAccess".equals(message.getName()))
 		{
-			setFieldGuideShops(ShopStock.fromFieldGuide(message.getData()));
-			return;
+			setFieldGuideShops(ShopStock.fromFieldGuide(data));
 		}
-		if (!"bestgearsetup".equals(message.getNamespace()) || !"lookup".equals(message.getName()))
+		else if (ours && "lookup".equals(message.getName()) && data != null && data.get("npc") instanceof Integer
+			&& (data.get("name") == null || data.get("name") instanceof String)
+			&& (data.get("level") == null || data.get("level") instanceof Integer))
 		{
-			return;
+			int id = (Integer) data.get("npc");
+			int level = data.get("level") == null ? 0 : (Integer) data.get("level");
+			String name = (String) data.get("name");
+			// No live NPC: the search plans the fight, as for a monster searched in the panel.
+			clientThread.invoke(() -> lookupNpc(id, name, level, null));
 		}
-		Map<String, Object> data = message.getData();
-		if (data == null)
-		{
-			return;
-		}
-		Object npc = data.get("npc");
-		Object name = data.get("name");
-		Object level = data.get("level");
-		if (!(npc instanceof Integer) || (name != null && !(name instanceof String))
-			|| (level != null && !(level instanceof Integer)))
-		{
-			return;
-		}
-		int id = (Integer) npc;
-		int combatLevel = level == null ? 0 : (Integer) level;
-		// No live NPC: the search plans the fight, as for a monster searched in the panel.
-		clientThread.invoke(() -> lookupNpc(id, (String) name, combatLevel, null));
 	}
 
 	/**
@@ -1000,6 +989,7 @@ public class BestGearSetupPlugin extends Plugin
 	private void onExtensionMessage(PluginMessage message)
 	{
 		Map<String, Object> data = message.getData();
+		String name = message.getName();
 		if (!"bestgearsetup".equals(message.getNamespace()) || !Integer.valueOf(1).equals(data.get("version")))
 		{
 			return;
@@ -1009,16 +999,16 @@ public class BestGearSetupPlugin extends Plugin
 		Object body = data.get("component");
 		Object settings = data.get("settings");
 		Object reply = data.get("reply");
-		if ("account".equals(message.getName()) && reply instanceof String)
+		if ("account".equals(name) && reply instanceof String)
 		{
 			accountReplies.add((String) reply);
 			sendAccount(List.of((String) reply));
 		}
 		Object entry = data.get("entry");
-		Object worn = data.get("worn");
-		Object inventory = data.get("inventory");
 		Object key = data.get("key");
 		Object value = data.get("value");
+		List<Integer> worn = only(data.get("worn"), n -> n instanceof Integer);
+		Object inventory = data.get("inventory");
 		Object item = data.get("item");
 		onPanel(p ->
 		{
@@ -1027,42 +1017,44 @@ public class BestGearSetupPlugin extends Plugin
 				return;
 			}
 			// The hosted panel changed its components: theme them too.
-			if ("restyle".equals(message.getName()))
+			if ("restyle".equals(name))
 			{
 				p.restyleExtension();
 			}
-			if ("offer".equals(message.getName()))
+			if ("offer".equals(name))
 			{
 				p.offer(entry instanceof String ? (String) entry : null);
 			}
-			if ("icon".equals(message.getName()) && data.get("monster") instanceof String && data.get("to") instanceof Consumer)
+			if ("icon".equals(name) && data.get("monster") instanceof String && data.get("to") instanceof Consumer)
 			{
 				@SuppressWarnings("unchecked")
 				Consumer<Image> to = (Consumer<Image>) data.get("to");
 				p.picture((String) data.get("monster"), to);
 			}
-			if ("set".equals(message.getName()) && value instanceof String
-				&& List.of("locks", "excluded", "excludedPrayers", "blockedSpells", "forcedSpells").contains(key))
+			if ("set".equals(name) && value instanceof String
+				&& (List.of("locks", "excluded", "excludedPrayers", "blockedSpells", "forcedSpells").contains(key)
+				// Stored as the Assumptions checkbox stores it; its config change re-syncs the box and searches again.
+				|| "coxChallengeMode".equals(key) && List.of("true", "false").contains(value)))
 			{
 				setConfig((String) key, value);
 			}
-			if ("owned".equals(message.getName()) && item instanceof Integer)
+			if ("owned".equals(name) && item instanceof Integer)
 			{
 				setManualOwned((Integer) item, Boolean.TRUE.equals(data.get("owned")));
 			}
 			for (Slot slot : Slot.values())
 			{
-				if ("chooseLock".equals(message.getName()) && slot.name().equals(data.get("slot")))
+				if ("chooseLock".equals(name) && slot.name().equals(data.get("slot")))
 				{
 					p.showLockSearch(slot);
 				}
 			}
-			if ("layout".equals(message.getName()) && extensionShown && worn instanceof List && inventory instanceof List)
+			if ("layout".equals(name) && extensionShown && data.get("worn") instanceof List && inventory instanceof List)
 			{
 				Outfit outfit = new Outfit();
-				for (Object held : (List<?>) worn)
+				for (int held : worn)
 				{
-					Gear gear = held instanceof Integer ? gameData.findItem((Integer) held) : null;
+					Gear gear = gameData.findItem(held);
 					if (gear != null)
 					{
 						outfit.set(gear.getSlot(), gear);
@@ -1071,14 +1063,7 @@ public class BestGearSetupPlugin extends Plugin
 				List<List<Integer>> cells = new ArrayList<>();
 				for (Object cell : (List<?>) inventory)
 				{
-					List<Integer> ids = new ArrayList<>();
-					for (Object n : cell instanceof List ? (List<?>) cell : List.of())
-					{
-						if (n instanceof Integer)
-						{
-							ids.add((Integer) n);
-						}
-					}
+					List<Integer> ids = only(cell, n -> n instanceof Integer);
 					// A piece of gear brings its own variants.
 					Gear gear = ids.size() == 2 && ids.get(0) == 0 ? gameData.findItem(ids.get(1)) : null;
 					if (gear != null)
@@ -1091,7 +1076,7 @@ public class BestGearSetupPlugin extends Plugin
 				bank(new Setup(Combat.MELEE, outfit, Dps.ZERO, 0, 0, Set.of(), Set.of(), null, null), List.of(), List.of(), cells);
 			}
 		});
-		if (!"extension".equals(message.getName()) || !(id instanceof String) || !(title instanceof String)
+		if (!"extension".equals(name) || !(id instanceof String) || !(title instanceof String)
 			|| body != null && !(body instanceof JComponent && settings instanceof JComponent))
 		{
 			return;
@@ -1099,6 +1084,18 @@ public class BestGearSetupPlugin extends Plugin
 		if (body == null)
 		{
 			accountReplies.remove(id);
+		}
+		List<String> targets = only(body == null ? null : data.get("targets"), t -> t instanceof String);
+		Map<String, String> pictures = new HashMap<>();
+		if (body != null && data.get("icons") instanceof Map)
+		{
+			((Map<?, ?>) data.get("icons")).forEach((target, monster) ->
+			{
+				if (target instanceof String && monster instanceof String)
+				{
+					pictures.put((String) target, (String) monster);
+				}
+			});
 		}
 		onPanel(p ->
 		{
@@ -1108,35 +1105,37 @@ public class BestGearSetupPlugin extends Plugin
 			}
 			if (extensionId != null && !extensionId.equals(id))
 			{
-				eventBus.post(new PluginMessage(extensionId, "unhosted", Map.of("version", 1)));
+				unhost();
 			}
 			// Before hosting, so the extension rebuilds for its new place before the theme is applied.
 			if (body != null)
 			{
 				eventBus.post(new PluginMessage((String) id, "hosted", Map.of("version", 1)));
 			}
-			List<String> targets = new ArrayList<>();
-			for (Object target : body != null && data.get("targets") instanceof List ? (List<?>) data.get("targets") : List.of())
-			{
-				if (target instanceof String)
-				{
-					targets.add((String) target);
-				}
-			}
-			Map<String, String> pictures = new HashMap<>();
-			if (body != null && data.get("icons") instanceof Map)
-			{
-				((Map<?, ?>) data.get("icons")).forEach((target, monster) ->
-				{
-					if (target instanceof String && monster instanceof String)
-					{
-						pictures.put((String) target, (String) monster);
-					}
-				});
-			}
 			p.host((String) title, (JComponent) body, body == null ? null : (JComponent) settings, targets, pictures);
 			extensionId = body == null ? null : (String) id;
 		});
+	}
+
+	/** The list's items that pass the test (of their type), in order; none if it isn't a list. */
+	@SuppressWarnings("unchecked")
+	private static <T> List<T> only(Object list, Predicate<Object> test)
+	{
+		List<T> kept = new ArrayList<>();
+		for (Object item : list instanceof List ? (List<?>) list : List.of())
+		{
+			if (test.test(item))
+			{
+				kept.add((T) item);
+			}
+		}
+		return kept;
+	}
+
+	/** Tell the hosted extension its components were handed back. */
+	private void unhost()
+	{
+		eventBus.post(new PluginMessage(extensionId, "unhosted", Map.of("version", 1)));
 	}
 
 	/** Swing thread: the extension's Version entry was picked or left; the bank drops, or takes back, the result's setup. */
@@ -1349,12 +1348,10 @@ public class BestGearSetupPlugin extends Plugin
 			shopPrices = shops;
 			// Ownership is fixed for the whole search; later gear changes invalidate the results instead.
 			SearchMode mode = assumptions.mode();
-			OwnedItems.Snapshot ownership = ownedItems.capture(mode);
-			Set<Integer> owned = ownership.getIds();
-			Map<Integer, Long> quantities = ownership.getQuantities();
 			searchMode = mode;
-			searchOwned = owned;
-			searchQuantities = quantities;
+			OwnedItems.Snapshot ownership = ownedItems.capture(mode);
+			Set<Integer> owned = searchOwned = ownership.getIds();
+			Map<Integer, Long> quantities = searchQuantities = ownership.getQuantities();
 			observedQuantities = null;
 			searchAmmoCount = config.ammoCount();
 			// Rada's blessing 4 is an Elite diary reward, so owning it anywhere proves completion before the varbit
@@ -1387,11 +1384,8 @@ public class BestGearSetupPlugin extends Plugin
 	/** The logged-in account's base levels, or null when logged out. Client thread only. */
 	private Remembered readLevels()
 	{
-		if (client.getGameState() != GameState.LOGGED_IN)
-		{
-			return null;
-		}
-		return Remembered.of(Arrays.stream(Remembered.SKILLS).mapToInt(client::getRealSkillLevel).toArray());
+		return client.getGameState() != GameState.LOGGED_IN ? null
+			: Remembered.of(Arrays.stream(Remembered.SKILLS).mapToInt(client::getRealSkillLevel).toArray());
 	}
 
 	/** Persist the account's levels (null when logged out) for logged-out searches, once all have loaded and only when changed. */
@@ -1532,16 +1526,13 @@ public class BestGearSetupPlugin extends Plugin
 		{
 			for (Slot slot : Slot.values())
 			{
-				addBankHighlightItem(ids, setup.getLoadout().get(slot));
+				highlight(ids, setup.getLoadout().get(slot));
 			}
-			addBankHighlightItem(ids, setup.getLoadout().getLoadedAmmo());
+			highlight(ids, setup.getLoadout().getLoadedAmmo());
 			SpecialPlan special = setup.getSpecial();
 			if (special != null)
 			{
-				for (Gear item : Arrays.asList(special.getWeapon(), special.getOffhand(), special.getAmmo(), special.getLoadedAmmo()))
-				{
-					addBankHighlightItem(ids, item);
-				}
+				highlight(ids, special.getWeapon(), special.getOffhand(), special.getAmmo(), special.getLoadedAmmo());
 			}
 			List<Integer> runes = Runes.required(setup);
 			if (!runes.isEmpty())
@@ -1553,14 +1544,8 @@ public class BestGearSetupPlugin extends Plugin
 				ids.add(rune);
 				ids.addAll(Runes.substitutes(rune));
 			}
-			for (Potion potion : potions)
-			{
-				// Raid supplies are handed out inside the raid, never withdrawn.
-				if (!potion.isRaidSupply())
-				{
-					ids.addAll(BoostAccess.itemIds(potion));
-				}
-			}
+			// Raid supplies are handed out inside the raid, never withdrawn.
+			potions.stream().filter(potion -> !potion.isRaidSupply()).forEach(potion -> ids.addAll(BoostAccess.itemIds(potion)));
 			supplies.forEach(supply -> ids.addAll(supply.getIds()));
 			if (inventory != null)
 			{
@@ -1624,11 +1609,14 @@ public class BestGearSetupPlugin extends Plugin
 		lookupTarget = null;
 	}
 
-	private void addBankHighlightItem(Set<Integer> ids, Gear item)
+	private void highlight(Set<Integer> ids, Gear... items)
 	{
-		if (item != null)
+		for (Gear item : items)
 		{
-			ids.addAll(bankItemIds(item));
+			if (item != null)
+			{
+				ids.addAll(bankItemIds(item));
+			}
 		}
 	}
 
@@ -1675,17 +1663,14 @@ public class BestGearSetupPlugin extends Plugin
 	/** Updates one spell rule, moving it between the blocked and forced lists. */
 	public void setSpellRule(String name, SpellRule rule)
 	{
-		SpellFilter current = getSpellFilter();
-		SpellFilter changed = current.withRule(name, rule);
+		SpellFilter changed = getSpellFilter().withRule(name, rule);
 		String blocked = SpellFilter.format(changed.getBlocked());
 		String forced = SpellFilter.format(changed.getForced());
-		String storedBlocked = SpellFilter.format(SpellFilter.parse(config.blockedSpells(), "").getBlocked());
-		String storedForced = SpellFilter.format(SpellFilter.parse("", config.forcedSpells()).getForced());
-		if (!blocked.equals(storedBlocked))
+		if (!blocked.equals(SpellFilter.format(SpellFilter.parse(config.blockedSpells(), "").getBlocked())))
 		{
 			setConfig(Options.BLOCKED_SPELLS_KEY, blocked);
 		}
-		if (!forced.equals(storedForced))
+		if (!forced.equals(SpellFilter.format(SpellFilter.parse("", config.forcedSpells()).getForced())))
 		{
 			setConfig(Options.FORCED_SPELLS_KEY, forced);
 		}
@@ -1834,11 +1819,7 @@ public class BestGearSetupPlugin extends Plugin
 	/** Whether a plugin with this name is installed and on. */
 	public boolean pluginOn(String name)
 	{
-		if (pluginManager == null)
-		{
-			return false;
-		}
-		return pluginManager.getPlugins().stream()
+		return pluginManager != null && pluginManager.getPlugins().stream()
 			.anyMatch(plugin -> name.equals(plugin.getName()) && pluginManager.isPluginActive(plugin));
 	}
 

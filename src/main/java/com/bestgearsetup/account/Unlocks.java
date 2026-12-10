@@ -41,7 +41,7 @@ public final class Unlocks
 	private static Set<String> gated()
 	{
 		Set<String> gated = new TreeSet<>(FLAGS.values());
-		gated.addAll(Arrays.asList("piety", "chivalry"));
+		gated.addAll(List.of("piety", "chivalry"));
 		return Collections.unmodifiableSet(gated);
 	}
 
@@ -74,15 +74,8 @@ public final class Unlocks
 		{
 			return null;
 		}
-		Set<String> unlocked = new TreeSet<>();
-		for (String name : value.split(","))
-		{
-			String trimmed = name.trim().toLowerCase(Locale.ROOT);
-			if (GATED.contains(trimmed))
-			{
-				unlocked.add(trimmed);
-			}
-		}
+		Set<String> unlocked = excluded(value);
+		unlocked.retainAll(GATED);
 		return unlocked;
 	}
 

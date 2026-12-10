@@ -74,7 +74,7 @@ class SettingsPanel extends JPanel
 		JButton runeLite = new JButton("Open in RuneLite settings");
 		runeLite.setName("openRuneLiteSettings");
 		Controls.ghost(runeLite);
-		runeLite.setFont(runeLite.getFont().deriveFont(Collections.singletonMap(TextAttribute.UNDERLINE,
+		runeLite.setFont(runeLite.getFont().deriveFont(Map.of(TextAttribute.UNDERLINE,
 			TextAttribute.UNDERLINE_ON)));
 		Sidebar.hand(runeLite);
 		runeLite.setToolTipText("Same settings on RuneLite's config page, with reset");

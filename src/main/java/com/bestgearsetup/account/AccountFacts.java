@@ -3,7 +3,6 @@ package com.bestgearsetup.account;
 import com.bestgearsetup.Options;
 import com.bestgearsetup.data.Names;
 import com.google.gson.Gson;
-import com.google.gson.JsonElement;
 import java.util.*;
 import java.util.regex.Pattern;
 import lombok.AllArgsConstructor;
@@ -22,32 +21,39 @@ public final class AccountFacts
 	private static Map<String, List<String>> loadTargets()
 	{
 		Map<String, List<String>> targets = new HashMap<>();
-		for (Map.Entry<String, JsonElement> entry : Names.load("/com/bestgearsetup/slayer-targets.json").entrySet())
+		Names.load("/com/bestgearsetup/slayer-targets.json").entrySet().forEach(entry ->
 		{
 			List<String> aliases = new ArrayList<>();
-			for (JsonElement alias : entry.getValue().getAsJsonArray())
-			{
-				aliases.add(alias.getAsString());
-			}
+			entry.getValue().getAsJsonArray().forEach(alias -> aliases.add(alias.getAsString()));
 			targets.put(entry.getKey(), aliases);
-		}
+		});
 		return targets;
 	}
 
 	public static Boolean diary(Client client, ConfigManager manager)
 	{
 		String key = "detectedKandarinHard";
-		if (ready(client))
-		{
-			boolean complete = client.getVarbitValue(VarbitID.KANDARIN_DIARY_HARD_COMPLETE) == 1;
-			if (!String.valueOf(complete).equals(manager.getRSProfileConfiguration(Options.GROUP, key)))
-			{
-				manager.setRSProfileConfiguration(Options.GROUP, key, complete);
-			}
-			return complete;
-		}
-		String value = manager.getRSProfileConfiguration(Options.GROUP, key);
+		String value = ready(client) ? remember(manager, key,
+			String.valueOf(client.getVarbitValue(VarbitID.KANDARIN_DIARY_HARD_COMPLETE) == 1))
+			: manager.getRSProfileConfiguration(Options.GROUP, key);
 		return "true".equals(value) ? true : "false".equals(value) ? false : null;
+	}
+
+	/** Saves the value under this profile key unless it is already there, and returns it. */
+	private static String remember(ConfigManager manager, String key, String value)
+	{
+		if (!value.equals(manager.getRSProfileConfiguration(Options.GROUP, key)))
+		{
+			manager.setRSProfileConfiguration(Options.GROUP, key, value);
+		}
+		return value;
+	}
+
+	/** The first row whose column holds this value, or null. */
+	private static Integer row(Client client, int table, int column, int value)
+	{
+		List<Integer> rows = client.getDBRowsByValue(table, column, 0, value);
+		return rows.isEmpty() ? null : rows.get(0);
 	}
 
 	public static boolean ready(Client client)
@@ -59,55 +65,32 @@ public final class AccountFacts
 	public static TaskRecord task(Client client, ConfigManager manager, Gson gson)
 	{
 		String key = "detectedSlayerTask";
-		TaskRecord record = null;
-		if (ready(client))
-		{
-			int remaining = client.getVarpValue(VarPlayerID.SLAYER_COUNT);
-			if (remaining == 0) { record = new TaskRecord("", 0, false, null); }
-			else
-			{
-				try
-				{
-					int task = client.getVarpValue(VarPlayerID.SLAYER_TARGET);
-					int row;
-					if (task == 98)
-					{
-						List<Integer> rows = client.getDBRowsByValue(DBTableID.SlayerTaskSublist.ID,
-							DBTableID.SlayerTaskSublist.COL_TASK_SUBTABLE_ID, 0, client.getVarbitValue(VarbitID.SLAYER_TARGET_BOSSID));
-						if (rows.isEmpty()) { return null; }
-						row = (Integer) client.getDBTableField(rows.get(0), DBTableID.SlayerTaskSublist.COL_TASK, 0)[0];
-					}
-					else
-					{
-						List<Integer> rows = client.getDBRowsByValue(DBTableID.SlayerTask.ID, DBTableID.SlayerTask.COL_ID, 0, task);
-						if (rows.isEmpty()) { return null; }
-						row = rows.get(0);
-					}
-					String name = (String) client.getDBTableField(row, DBTableID.SlayerTask.COL_NAME_UPPERCASE, 0)[0];
-					int area = client.getVarpValue(VarPlayerID.SLAYER_AREA);
-					String location = null;
-					if (area > 0)
-					{
-						List<Integer> areas = client.getDBRowsByValue(DBTableID.SlayerArea.ID, DBTableID.SlayerArea.COL_AREA_ID, 0, area);
-						if (!areas.isEmpty())
-						{ location = (String) client.getDBTableField(areas.get(0), DBTableID.SlayerArea.COL_AREA_NAME_IN_HELPER, 0)[0]; }
-					}
-					record = new TaskRecord(name, remaining, area > 0, location);
-				}
-				catch (RuntimeException e) { return null; }
-			}
-			String json = gson.toJson(record);
-			if (!json.equals(manager.getRSProfileConfiguration(Options.GROUP, key)))
-			{
-				manager.setRSProfileConfiguration(Options.GROUP, key, json);
-			}
-		}
-		else
+		if (!ready(client))
 		{
 			String value = manager.getRSProfileConfiguration(Options.GROUP, key);
-			try { record = value == null ? null : gson.fromJson(value, TaskRecord.class); }
+			try { return value == null ? null : gson.fromJson(value, TaskRecord.class); }
 			catch (RuntimeException e) { return null; }
 		}
+		int remaining = client.getVarpValue(VarPlayerID.SLAYER_COUNT);
+		TaskRecord record = new TaskRecord("", 0, false, null);
+		if (remaining != 0)
+		{
+			try
+			{
+				int task = client.getVarpValue(VarPlayerID.SLAYER_TARGET);
+				Integer row = task == 98 ? row(client, DBTableID.SlayerTaskSublist.ID, DBTableID.SlayerTaskSublist.COL_TASK_SUBTABLE_ID,
+					client.getVarbitValue(VarbitID.SLAYER_TARGET_BOSSID)) : row(client, DBTableID.SlayerTask.ID, DBTableID.SlayerTask.COL_ID, task);
+				if (row == null) { return null; }
+				if (task == 98) { row = (Integer) client.getDBTableField(row, DBTableID.SlayerTaskSublist.COL_TASK, 0)[0]; }
+				String name = (String) client.getDBTableField(row, DBTableID.SlayerTask.COL_NAME_UPPERCASE, 0)[0];
+				int area = client.getVarpValue(VarPlayerID.SLAYER_AREA);
+				Integer areaRow = area > 0 ? row(client, DBTableID.SlayerArea.ID, DBTableID.SlayerArea.COL_AREA_ID, area) : null;
+				record = new TaskRecord(name, remaining, area > 0, areaRow == null ? null
+					: (String) client.getDBTableField(areaRow, DBTableID.SlayerArea.COL_AREA_NAME_IN_HELPER, 0)[0]);
+			}
+			catch (RuntimeException e) { return null; }
+		}
+		remember(manager, key, gson.toJson(record));
 		return record;
 	}
 
@@ -163,14 +146,8 @@ public final class AccountFacts
 	/** Dungeon regions from RuneLite's Discord area catalog; all dungeon floors are included. */
 	static boolean inKaruulm(WorldPoint location)
 	{
-		if (location == null) { return false; }
-		switch (location.getRegionID())
-		{
-			case 5280: case 5279: case 5023: case 5535: case 5022: case 4766:
-			case 4510: case 4511: case 4767: case 4768: case 4512:
-				return true;
-			default: return false;
-		}
+		return location != null && Set.of(5280, 5279, 5023, 5535, 5022, 4766, 4510, 4511, 4767, 4768, 4512)
+			.contains(location.getRegionID());
 	}
 
 	/** A visible target determines its location; otherwise a matching Konar assignment guides planning. */

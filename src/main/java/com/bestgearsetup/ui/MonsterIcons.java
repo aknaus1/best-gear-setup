@@ -1,29 +1,16 @@
 package com.bestgearsetup.ui;
 
 import com.bestgearsetup.data.Summary;
-import java.awt.Color;
-import java.awt.Graphics2D;
-import java.awt.Image;
-import java.awt.RenderingHints;
+import java.awt.*;
 import java.awt.geom.Path2D;
 import java.awt.image.BufferedImage;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
+import java.util.*;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javax.swing.SwingUtilities;
 import lombok.extern.slf4j.Slf4j;
-import net.runelite.api.Client;
-import net.runelite.api.GameState;
-import net.runelite.api.Model;
-import net.runelite.api.ModelData;
-import net.runelite.api.NPCComposition;
+import net.runelite.api.*;
 import net.runelite.client.callback.ClientThread;
 
 /**
@@ -51,14 +38,7 @@ public final class MonsterIcons
 	private final Client client;
 	private final ClientThread clientThread;
 	/** EDT: drawn pictures by NPC id, least recent first. */
-	private final Map<Integer, BufferedImage> drawn = new LinkedHashMap<Integer, BufferedImage>(64, 0.75f, true)
-	{
-		@Override
-		protected boolean removeEldestEntry(Map.Entry<Integer, BufferedImage> eldest)
-		{
-			return size() > KEPT;
-		}
-	};
+	private final Map<Integer, BufferedImage> drawn = new LinkedHashMap<>(64, 0.75f, true);
 	/** EDT: what to run once an id's picture is drawn. */
 	private final Map<Integer, Set<Runnable>> waiting = new HashMap<>();
 	/** An id, then the tries it has left. */
@@ -160,6 +140,10 @@ public final class MonsterIcons
 			if (image != null)
 			{
 				drawn.put(id, image);
+				if (drawn.size() > KEPT)
+				{
+					drawn.remove(drawn.keySet().iterator().next());
+				}
 			}
 			if (image != null && image != NONE && ready != null)
 			{
@@ -312,26 +296,20 @@ public final class MonsterIcons
 		double top = (height - (maxY - minY) * scale) / 2 - minY * scale;
 
 		// Far faces first, so nearer ones cover them.
-		Integer[] order = shown.toArray(new Integer[0]);
-		double[] depth = new double[faces];
-		for (int f : order)
-		{
-			depth[f] = z[a[f]] + z[b[f]] + z[c[f]];
-		}
-		Arrays.sort(order, (p, q) -> Double.compare(depth[q], depth[p]));
+		shown.sort(Comparator.comparingDouble((Integer f) -> z[a[f]] + z[b[f]] + z[c[f]]).reversed());
 
 		BufferedImage big = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
 		Graphics2D g = big.createGraphics();
 		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 		Path2D.Double triangle = new Path2D.Double();
-		for (int f : order)
+		for (int f : shown)
 		{
 			boolean textured = textures != null && textures[f] != -1;
 			// A textured face's lit colour is its lightness alone: drawn as a grey of that lightness.
 			int rgb = textured ? rgb(Math.max(0, Math.min(127, c1[f])))
 				: c3[f] == -1 ? rgb(c1[f]) : average(rgb(c1[f]), rgb(c2[f]), rgb(c3[f]));
 			int opacity = alpha == null ? 255 : 255 - (alpha[f] & 0xFF);
-			g.setColor(new Color(rgb >> 16 & 0xFF, rgb >> 8 & 0xFF, rgb & 0xFF, opacity));
+			g.setColor(new Color(opacity << 24 | rgb, true));
 			triangle.reset();
 			triangle.moveTo(left + x[a[f]] * scale, top + y[a[f]] * scale);
 			triangle.lineTo(left + x[b[f]] * scale, top + y[b[f]] * scale);
@@ -371,9 +349,11 @@ public final class MonsterIcons
 
 	private static int average(int x, int y, int z)
 	{
-		int r = ((x >> 16 & 0xFF) + (y >> 16 & 0xFF) + (z >> 16 & 0xFF)) / 3;
-		int g = ((x >> 8 & 0xFF) + (y >> 8 & 0xFF) + (z >> 8 & 0xFF)) / 3;
-		int b = ((x & 0xFF) + (y & 0xFF) + (z & 0xFF)) / 3;
-		return r << 16 | g << 8 | b;
+		int mean = 0;
+		for (int shift = 0; shift < 24; shift += 8)
+		{
+			mean |= ((x >> shift & 0xFF) + (y >> shift & 0xFF) + (z >> shift & 0xFF)) / 3 << shift;
+		}
+		return mean;
 	}
 }

@@ -3,7 +3,7 @@ package com.bestgearsetup.ui;
 import com.bestgearsetup.*;
 import java.awt.*;
 import java.util.*;
-import java.util.function.Function;
+import java.util.function.*;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import net.runelite.client.config.*;
@@ -30,6 +30,9 @@ final class SettingRows
 	private final Runnable onChange;
 	private final Map<String, Function<Options, Object>> settings = new LinkedHashMap<>();
 	private final Map<String, JComponent> controls = new HashMap<>();
+	/** Each control's shown value, and how it shows a saved one. */
+	private final Map<String, Supplier<Object>> reads = new HashMap<>();
+	private final Map<String, Consumer<Object>> shows = new HashMap<>();
 	/** Each dimmed row's own hover, to put back when it applies again. */
 	private final Map<String, String> tips = new HashMap<>();
 	private final Map<String, JPanel> rows = new HashMap<>();
@@ -42,10 +45,7 @@ final class SettingRows
 		this.config = config;
 		this.spinnerColumns = spinnerColumns;
 		this.onChange = onChange;
-		for (ConfigItemDescriptor descriptor : items)
-		{
-			descriptors.put(descriptor.key(), descriptor);
-		}
+		items.forEach(descriptor -> descriptors.put(descriptor.key(), descriptor));
 	}
 
 	/** Build the row editing this setting, named {@code key + "Row"}; its control is named after the key. */
@@ -61,11 +61,15 @@ final class SettingRows
 		Object type = descriptor.getType();
 		JComponent control;
 		JPanel row;
+		Supplier<Object> read;
+		Consumer<Object> show;
 		if (type == boolean.class)
 		{
 			JCheckBox box = new JCheckBox(item.name());
 			Sidebar.smallCheckBox(box);
 			box.addActionListener(e -> save(item, box.isSelected()));
+			read = box::isSelected;
+			show = value -> box.setSelected((boolean) value);
 			control = box;
 			row = Sidebar.left(box);
 			row.setOpaque(false);
@@ -75,6 +79,8 @@ final class SettingRows
 			JComboBox<Object> choice = new JComboBox<>(((Class<?>) type).getEnumConstants());
 			Controls.field(choice);
 			choice.addActionListener(e -> save(item, choice.getSelectedItem()));
+			read = choice::getSelectedItem;
+			show = choice::setSelectedItem;
 			control = choice;
 			row = captioned(item, choice);
 		}
@@ -82,14 +88,15 @@ final class SettingRows
 		{
 			JTextField field = new JTextField();
 			Controls.field(field);
-			Runnable commit = () ->
+			Sidebar.onCommit(field, () ->
 			{
 				if (!field.getText().equals(getter.apply(config)))
 				{
 					save(item, field.getText());
 				}
-			};
-			Sidebar.onCommit(field, commit);
+			});
+			read = field::getText;
+			show = value -> field.setText((String) value);
 			control = field;
 			row = captioned(item, field);
 		}
@@ -100,6 +107,8 @@ final class SettingRows
 			swatch.setFont(FontManager.getRunescapeSmallFont());
 			swatch.addActionListener(e -> plugin.pickColor(swatch, swatch.getColor(), item.name(),
 				color -> showColor(swatch, color), color -> save(item, color)));
+			read = swatch::getColor;
+			show = value -> showColor(swatch, (Color) value);
 			control = swatch;
 			row = inline(item, descriptor, swatch);
 		}
@@ -116,6 +125,8 @@ final class SettingRows
 			Controls.field(spinner);
 			spinner.addChangeListener(e -> save(item, decimal ? spinner.getValue()
 				: (Object) ((Number) spinner.getValue()).intValue()));
+			read = spinner::getValue;
+			show = spinner::setValue;
 			control = spinner;
 			row = inline(item, descriptor, spinner);
 		}
@@ -124,6 +135,8 @@ final class SettingRows
 		row.setName(key + "Row");
 		settings.put(key, getter);
 		controls.put(key, control);
+		reads.put(key, read);
+		shows.put(key, show);
 		rows.put(key, row);
 		return row;
 	}
@@ -171,15 +184,9 @@ final class SettingRows
 	 */
 	int changed(Container within)
 	{
-		int count = 0;
-		for (Map.Entry<String, Function<Options, Object>> entry : settings.entrySet())
-		{
-			JComponent control = control(entry.getKey());
-			JPanel row = rows.get(entry.getKey());
-			count += row.isVisible() && control.isEnabled() && SwingUtilities.isDescendingFrom(row, within)
-				&& !Objects.equals(shown(control), entry.getValue().apply(DEFAULTS)) ? 1 : 0;
-		}
-		return count;
+		return (int) settings.keySet().stream().filter(key -> rows.get(key).isVisible() && control(key).isEnabled()
+			&& SwingUtilities.isDescendingFrom(rows.get(key), within)
+			&& !Objects.equals(reads.get(key).get(), settings.get(key).apply(DEFAULTS))).count();
 	}
 
 	/** The saved values under {@code within} that differ from their defaults, whatever the target shows or forces. */
@@ -197,46 +204,13 @@ final class SettingRows
 		return Integer.toString(changed.hashCode(), 36);
 	}
 
-	private static Object shown(JComponent control)
-	{
-		return control instanceof JCheckBox ? (Object) ((JCheckBox) control).isSelected()
-			: control instanceof JComboBox ? ((JComboBox<?>) control).getSelectedItem()
-			: control instanceof JTextField ? ((JTextField) control).getText()
-			: control instanceof ColorJButton ? ((ColorJButton) control).getColor()
-			: ((JSpinner) control).getValue();
-	}
-
 	/** Show the saved values without saving them again. */
 	void refresh()
 	{
 		syncing = true;
 		try
 		{
-			for (Map.Entry<String, Function<Options, Object>> entry : settings.entrySet())
-			{
-				Object value = entry.getValue().apply(config);
-				JComponent control = control(entry.getKey());
-				if (control instanceof JCheckBox)
-				{
-					((JCheckBox) control).setSelected((boolean) value);
-				}
-				else if (control instanceof JComboBox)
-				{
-					((JComboBox<?>) control).setSelectedItem(value);
-				}
-				else if (control instanceof JTextField)
-				{
-					((JTextField) control).setText((String) value);
-				}
-				else if (control instanceof ColorJButton)
-				{
-					showColor((ColorJButton) control, (Color) value);
-				}
-				else
-				{
-					((JSpinner) control).setValue(value);
-				}
-			}
+			settings.forEach((key, getter) -> shows.get(key).accept(getter.apply(config)));
 		}
 		finally
 		{

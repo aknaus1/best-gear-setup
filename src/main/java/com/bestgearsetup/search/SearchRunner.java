@@ -150,7 +150,7 @@ public class SearchRunner
 				return;
 			}
 			progress.complete();
-			if (generation != searchGeneration.get())
+			if (cancelled.getAsBoolean())
 			{
 				return;
 			}
@@ -400,7 +400,7 @@ public class SearchRunner
 			.build();
 	}
 
-	private Scaling.Settings raidSettings(Levels levels, int mining, Options config)
+	private static Scaling.Settings raidSettings(Levels levels, int mining, Options config)
 	{
 		return Scaling.Settings.builder()
 			.partySize(config.raidPartySize())
@@ -432,29 +432,23 @@ public class SearchRunner
 	/** The party scaling a raid target was searched with, such as "ToB party: 3 (live)"; null outside raids. */
 	static String raidScaling(Monster target, Scaling.Settings raid, boolean live)
 	{
-		String scaling;
 		int party = raid.getPartySize();
+		String end = live ? " (live)" : " (Fight settings)";
 		switch (Scaling.raid(target))
 		{
 			case COX:
-				scaling = "CoX party: " + party + (raid.isCoxChallengeMode() ? ", Challenge Mode" : "");
-				break;
+				return "CoX party: " + party + (raid.isCoxChallengeMode() ? ", Challenge Mode" : "") + end;
 			case TOB:
-				scaling = "ToB party: " + party;
-				break;
+				return "ToB party: " + party + end;
 			case TOB_ENTRY:
-				scaling = "ToB entry party: " + party;
-				break;
+				return "ToB entry party: " + party + end;
 			case TOA:
-				scaling = "ToA party: " + party + ", raid level " + raid.getToaRaidLevel();
-				break;
+				return "ToA party: " + party + ", raid level " + raid.getToaRaidLevel() + end;
 			case TFA:
-				scaling = "TFA party: " + party + (party < 2 ? " (scaled as 2)" : "");
-				break;
+				return "TFA party: " + party + (party < 2 ? " (scaled as 2)" : "") + end;
 			default:
 				return null;
 		}
-		return scaling + (live ? " (live)" : " (Fight settings)");
 	}
 
 	/** Adds a note that applies; null means it doesn't. */

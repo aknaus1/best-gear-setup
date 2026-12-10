@@ -9,10 +9,15 @@ the Plugin Hub.
 
 ## 1.1.7 (in progress)
 
+- Code size cuts with no visible change (about -1.3k tokens): shared helpers in the side panel, the account
+  facts, owned items and setting rows, Lombok constructors for the highlight overlays, and simpler loops.
+- An extension can set CoX Challenge Mode through the "set" message (`coxChallengeMode`, "true" or "false"); the
+  mechanics notes also list the extension message's `icons` key.
+- CI checks the comment-free source size against the Plugin Hub's 200k-token cap: it fails over the cap without
+  indentation, and warns within 10% of it or when over it counting indentation.
 - Fixed a stutter when a search starts, most noticeable when picking up or dropping an item re-ran it mid-fight:
   the Grand Exchange prices are read on the game's thread once every few minutes instead of for every search
   (twice with No GE). A debug log line says how long each search's snapshot held that thread.
-
 - The monster search's matches and the Version picker's entries each show the monster's picture, drawn from the
   game's own model. An extension's search items can name a monster for theirs, and an extension can ask for a
   monster's picture (the "icon" message).

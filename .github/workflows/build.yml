@@ -46,6 +46,9 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s tools -p "test_*.py"
+      # The Plugin Hub's automatic review needs under 200k tokens of comment-free src/main code.
+      - name: Check the source size
+        run: python .github/scripts/check_source_size.py
 
   plugin-hub:
     name: Plugin Hub standard build
