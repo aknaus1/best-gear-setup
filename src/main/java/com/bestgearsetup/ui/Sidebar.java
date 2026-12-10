@@ -85,6 +85,10 @@ public class Sidebar extends PluginPanel
 	private final JPanel cards = darkPanel(views);
 	/** The Getting started tour, over the views. */
 	final Tour tour;
+	/** The popup about the Fights plugin, over the whole panel; see {@link #offerFights}. */
+	final FightsNotice fightsNotice;
+	/** Whether the notice had its turn since the player logged in. */
+	private boolean fightsOffered;
 	final JPanel resultsPanel = new JPanel();
 	private final ConstraintsPanel constraints;
 	private final FightOptionsPanel fightOptions;
@@ -178,7 +182,11 @@ public class Sidebar extends PluginPanel
 		});
 		JLayer<JPanel> layer = new JLayer<>(cards);
 		layer.setGlassPane(tour);
-		add(layer);
+		fightsNotice = new FightsNotice(() -> plugin.setConfig(Options.FIGHTS_NOTICE_KEY, true), skillIconManager);
+		JLayer<JLayer<JPanel>> top = new JLayer<>(layer);
+		top.setGlassPane(fightsNotice);
+		fightsNotice.setVisible(false);
+		add(top);
 
 		ButtonGroup filterGroup = new ButtonGroup();
 		for (JToggleButton button : new JToggleButton[]{bossesButton, allButton})
@@ -693,6 +701,33 @@ public class Sidebar extends PluginPanel
 		editorOrigin = gearButton;
 		openEditor("gear");
 		constraints.startLockSearch(slot);
+	}
+
+	/** RuneLite opened this panel. */
+	@Override
+	public void onActivate()
+	{
+		offerFights(plugin.loggedIn());
+	}
+
+	/**
+	 * The panel is in use: show the Fights popup the first time since {@code loggedIn}, unless that plugin is
+	 * installed or the popup was turned off. A login that finds the tour open passes it over, so it never comes up
+	 * later mid-use; logging out or installing that plugin takes it down.
+	 */
+	public void offerFights(boolean loggedIn)
+	{
+		boolean wanted = loggedIn && !plugin.pluginInstalled("Best Gear Setup: Fights");
+		if (!loggedIn) { fightsOffered = false; }
+		if (!wanted)
+		{
+			fightsNotice.setShown(false);
+		}
+		else if (!fightsOffered)
+		{
+			fightsOffered = true;
+			fightsNotice.setShown(!tour.isVisible() && !plugin.flag(Options.FIGHTS_NOTICE_KEY));
+		}
 	}
 
 	/** Start the Getting started tour, or end it; ending it marks it seen, so it never starts itself again. */

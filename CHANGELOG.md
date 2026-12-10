@@ -7,6 +7,10 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Side panel: a popup about the Best Gear Setup: Fights plugin, the first time the panel is open after each login
+  while that plugin isn't installed. It follows the theme, and closing it (the close button, *Got it* or a click
+  outside it) hides it until the next login; *Don't show again* turns it off for good.
+
 ## 1.1.7 (in progress)
 
 - Code size cuts with no visible change (about -1.3k tokens): shared helpers in the side panel, the account

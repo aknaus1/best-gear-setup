@@ -103,7 +103,7 @@ The main test classes by feature:
 - **Live fight:** `LiveSpecsTest`, `LiveRaidTest`, `ActiveEncounterTest`.
 - **Supplies:** `SuppliesTest`, `RunesTest`, `GodWarsProtectionTest`.
 - **Bank and overlays:** `BankViewTest`, `BankHighlightTest`.
-- **Panel:** `ResultViewTest`, `SidebarLayoutTest`, `SettingsPanelTest`, `LockSearchTest`, `MonsterSearchTest`,
+- **Panel:** `ResultViewTest`, `SidebarLayoutTest`, `SettingsPanelTest`, `LockSearchTest`, `FightsNoticeTest`, `MonsterSearchTest`,
   `HoverTextLengthTest`, `ThemeTest`, `ExtensionHostTest`.
 - **Settings:** `AssumptionsTest`, `SettingsMetadataTest`, `PreferenceMigrationTest`.
 - **Repository checks:** `LayeringTest`, `DistributionNoticesTest`.
