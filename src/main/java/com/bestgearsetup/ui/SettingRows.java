@@ -247,7 +247,7 @@ final class SettingRows
 	/** A label beside a compact control such as a spinner or color swatch. */
 	private static JPanel inline(ConfigItem item, ConfigItemDescriptor descriptor, JComponent control)
 	{
-		JPanel row = Sidebar.clearPanel(new BorderLayout(4, 0));
+		JPanel row = Sidebar.clearPanel(new BorderLayout(2, 0));
 		Units units = descriptor.getUnits();
 		JLabel label = Sidebar.small(units == null ? item.name() : item.name() + " (" + units.value().trim() + ")", Color.WHITE);
 		label.setLabelFor(control);

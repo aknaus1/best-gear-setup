@@ -10,6 +10,16 @@ public class AccountFactsTest
 	private static Boolean match(String task, String npc)
 	{ return AccountFacts.matches(new AccountFacts.TaskRecord(task, 35, false, null), npc, null); }
 
+	/** Logged out on a profile that never read the diary, it is unknown: null, without throwing. */
+	@Test public void anUnreadDiaryIsUnknown()
+	{
+		net.runelite.api.Client client = org.mockito.Mockito.mock(net.runelite.api.Client.class);
+		net.runelite.client.config.ConfigManager manager = org.mockito.Mockito.mock(net.runelite.client.config.ConfigManager.class);
+		assertNull(AccountFacts.diary(client, manager));
+		org.mockito.Mockito.when(manager.getRSProfileConfiguration(com.bestgearsetup.Options.GROUP, "detectedKandarinHard")).thenReturn("true");
+		assertEquals(true, AccountFacts.diary(client, manager));
+	}
+
 	@Test public void taskMatchesAliasesAndVariantsInsteadOfAllTargets()
 	{
 		assertEquals(true, match("Blue dragons", "Vorkath"));

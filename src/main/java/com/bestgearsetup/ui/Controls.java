@@ -1272,6 +1272,43 @@ final class Controls
 		}
 	}
 
+	/** A step's number in a disc of the theme's accent. */
+	static final class Step implements Icon
+	{
+		private final String number;
+
+		Step(int number)
+		{
+			this.number = String.valueOf(number);
+		}
+
+		@Override
+		public void paintIcon(Component c, Graphics g, int x, int y)
+		{
+			Graphics2D g2 = (Graphics2D) g.create();
+			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+			g2.setColor(Theme.color("accent"));
+			g2.fillOval(x, y, 15, 15);
+			g2.setColor(Theme.color("primaryText"));
+			g2.setFont(FontManager.getRunescapeSmallFont());
+			FontMetrics metrics = g2.getFontMetrics();
+			g2.drawString(number, x + (16 - metrics.stringWidth(number)) / 2, y + (15 - metrics.getHeight()) / 2 + metrics.getAscent());
+			g2.dispose();
+		}
+
+		@Override
+		public int getIconWidth()
+		{
+			return 15;
+		}
+
+		@Override
+		public int getIconHeight()
+		{
+			return 15;
+		}
+	}
+
 	/** A small chevron or close cross, drawn because the RuneScape font has no arrow glyphs and a thin ×. */
 	@RequiredArgsConstructor
 	static final class Chevron implements Icon
