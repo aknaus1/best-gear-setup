@@ -47,6 +47,8 @@ class ResultView extends JPanel
 		Style.Type.SLASH, ItemID.WHITE_SCIMITAR, Style.Type.CRUSH, ItemID.WHITE_WARHAMMER, Style.Type.ATLATL, ItemID.ECLIPSE_ATLATL);
 
 	private static final int TAB_SIZE = 32;
+	/** The most style tabs that fit across the panel. */
+	private static final int TABS_PER_ROW = 6;
 	/** Swaps shown for a slot: the best items for it, and the most a search lists. */
 	private static final int SWAPS = 4;
 	private static final int SEARCHED_SWAPS = 10;
@@ -65,7 +67,7 @@ class ResultView extends JPanel
 	private final SearchResults results;
 	/** Result tabs, highest DPS first. */
 	private final List<Style.Type> tabOrder = new ArrayList<>();
-	private final JPanel tabs = darkPanel(new GridLayout(0, 5, 2, 2));
+	private final JPanel tabs = darkPanel(new GridLayout(0, TABS_PER_ROW, 2, 2));
 	private final JPanel body = new JPanel();
 
 	private Style.Type selectedType;
@@ -311,6 +313,9 @@ class ResultView extends JPanel
 	private void rebuildTabs()
 	{
 		tabs.removeAll();
+		// Even rows: seven styles show as four and three, never six and a stray one.
+		int rows = (tabOrder.size() + TABS_PER_ROW - 1) / TABS_PER_ROW;
+		((GridLayout) tabs.getLayout()).setColumns(Math.max(1, (tabOrder.size() + rows - 1) / Math.max(1, rows)));
 		for (Style.Type type : tabOrder)
 		{
 			tabs.add(new StyleTab(type, results.getByType().get(type).get(0), type == selectedType));

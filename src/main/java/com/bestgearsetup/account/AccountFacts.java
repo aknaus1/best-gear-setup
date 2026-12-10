@@ -36,7 +36,8 @@ public final class AccountFacts
 		String value = ready(client) ? remember(manager, key,
 			String.valueOf(client.getVarbitValue(VarbitID.KANDARIN_DIARY_HARD_COMPLETE) == 1))
 			: manager.getRSProfileConfiguration(Options.GROUP, key);
-		return "true".equals(value) ? true : "false".equals(value) ? false : null;
+		// Boxed on both sides: a bare true or false here would unbox the unknown null and throw.
+		return "true".equals(value) ? Boolean.TRUE : "false".equals(value) ? Boolean.FALSE : null;
 	}
 
 	/** Saves the value under this profile key unless it is already there, and returns it. */

@@ -210,6 +210,8 @@ public class SidebarLayoutTest
 				Sidebar panel = new Sidebar(plugin, new Options() {}, null, null, null);
 				panel.modeBox.setSelectedItem(com.bestgearsetup.calc.SearchMode.BUDGET);
 				panel.applyTheme();
+				// The target's card, which holds the Wiki link, shows once something is targeted.
+				named(panel, "target").setVisible(true);
 				panel.setSize(225, 600);
 				for (int pass = 0; pass < 3; pass++) { layout(panel); }
 				String[][] buttons = {{"findButton", "searchLabel"}, {"clearSearch", "clearLabel"},

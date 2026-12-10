@@ -101,8 +101,16 @@ public class MonsterSearchTest
 		SwingUtilities.invokeAndWait(() ->
 		{
 			Sidebar panel = new Sidebar(plugin, new Options() {}, null, null, null);
+			assertFalse("nothing to start on until the data is loaded", panel.startCard.isVisible());
 			panel.onDataLoaded(data);
+			assertTrue("the start card stands in for results", panel.startCard.isVisible());
+			assertFalse(Sidebar.named(panel, "target").isVisible());
 			panel.selectMonster(target, false);
+			assertFalse("a target takes the start card's place", panel.startCard.isVisible());
+			assertTrue(Sidebar.named(panel, "target").isVisible());
+			panel.onDataLoaded(data);
+			assertTrue("a data reload keeps the target", Sidebar.named(panel, "target").isVisible());
+			assertFalse(panel.startCard.isVisible());
 			JPanel results = panel.resultsPanel;
 			results.add(new javax.swing.JLabel("Previous setup"));
 			panel.clearSearch();
@@ -112,6 +120,8 @@ public class MonsterSearchTest
 			assertEquals(null, panel.selected);
 			assertFalse(((javax.swing.JButton) panel.findButton).isEnabled());
 			assertFalse(((javax.swing.JButton) panel.wikiButton).isEnabled());
+			assertTrue("clearing brings the start card back", panel.startCard.isVisible());
+			assertFalse(Sidebar.named(panel, "target").isVisible());
 			panel.selectMonster(target, true);
 			assertTrue(((javax.swing.JButton) panel.findButton).isEnabled());
 			assertEquals(Collections.singletonList(target), searched);

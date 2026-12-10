@@ -50,6 +50,15 @@ public class Sidebar extends PluginPanel
 	final JComboBox<Phase> phaseBox = new JComboBox<>();
 	final JPanel phaseRow = darkPanel(new BorderLayout(0, 2));
 	private final JLabel monsterLabel = small("", Color.WHITE);
+	private final JLabel monsterLevel = small("", ColorScheme.LIGHT_GRAY_COLOR);
+	private final JLabel monsterPicture = new JLabel();
+	/**
+	 * The target's card: its name and level beside the Wiki link, with its picture unless the Version picker shows
+	 * it. Hidden until something is targeted.
+	 */
+	private final JPanel targetRow = darkPanel(new BorderLayout());
+	/** What to do first, in place of results while nothing is targeted. */
+	final JPanel startCard = darkPanel(new BorderLayout());
 	final JButton wikiButton = new JButton("Wiki");
 	final JComboBox<SearchMode> modeBox = new JComboBox<>(SearchMode.values());
 	final JTextField budgetField = new JTextField();
@@ -284,8 +293,13 @@ public class Sidebar extends PluginPanel
 		});
 		content.add(spacer(6));
 
-		JPanel targetRow = darkPanel(new BorderLayout(2, 0));
-		targetRow.add(monsterLabel);
+		JPanel target = framed(new BorderLayout(6, 0));
+		target.setBorder(new EmptyBorder(4, 6, 4, 4));
+		JPanel names = clearPanel(new GridLayout(0, 1));
+		names.add(monsterLabel);
+		names.add(monsterLevel);
+		target.add(names);
+		target.add(monsterPicture, BorderLayout.WEST);
 		wikiButton.setEnabled(false);
 		wikiButton.setFocusable(false);
 		wikiButton.setToolTipText("Select a monster to open its Wiki page");
@@ -304,9 +318,13 @@ public class Sidebar extends PluginPanel
 		});
 		wiki(wikiButton);
 		label(wikiButton, "wikiLabel");
-		targetRow.add(wikiButton, BorderLayout.EAST);
-		content.add(left(targetRow));
-		content.add(spacer(6));
+		target.add(wikiButton, BorderLayout.EAST);
+		targetRow.setName("target");
+		targetRow.setAlignmentX(LEFT_ALIGNMENT);
+		targetRow.setBorder(new EmptyBorder(0, 0, 6, 0));
+		targetRow.add(target);
+		targetRow.setVisible(false);
+		content.add(targetRow);
 
 		JPanel settings = new JPanel();
 		column(settings);
@@ -425,6 +443,8 @@ public class Sidebar extends PluginPanel
 		content.add(progressRow);
 		content.add(spacer(6));
 
+		buildStartCard();
+		content.add(startCard);
 		resultsPanel.setName("results");
 		column(resultsPanel);
 		content.add(left(resultsPanel));
@@ -756,8 +776,89 @@ public class Sidebar extends PluginPanel
 		constraints.refresh();
 		if (first)
 		{
-			setStatus("Search for a monster, or right-click one in game and pick <b>Best setup</b>.");
+			setStatus("");
 		}
+		startCard.setVisible(!targetRow.isVisible());
+	}
+
+	/** A panel in the theme's card frame, quieter than a box: the card's fill and rim. */
+	private static JPanel framed(LayoutManager layout)
+	{
+		JPanel panel = new JPanel(layout)
+		{
+			@Override
+			protected void paintComponent(Graphics g)
+			{
+				Controls.paintFrame(g, getWidth(), getHeight(), Theme.color("card"), Theme.color("cardRim"));
+			}
+		};
+		panel.setOpaque(false);
+		return panel;
+	}
+
+	/** The start card: the plugin's icon, what it finds, and the two ways to pick a monster. */
+	private void buildStartCard()
+	{
+		JPanel card = framed(null);
+		card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+		card.setBorder(new EmptyBorder(12, 10, 12, 10));
+		JLabel icon = new JLabel(new ImageIcon(createNavIcon().getScaledInstance(32, 32, Image.SCALE_REPLICATE)));
+		JLabel title = new JLabel("Find your best setup");
+		title.setFont(FontManager.getRunescapeBoldFont());
+		title.setForeground(Color.WHITE);
+		JLabel about = small(html("<center>Gear, prayers and supplies for any monster, from what you own or can afford."
+			+ "</center>", HTML_WIDTH - 26), ColorScheme.LIGHT_GRAY_COLOR);
+		for (JLabel label : new JLabel[]{icon, title, about})
+		{
+			label.setAlignmentX(CENTER_ALIGNMENT);
+			label.setHorizontalAlignment(SwingConstants.CENTER);
+		}
+		card.add(icon);
+		card.add(Box.createVerticalStrut(8));
+		card.add(title);
+		card.add(Box.createVerticalStrut(3));
+		card.add(about);
+		card.add(Box.createVerticalStrut(10));
+		String[] steps = {"Search for a monster above", "Or right-click one in game and pick <b>Best setup</b>"};
+		for (int i = 0; i < steps.length; i++)
+		{
+			JLabel step = small(html(steps[i], HTML_WIDTH - 44), Color.WHITE);
+			step.setIcon(new Controls.Step(i + 1));
+			step.setIconTextGap(7);
+			step.setVerticalTextPosition(SwingConstants.TOP);
+			JPanel row = clearPanel(new BorderLayout());
+			row.setBorder(new EmptyBorder(i == 0 ? 0 : 6, 2, 0, 0));
+			row.add(step);
+			card.add(row);
+		}
+		startCard.setName("start");
+		startCard.setAlignmentX(LEFT_ALIGNMENT);
+		startCard.add(card);
+		startCard.setVisible(false);
+	}
+
+	/**
+	 * Show what is targeted in its card: a monster, with its picture and level, or an extension's item by name. With
+	 * neither, the card gives way to the start card once the data is loaded.
+	 */
+	private void showTarget(Summary monster, String item)
+	{
+		monsterLabel.setText(monster != null ? monster.getDisplayName() : item);
+		monsterLabel.setToolTipText(monsterLabel.getText());
+		monsterLevel.setText(monster != null ? "Level " + monster.getCombatLevel() : "");
+		monsterLevel.setVisible(monster != null);
+		monsterLevel.setToolTipText(monster == null ? null : String.join(", ", monster.getAttributes()));
+		monsterPicture.setIcon(null);
+		// The Version picker already shows the picked variant's picture.
+		if (monster != null && !versionRow.isVisible())
+		{
+			picture(monster, drawn ->
+			{
+				if (monster.equals(selected)) { monsterPicture.setIcon(new ImageIcon(drawn)); }
+			});
+		}
+		targetRow.setVisible(monsterLabel.getText() != null);
+		startCard.setVisible(!targetRow.isVisible() && data != null);
 	}
 
 	public void showError(String message)
@@ -820,13 +921,12 @@ public class Sidebar extends PluginPanel
 		suggestions.removeAll();
 		outlineList(suggestions);
 		noMatches.setVisible(false);
-		monsterLabel.setText("");
-		monsterLabel.setToolTipText(null);
+		showTarget(null, null);
 		wikiButton.setEnabled(false);
 		findButton.setEnabled(false);
 		fightOptions.setTarget(null);
 		reloadSeenChanges();
-		clearResults("Search for a monster, or right-click one in game and pick Best setup.");
+		clearResults("");
 		revalidate();
 		repaint();
 	}
@@ -849,9 +949,7 @@ public class Sidebar extends PluginPanel
 		fightOptions.setTarget(monster);
 		reloadSeenChanges();
 		closeMatches();
-		monsterLabel.setText("<html><div style='width:120px'><b>" + escape(monster.getDisplayName())
-			+ "</b> (lvl " + monster.getCombatLevel() + ")</div></html>");
-		monsterLabel.setToolTipText(String.join(", ", monster.getAttributes()));
+		showTarget(monster, null);
 		showAssumptions("Task: " + config.taskMode(), "Slayer task is matched automatically; override in Assumptions.");
 		findButton.setEnabled(true);
 		guideDone("target");
@@ -868,7 +966,7 @@ public class Sidebar extends PluginPanel
 		extensionTarget = target;
 		searchField.setText(target);
 		closeMatches();
-		monsterLabel.setText("<html><div style='width:120px'><b>" + escape(target) + "</b></div></html>");
+		showTarget(null, target);
 		guideDone("target");
 		plugin.searchExtension(target);
 		full(true);
