@@ -4,23 +4,20 @@ import java.awt.*;
 import java.util.Set;
 import java.util.function.Supplier;
 import javax.inject.Inject;
+import lombok.RequiredArgsConstructor;
 import net.runelite.api.widgets.WidgetItem;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.ui.overlay.WidgetItemOverlay;
 
 /** Outlines the selected setup's equipment in the inventory, including while banking. */
+@RequiredArgsConstructor(onConstructor_ = @Inject)
 class InventoryOverlay extends WidgetItemOverlay
 {
 	private final BestGearSetupPlugin plugin;
 	private final Options config;
 	private final ItemManager itemManager;
 
-	@Inject
-	InventoryOverlay(BestGearSetupPlugin plugin, Options config, ItemManager itemManager)
 	{
-		this.plugin = plugin;
-		this.config = config;
-		this.itemManager = itemManager;
 		showOnInventory();
 	}
 

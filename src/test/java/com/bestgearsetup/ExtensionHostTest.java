@@ -250,6 +250,13 @@ public class ExtensionHostTest
 		assertEquals("4151,11802", settings.get("set:excluded"));
 		assertFalse(settings.containsKey("set:mode"));
 		assertFalse(settings.containsKey("set:locks"));
+		// CoX Challenge Mode too, as the boolean's own text; anything else isn't stored.
+		send(plugin, "set", "version", 1, "id", "bestgearsetupfights", "key", "coxChallengeMode", "value", "yes");
+		assertFalse(settings.containsKey("set:coxChallengeMode"));
+		send(plugin, "set", "version", 1, "id", "bestgearsetupfights", "key", "coxChallengeMode", "value", "true");
+		assertEquals("true", settings.get("set:coxChallengeMode"));
+		send(plugin, "set", "version", 1, "id", "bestgearsetupfights", "key", "coxChallengeMode", "value", "false");
+		assertEquals("false", settings.get("set:coxChallengeMode"));
 		// A result arriving meanwhile, or a clear, waits; an offer repeated with each search changes nothing.
 		SwingUtilities.invokeAndWait(() -> plugin.setBankHighlightedSetup(single));
 		assertEquals(Set.of(10828, 12926, 4151), plugin.getBankHighlightIds());

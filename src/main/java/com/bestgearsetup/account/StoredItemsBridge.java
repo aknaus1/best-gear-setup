@@ -50,7 +50,7 @@ public final class StoredItemsBridge
 		ticks = POLL_TICKS;
 		pending = true;
 		response = null;
-		eventBus.post(new PluginMessage(NAMESPACE, "storages-request", Collections.singletonMap("source", SOURCE)));
+		eventBus.post(new PluginMessage(NAMESPACE, "storages-request", Map.of("source", SOURCE)));
 		return true;
 	}
 
@@ -77,7 +77,7 @@ public final class StoredItemsBridge
 		pending = false;
 		if (!Objects.equals(profile, profiles.getRSProfileKey()))
 			return false;
-		return owned.setStoredLocations(response == null ? Collections.emptyList() : response, response != null);
+		return owned.setStoredLocations(response == null ? List.of() : response, response != null);
 	}
 
 	public void reset()
@@ -87,7 +87,7 @@ public final class StoredItemsBridge
 		response = null;
 		profile = null;
 		ticks = 0;
-		owned.setStoredLocations(Collections.emptyList(), false);
+		owned.setStoredLocations(List.of(), false);
 		owned.rebuild();
 	}
 

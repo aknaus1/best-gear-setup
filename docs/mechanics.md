@@ -25,7 +25,7 @@ This page covers what the plugin assumes and what it enforces. For installation 
   log in), a world hop keeps it. *Inventory + equipped only* ignores other storage.
 - **Extensions**: another plugin can add to this side panel, through plugin messages (version 1; only JDK
   types cross; one extension at a time). `bestgearsetup`/`extension`
-  `{version, id, title, component, settings, targets}` hosts the component in the results view and puts the settings
+  `{version, id, title, component, settings, targets, icons}` hosts the component in the results view and puts the settings
   in the Assumptions editor as one more card titled `title`; there is no page or button for it. Both replace
   any already hosted (whose plugin is sent `<id>`/`unhosted` `{version}`). It answers `<id>`/`hosted`
   `{version}` on the Swing thread just before hosting and theming them, so the extension can rebuild for its
@@ -34,7 +34,8 @@ This page covers what the plugin assumes and what it enforces. For installation 
   search lists the ones that match what is typed (in the name, or its words' initials) above the monsters, and one picked takes the place of a
   searched monster, with the component in place of a result, no search run, `<id>`/`selected` sent as for
   an entry and its name as the snapshot's `target`, until a monster is searched or the search is cleared.
-  They go when the extension does. For a searched monster the component shows only through an entry in the
+  `icons` (optional, a map from a target's name to a bundled monster's name) gives a target's row that
+  monster's picture; other entries are ignored. They go when the extension does. For a searched monster the component shows only through an entry in the
   Version picker:
   `bestgearsetup`/`offer` `{version, id, entry}` from the hosted extension puts `entry` (a label, e.g.
   *Full fight*) first in the picker of the searched target, picked, and without an entry takes it out.
@@ -54,7 +55,9 @@ This page covers what the plugin assumes and what it enforces. For installation 
   status line and the Boss phase picker are hidden, as the section covers them. So a result shown in the
   section can change the same rules a result here does, the hosted extension may post
   `bestgearsetup`/`set` `{version, id, key, value}` (`key` one of `locks`, `excluded`, `excludedPrayers`,
-  `blockedSpells`, `forcedSpells`; stored as this plugin's own setting), `bestgearsetup`/`owned`
+  `blockedSpells`, `forcedSpells`, or `coxChallengeMode` with `value` `"true"` or `"false"`; stored as this
+  plugin's own setting, as its editors store it, so the panel follows and the target is searched again),
+  `bestgearsetup`/`owned`
   `{version, id, item, owned}` (a mark as owned, or taking it back) and `bestgearsetup`/`chooseLock`
   `{version, id, slot}` (opens the lock search of that slot).
   The theme reaches only the components there when it is applied, so after a rebuild the hosted extension

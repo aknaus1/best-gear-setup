@@ -7,9 +7,7 @@ import javax.inject.Singleton;
 import com.bestgearsetup.Options;
 import com.bestgearsetup.calc.SearchMode;
 import com.bestgearsetup.data.*;
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
-import lombok.Value;
+import lombok.*;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.gameval.InventoryID;
@@ -88,7 +86,7 @@ public class OwnedItems
 	private volatile boolean moved;
 	private volatile boolean unsettled;
 	/** Storage recorded by Dude, Where's My Stuff?, replaced whole on each of its replies. */
-	private volatile List<StoredLocation> storedLocations = Collections.emptyList();
+	private volatile List<StoredLocation> storedLocations = List.of();
 	/** Whether Dude, Where's My Stuff? answered the last storage request. */
 	@Getter
 	private volatile boolean storageConnected;
@@ -99,7 +97,7 @@ public class OwnedItems
 	/** Reload the persisted containers for the current profile. */
 	public void load()
 	{
-		storedLocations = Collections.emptyList();
+		storedLocations = List.of();
 		storageConnected = false;
 		bank = readQuantities(BANK_KEY);
 		inventory = readQuantities(INVENTORY_KEY);
@@ -108,14 +106,14 @@ public class OwnedItems
 		Map<Integer, Map<Integer, Long>> seen = new HashMap<>();
 		for (int id : new int[]{InventoryID.LOOTING_BAG, InventoryID.POH_COSTUMES})
 		{
-			String saved = configManager.getRSProfileConfiguration(Options.GROUP, KEYS.get(id));
+			String saved = saved(KEYS.get(id));
 			if (saved != null)
 			{
 				seen.put(id, parseQuantities(saved));
 			}
 		}
 		storage = seen;
-		bankKnown = configManager.getRSProfileConfiguration(Options.GROUP, BANK_KEY) != null;
+		bankKnown = saved(BANK_KEY) != null;
 		rebuild();
 	}
 
@@ -282,13 +280,8 @@ public class OwnedItems
 	/** Distinct items seen in the bank, inventory, worn equipment and other storage, excluding manual entries. */
 	public int count()
 	{
-		Set<Integer> all = new HashSet<>(bank.keySet());
-		all.addAll(inventory.keySet());
-		all.addAll(worn.keySet());
-		for (StoredLocation location : getStoredLocations())
-		{
-			all.addAll(location.getItems().keySet());
-		}
+		Set<Integer> all = new HashSet<>();
+		containers().forEach(container -> all.addAll(container.keySet()));
 		return all.size();
 	}
 
@@ -317,11 +310,11 @@ public class OwnedItems
 	{
 		Map<Integer, Map<Integer, Long>> seen = storage;
 		List<StoredLocation> all = new ArrayList<>();
-		if (!seen.getOrDefault(InventoryID.LOOTING_BAG, Collections.emptyMap()).isEmpty())
+		if (!seen.getOrDefault(InventoryID.LOOTING_BAG, Map.of()).isEmpty())
 		{
 			all.add(new StoredLocation("carryable", "Looting bag", seen.get(InventoryID.LOOTING_BAG)));
 		}
-		if (!seen.getOrDefault(InventoryID.POH_COSTUMES, Collections.emptyMap()).isEmpty())
+		if (!seen.getOrDefault(InventoryID.POH_COSTUMES, Map.of()).isEmpty())
 		{
 			all.add(new StoredLocation("poh", "Costume room", seen.get(InventoryID.POH_COSTUMES)));
 		}
@@ -369,7 +362,7 @@ public class OwnedItems
 		return names;
 	}
 
-	private List<Map<Integer, Long>> allContainers()
+	private List<Map<Integer, Long>> containers()
 	{
 		List<Map<Integer, Long>> containers = new ArrayList<>(Arrays.asList(bank, inventory, worn));
 		for (StoredLocation location : getStoredLocations())
@@ -385,8 +378,8 @@ public class OwnedItems
 	 */
 	public synchronized void rebuild()
 	{
-		owned = snapshot(owned, combine(allContainers(), manual));
-		carried = snapshot(carried, combine(Arrays.asList(inventory, worn), Collections.emptySet()));
+		owned = snapshot(owned, combine(containers(), manual));
+		carried = snapshot(carried, held());
 		pendingOwned = null;
 		pendingCarried = null;
 		moved = false;
@@ -406,8 +399,8 @@ public class OwnedItems
 		}
 		unsettled = moved;
 		moved = false;
-		Map<Integer, Long> total = combine(allContainers(), manual);
-		Map<Integer, Long> held = combine(Arrays.asList(inventory, worn), Collections.emptySet());
+		Map<Integer, Long> total = combine(containers(), manual);
+		Map<Integer, Long> held = held();
 		Snapshot ownedBefore = owned;
 		Snapshot carriedBefore = carried;
 		if (total.equals(pendingOwned))
@@ -421,6 +414,12 @@ public class OwnedItems
 		pendingOwned = total;
 		pendingCarried = held;
 		return ownedBefore != owned || carriedBefore != carried;
+	}
+
+	/** The inventory and worn equipment combined. */
+	private Map<Integer, Long> held()
+	{
+		return combine(Arrays.asList(inventory, worn), Set.of());
 	}
 
 	/** Firing ammunition only changes stack sizes; the owned set is re-expanded only when items come or go. */
@@ -505,14 +504,19 @@ public class OwnedItems
 		return out;
 	}
 
+	private String saved(String key)
+	{
+		return configManager.getRSProfileConfiguration(Options.GROUP, key);
+	}
+
 	private Map<Integer, Long> readQuantities(String key)
 	{
-		return parseQuantities(configManager.getRSProfileConfiguration(Options.GROUP, key));
+		return parseQuantities(saved(key));
 	}
 
 	private Set<Integer> read(String key)
 	{
-		String value = configManager.getRSProfileConfiguration(Options.GROUP, key);
+		String value = saved(key);
 		return value == null || value.isEmpty() ? Collections.emptySet() : Names.ids(Arrays.asList(value.split(",")), new HashSet<>());
 	}
 }

@@ -134,9 +134,8 @@ public class BankView
 				slot = layout.carry(Runes.POUCHES, slot, 1, SPELL);
 			for (int i = 0; i < spellItems.size(); i++)
 			{
-				List<Integer> ids = new ArrayList<>();
-				ids.add(spellItems.get(i));
-				ids.addAll(Runes.substitutes(spellItems.get(i)));
+				List<Integer> ids = new ArrayList<>(Runes.substitutes(spellItems.get(i)));
+				ids.add(0, spellItems.get(i));
 				if (i < POUCH_RUNES)
 					layout.add(ids, POUCH_ROW + i, SPELL);
 				else
@@ -319,7 +318,8 @@ public class BankView
 		{
 			return;
 		}
-		if ("bankSearchFilter".equals(event.getEventName()))
+		String name = event.getEventName();
+		if ("bankSearchFilter".equals(name))
 		{
 			int[] ints = client.getIntStack();
 			int size = client.getIntStackSize();
@@ -327,8 +327,7 @@ public class BankView
 			// Placeholders match through their canonical item, so a withdrawn item keeps its cell.
 			ints[size - 2] = id > 0 && key(selection, id) != null ? 1 : 0;
 		}
-		else if ("bankBuildTab".equals(event.getEventName())
-			|| "getSearchingTagTab".equals(event.getEventName()))
+		else if ("bankBuildTab".equals(name) || "getSearchingTagTab".equals(name))
 		{
 			client.getIntStack()[client.getIntStackSize() - 1] = 1;
 		}
@@ -348,12 +347,13 @@ public class BankView
 	@Subscribe(priority = -1)
 	public void onScriptPreFired(ScriptPreFired event)
 	{
-		if (event.getScriptId() == ScriptID.BANKMAIN_SEARCH_TOGGLE)
+		int script = event.getScriptId();
+		if (script == ScriptID.BANKMAIN_SEARCH_TOGGLE)
 		{
 			// Let a normal search open on its first click, without rebuilding inside the script VM.
 			deactivate();
 		}
-		else if (event.getScriptId() == ScriptID.BANKMAIN_BUILD)
+		else if (script == ScriptID.BANKMAIN_BUILD)
 		{
 			restoreDragging();
 			if (client.getVarbitValue(VarbitID.BANK_CURRENTTAB) != 0
@@ -362,7 +362,7 @@ public class BankView
 				active = false;
 			}
 		}
-		else if (event.getScriptId() == ScriptID.BANKMAIN_FINISHBUILDING && active)
+		else if (script == ScriptID.BANKMAIN_FINISHBUILDING && active)
 		{
 			int height = arrangeItems();
 			if (height >= 0)
@@ -396,7 +396,6 @@ public class BankView
 			return -1;
 		}
 		Layout layout = selection;
-		Set<Integer> occupied = new HashSet<>();
 		Map<Widget, Integer> matches = new IdentityHashMap<>();
 		for (Widget item : bank.getChildren())
 		{
@@ -435,10 +434,9 @@ public class BankView
 		{
 			int key = matches.get(item);
 			int cell = layout.cells.get(key);
-			if (occupied.add(cell))
+			if (placed.putIfAbsent(cell, item) == null)
 			{
 				place(item, cell);
-				placed.put(cell, item);
 				lastCell = Math.max(lastCell, cell);
 			}
 			else if (isPlaceholder(item))
@@ -454,7 +452,7 @@ public class BankView
 		Map<Integer, Integer> empty = new HashMap<>();
 		for (Map.Entry<Integer, Integer> cell : layout.cells.entrySet())
 		{
-			if (layout.primary.contains(cell.getKey()) && !occupied.contains(cell.getValue()))
+			if (layout.primary.contains(cell.getKey()) && !placed.containsKey(cell.getValue()))
 			{
 				empty.put(cell.getValue(), cell.getKey());
 				lastCell = Math.max(lastCell, cell.getValue());
@@ -597,11 +595,11 @@ public class BankView
 	/** Restores dragging and empties the spare slots showing repeated entries. */
 	private void restoreDragging()
 	{
-		for (Map.Entry<Widget, int[]> entry : dragSettings.entrySet())
+		dragSettings.forEach((item, drag) ->
 		{
-			entry.getKey().setDragDeadZone(entry.getValue()[0]);
-			entry.getKey().setDragDeadTime(entry.getValue()[1]);
-		}
+			item.setDragDeadZone(drag[0]);
+			item.setDragDeadTime(drag[1]);
+		});
 		dragSettings.clear();
 		for (Widget copy : copies.keySet())
 		{
