@@ -14,6 +14,9 @@ the Plugin Hub.
 - Assumptions: *Expensive items allowed* is no longer cut off.
 - Fixed a search that never finished ("Searching setups...") on a profile whose Kandarin hard diary state was
   never read, such as a search made before the first login.
+- Side panel: a popup about the Best Gear Setup: Fights plugin, the first time the panel is open after each login
+  while that plugin isn't installed. It follows the theme, and closing it (the close button, *Got it* or a click
+  outside it) hides it until the next login; *Don't show again* turns it off for good.
 
 ## 1.1.7 (in progress)
 

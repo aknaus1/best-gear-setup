@@ -56,7 +56,7 @@ public class BestGearSetupPlugin extends Plugin
 	private static final int ENGAGEMENT_TICKS = 16;
 	private static final long PRICES_MILLIS = 300_000;
 	/** Settings that change neither a search nor the sidebar. */
-	private static final List<String> NO_SEARCH_KEYS = Arrays.asList("showMenuOption", "activeEncounter", Options.GUIDE_KEY,
+	private static final List<String> NO_SEARCH_KEYS = Arrays.asList("showMenuOption", "activeEncounter", Options.GUIDE_KEY, Options.FIGHTS_NOTICE_KEY,
 		Options.HIGHLIGHT_BANK_GEAR_KEY, Options.BANK_HIGHLIGHT_COLOR_KEY,
 		Options.HIGHLIGHT_INVENTORY_GEAR_KEY, Options.INVENTORY_HIGHLIGHT_COLOR_KEY);
 
@@ -530,6 +530,15 @@ public class BestGearSetupPlugin extends Plugin
 		if (event.getGameState() == GameState.LOGIN_SCREEN && storedItemsBridge != null)
 		{
 			storedItemsBridge.reset();
+		}
+		// The Fights notice is due once per login: when the panel is next opened, or now if it is already open.
+		if (event.getGameState() == GameState.LOGIN_SCREEN || event.getGameState() == GameState.LOGGED_IN)
+		{
+			boolean in = event.getGameState() == GameState.LOGGED_IN;
+			onPanel(p ->
+			{
+				if (!in || p.isShowing()) { p.offerFights(in); }
+			});
 		}
 		if (event.getGameState().getState() >= GameState.LOGIN_SCREEN.getState())
 		{
@@ -1821,6 +1830,24 @@ public class BestGearSetupPlugin extends Plugin
 	{
 		return pluginManager != null && pluginManager.getPlugins().stream()
 			.anyMatch(plugin -> name.equals(plugin.getName()) && pluginManager.isPluginActive(plugin));
+	}
+
+	/** Whether a plugin with this name is installed, on or off. */
+	public boolean pluginInstalled(String name)
+	{
+		return pluginManager != null && pluginManager.getPlugins().stream().anyMatch(plugin -> name.equals(plugin.getName()));
+	}
+
+	/** Whether the player is logged in. */
+	public boolean loggedIn()
+	{
+		return client != null && client.getGameState() == GameState.LOGGED_IN;
+	}
+
+	/** Whether the panel stored true under this key in this RuneLite profile. */
+	public boolean flag(String key)
+	{
+		return configManager != null && "true".equals(configManager.getConfiguration(Options.GROUP, key));
 	}
 
 	/** Open Field Guide on an item; it moves the request to the client thread itself. */
