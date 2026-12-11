@@ -119,6 +119,23 @@ public class FightsNoticeTest
 	}
 
 	@Test
+	public void aLookupOpeningThePanelPassesItOverForThatLogin() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() ->
+		{
+			Sidebar panel = panel(new ArrayList<>(), new boolean[1], new boolean[]{true});
+			panel.passFights();
+			panel.onActivate();
+			assertFalse("not over the result asked for", panel.fightsNotice.isVisible());
+			panel.offerFights(false);
+			panel.offerFights(true);
+			assertTrue("due again after the next login", panel.fightsNotice.isVisible());
+			panel.passFights();
+			assertFalse("an open one makes way", panel.fightsNotice.isVisible());
+		});
+	}
+
+	@Test
 	public void neverAgainIsStoredAndKept() throws Exception
 	{
 		SwingUtilities.invokeAndWait(() ->

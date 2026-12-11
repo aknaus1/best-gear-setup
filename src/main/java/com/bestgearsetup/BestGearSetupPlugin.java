@@ -836,9 +836,10 @@ public class BestGearSetupPlugin extends Plugin
 		{
 			search.cancel(false);
 		}
+		// Loaded first: forgetting the search sends the account's items to an extension.
+		ownedItems.load();
 		forgetSearch();
 		lastRememberedLevels = null;
-		ownedItems.load();
 		StoredItemsBridge bridge = storedItemsBridge;
 		if (bridge != null)
 		{
@@ -1041,7 +1042,7 @@ public class BestGearSetupPlugin extends Plugin
 				p.picture((String) data.get("monster"), to);
 			}
 			if ("set".equals(name) && value instanceof String
-				&& (List.of("locks", "excluded", "excludedPrayers", "blockedSpells", "forcedSpells").contains(key)
+				&& (Arrays.asList("locks", "excluded", "excludedPrayers", "blockedSpells", "forcedSpells").contains(key)
 				// Stored as the Assumptions checkbox stores it; its config change re-syncs the box and searches again.
 				|| "coxChallengeMode".equals(key) && List.of("true", "false").contains(value)))
 			{
@@ -1211,6 +1212,7 @@ public class BestGearSetupPlugin extends Plugin
 		lookupTarget = live;
 		onPanel(p ->
 		{
+			p.passFights();
 			clientToolbar.openPanel(navButton);
 			Game data = gameData;
 			if (data == null)
@@ -1271,7 +1273,7 @@ public class BestGearSetupPlugin extends Plugin
 		}
 		panel.showSearching(summary);
 
-		clientThread.invokeLater(() ->
+		clientThread.invokeLater(guarded(generation, () ->
 		{
 			// A profile change or shutdown can invalidate a search before its client-thread snapshot runs.
 			if (generation != searchGeneration.get() || executor == null)
@@ -1377,7 +1379,29 @@ public class BestGearSetupPlugin extends Plugin
 			search = executor.submit(() -> runner.runSearch(data, summary, levels, rememberedLevels, prayerUnlocks,
 				eliteDiary, karuulmDungeon, mining, quotes, geQuotes, shops, owned, quantities, generation, settled, liveRaid,
 				detectedNotes, epoch, false));
-		});
+		}));
+	}
+
+	/** A search's client-thread snapshot that reports a failure instead of leaving the panel on "Searching setups...". */
+	private Runnable guarded(int generation, Runnable snapshot)
+	{
+		return () ->
+		{
+			try
+			{
+				snapshot.run();
+			}
+			catch (RuntimeException | Error e)
+			{
+				log.warn("Best setup search failed", e);
+				if (generation == searchGeneration.get()) { searchFailed = true; }
+				onPanel(generation, p ->
+				{
+					p.clearResults("");
+					p.showError("Search failed: " + e.getMessage());
+				});
+			}
+		};
 	}
 
 	/** Specs landed on a live target: refresh the open result if it is that target. */
@@ -1812,6 +1836,8 @@ public class BestGearSetupPlugin extends Plugin
 		clientThread.invoke(() ->
 		{
 			ownedItems.setManual(itemId, owned);
+			// A search sends the account itself; with an extension's own target shown there is none to re-run.
+			if (lastSearched == null) { sendAccount(accountReplies); }
 			// Owned items are per-account settings, which onConfigChanged ignores, so refresh the lists here.
 			onPanel(Sidebar::onManualOwnedChanged);
 			rerun();

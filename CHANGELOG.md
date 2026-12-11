@@ -7,17 +7,6 @@ the Plugin Hub.
 
 ## Unreleased
 
-- Side panel: a start card (what the plugin finds and the two ways to pick a monster) in place of the one-line hint
-  while nothing is targeted, and the target shows as a card with its name, level and the Wiki link, hidden until
-  something is targeted.
-- Results: up to six style tabs sit in one row, and more split into even rows, in place of five and a stray one.
-- Assumptions: *Expensive items allowed* is no longer cut off.
-- Fixed a search that never finished ("Searching setups...") on a profile whose Kandarin hard diary state was
-  never read, such as a search made before the first login.
-- Side panel: a popup about the Best Gear Setup: Fights plugin, the first time the panel is open after each login
-  while that plugin isn't installed. It follows the theme, and closing it (the close button, *Got it* or a click
-  outside it) hides it until the next login; *Don't show again* turns it off for good.
-
 ## 1.1.7 (in progress)
 
 - Code size cuts with no visible change (about -1.3k tokens): shared helpers in the side panel, the account
@@ -62,6 +51,24 @@ the Plugin Hub.
 - Internal: the source is reorganised into layered packages (data, calc, account, live, supplies, bank, search,
   ui) with no visible change. docs/architecture.md describes them and where new code goes.
 - The combat audit moved to docs/COMBAT_AUDIT.md.
+- The Fights popup gives up its turn for a login when a right-click *Best setup* (or a lookup from another plugin)
+  opens the panel, instead of covering the result.
+- Esc closes the monster search's open matches or its no-matches hint.
+- Fixed: marking an item owned while an extension's own target is shown now reaches the extension at once, and a
+  change of account sends it the new account's items rather than the last one's.
+- Fixed: a search whose snapshot fails on the game's thread reports "Search failed" instead of searching forever.
+- Fixed: an extension's settings card is reused when it is hosted again and emptied when it is withdrawn, and a
+  "set" message without a key is ignored.
+- Side panel: a start card (what the plugin finds and the two ways to pick a monster) in place of the one-line hint
+  while nothing is targeted, and the target shows as a card with its name, level and the Wiki link, hidden until
+  something is targeted.
+- Results: up to six style tabs sit in one row, and more split into even rows, in place of five and a stray one.
+- Assumptions: *Expensive items allowed* is no longer cut off.
+- Fixed a search that never finished ("Searching setups...") on a profile whose Kandarin hard diary state was
+  never read, such as a search made before the first login.
+- Side panel: a popup about the Best Gear Setup: Fights plugin, the first time the panel is open after each login
+  while that plugin isn't installed. It follows the theme, and closing it (the close button, *Got it* or a click
+  outside it) hides it until the next login; *Don't show again* turns it off for good.
 
 ## 1.1.6 (released 2026-12-02)
 

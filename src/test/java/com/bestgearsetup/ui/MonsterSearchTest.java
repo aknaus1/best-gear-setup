@@ -151,6 +151,15 @@ public class MonsterSearchTest
 			panel.searchField.setText("zzz");
 			layout(panel);
 			assertEquals("nor does the no-matches hint", before, SwingUtilities.convertPoint(panel.statusLabel, 0, 0, panel).y);
+			// Esc closes whichever is open, and is left to the game once nothing is.
+			javax.swing.Action escape = panel.getActionMap().get("endTour");
+			assertTrue(escape.isEnabled());
+			escape.actionPerformed(null);
+			assertFalse(PanelInternals.named(panel, "noMatches").isVisible());
+			panel.searchField.setText("gob");
+			escape.actionPerformed(null);
+			assertEquals(0, panel.suggestions.getComponentCount());
+			assertFalse(escape.isEnabled());
 		});
 	}
 
