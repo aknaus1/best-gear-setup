@@ -7,6 +7,14 @@ the Plugin Hub.
 
 ## Unreleased
 
+- The Fights popup gives up its turn for a login when a right-click *Best setup* (or a lookup from another plugin)
+  opens the panel, instead of covering the result.
+- Esc closes the monster search's open matches or its no-matches hint.
+- Fixed: marking an item owned while an extension's own target is shown now reaches the extension at once, and a
+  change of account sends it the new account's items rather than the last one's.
+- Fixed: a search whose snapshot fails on the game's thread reports "Search failed" instead of searching forever.
+- Fixed: an extension's settings card is reused when it is hosted again and emptied when it is withdrawn, and a
+  "set" message without a key is ignored.
 - Side panel: a start card (what the plugin finds and the two ways to pick a monster) in place of the one-line hint
   while nothing is targeted, and the target shows as a card with its name, level and the Wiki link, hidden until
   something is targeted.

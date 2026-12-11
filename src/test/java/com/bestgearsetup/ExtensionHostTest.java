@@ -558,6 +558,38 @@ public class ExtensionHostTest
 		assertEquals(Collections.emptyMap(), posted.get(2).getData().get("owned"));
 	}
 
+	/** With an extension's own target shown there is no search to run again, so the mark itself sends the account. */
+	@Test
+	public void aManualOwnedMarkIsSentWhenNoSearchWouldSendIt() throws Exception
+	{
+		BestGearSetupPlugin plugin = plugin();
+		plugin.ownedItems = new OwnedItems(mock(net.runelite.client.config.ConfigManager.class), null);
+		send(plugin, "account", "version", 1, "reply", "bestgearsetupfights");
+		assertEquals(1, posted.size());
+		plugin.setManualOwned(4151, true);
+		SwingUtilities.invokeAndWait(() -> {});
+		assertEquals(2, posted.size());
+		assertTrue(((Map<?, ?>) posted.get(1).getData().get("owned")).containsKey(4151));
+	}
+
+	/** Hosting again reuses the settings card, and a withdrawn panel's settings are let go. */
+	@Test
+	public void theSettingsCardIsReusedAndEmptiedWhenWithdrawn() throws Exception
+	{
+		BestGearSetupPlugin plugin = plugin();
+		JPanel first = new JPanel();
+		JPanel second = new JPanel();
+		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", new JPanel(),
+			"settings", first);
+		Container card = card(plugin, first);
+		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", new JPanel(),
+			"settings", second);
+		assertSame(card, card(plugin, second));
+		assertNull(first.getParent());
+		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights");
+		assertNull(second.getParent());
+	}
+
 	/** The extension plans for the target searched here, so it hears when that changes or is cleared. */
 	@Test
 	public void theSnapshotNamesTheSearchedTargetAndIsSentAgainWhenItIsCleared() throws Exception

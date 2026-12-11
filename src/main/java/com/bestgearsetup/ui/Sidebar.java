@@ -98,6 +98,8 @@ public class Sidebar extends PluginPanel
 	final FightsNotice fightsNotice;
 	/** Whether the notice had its turn since the player logged in. */
 	private boolean fightsOffered;
+	/** The Assumptions card an extension's settings show in, by title: made once each, as an accordion keeps its cards. */
+	private final Map<String, SidebarSection> extensionCards = new HashMap<>();
 	final JPanel resultsPanel = new JPanel();
 	private final ConstraintsPanel constraints;
 	private final FightOptionsPanel fightOptions;
@@ -173,20 +175,21 @@ public class Sidebar extends PluginPanel
 		content.add(left(titleRow));
 		content.add(spacer(6));
 
-		// Esc ends the tour while the sidebar has the keyboard, and is left to the game otherwise or once it's closed.
+		// Esc ends the tour, or else closes the open matches, while the sidebar has the keyboard; otherwise it is left to the game.
 		getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke("ESCAPE"), "endTour");
 		getActionMap().put("endTour", new AbstractAction()
 		{
 			@Override
 			public boolean isEnabled()
 			{
-				return tour.isVisible();
+				return tour.isVisible() || suggestions.getComponentCount() > 0 || noMatches.isVisible();
 			}
 
 			@Override
 			public void actionPerformed(ActionEvent e)
 			{
-				showGuide(false);
+				if (tour.isVisible()) { showGuide(false); }
+				else { closeMatches(); }
 			}
 		});
 		JLayer<JPanel> layer = new JLayer<>(cards);
@@ -620,6 +623,7 @@ public class Sidebar extends PluginPanel
 	{
 		extension.removeAll();
 		extensionCard.removeAll();
+		extensionCards.values().forEach(card -> card.getContent().removeAll());
 		extensionTargets = targets;
 		targetPictures = pictures;
 		if (section != null)
@@ -636,7 +640,7 @@ public class Sidebar extends PluginPanel
 		}
 		if (settings != null)
 		{
-			SidebarSection card = fightOptions.accordion.create("extension", title);
+			SidebarSection card = extensionCards.computeIfAbsent(title, t -> fightOptions.accordion.create("extension", t));
 			card.getContent().add(settings);
 			extensionCard.add(card);
 		}
@@ -748,6 +752,13 @@ public class Sidebar extends PluginPanel
 			fightsOffered = true;
 			fightsNotice.setShown(!tour.isVisible() && !plugin.flag(Options.FIGHTS_NOTICE_KEY));
 		}
+	}
+
+	/** A lookup is about to open the panel on its result: the popup gives up this login's turn instead of covering it. */
+	public void passFights()
+	{
+		fightsOffered = plugin.loggedIn();
+		fightsNotice.setShown(false);
 	}
 
 	/** Start the Getting started tour, or end it; ending it marks it seen, so it never starts itself again. */
