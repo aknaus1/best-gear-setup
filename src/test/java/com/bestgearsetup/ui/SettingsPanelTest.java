@@ -21,6 +21,7 @@ import javax.swing.SwingUtilities;
 import net.runelite.client.config.ConfigDescriptor;
 import net.runelite.client.config.ConfigItemDescriptor;
 import net.runelite.client.ui.components.ColorJButton;
+import net.runelite.client.ui.components.IconTextField;
 import org.junit.Test;
 
 public class SettingsPanelTest
@@ -59,6 +60,64 @@ public class SettingsPanelTest
 					SwingUtilities.isDescendingFrom(control, section));
 			}
 			assertTrue("Saved values are shown without being saved again", writes.isEmpty());
+		});
+	}
+
+	@Test
+	public void searchFiltersEditableRowsAndRestoresTheOpenSection() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() ->
+		{
+			SettingsPanel panel = new SettingsPanel(plugin, new Options() {}, ConfigItemsForTests.descriptor());
+			IconTextField search = (IconTextField) named(panel, "settingsSearch");
+			Component theme = named(panel, "themeEditorContent");
+			((JButton) named(panel, "themeEditorToggle")).doClick();
+			JCheckBox bosses = (JCheckBox) named(panel, Options.BOSSES_ONLY_KEY);
+			Component ammo = named(panel, "ammoCountRow");
+			Component searchSection = named(panel, "searchSection");
+
+			search.setText("BOSSES lists");
+			assertTrue(searchSection.isVisible());
+			assertTrue(bosses.getParent().isVisible());
+			assertFalse(ammo.isVisible());
+			bosses.doClick();
+			assertEquals(true, writes.get(Options.BOSSES_ONLY_KEY));
+
+			search.setText("no such setting");
+			assertFalse(searchSection.isVisible());
+			assertTrue(named(panel, "settingsNoMatches").isVisible());
+			search.setText("");
+			assertTrue(searchSection.isVisible());
+			assertFalse(named(panel, "settingsNoMatches").isVisible());
+			assertTrue(theme.isVisible());
+			assertTrue(ammo.isVisible());
+		});
+	}
+
+	@Test
+	public void matchingAnotherRowDoesNotAcknowledgeHiddenChanges() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() ->
+		{
+			Options config = new Options()
+			{
+				@Override public boolean highlightBankGear() { return false; }
+			};
+			SettingsPanel panel = new SettingsPanel(plugin, config, ConfigItemsForTests.descriptor());
+			panel.accordion.setOpen(true);
+			IconTextField search = (IconTextField) named(panel, "settingsSearch");
+			SidebarSection display = (SidebarSection) named(panel, "displaySection");
+			assertTrue(display.unseen());
+			search.setText("theme");
+			panel.refresh();
+			assertTrue(display.getContent().isVisible());
+			assertFalse(named(panel, "highlightBankGearRow").isVisible());
+			assertEquals(1, panel.accordion.changed());
+			assertTrue(display.unseen());
+			search.setText("");
+			assertTrue(display.unseen());
+			((JButton) named(display, "displayToggle")).doClick();
+			assertFalse(display.unseen());
 		});
 	}
 

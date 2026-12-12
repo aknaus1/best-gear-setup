@@ -7,6 +7,8 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Search Settings by setting name, description or section. Filtering keeps change counts and unseen indicators.
+
 ## 1.1.7 (in progress)
 
 - Code size cuts with no visible change (about -1.3k tokens): shared helpers in the side panel, the account
