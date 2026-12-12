@@ -16,6 +16,7 @@ the Plugin Hub.
 
 - Exclude entire spellbooks from gear searches in Rules.
 - Empty searches show one red error. Additional warnings and blocked locks fold into Search details.
+- Enable the relevant Raid scaling settings when searching a whole raid with Fights.
 
 ## 1.1.7 (in progress)
 

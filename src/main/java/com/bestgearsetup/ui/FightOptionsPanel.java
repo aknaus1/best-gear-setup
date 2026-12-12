@@ -7,6 +7,8 @@ import com.bestgearsetup.supplies.GodWarsProtection;
 import com.bestgearsetup.supplies.Supplies;
 import com.google.gson.*;
 import java.util.Collection;
+import java.util.Locale;
+import java.util.Map;
 import java.util.stream.Collectors;
 import javax.swing.*;
 import net.runelite.client.config.ConfigItemDescriptor;
@@ -23,6 +25,10 @@ class FightOptionsPanel extends JPanel
 	final SidebarSection.Accordion accordion = new SidebarSection.Accordion(true);
 	private final String wildernessTip;
 	private Monster target = new Monster();
+	private static final Map<String, Scaling.Raid> RAIDS = Map.of(
+		"chambers of xeric", Scaling.Raid.COX, "tombs of amascut", Scaling.Raid.TOA,
+		"theatre of blood", Scaling.Raid.TOB, "the fractured archive", Scaling.Raid.TFA);
+	private Scaling.Raid plan = Scaling.Raid.NONE;
 
 	/** @param items the config's item descriptors, from {@link net.runelite.client.config.ConfigManager#getConfigDescriptor} */
 	FightOptionsPanel(BestGearSetupPlugin plugin, Options config, Collection<ConfigItemDescriptor> items)
@@ -56,8 +62,16 @@ class FightOptionsPanel extends JPanel
 	/** Match the encounter rules used by the calculation, without changing saved assumptions. */
 	void setTarget(Summary summary)
 	{
+		plan = Scaling.Raid.NONE;
 		target = summary == null ? new Monster() : targetOf(summary);
 		refresh();
+	}
+
+	/** Fights offers whole raids by name, without a selected monster. */
+	void setRaid(String name)
+	{
+		plan = RAIDS.getOrDefault(name.toLowerCase(Locale.ROOT), Scaling.Raid.NONE);
+		updateVisibility();
 	}
 
 	/** The id, name and tags the encounter rules read, without loading the variant's full stats. */
@@ -78,14 +92,14 @@ class FightOptionsPanel extends JPanel
 	/** Dims the options this target or the options above them leave unused; every option stays in view. */
 	private void updateVisibility()
 	{
-		Scaling.Raid raid = Scaling.raid(target);
+		Scaling.Raid raid = plan == Scaling.Raid.NONE ? Scaling.raid(target) : plan;
 		boolean raids = raid != Scaling.Raid.NONE;
 		String toa = raid == Scaling.Raid.TOA ? null : "Only for Tombs of Amascut";
 		String raidOnly = raids ? null : "Only for raids";
-		dim("autoRaid", raidOnly);
+		dim("autoRaid", plan == Scaling.Raid.NONE ? raidOnly : "Only for individual raid targets");
 		dim("raidPartySize", raidOnly);
 		dim("toaRaidLevel", toa);
-		dim("toaPathLevel", toa != null ? toa : Scaling.toaPath(target) ? null : "Only for the Tombs of Amascut path bosses");
+		dim("toaPathLevel", toa != null ? toa : plan == Scaling.Raid.TOA || Scaling.toaPath(target) ? null : "Only for the Tombs of Amascut path bosses");
 		dim("coxChallengeMode", raid == Scaling.Raid.COX ? null : "Only for Chambers of Xeric");
 		dim("miningLevel", raid == Scaling.Raid.COX && target.getName().contains("guardian") ? null
 			: "Only for the Chambers of Xeric guardians");
