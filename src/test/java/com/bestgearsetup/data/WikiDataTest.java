@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 import net.runelite.http.api.RuneLiteAPI;
@@ -43,6 +44,38 @@ public class WikiDataTest
 	private static boolean fires(String weapon, String ammo)
 	{
 		return item(Slot.WEAPON, weapon).getAmmunition().contains(item(Slot.AMMO, ammo).getId());
+	}
+
+	@Test
+	public void catalogueCopiesKeepStatsButOwnTheirMutableLists()
+	{
+		Gear source = new Gear();
+		source.setId(1);
+		source.setName("Test bow");
+		source.setStyles(new ArrayList<>(List.of("rapid")));
+		source.setAmmunition(new ArrayList<>(List.of(2)));
+		source.setVariants(new ArrayList<>(List.of(3)));
+		source.setMagicStr(1.5);
+		assertEquals("test bow", source.getLowerCombatName());
+		assertFalse(source.isDmmEquipment());
+
+		assertEquals("test bow", source.getFamilyName());
+		Gear copy = source.copy();
+		assertEquals(source, copy);
+		copy.setId(3);
+		copy.setName("Reskin (dmm)");
+		copy.getStyles().clear();
+		copy.getAmmunition().clear();
+		copy.getVariants().clear();
+		assertEquals("reskin (dmm)", copy.getLowerCombatName());
+		assertTrue(copy.isDmmEquipment());
+		assertEquals("reskin", copy.getFamilyName());
+		assertEquals("test bow", source.getFamilyName());
+		assertEquals("test bow", source.getLowerCombatName());
+		assertFalse(source.isDmmEquipment());
+		assertEquals(List.of("rapid"), source.getStyles());
+		assertEquals(List.of(2), source.getAmmunition());
+		assertEquals(List.of(3), source.getVariants());
 	}
 
 	@Test

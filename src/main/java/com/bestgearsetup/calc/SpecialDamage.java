@@ -184,7 +184,7 @@ final class SpecialDamage
 		double interval, Rule rule, String extra)
 	{
 		String detail = join(join(s.describe(), extra), rule.detail);
-		Dps r = Calc.result(average, shown, accuracy, speed).withDetail(detail);
+		Dps r = Calc.result(average, shown, accuracy, speed, detail);
 		double next = interval + s.getExtraTicks();
 		return next == speed ? r : r.withExpectedSpeed(next);
 	}

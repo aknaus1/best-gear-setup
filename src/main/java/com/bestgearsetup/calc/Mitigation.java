@@ -208,7 +208,7 @@ final class Mitigation
 			return "";
 		}
 		String name = item.getLowerCombatName();
-		return item.isDmmEquipment() && name.startsWith("corrupted ") ? name.substring(10) : name;
+		return name.startsWith("corrupted ") && item.isDmmEquipment() ? name.substring(10) : name;
 	}
 
 	/** Two detail notes joined by "; ", skipping a missing one. */

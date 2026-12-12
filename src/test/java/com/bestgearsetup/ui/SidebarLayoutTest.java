@@ -117,7 +117,7 @@ public class SidebarLayoutTest
 					back.doClick();
 				}
 				EquipmentGrid grid = new EquipmentGrid(new Setup(Combat.MELEE, new Outfit(), null, 0, 0, java.util.Collections.emptySet(), java.util.Collections.emptySet(), null, null),
-					java.util.Collections.emptyMap(), plugin, null, null, 0, null, null, slot -> { });
+					java.util.Collections.emptyMap(), plugin, null, null, 0, slot -> { });
 				JPanel gridRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
 				gridRow.add(grid);
 				panel.resultsPanel.add(Sidebar.left(gridRow));

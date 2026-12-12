@@ -141,6 +141,29 @@ public class LockSearchTest
 	}
 
 	@Test
+	public void exclusionOptionsStillDistinguishOneItemFromItsFamily() throws Exception
+	{
+		Gear bow = DATA.getItem(Slot.WEAPON, 21012);
+		BestGearSetupPlugin plugin = org.mockito.Mockito.mock(BestGearSetupPlugin.class);
+		org.mockito.Mockito.when(plugin.getGameData()).thenReturn(DATA);
+		org.mockito.Mockito.when(plugin.getOwnedItems()).thenReturn(org.mockito.Mockito.mock(com.bestgearsetup.account.OwnedItems.class));
+		SwingUtilities.invokeAndWait(() ->
+		{
+			for (Component c : ItemMenus.create(bow, Slot.WEAPON, false, plugin).getComponents())
+			{
+				JMenuItem entry = (JMenuItem) c;
+				if (entry.getText().startsWith("Exclude "))
+					entry.doClick(0);
+			}
+		});
+		List<Integer> family = new ArrayList<>();
+		DATA.variantFamily(bow).forEach(item -> family.add(item.getId()));
+		assertTrue(family.contains(25918));
+		org.mockito.Mockito.verify(plugin).setExcluded(family, true);
+		org.mockito.Mockito.verify(plugin).setExcluded(bow.getId(), true);
+	}
+
+	@Test
 	public void everySlotMenuOffersAnotherItem()
 	{
 		List<Slot> chosen = new ArrayList<>();

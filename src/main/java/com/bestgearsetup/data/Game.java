@@ -5,9 +5,11 @@ import com.google.gson.Gson;
 import java.util.*;
 import java.util.function.IntFunction;
 import java.util.function.IntPredicate;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.Getter;
+import static java.util.Collections.*;
 
 /**
  * Immutable snapshot of the reference data (monsters, equipment, spells, prayers, potions).
@@ -16,6 +18,9 @@ public class Game
 {
 	/** Unusable states, minigame-only items and starter gear, by name. */
 	private static final Names.NameList EXCLUDED = Names.list("catalogue exclusions");
+
+	private static final Set<String> GAME_PRAYERS = Arrays.stream(net.runelite.api.Prayer.values())
+		.map(p -> p.name().replace('_', ' ')).collect(Collectors.toCollection(() -> new TreeSet<>(String.CASE_INSENSITIVE_ORDER)));
 
 	@Getter
 	private final List<Summary> monsters;
@@ -31,14 +36,6 @@ public class Game
 	private final List<MonsterGroup> bossGroups = new ArrayList<>();
 	private final Map<String, List<Potion>> potions = new HashMap<>();
 
-	{
-		for (Slot slot : Slot.values())
-		{
-			itemsBySlot.put(slot, new ArrayList<>());
-			itemsBySlotAndId.put(slot, new HashMap<>());
-		}
-	}
-
 	/**
 	 * Wear requirements are taken as given: the bundled Wiki snapshot already combines cache parameters,
 	 * Wiki text and the reviewed rule table.
@@ -51,49 +48,39 @@ public class Game
 		Map<String, List<Prayer>> prayersByCategory,
 		Map<String, List<Potion>> potionsBySkill)
 	{
-		this.monsters = Collections.unmodifiableList(new ArrayList<>(monsters));
-		indexMonsters();
-
-		for (Map.Entry<String, List<Gear>> e : equipmentBySlotKey.entrySet())
+		this(monsters, unmodifiableList(new ArrayList<>(spells)));
+		equipmentBySlotKey.forEach((key, items) ->
 		{
-			Slot slot = Slot.fromApiKey(e.getKey());
-			if (slot == null || slot == Slot.WEAPON)
-			{
-				continue;
-			}
-			for (Gear item : e.getValue())
-			{
-				addItem(slot, item);
-			}
-		}
-		for (Gear weapon : weapons)
-		{
-			addItem(Slot.WEAPON, weapon);
-		}
-
-		this.spells = Collections.unmodifiableList(new ArrayList<>(spells));
+			Slot slot = Slot.fromApiKey(key);
+			if (slot != null && slot != Slot.WEAPON)
+				items.forEach(item -> addItem(slot, item));
+		});
+		weapons.forEach(weapon -> addItem(Slot.WEAPON, weapon));
 		buildPrayers(prayersByCategory);
 		if (potionsBySkill != null)
 		{
 			// The dragon battleaxe "boost" depends on levels drained elsewhere; not modelled.
-			potionsBySkill.forEach((skill, list) -> potions.put(skill.toLowerCase(Locale.ROOT), Collections.unmodifiableList(
+			potionsBySkill.forEach((skill, list) -> potions.put(skill.toLowerCase(Locale.ROOT), unmodifiableList(
 				list.stream().filter(p -> p != null && !p.getName().equalsIgnoreCase("dragon battleaxe")).collect(Collectors.toList()))));
 		}
 	}
 
-	private void indexMonsters()
+	private Game(List<Summary> monsters, List<Spell> spells)
 	{
-		for (Summary m : this.monsters)
+		this.spells = spells;
+		this.monsters = unmodifiableList(new ArrayList<>(monsters));
+		for (Slot slot : Slot.values())
 		{
-			for (int id : m.getIds())
-			{
-				monstersById.putIfAbsent(id, m);
-			}
+			itemsBySlot.put(slot, new ArrayList<>());
+			itemsBySlotAndId.put(slot, new HashMap<>());
 		}
+
 		Map<String, List<Summary>> byBase = new LinkedHashMap<>();
 		Map<String, List<Summary>> bossesByBase = new LinkedHashMap<>();
 		for (Summary m : this.monsters)
 		{
+			for (int id : m.getIds())
+				monstersById.putIfAbsent(id, m);
 			String base = MonsterGroup.baseName(m.getName());
 			byBase.computeIfAbsent(base, k -> new ArrayList<>()).add(m);
 			if (m.isBoss())
@@ -105,31 +92,14 @@ public class Game
 		bossesByBase.forEach((base, variants) -> bossGroups.add(new MonsterGroup(base, variants)));
 	}
 
-	/** @param gson the client's Gson, used to deep-copy the items (plugins may not create their own) */
-	private Game(Gson gson, Game base, List<Summary> monsters)
-	{
-		this.monsters = Collections.unmodifiableList(new ArrayList<>(monsters));
-		indexMonsters();
-		for (Slot slot : Slot.values())
-		{
-			for (Gear item : base.itemsBySlot.get(slot))
-			{
-				addItem(slot, gson.fromJson(gson.toJson(item), Gear.class));
-			}
-		}
-		spells = base.spells;
-		prayers.putAll(base.prayers);
-		potions.putAll(base.potions);
-	}
-
-	/**
-	 * The same equipment, spells, prayers and potions with another monster list.
-	 *
-	 * @param gson the client's Gson, used to deep-copy the items
-	 */
+	/** Independent gear with another monster list. The Gson argument remains for existing callers. */
 	public Game withMonsters(Gson gson, List<Summary> replacement)
 	{
-		return new Game(gson, this, replacement);
+		Game copy = new Game(replacement, spells);
+		itemsBySlot.forEach((slot, items) -> items.forEach(item -> copy.addItem(slot, item.copy())));
+		copy.prayers.putAll(prayers);
+		copy.potions.putAll(potions);
+		return copy;
 	}
 
 	private void addItem(Slot slot, Gear item)
@@ -149,7 +119,7 @@ public class Game
 	}
 
 	/**
- * Unsupported custom Leagues items and unusable uncharged weapons. Activity gear is filtered per encounter.
+	 * Unsupported custom Leagues items and unusable uncharged weapons. Activity gear is filtered per encounter.
 	 * Optional DMM, Bounty Hunter and beta equipment stays in the catalogue for search-time filtering.
 	 */
 	static boolean isExcluded(Gear item)
@@ -163,20 +133,15 @@ public class Game
 		Map<String, Prayer> meleeAttack = standardByName(byCategory.get("attack"));
 		Map<String, Prayer> meleeStrength = standardByName(byCategory.get("strength"));
 		List<OffensivePrayer> melee = new ArrayList<>();
-		for (Map.Entry<String, Prayer> e : meleeStrength.entrySet())
+		for (Prayer str : meleeStrength.values())
 		{
-			Prayer str = e.getValue();
-			Prayer att = meleeAttack.get(e.getKey());
+			Prayer att = meleeAttack.remove(str.getName());
 			melee.add(new OffensivePrayer(str.getName(), att == null ? 0 : att.getBoost(), str.getBoost(),
 				str.getPrayerLevel(), str.getDefenceLevel()));
 		}
-		for (Map.Entry<String, Prayer> e : meleeAttack.entrySet())
+		for (Prayer att : meleeAttack.values())
 		{
-			if (!meleeStrength.containsKey(e.getKey()))
-			{
-				Prayer att = e.getValue();
-				melee.add(new OffensivePrayer(att.getName(), att.getBoost(), 0, att.getPrayerLevel(), att.getDefenceLevel()));
-			}
+			melee.add(new OffensivePrayer(att.getName(), att.getBoost(), 0, att.getPrayerLevel(), att.getDefenceLevel()));
 		}
 		prayers.put(Combat.MELEE, melee);
 		prayers.put(Combat.RANGED, toOffensive(byCategory.get("ranged")));
@@ -191,18 +156,13 @@ public class Game
 			for (Prayer p : list)
 			{
 				if (p != null && p.getName() != null && "standard".equalsIgnoreCase(p.getPrayerbook())
-					&& isGamePrayer(p.getName()))
+					&& GAME_PRAYERS.contains(p.getName()))
 				{
 					out.put(p.getName(), p);
 				}
 			}
 		}
 		return out;
-	}
-
-	private static boolean isGamePrayer(String name)
-	{
-		return Arrays.stream(net.runelite.api.Prayer.values()).anyMatch(p -> p.name().replace('_', ' ').equalsIgnoreCase(name));
 	}
 
 	private static List<OffensivePrayer> toOffensive(List<Prayer> list)
@@ -217,7 +177,7 @@ public class Game
 
 	public List<Gear> getItems(Slot slot)
 	{
-		return Collections.unmodifiableList(itemsBySlot.get(slot));
+		return unmodifiableList(itemsBySlot.get(slot));
 	}
 
 	/** Every catalogued item, slot by slot. */
@@ -228,14 +188,18 @@ public class Game
 
 	/**
 	 * Before publication, expose folded cosmetics as exact items using client-thread cache identities.
-	 * They retain the snapshot's identical stats, but have their own name, price and ownership evidence.
+	 * They retain the snapshot's stats, but have their own name, price and ownership evidence.
+	 * The Gson argument remains for existing callers.
 	 */
 	public void addVariantItems(Gson gson, IntFunction<String> names, IntPredicate tradeable)
 	{
 		for (Slot slot : Slot.values())
 		{
-			for (Gear item : new ArrayList<>(getItems(slot)))
+			// Visit just the original entries, even as this slot gains more items.
+			List<Gear> items = itemsBySlot.get(slot);
+			for (int i = 0, size = items.size(); i < size; i++)
 			{
+				Gear item = items.get(i);
 				for (int variant : item.getVariants())
 				{
 					if (getItem(slot, variant) != null || OwnershipRules.equivalent(item.getId(), variant))
@@ -247,7 +211,7 @@ public class Game
 					{
 						continue;
 					}
-					Gear copy = gson.fromJson(gson.toJson(item), Gear.class);
+					Gear copy = item.copy();
 					copy.setId(variant);
 					copy.setCombatName(item.getCombatName());
 					copy.setCombatId(item.getCombatId());
@@ -265,7 +229,7 @@ public class Game
 						copy.setName(copy.getName() + " (beta)");
 					}
 					copy.setTradeable(tradeable.test(variant));
-					copy.setVariants(Collections.singletonList(variant));
+					copy.setVariants(singletonList(variant));
 					addItem(slot, copy);
 				}
 			}
@@ -280,21 +244,21 @@ public class Game
 	/** Potions boosting a skill: attack, strength, defence, ranged or magic. */
 	public List<Potion> getPotions(String skill)
 	{
-		return potions.getOrDefault(skill, Collections.emptyList());
+		return potions.getOrDefault(skill, emptyList());
 	}
 
-	/** Finds an item in any slot by id. */
 	/** The boost with this id from the potion table, or null. */
 	public Potion findPotion(int id)
 	{
 		return potions.values().stream().flatMap(List::stream).filter(p -> p.getId() == id).findFirst().orElse(null);
 	}
 
+	/** Finds an item by id in slot order. */
 	public Gear findItem(int id)
 	{
-		for (Slot slot : Slot.values())
+		for (var byId : itemsBySlotAndId.values())
 		{
-			Gear item = itemsBySlotAndId.get(slot).get(id);
+			Gear item = byId.get(id);
 			if (item != null)
 			{
 				return item;
@@ -310,11 +274,11 @@ public class Game
 	 */
 	public List<Gear> variantFamily(Gear item)
 	{
-		String family = familyName(item.getName());
+		String family = item.getFamilyName();
 		List<Gear> out = new ArrayList<>();
 		for (Gear other : getItems(item.getSlot()))
 		{
-			if (other.getId() == item.getId() || familyName(other.getName()).equals(family))
+			if (other.getId() == item.getId() || other.getFamilyName().equals(family))
 			{
 				out.add(other);
 			}
@@ -322,10 +286,12 @@ public class Game
 		return out;
 	}
 
+	private static final Pattern SUFFIXES = Pattern.compile("(\\s*\\([^()]*\\))+$");
+
 	/** The name without trailing parenthesised suffixes: "dragon hunter crossbow (b)" -> "dragon hunter crossbow". */
 	public static String familyName(String name)
 	{
-		return name.toLowerCase(Locale.ROOT).replaceFirst("(\\s*\\([^()]*\\))+$", "").trim();
+		return SUFFIXES.matcher(name.toLowerCase(Locale.ROOT)).replaceFirst("").trim();
 	}
 
 	/** Case-insensitive substring search over equipment names, one entry per item id, in one slot (null for every slot). */
@@ -359,7 +325,7 @@ public class Game
 
 	public List<OffensivePrayer> getPrayers(Combat combatClass)
 	{
-		return Collections.unmodifiableList(prayers.getOrDefault(combatClass, Collections.emptyList()));
+		return unmodifiableList(prayers.getOrDefault(combatClass, emptyList()));
 	}
 
 	/**

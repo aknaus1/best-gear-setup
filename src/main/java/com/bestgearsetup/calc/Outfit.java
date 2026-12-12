@@ -12,7 +12,8 @@ import lombok.Setter;
  */
 public class Outfit
 {
-	private final Gear[] items = new Gear[Slot.values().length];
+	private static final int SLOT_COUNT = Slot.values().length;
+	private final Gear[] items = new Gear[SLOT_COUNT];
 
 	@Getter
 	@Setter
@@ -67,6 +68,10 @@ public class Outfit
 	@Override
 	public int hashCode()
 	{
-		return Arrays.hashCode(items);
+		// Item ids distinguish catalogue gear without hashing every bonus and variant. Equals still checks the full items.
+		int hash = 1;
+		for (Gear item : items)
+			hash = 31 * hash + (item == null ? 0 : item.getId());
+		return hash;
 	}
 }

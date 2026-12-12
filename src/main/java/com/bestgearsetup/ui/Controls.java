@@ -38,7 +38,7 @@ final class Controls
 	private static final String MINIMUM_HEIGHT = "JComponent.minimumHeight";
 	/** Extra room above the banner's label for its band, which sits below its tails. */
 	private static final int BANNER_PAD = 2;
-	/** Which of primary, secondary, wiki or header a button is, so a theme change can repaint it. */
+	/** The control style to reapply on theme changes. */
 	private static final String KIND = "bestgearsetup.kind";
 	private static final String ROLE = "bestgearsetup.role";
 	/** The theme key naming a button's words; see {@link #label}. */
@@ -47,9 +47,6 @@ final class Controls
 	private static final List<Color> BUILT = Arrays.asList(ColorScheme.DARK_GRAY_COLOR,
 		ColorScheme.DARKER_GRAY_COLOR, Color.WHITE, ColorScheme.LIGHT_GRAY_COLOR);
 	private static final String[] ROLES = {"panel", "well", "text", "muted"};
-	private static final List<String> INPUTS = Arrays.asList("field", "search", "check");
-	private static final List<String> MINOR = Arrays.asList("badge", "ghost", "row", "scroll",
-		"progress");
 	/** The font a button was built with, kept so a theme's "default" font can put it back. */
 	private static final String BUILT_FONT = "bestgearsetup.font";
 	private static final String PLACEHOLDER = "JTextField.placeholderText";
@@ -60,6 +57,21 @@ final class Controls
 
 	private Controls()
 	{
+	}
+
+	/** Draw an item or sprite once it has loaded, at its native size. */
+	static void center(Graphics g, Component c, BufferedImage image)
+	{
+		if (image != null)
+			g.drawImage(image, (c.getWidth() - image.getWidth()) / 2, (c.getHeight() - image.getHeight()) / 2, null);
+	}
+
+	/** An antialiased copy for the caller to dispose after painting. */
+	static Graphics2D smooth(Graphics g)
+	{
+		Graphics2D copy = (Graphics2D) g.create();
+		copy.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		return copy;
 	}
 
 	/**
@@ -75,7 +87,7 @@ final class Controls
 	static void primary(AbstractButton button)
 	{
 		button.setFont(plain(FontManager.getRunescapeFont()));
-		skin(button, "primary");
+		themed(button, "primary");
 	}
 
 	/** Ordinary buttons. */
@@ -83,20 +95,20 @@ final class Controls
 	{
 		button.setFont(plain(FontManager.getRunescapeSmallFont()));
 		button.setMargin(new Insets(3, 6, 3, 6));
-		skin(button, "secondary");
+		themed(button, "secondary");
 	}
 
 	/** Sets the font a styled (not minor) button is built with, which themes with the default button font keep. */
 	static void builtFont(AbstractButton button, Font font)
 	{
 		button.putClientProperty(BUILT_FONT, font);
-		skin(button);
+		skin(button, (String) button.getClientProperty(KIND));
 	}
 
 	/** The Wiki link: a small ordinary button, or the theme's ribbon. */
 	static void wiki(AbstractButton button)
 	{
-		skin(button, "wiki");
+		themed(button, "wiki");
 	}
 
 	/** Puts the theme's words for {@code key} on a button, as {@link #restyle} does again at each theme change. */
@@ -113,42 +125,30 @@ final class Controls
 	 */
 	static void restyle(Container root)
 	{
+		restyle(root, false);
+	}
+
+	private static void restyle(Container root, boolean child)
+	{
 		root.invalidate();
-		if (root instanceof JComponent && ((JComponent) root).getClientProperty(KIND) == null)
+		if (root instanceof JComponent)
 		{
-			recolour((JComponent) root);
+			JComponent c = (JComponent) root;
+			String kind = (String) c.getClientProperty(KIND);
+			if (child && c instanceof AbstractButton)
+			{
+				String key = (String) c.getClientProperty(LABEL);
+				if (key != null)
+					((AbstractButton) c).setText(Theme.text(key));
+			}
+			if (kind == null)
+				recolour(c);
+			else if (child)
+				apply(c, kind, true);
 		}
-		for (Component child : root.getComponents())
-		{
-			Object kind = child instanceof JComponent ? ((JComponent) child).getClientProperty(KIND) : null;
-			Object label = child instanceof AbstractButton ? ((JComponent) child).getClientProperty(LABEL) : null;
-			if (label != null)
-			{
-				((AbstractButton) child).setText(Theme.text((String) label));
-			}
-			if (kind == null && child instanceof JComponent)
-			{
-				recolour((JComponent) child);
-			}
-			else if (INPUTS.contains(kind))
-			{
-				skinInput((JComponent) child);
-				recolour((JComponent) child);
-			}
-			else if (MINOR.contains(kind))
-			{
-				skinMinor((JComponent) child);
-				recolour((JComponent) child);
-			}
-			else if (kind != null)
-			{
-				skin((AbstractButton) child);
-			}
-			if (child instanceof Container)
-			{
-				restyle((Container) child);
-			}
-		}
+		for (Component part : root.getComponents())
+			if (part instanceof Container)
+				restyle((Container) part, true);
 	}
 
 	/**
@@ -185,16 +185,8 @@ final class Controls
 		c.putClientProperty(ROLE, new int[]{-1, -1});
 	}
 
-	/** Marks a button as one of the styled kinds and styles it. */
 	private static void skin(AbstractButton button, String kind)
 	{
-		button.putClientProperty(KIND, kind);
-		skin(button);
-	}
-
-	private static void skin(AbstractButton button)
-	{
-		String kind = (String) button.getClientProperty(KIND);
 		if (kind.equals("header"))
 		{
 			button.putClientProperty(STYLE, "buttonType: borderless; " + SQUARE
@@ -234,7 +226,7 @@ final class Controls
 		}
 		boolean edge = painter.equals("edge");
 		// Back from a painter of ours: FlatLaf puts its own UI and border back only when none is set.
-		if (button.getUI() instanceof Forged || !edge && (button.getBorder() instanceof Edge || button.getBorder() instanceof Lip))
+		if (button.getUI() instanceof Forged || !edge && button.getBorder() instanceof Edge)
 		{
 			button.setBorder(null);
 			button.updateUI();
@@ -259,7 +251,7 @@ final class Controls
 		button.setForeground(Theme.color(keys + "Text"));
 		if (edge)
 		{
-			button.setBorder(primary ? new Lip() : new Edge(Theme.color(wiki ? "wikiAccent" : "accent")));
+			button.setBorder(primary ? Edge.PRIMARY : new Edge(Theme.color(wiki ? "wikiAccent" : "accent")));
 		}
 	}
 
@@ -284,7 +276,7 @@ final class Controls
 	/** The header of a collapsible card: the whole bar is the click target and lightens on hover. */
 	static void cardHeader(AbstractButton button)
 	{
-		skin(button, "header");
+		themed(button, "header");
 		button.setHorizontalAlignment(SwingConstants.LEFT);
 		button.setMargin(new Insets(5, 6, 5, 6));
 		button.setIconTextGap(7);
@@ -294,8 +286,7 @@ final class Controls
 	/** A dot in the theme's accent midway down the right edge, clear of the corner studs some frames draw. */
 	static void dot(Graphics g, JComponent c)
 	{
-		Graphics2D dot = (Graphics2D) g.create();
-		dot.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		Graphics2D dot = smooth(g);
 		dot.setColor(Theme.color("accent"));
 		dot.fillOval(c.getWidth() - 8, c.getHeight() / 2 - 2, 5, 5);
 		dot.dispose();
@@ -315,11 +306,23 @@ final class Controls
 	static void field(JComponent field)
 	{
 		boolean fresh = field.getClientProperty(KIND) == null;
-		field.putClientProperty(KIND, "field");
-		skinInput(field);
+		themed(field, "field");
 		if (fresh)
 		{
-			lit(field, field);
+			listen(field, new MouseAdapter()
+			{
+				@Override
+				public void mouseEntered(MouseEvent e) { hover(true); }
+
+				@Override
+				public void mouseExited(MouseEvent e) { hover(null); }
+
+				private void hover(Boolean on)
+				{
+					field.putClientProperty(HOVERED, on);
+					skinInput(field, "field");
+				}
+			});
 		}
 		if (field instanceof JTextField)
 		{
@@ -327,30 +330,15 @@ final class Controls
 		}
 	}
 
-	/** Lights a field's outline while the pointer is over it or one of its parts. */
-	private static void lit(JComponent field, Component part)
+	/** Share a field's hover listener with all its parts. */
+	private static void listen(Component part, MouseListener listener)
 	{
-		part.addMouseListener(new MouseAdapter()
-		{
-			@Override
-			public void mouseEntered(MouseEvent e)
-			{
-				field.putClientProperty(HOVERED, true);
-				skinInput(field);
-			}
-
-			@Override
-			public void mouseExited(MouseEvent e)
-			{
-				field.putClientProperty(HOVERED, null);
-				skinInput(field);
-			}
-		});
+		part.addMouseListener(listener);
 		if (part instanceof Container)
 		{
 			for (Component child : ((Container) part).getComponents())
 			{
-				lit(field, child);
+				listen(child, listener);
 			}
 		}
 	}
@@ -358,22 +346,25 @@ final class Controls
 	/** Outline the check box's square like the other fields. Call before setting its font. */
 	static void checkBox(AbstractButton box)
 	{
-		box.putClientProperty(KIND, "check");
-		skinInput(box);
+		themed(box, "check");
 	}
 
-	/** Marks a scroll pane or progress bar for the theme's scrollbar or progress colours. */
+	/** Remember the control's style so theme changes can reapply it. */
 	static void themed(JComponent c, String kind)
 	{
 		c.putClientProperty(KIND, kind);
-		skinMinor(c);
+		apply(c, kind, false);
 	}
 
-	/** Text-only buttons, list rows, the badge, scrollbars and progress bars in the theme's colours. */
-	private static void skinMinor(JComponent c)
+	private static void apply(JComponent c, String kind, boolean refresh)
 	{
-		switch ((String) c.getClientProperty(KIND))
+		switch (kind)
 		{
+			case "field":
+			case "search":
+			case "check":
+				skinInput(c, kind);
+				break;
 			case "badge":
 				c.putClientProperty(STYLE, SQUARE
 					+ "; borderColor: " + hex("badgeRim")
@@ -402,16 +393,21 @@ final class Controls
 					+ "; hoverThumbColor: " + hex("scrollHover")
 					+ "; pressedThumbColor: " + hex("scrollHover"));
 				break;
-			default:
+			case "progress":
 				c.setForeground(Theme.color("progress"));
 				c.setBackground(Theme.color("well"));
+				break;
+			default:
+				skin((AbstractButton) c, kind);
+				return;
 		}
+		if (refresh)
+			recolour(c);
 	}
 
 	/** Fields, check boxes and the search box in the theme's well and outline colours. */
-	private static void skinInput(JComponent c)
+	private static void skinInput(JComponent c, String kind)
 	{
-		String kind = (String) c.getClientProperty(KIND);
 		String well = hex("well");
 		String outline = hex("wellOutline");
 		if (kind.equals("check"))
@@ -484,8 +480,7 @@ final class Controls
 				onChange.run();
 			}
 		});
-		search.putClientProperty(KIND, "search");
-		skinInput(search);
+		themed(search, "search");
 		search.setHoverBackgroundColor(ColorScheme.DARK_GRAY_HOVER_COLOR);
 		JTextField input = textFieldIn(search);
 		if (input == null)
@@ -550,7 +545,7 @@ final class Controls
 	/** The theme colour {@code key} as hex, for FlatLaf styles. */
 	private static String hex(String key)
 	{
-		return hex(Theme.color(key));
+		return Theme.style(key);
 	}
 
 	/**
@@ -567,7 +562,7 @@ final class Controls
 			g.fillRect(0, 0, w, h);
 			if (frame.equals("plank") && textured())
 			{
-				woodGrain(g, w, h);
+				fill(g, w, h, WOOD_GRAIN);
 				g.setColor(new Color(255, 255, 255, 22));
 				g.drawLine(1, 1, w - 2, 1);
 			}
@@ -594,12 +589,12 @@ final class Controls
 	}
 
 	/** A tile of wood grain, dark streaks with paler rings, to lay over any wood colour. */
-	private static final BufferedImage WOOD_GRAIN = ImageUtil.loadImageResource(Controls.class, "/com/bestgearsetup/wood-grain.png");
+	private static final TexturePaint WOOD_GRAIN = new TexturePaint(
+		ImageUtil.loadImageResource(Controls.class, "/com/bestgearsetup/wood-grain.png"), new Rectangle(0, 0, 96, 16));
 
-	/** Fills {@code w} by {@code h} with tiles of wood grain. */
-	private static void woodGrain(Graphics2D g, int w, int h)
+	private static void fill(Graphics2D g, int w, int h, Paint paint)
 	{
-		g.setPaint(new TexturePaint(WOOD_GRAIN, new Rectangle(0, 0, 96, 16)));
+		g.setPaint(paint);
 		g.fillRect(0, 0, w, h);
 	}
 
@@ -652,24 +647,34 @@ final class Controls
 		return box;
 	}
 
-	/** The edge painter's outline, with a strip down the left: dim at rest, full colour on hover or press. */
+	/** Edge buttons have a left accent strip. The primary button has a bottom lip instead. */
 	private static final class Edge extends AbstractBorder
 	{
+		static final Edge PRIMARY = new Edge(null);
 		private final Color accent;
 		private final Color dim;
 
 		Edge(Color accent)
 		{
 			this.accent = accent;
-			dim = new Color(accent.getRed() / 2, accent.getGreen() / 2, accent.getBlue() / 2);
+			dim = accent == null ? null : Forged.scale(accent, .5f);
 		}
 
 		@Override
 		public void paintBorder(Component c, Graphics g, int x, int y, int w, int h)
 		{
 			ButtonModel model = ((AbstractButton) c).getModel();
-			boolean lit = c.isEnabled() && (model.isRollover() || model.isPressed());
-			g.setColor(Theme.color(lit ? "buttonHoverBorder" : "cardRim"));
+			if (this == PRIMARY)
+			{
+				if (c.isEnabled() && !model.isPressed())
+				{
+					g.setColor(Theme.color("primaryLip"));
+					g.fillRect(x, y + h - 2, w, 2);
+				}
+				return;
+			}
+			boolean lit = model.isRollover() || model.isPressed();
+			g.setColor(Theme.color(c.isEnabled() && lit ? "buttonHoverBorder" : "cardRim"));
 			g.drawRect(x, y, w - 1, h - 1);
 			g.setColor(!c.isEnabled() ? OUTLINE : lit ? accent : dim);
 			g.fillRect(x, y, 2, h);
@@ -678,31 +683,16 @@ final class Controls
 		@Override
 		public Insets getBorderInsets(Component c, Insets insets)
 		{
-			Insets m = ((AbstractButton) c).getMargin();
-			insets.set(m.top + 1, m.left + 3, m.bottom + 1, m.right + 1);
-			return insets;
-		}
-	}
-
-	/** The edge painter's darker lip under the main button, gone while it is pressed so it looks pushed in. */
-	private static final class Lip extends AbstractBorder
-	{
-		@Override
-		public void paintBorder(Component c, Graphics g, int x, int y, int w, int h)
-		{
-			if (c.isEnabled() && !((AbstractButton) c).getModel().isPressed())
+			if (this == PRIMARY)
 			{
-				g.setColor(Theme.color("primaryLip"));
-				g.fillRect(x, y + h - 2, w, 2);
+				int spare = Math.max(6, PRIMARY_HEIGHT - c.getFontMetrics(c.getFont()).getHeight());
+				insets.set(spare / 2 - 1, 14, spare - spare / 2 + 1, 14);
 			}
-		}
-
-		/** FlatLaf's minimum height needs its own border, so this pads the button to that height itself. */
-		@Override
-		public Insets getBorderInsets(Component c, Insets insets)
-		{
-			int spare = Math.max(6, PRIMARY_HEIGHT - c.getFontMetrics(c.getFont()).getHeight());
-			insets.set(spare / 2 - 1, 14, spare - spare / 2 + 1, 14);
+			else
+			{
+				Insets m = ((AbstractButton) c).getMargin();
+				insets.set(m.top + 1, m.left + 3, m.bottom + 1, m.right + 1);
+			}
 			return insets;
 		}
 	}
@@ -715,9 +705,14 @@ final class Controls
 	static final class Forged extends BasicButtonUI
 	{
 		private static final int FRAME_MS = 15;
+		private static final Pad PAD = new Pad();
+		private static final Stroke THIN = new BasicStroke(1f);
+		private static final Stroke THICK = new BasicStroke(3f);
 		private final boolean gold;
 		private final boolean ribbon;
 		private final String painter;
+		private final String material;
+		private final String shade;
 		/** Molten and arcane keep moving while hovered; this is their clock in milliseconds. */
 		private final boolean live;
 		private float phase;
@@ -740,6 +735,8 @@ final class Controls
 		{
 			this.gold = gold;
 			this.painter = painter;
+			material = painter.equals("forged") ? (gold ? "metal" : "stone") : painter;
+			shade = painter.equals("forged") || !gold ? material : painter + "Main";
 			ribbon = painter.equals("ribbon");
 			live = painter.equals("molten") || painter.equals("arcane");
 		}
@@ -752,7 +749,7 @@ final class Controls
 			// As UI defaults, not client settings, so the next theme's look and feel sets its own
 			LookAndFeel.installProperty(b, "opaque", false);
 			LookAndFeel.installProperty(b, "rolloverEnabled", true);
-			b.setBorder(new Pad());
+			b.setBorder(PAD);
 		}
 
 		@Override
@@ -850,10 +847,9 @@ final class Controls
 				return;
 			}
 			// The theme gives each material's resting shades; hover brightens them and a press turns them over.
-			String m = material();
-			Color top = Theme.color(shade() + "Top");
-			Color bottom = Theme.color(shade() + "Bottom");
-			Color rim = Theme.color(m + "Rim");
+			Color top = Theme.color(shade + "Top");
+			Color bottom = Theme.color(shade + "Bottom");
+			Color rim = Theme.color(material + "Rim");
 			g.setColor(scale(rim, .8f));
 			int k = corner();
 			g.fill(chamfer(0, 0, w, h, k));
@@ -862,9 +858,8 @@ final class Controls
 			if (!on)
 			{
 				// Dormant: a greyed version of the material, so a disabled button still reads as one of these
-				g.setPaint(new GradientPaint(0, 0, mix(bottom, new Color(0x303030), .7f), 0, h,
+				fill(g, w, h, new GradientPaint(0, 0, mix(bottom, new Color(0x303030), .7f), 0, h,
 					mix(bottom, new Color(0x202020), .8f)));
-				g.fillRect(0, 0, w, h);
 				if (textured())
 				{
 					g.drawImage(grain(w, h), 0, 0, null);
@@ -878,20 +873,17 @@ final class Controls
 			else if (gold)
 			{
 				Color mid = Theme.color("metal");
-				g.setPaint(new LinearGradientPaint(0, 0, 0, h, new float[]{0, .55f, 1}, new Color[]{
+				fill(g, w, h, new LinearGradientPaint(0, 0, 0, h, new float[]{0, .55f, 1}, new Color[]{
 					mix(lit(top, hv), bottom, pr),
 					mix(lit(mid, hv), scale(bottom, .91f), pr),
 					mix(lit(bottom, hv), mix(mid, bottom, .5f), pr)}));
-				g.fillRect(0, 0, w, h);
-				g.setPaint(new GradientPaint(0, 1, white(.55f * (1 - pr)), 0, h * .45f, white(0)));
-				g.fillRect(0, 0, w, h / 2);
+				fill(g, w, h / 2, new GradientPaint(0, 1, white(.55f * (1 - pr)), 0, h * .45f, white(0)));
 				if (sweep >= 0)
 				{
 					float x = -40 + ease(sweep) * (w + 80);
 					Color light = mix(top, Color.WHITE, .85f);
-					g.setPaint(new LinearGradientPaint(x - 18, 0, x + 18, h * .6f, new float[]{0, .5f, 1},
+					fill(g, w, h, new LinearGradientPaint(x - 18, 0, x + 18, h * .6f, new float[]{0, .5f, 1},
 						new Color[]{alpha(light, 0), alpha(light, .75f), alpha(light, 0)}));
-					g.fillRect(0, 0, w, h);
 				}
 				shine(g, w, alpha(mix(top, Color.WHITE, .6f), (1 - pr) * (.7f + .3f * hv)));
 				g.setColor(alpha(scale(bottom, .58f), .9f));
@@ -899,10 +891,9 @@ final class Controls
 			}
 			else
 			{
-				g.setPaint(new GradientPaint(0, 0,
+				fill(g, w, h, new GradientPaint(0, 0,
 					mix(lit(top, hv), scale(bottom, .8f), pr), 0, h,
 					mix(lit(bottom, hv), scale(bottom, 1.05f), pr)));
-				g.fillRect(0, 0, w, h);
 				if (textured())
 				{
 					g.drawImage(grain(w, h), 0, 0, null);
@@ -911,14 +902,12 @@ final class Controls
 				{
 					Color ember = Theme.color("ember");
 					Point2D.Float centre = new Point2D.Float(w / 2f, h + 4);
-					g.setPaint(new RadialGradientPaint(centre, Math.max(w * .55f, 1), new float[]{0, .45f, 1},
+					fill(g, w, h, new RadialGradientPaint(centre, Math.max(w * .55f, 1), new float[]{0, .45f, 1},
 						new Color[]{alpha(ember, .55f * hv), alpha(ember, .16f * hv), alpha(ember, 0)}));
-					g.fillRect(0, 0, w, h);
 				}
 				if (pr > 0)
 				{
-					g.setPaint(new GradientPaint(0, 0, alpha(0, .55f * pr), 0, 5, alpha(0, 0)));
-					g.fillRect(0, 0, w, 5);
+					fill(g, w, 5, new GradientPaint(0, 0, alpha(0, .55f * pr), 0, 5, alpha(0, 0)));
 				}
 				shine(g, w, white(.1f * (1 - pr)));
 				g.setColor(alpha(mix(Theme.color("ember"), Color.WHITE, .3f), .9f * hv));
@@ -926,7 +915,7 @@ final class Controls
 			}
 			g.setClip(clip);
 			g.setColor(!on ? scale(mix(bottom, new Color(0x202020), .8f), .75f)
-				: b.isFocusPainted() && b.hasFocus() ? Theme.color("focus") : mix(rim, Theme.color(m + "HoverRim"), hv));
+				: b.isFocusPainted() && b.hasFocus() ? Theme.color("focus") : mix(rim, Theme.color(material + "HoverRim"), hv));
 			g.draw(chamfer(0, 0, w - 1, h - 1, k));
 			g.dispose();
 			super.paint(graphics, c);
@@ -945,7 +934,7 @@ final class Controls
 				int bx = (b.getWidth() - fm.stringWidth(text)) / 2 + shift;
 				int by = BANNER_TOP + (b.getHeight() - BANNER_TOP - 1 - fm.getHeight()) / 2 + fm.getAscent() + shift;
 				g.setColor(Color.BLACK);
-				for (int[] d : new int[][]{{-1, 0}, {1, 0}, {0, -1}, {0, 1}, {1, 1}})
+				for (int[] d : TEXT_OUTLINE)
 				{
 					g.drawString(text, bx + d[0], by + d[1]);
 				}
@@ -954,17 +943,11 @@ final class Controls
 				return;
 			}
 			int y = r.y + g.getFontMetrics().getAscent() + shift;
-			Color ink = Theme.color(shade() + "Text");
+			Color ink = Theme.color(shade + "Text");
 			boolean dark = ink.getRed() + ink.getGreen() + ink.getBlue() < 384;
-			if (!b.isEnabled())
+			if (b.isEnabled() && dark)
 			{
-				g.setColor(Color.BLACK);
-				g.drawString(text, x + 1, y + 1);
-				g.setColor(dark ? mix(Theme.color(shade() + "Top"), new Color(0x606060), .6f) : mix(ink, new Color(0x303030), .55f));
-			}
-			else if (dark)
-			{
-				g.setColor(alpha(mix(Theme.color(shade() + "Top"), Color.WHITE, .75f), .55f));
+				g.setColor(alpha(mix(Theme.color(shade + "Top"), Color.WHITE, .75f), .55f));
 				g.drawString(text, x, y + 1);
 				g.setColor(ink);
 			}
@@ -972,7 +955,9 @@ final class Controls
 			{
 				g.setColor(Color.BLACK);
 				g.drawString(text, x + 1, y + 1);
-				g.setColor(mix(ink, Color.WHITE, ease(hover)));
+				g.setColor(b.isEnabled() ? mix(ink, Color.WHITE, ease(hover))
+					: dark ? mix(Theme.color(shade + "Top"), new Color(0x606060), .6f)
+					: mix(ink, new Color(0x303030), .55f));
 			}
 			g.drawString(text, x, y);
 		}
@@ -980,6 +965,7 @@ final class Controls
 		/** Where the banner's band starts: its tails sit higher, as on the game's Wiki banner. */
 		private static final int BANNER_TOP = 3;
 		private static final int TAIL = 6;
+		private static final int[][] TEXT_OUTLINE = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}, {1, 1}};
 
 		/**
 		 * The game's Wiki banner: a dark red band with a notched tail at each end, set two pixels higher and tucked
@@ -1020,24 +1006,11 @@ final class Controls
 			g.draw(shape);
 		}
 
-		/** The material whose rim colours this painter uses: metal or stone for forged, else the painter itself. */
-		private String material()
-		{
-			return painter.equals("forged") ? (gold ? "metal" : "stone") : painter;
-		}
-
-		/** The key prefix for this button's shades: new painters give the main button its own as {@code <painter>Main}. */
-		private String shade()
-		{
-			return painter.equals("forged") || !gold ? material() : painter + "Main";
-		}
-
 		/** Crystal, wood, molten and arcane bodies, over a top-to-bottom gradient of the material. */
 		private void paintMaterial(Graphics2D g, int w, int h, Color top, Color bottom, float hv, float pr)
 		{
 			float lift = 1 + .15f * hv - .2f * pr;
-			g.setPaint(new GradientPaint(0, 0, scale(top, lift), 0, h, scale(bottom, lift)));
-			g.fillRect(0, 0, w, h);
+			fill(g, w, h, new GradientPaint(0, 0, scale(top, lift), 0, h, scale(bottom, lift)));
 			if (painter.equals("crystal"))
 			{
 				// Facets: a lit wedge on the left, a pale band, a shaded wedge on the right
@@ -1066,18 +1039,22 @@ final class Controls
 			{
 				if (textured())
 				{
-					woodGrain(g, w, h);
+					fill(g, w, h, WOOD_GRAIN);
 				}
 				shine(g, w, white(.12f * (1 - pr)));
 				if (h >= 18)
 				{
 					Color stud = Theme.color("woodStud");
-					for (int[] at : new int[][]{{3, 3}, {w - 6, 3}, {3, h - 6}, {w - 6, h - 6}})
+					Color shadow = scale(stud, .55f);
+					Color highlight = mix(stud, Color.WHITE, .35f * hv);
+					for (int i = 0; i < 4; i++)
 					{
-						g.setColor(scale(stud, .55f));
-						g.fillOval(at[0], at[1], 3, 3);
-						g.setColor(mix(stud, Color.WHITE, .35f * hv));
-						g.fillRect(at[0], at[1], 2, 2);
+						int x = i % 2 == 0 ? 3 : w - 6;
+						int y = i < 2 ? 3 : h - 6;
+						g.setColor(shadow);
+						g.fillOval(x, y, 3, 3);
+						g.setColor(highlight);
+						g.fillRect(x, y, 2, 2);
 					}
 				}
 			}
@@ -1094,17 +1071,19 @@ final class Controls
 						wedge(g, h, (int) x - 14, (int) x + 6, (int) x + 16, (int) x - 4);
 					}
 				}
-				g.setStroke(new BasicStroke(1f));
+				Color crack = gold ? alpha(0x2A0A00, .22f) : alpha(glow, .3f + .6f * hv);
+				Color halo = !gold && hv > 0 ? alpha(glow, .18f * hv) : null;
+				g.setStroke(THIN);
 				for (Shape vein : veins(w, h))
 				{
-					if (!gold && hv > 0)
+					if (halo != null)
 					{
-						g.setStroke(new BasicStroke(3f));
-						g.setColor(alpha(glow, .18f * hv));
+						g.setStroke(THICK);
+						g.setColor(halo);
 						g.draw(vein);
-						g.setStroke(new BasicStroke(1f));
+						g.setStroke(THIN);
 					}
-					g.setColor(gold ? alpha(0x2A0A00, .22f) : alpha(glow, .3f + .6f * hv));
+					g.setColor(crack);
 					g.draw(vein);
 				}
 				// Embers rising while hovered
@@ -1285,8 +1264,7 @@ final class Controls
 		@Override
 		public void paintIcon(Component c, Graphics g, int x, int y)
 		{
-			Graphics2D g2 = (Graphics2D) g.create();
-			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+			Graphics2D g2 = smooth(g);
 			g2.setColor(Theme.color("accent"));
 			g2.fillOval(x, y, 15, 15);
 			g2.setColor(Theme.color("primaryText"));
@@ -1331,9 +1309,8 @@ final class Controls
 		@Override
 		public void paintIcon(Component c, Graphics g, int x, int y)
 		{
-			Graphics2D g2 = (Graphics2D) g.create();
-			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-			g2.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+			Graphics2D g2 = smooth(g);
+			g2.setStroke(new BasicStroke(direction == CLOSE ? 2f : 1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 			g2.setColor(themeKey != null ? Theme.color(themeKey) : c.getForeground());
 			g2.translate(x, y);
 			switch (direction)
@@ -1345,7 +1322,6 @@ final class Controls
 					g2.drawPolyline(new int[]{3, 7, 3}, new int[]{1, 5, 9}, 3);
 					break;
 				case CLOSE:
-					g2.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 					g2.drawLine(1, 1, 9, 9);
 					g2.drawLine(9, 1, 1, 9);
 					break;

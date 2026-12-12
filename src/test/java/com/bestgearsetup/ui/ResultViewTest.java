@@ -5,15 +5,23 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import com.bestgearsetup.calc.TestFactories;
 import com.bestgearsetup.supplies.RuneUse;
+import com.bestgearsetup.BestGearSetupPlugin;
+import com.bestgearsetup.data.ItemCosts;
 import com.bestgearsetup.SearchResults;
 import com.bestgearsetup.TestResults;
 import com.bestgearsetup.calc.Style;
 import com.bestgearsetup.calc.Context;
 import com.bestgearsetup.calc.CombatModifiers;
 import com.bestgearsetup.calc.Dps;
+import com.bestgearsetup.calc.Optimizer;
 import com.bestgearsetup.calc.Outfit;
+import com.bestgearsetup.supplies.Supplies.Supply;
 import com.bestgearsetup.calc.Overheads;
 import com.bestgearsetup.calc.Setup;
 import com.bestgearsetup.calc.SupportSpell;
@@ -339,6 +347,43 @@ public class ResultViewTest
 	}
 
 	@Test
+	public void costBoxCountsAmmoShopCurrencyAndUnpricedItemsOnce() throws Exception
+	{
+		BestGearSetupPlugin plugin = mock(BestGearSetupPlugin.class);
+		Gear arrows = new Gear();
+		arrows.setId(1);
+		arrows.setSlot(Slot.AMMO);
+		arrows.setRangedStr(1);
+		Gear shop = new Gear();
+		shop.setId(2);
+		Gear unknown = new Gear();
+		unknown.setId(3);
+		Outfit outfit = new Outfit();
+		outfit.set(Slot.AMMO, arrows);
+		outfit.set(Slot.HEAD, shop);
+		outfit.set(Slot.FEET, unknown);
+		when(plugin.owns(arrows)).thenReturn(true);
+		when(plugin.heldQuantity(arrows)).thenReturn(4L);
+		when(plugin.price(arrows)).thenReturn(5L);
+		when(plugin.shopCurrency(shop)).thenReturn("75 Tokkul");
+		when(plugin.price(unknown)).thenReturn(ItemCosts.UNKNOWN);
+		SearchResults results = TestResults.of(new Monster(), 100, Collections.emptyMap(), Collections.emptyList(),
+			Collections.emptyMap(), Collections.emptyMap(), false);
+		SwingUtilities.invokeAndWait(() ->
+		{
+			ResultView view = new ResultView(results, plugin, null, null, null, 10, null, style -> { });
+			String text = ((JLabel) view.costBox(outfit, null).getComponent(0)).getText();
+			assertTrue(text, text.contains(">50</font>"));
+			assertTrue(text, text.contains(">20</font>"));
+			assertTrue(text, text.contains(">30 + 75 Tokkul</font>"));
+			assertTrue(text, text.contains("1 unpriced"));
+		});
+		verify(plugin).owns(arrows);
+		verify(plugin).owns(shop);
+		verify(plugin).owns(unknown);
+	}
+
+	@Test
 	public void atlatlAddsOnlyTheStrengthBoost()
 	{
 		Map<Combat, List<Potion>> potions = new EnumMap<>(Combat.class);
@@ -426,6 +471,8 @@ public class ResultViewTest
 			assertEquals("Stab: 3.00 DPS with Spear", tabTip(view, "Stab:"));
 			view.compareWith(best, true, null);
 			assertEquals("Crush: 5.00 DPS, 63% of GE Best in slot", tabTip(view, "Crush:"));
+			verify(images).getImage(net.runelite.api.gameval.ItemID.WHITE_WARHAMMER);
+			verify(images).getImage(net.runelite.api.gameval.ItemID.WHITE_DAGGER);
 		});
 	}
 
@@ -512,14 +559,115 @@ public class ResultViewTest
 		SwingUtilities.invokeAndWait(() ->
 		{
 			ResultView view = new ResultView(styles(), plugin, images, null, null, 0, null, style -> { });
-			Component weapon = all(view).stream().filter(c -> c instanceof EquipmentGrid).map(c -> ((EquipmentGrid) c).getComponent(6))
-				.findFirst().get();
-			weapon.dispatchEvent(new java.awt.event.MouseEvent(weapon, java.awt.event.MouseEvent.MOUSE_CLICKED, 0,
-				java.awt.event.InputEvent.BUTTON1_DOWN_MASK, 1, 1, 1, false, java.awt.event.MouseEvent.BUTTON1));
+			openWeapon(view);
 			assertTrue(hasText(view, "Weapon swaps"));
+			org.mockito.Mockito.clearInvocations(plugin);
 			view.refreshSupplies();
+			verify(plugin).tripSupplies(any(), any(), any());
 			assertTrue(hasText(view, "Weapon swaps"));
 			assertFalse(hasText(view, "Working out swaps"));
+		});
+	}
+
+	@Test
+	public void slotChangesAndComparisonsKeepTheThemedGridAndStats() throws Exception
+	{
+		BestGearSetupPlugin plugin = mock(BestGearSetupPlugin.class);
+		when(plugin.getOwnedItems()).thenReturn(mock(com.bestgearsetup.account.OwnedItems.class));
+		net.runelite.client.game.ItemManager images = mock(net.runelite.client.game.ItemManager.class);
+		when(images.getImage(org.mockito.ArgumentMatchers.anyInt())).thenReturn(mock(net.runelite.client.util.AsyncBufferedImage.class));
+		SwingUtilities.invokeAndWait(() ->
+		{
+			Theme previous = Theme.current();
+			try
+			{
+				Theme.use(Theme.FORGED);
+				ResultView view = new ResultView(styles(), plugin, images, null, null, 0, null, style -> { });
+				Component grid = all(view).stream().filter(EquipmentGrid.class::isInstance).findFirst().get();
+				Component stats = all(view).stream().filter(c -> "statsToggle".equals(c.getName())).findFirst().get();
+				openWeapon(view);
+				assertTrue(hasText(view, "Weapon swaps"));
+				assertEquals(Theme.color("panel"), grid.getParent().getBackground());
+				view.compareWith(Map.of(Style.Type.CRUSH, List.of(styleSetup("maul", 8))), false, null);
+				assertTrue(hasText(view, "Weapon swaps"));
+				assertTrue(all(view).contains(grid));
+				openWeapon(view);
+				assertFalse(hasText(view, "Weapon swaps"));
+				assertTrue(all(view).contains(stats));
+				assertTrue(all(view).contains(grid));
+			}
+			finally
+			{
+				Theme.use(previous);
+			}
+		});
+	}
+
+	private static void openWeapon(ResultView view)
+	{
+		Component weapon = all(view).stream().filter(c -> c instanceof EquipmentGrid).map(c -> ((EquipmentGrid) c).getComponent(6))
+			.findFirst().get();
+		weapon.dispatchEvent(new java.awt.event.MouseEvent(weapon, java.awt.event.MouseEvent.MOUSE_CLICKED, 0,
+			java.awt.event.InputEvent.BUTTON1_DOWN_MASK, 1, 1, 1, false, java.awt.event.MouseEvent.BUTTON1));
+	}
+
+	@Test
+	public void refreshingASwapKeepsItsSuppliesSeparateFromTheBank() throws Exception
+	{
+		BestGearSetupPlugin plugin = mock(BestGearSetupPlugin.class);
+		when(plugin.getOwnedItems()).thenReturn(mock(com.bestgearsetup.account.OwnedItems.class));
+		net.runelite.client.game.ItemManager images = mock(net.runelite.client.game.ItemManager.class);
+		when(images.getImage(org.mockito.ArgumentMatchers.anyInt())).thenReturn(mock(net.runelite.client.util.AsyncBufferedImage.class));
+		SearchResults results = org.mockito.Mockito.spy(styles());
+		Setup found = best(results, Style.Type.CRUSH);
+		Setup swap = styleSetup("maul", 4);
+		Optimizer optimizer = mock(Optimizer.class);
+		when(results.getRecalculators()).thenReturn(type -> optimizer);
+		when(optimizer.swaps(found, Slot.WEAPON, 4, "")).thenReturn(List.of(styleSetup("hammer", 6), swap));
+		List<Supply> bank = List.of(new Supply("Prayer potion", List.of(2434), 1));
+		List<Supply> preview = List.of(new Supply("Shark", List.of(385), 2));
+		when(plugin.tripSupplies(found, results, List.of())).thenReturn(bank);
+		when(plugin.tripSupplies(swap, results, List.of())).thenReturn(preview);
+		org.mockito.Mockito.doAnswer(call ->
+		{
+			call.<Runnable>getArgument(0).run();
+			return null;
+		}).when(plugin).offThread(any(), any());
+
+		ResultView[] views = new ResultView[1];
+		SwingUtilities.invokeAndWait(() ->
+		{
+			views[0] = new ResultView(results, plugin, images, null, null, 0, null, type -> { });
+			openWeapon(views[0]);
+			// The pending swap search belongs to the original setup, even while Best in slot is held.
+			views[0].compareWith(Map.of(Style.Type.CRUSH, List.of(styleSetup("club", 8))), false, null);
+			press(all(views[0]).stream().filter(c -> "showBestInSlot".equals(c.getName())).findFirst().get());
+			assertFalse(hasText(views[0], "Weapon swaps"));
+		});
+		// The swap callback runs on the event queue before this second dispatch.
+		SwingUtilities.invokeAndWait(() ->
+		{
+			ResultView view = views[0];
+			assertFalse(hasText(view, "Weapon swaps"));
+			Component button = all(view).stream().filter(c -> "showBestInSlot".equals(c.getName())).findFirst().get();
+			for (java.awt.event.MouseListener listener : button.getMouseListeners())
+				listener.mouseReleased(new java.awt.event.MouseEvent(button, java.awt.event.MouseEvent.MOUSE_RELEASED, 0, 0, 1, 1, 1, false));
+			verify(optimizer).swaps(found, Slot.WEAPON, 4, "");
+			List<String> rows = new ArrayList<>();
+			for (Component c : all(view))
+			{
+				if (c instanceof JLabel && List.of("Hammer", "Mace", "Maul").contains(String.valueOf(((JLabel) c).getText())))
+					rows.add(((JLabel) c).getText());
+			}
+			assertEquals(List.of("Hammer", "Mace", "Maul"), rows);
+			Component row = all(view).stream().filter(c -> c instanceof JPanel
+				&& "4.00 DPS with Maul instead".equals(((JPanel) c).getToolTipText())).findFirst().get();
+			row.dispatchEvent(new java.awt.event.MouseEvent(row, java.awt.event.MouseEvent.MOUSE_CLICKED, 0, 0, 1, 1, 1, false));
+			org.mockito.Mockito.clearInvocations(plugin);
+			view.refreshSupplies();
+			assertTrue(hasText(view, "Supplies: 2 Shark"));
+			assertTrue(hasText(view, "What-if: -1.00 DPS"));
+			verify(plugin).setBankHighlightedSetup(found, List.of(), bank);
 		});
 	}
 

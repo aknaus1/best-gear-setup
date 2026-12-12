@@ -105,6 +105,42 @@ public class CandidateSearchTest
 		assertEquals(Arrays.asList(good, cheaper), optimizer.candidates(Combat.MELEE).get(Slot.HEAD));
 	}
 
+	/** A later, pricier partial still needs the cheaper of two useful choices in the next slot. */
+	@Test
+	public void budgetKeepsTheAffordableTradeInEitherItemOrder()
+	{
+		Gear sword = stabSword();
+		Gear helm = item(201, "helm", Slot.HEAD);
+		helm.setStabBonus(32);
+		helm.setPrice(60);
+		Gear strong = item(202, "strong amulet", Slot.NECK);
+		strong.setStabBonus(30);
+		strong.setPrice(75);
+		Gear cheap = item(203, "cheap amulet", Slot.NECK);
+		cheap.setStabBonus(20);
+		cheap.setPrice(40);
+		// This one is worth keeping for slash weapons, but loses to the cheap amulet for stab.
+		Gear slash = item(204, "slash amulet", Slot.NECK);
+		slash.setStabBonus(19);
+		slash.setSlashBonus(30);
+		slash.setPrice(40);
+		Context ctx = TestFactories.combatContext(monster(100, 60), Levels.maxed(), false, false, null);
+		Limits limits = settings().mode(SearchMode.BUDGET).budget(100).build();
+		for (boolean reverse : new boolean[]{false, true})
+		{
+			var items = Arrays.asList(sword, helm, strong, slash, cheap);
+			if (reverse)
+				Collections.reverse(items);
+			Optimizer optimizer = Optimizers.of(TestData.gameData(items, Collections.emptyList()), ctx,
+				limits, id -> id == sword.getId(), Gear::getPrice);
+			assertEquals(3, optimizer.candidates(Combat.MELEE).get(Slot.NECK).size());
+			Setup best = optimizer.optimize(Combat.MELEE, () -> false, done -> { }).get(0);
+			assertEquals(helm, best.getLoadout().get(Slot.HEAD));
+			assertEquals(cheap, best.getLoadout().get(Slot.NECK));
+			assertEquals(100, best.getBuyCost());
+		}
+	}
+
 	/** The trial evaluation only ever chooses a stance the experience filter allows, even when another scores more. */
 	@Test
 	public void trialOptionsFollowTheExperienceFilter()

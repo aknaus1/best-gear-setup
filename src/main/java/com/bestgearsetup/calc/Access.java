@@ -88,10 +88,13 @@ public class Access
 		if (known == null)
 		{
 			known = owned.test(item.getId());
-			for (int variant : ownershipVariants(item))
-			{
-				known = known || owned.test(variant);
-			}
+			if (!known)
+				for (int variant : ownershipVariants(item))
+					if (owned.test(variant))
+					{
+						known = true;
+						break;
+					}
 			ownedItems.put(item, known);
 		}
 		return known;
@@ -99,7 +102,8 @@ public class Access
 
 	private List<Integer> ownershipVariants(Gear item)
 	{
-		return ownershipVariants.computeIfAbsent(item, Gear::getOwnershipVariants);
+		return item.getVariants().isEmpty() ? Collections.emptyList()
+			: ownershipVariants.computeIfAbsent(item, Gear::getOwnershipVariants);
 	}
 
 	boolean available(Gear item)
@@ -398,6 +402,6 @@ public class Access
 		long[] values = riskValues(loadouts);
 		int kept = Math.max(0, settings.getMaxExpensiveItems());
 		return values.length <= kept || values[kept] < Math.max(0, settings.getExpensiveItemThreshold())
-			&& (settings.getMaxTotalRisk() <= 0 || lostOnDeath(loadouts) <= settings.getMaxTotalRisk());
+			&& (settings.getMaxTotalRisk() <= 0 || lost(values, kept) <= settings.getMaxTotalRisk());
 	}
 }

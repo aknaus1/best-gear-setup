@@ -22,30 +22,27 @@ public final class MonsterGroup
 	MonsterGroup(String name, List<Summary> bundleOrder)
 	{
 		this.name = name;
-		Summary firstNormalBoss = null;
-		Summary firstNormal = null;
-		Summary firstBoss = null;
+		if (bundleOrder.size() == 1)
+		{
+			primary = bundleOrder.get(0);
+			variants = List.of(primary);
+			return;
+		}
+		// Prefer normal before special and bosses within each tier. Keep bundle order on ties.
+		Summary best = bundleOrder.get(0);
+		int bestRank = 4;
 		for (Summary variant : bundleOrder)
 		{
-			boolean normal = !specialVersion(variant.getName());
-			if (normal && firstNormal == null)
+			int rank = (specialVersion(variant.getName()) ? 2 : 0) + (variant.isBoss() ? 0 : 1);
+			if (rank < bestRank)
 			{
-				firstNormal = variant;
-			}
-			if (variant.isBoss())
-			{
-				if (firstBoss == null)
-				{
-					firstBoss = variant;
-				}
-				if (normal && firstNormalBoss == null)
-				{
-					firstNormalBoss = variant;
-				}
+				best = variant;
+				bestRank = rank;
+				if (rank == 0)
+					break;
 			}
 		}
-		this.primary = firstNormalBoss != null ? firstNormalBoss
-			: firstNormal != null ? firstNormal : firstBoss != null ? firstBoss : bundleOrder.get(0);
+		primary = best;
 		List<Summary> sorted = new ArrayList<>(bundleOrder);
 		sorted.sort(Comparator.comparing(this::sortKey, MonsterGroup::compareNatural));
 		this.variants = Collections.unmodifiableList(sorted);

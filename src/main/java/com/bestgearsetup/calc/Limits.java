@@ -16,8 +16,7 @@ public class Limits
 	/** No GE: when set, a budget or best-in-slot search buys only what a shop stocks. */
 	ShopStock shopStock;
 	/** Limit all equipped expensive items for a Wilderness search, including owned gear. */
-	@Builder.Default
-	boolean wildernessRiskLimited = false;
+	boolean wildernessRiskLimited;
 	@Builder.Default
 	int maxExpensiveItems = 3;
 	/** An item at or above this acquisition value plus PvP repair fee is expensive; unknown values count too. */
@@ -54,12 +53,9 @@ public class Limits
 	@Builder.Default
 	boolean membersItems = true;
 	/** Optional world-specific equipment is excluded unless explicitly enabled. */
-	@Builder.Default
-	boolean dmmItems = false;
-	@Builder.Default
-	boolean betaItems = false;
-	@Builder.Default
-	boolean bountyHunterItems = false;
+	boolean dmmItems;
+	boolean betaItems;
+	boolean bountyHunterItems;
 	/**
 	 * Ranged attacks firing ammunition an Ava's device recovers must wear an Ava's device or quiver; special-attack
 	 * switches are exempt. Name retained for saved-setting compatibility.
@@ -67,20 +63,17 @@ public class Limits
 	@Builder.Default
 	boolean requireAtlatlAmmoRecovery = true;
 	/** Spells are only autocast, never cast by hand. */
-	@Builder.Default
-	boolean preventManualCast = false;
+	boolean preventManualCast;
 
 	@Builder.Default
 	FillMode fillMode = FillMode.NONE;
 	@Builder.Default
 	DefenceFocus defenceFocus = DefenceFocus.TARGET;
 	/** How much DPS (percent) may be given up to fit fill items. */
-	@Builder.Default
-	double fillMarginPercent = 0;
+	double fillMarginPercent;
 
 	/** Use special attacks during the kill, switching to the best spec weapon in the same combat class. */
-	@Builder.Default
-	boolean killSpecials = false;
+	boolean killSpecials;
 	@Builder.Default
 	SpecEnergy specEnergy = SpecEnergy.REGENERATION;
 	/** How landed stat drains from those specs count. */
@@ -88,23 +81,19 @@ public class Limits
 	DrainSpecs drainSpecs = DrainSpecs.EXPECTED;
 
 	/** Number of arrows / bolts / darts to price in the budget; 0 ignores ammo cost. */
-	@Builder.Default
-	int ammoCount = 0;
+	int ammoCount;
 
 	/** Distance from the nearest monster tile; 0 uses the encounter's minimum reach. */
-	@Builder.Default
-	int targetDistance = 0;
+	int targetDistance;
 
 	@Builder.Default
 	Antifire antifire = Antifire.REGULAR;
 	@Builder.Default
 	boolean protectMagic = true;
 	/** The Elite Kourend & Kebos Diary removes the Karuulm Slayer Dungeon's heat-protection boots requirement. */
-	@Builder.Default
-	boolean kourendEliteDiary = false;
+	boolean kourendEliteDiary;
 	/** The selected target is in Karuulm, or the search plans a matching Karuulm assignment. */
-	@Builder.Default
-	boolean karuulmDungeon = false;
+	boolean karuulmDungeon;
 
 	@Builder.Default
 	Map<Slot, Lock> locks = Collections.emptyMap();
