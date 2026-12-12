@@ -20,8 +20,8 @@ public class Style
 	}
 
 	/**
-	 * Parsed styles by catalogue string. Styles are immutable, and one instance per string lets the optimiser's
-	 * identity-keyed score memo recognise the same style across weapons and calls.
+	 * Parsed styles by catalogue string. Reuse immutable styles across weapons and calls, including
+	 * the outfits used to look up special attack scores.
 	 */
 	private static final Map<String, Style> PARSED = new ConcurrentHashMap<>();
 

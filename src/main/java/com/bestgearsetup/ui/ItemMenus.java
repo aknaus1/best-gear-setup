@@ -24,16 +24,17 @@ final class ItemMenus
 	static JPopupMenu create(Gear item, Slot slot, boolean locked, BestGearSetupPlugin plugin)
 	{
 		JPopupMenu menu = new JPopupMenu();
-		String slotName = slot == null ? "" : slot.getDisplayName().toLowerCase(Locale.ROOT);
+		String name = item == null ? "" : Game.titleCase(item.getName());
 		if (slot != null)
 		{
+			String slotName = slot.getDisplayName().toLowerCase(Locale.ROOT);
 			if (locked)
 			{
 				add(menu, "Unlock " + slotName + " slot", () -> plugin.setLock(slot, null));
 			}
 			else if (item != null)
 			{
-				add(menu, "Lock " + slotName + " to " + Game.titleCase(item.getName()),
+				add(menu, "Lock " + slotName + " to " + name,
 					() -> plugin.setLock(slot, Lock.item(item.getId())));
 			}
 			add(menu, "Lock " + slotName + " to another item...", () -> plugin.chooseLockItem(slot));
@@ -45,26 +46,20 @@ final class ItemMenus
 		}
 		if (item != null)
 		{
-			String name = Game.titleCase(item.getName());
+			int id = item.getId();
 			Game data = plugin.getGameData();
-			List<Integer> family = data == null ? Collections.emptyList() : data.variantFamily(item).stream()
-				.map(Gear::getId).collect(Collectors.toList());
-			if (family.size() > 1)
+			List<Gear> family = data == null ? List.of() : data.variantFamily(item);
+			boolean variants = family.size() > 1;
+			if (variants)
 			{
-				// Variants are separate entries ("(b)", "(e)"); offer the whole family so it can't simply reappear.
-				add(menu, "Exclude all " + Game.titleCase(Game.familyName(item.getName())) + " variants ("
-					+ family.size() + ")", () -> plugin.setExcluded(family, true));
+				add(menu, "Exclude all " + Game.titleCase(item.getFamilyName()) + " variants (" + family.size() + ")",
+					() -> plugin.setExcluded(family.stream().map(Gear::getId).collect(Collectors.toList()), true));
 			}
-			add(menu, (family.size() > 1 ? "Exclude only " : "Exclude ") + name, () -> plugin.setExcluded(item.getId(), true));
-			if (plugin.getOwnedItems().isManual(item.getId()))
-			{
-				add(menu, "Unmark as owned", () -> plugin.setManualOwned(item.getId(), false));
-			}
-			else if (!plugin.owns(item))
-			{
-				add(menu, "Mark as owned", () -> plugin.setManualOwned(item.getId(), true));
-			}
-			withFieldGuide(menu, item.getId(), plugin);
+			add(menu, (variants ? "Exclude only " : "Exclude ") + name, () -> plugin.setExcluded(id, true));
+			boolean manual = plugin.getOwnedItems().isManual(id);
+			if (manual || !plugin.owns(item))
+				add(menu, manual ? "Unmark as owned" : "Mark as owned", () -> plugin.setManualOwned(id, !manual));
+			withFieldGuide(menu, id, plugin);
 		}
 		return menu;
 	}

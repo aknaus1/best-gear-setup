@@ -7,6 +7,22 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Keep the themed equipment grid and pending swaps during comparisons, and cache variant names for item menus.
+- Share button borders and streamline theme loading and equipment tooltips.
+- Share control painting and styling, reuse result tabs and refresh trip supplies in one panel update.
+- Reuse poison, venom and burn damage within a tick when attacks occur at whole-tick intervals.
+- Share outfit snapshots when scoring special attacks and build damage results with their details in one step.
+- Skip ownership variant checks for items already held or without variants.
+- Speed up budget searches by skipping unaffordable switches and comparing slot choices before combining them.
+- Reuse gear comparisons for cheaper setups and check tie bonuses before equipment availability.
+- Reuse gear bounds and effect checks across search branches and skip redundant sorting.
+- Reuse special attack styles and scores while comparing ammunition and off-hands.
+- Speed up outfit lookups in fight and raid planning with item ID hashes.
+- Copy gear directly, index monsters in one pass and share prayer and name lookups.
+- Skip unused search bounds, reuse Wilderness risk calculations and simplify search defaults.
+- Calculate result costs and shop currencies together without per-item arrays.
+- Shorten repeated helper and slot references in the shared code.
+
 ## 1.1.7 (in progress)
 
 - Search Settings by setting name, description or section. Filtering keeps change counts and unseen indicators.

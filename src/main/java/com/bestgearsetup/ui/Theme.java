@@ -71,19 +71,10 @@ public enum Theme
 	/** Loads the saved Custom theme, keeping only known keys with valid values so painting can't fail on it. */
 	public static void setCustom(String json)
 	{
-		JsonObject clean = new JsonObject();
 		JsonObject parsed = parse(json);
 		if (parsed != null)
-		{
-			for (Map.Entry<String, JsonElement> entry : parsed.entrySet())
-			{
-				if (problem(entry.getKey(), entry.getValue()) == null && CLASSIC.data().has(entry.getKey()))
-				{
-					clean.add(entry.getKey(), entry.getValue());
-				}
-			}
-		}
-		CUSTOM.data = clean;
+			parsed.entrySet().removeIf(e -> !CLASSIC.data().has(e.getKey()) || problem(e.getKey(), e.getValue()) != null);
+		CUSTOM.data = parsed == null ? new JsonObject() : parsed;
 		CUSTOM.colors = new ConcurrentHashMap<>();
 	}
 
@@ -131,7 +122,7 @@ public enum Theme
 	/** The painter or frame this theme names for {@code key}, e.g. "flat" for "primary". */
 	static String style(String key)
 	{
-		return current.value(key).getAsString();
+		return current.get(key);
 	}
 
 	/** The words this theme puts on a button, e.g. "Search again" for "searchLabel". */
@@ -144,7 +135,7 @@ public enum Theme
 	{
 		Theme theme = current;
 		return theme.colors.computeIfAbsent(key,
-			k -> new Color(Integer.parseInt(theme.value(k).getAsString().substring(1), 16)));
+			k -> Color.decode(theme.get(k)));
 	}
 
 	JsonObject data()

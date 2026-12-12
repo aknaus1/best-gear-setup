@@ -10,7 +10,7 @@ import net.runelite.api.gameval.ItemID;
  * weapon-only fields (speed, styles, ammunition); armour leaves them at their defaults.
  */
 @Data
-public class Gear
+public class Gear implements Cloneable
 {
 	/** Historical Leagues rewards, by name; Gson skips static fields. */
 	private static final Names.NameList LEAGUE_EQUIPMENT = Names.list("league equipment");
@@ -36,6 +36,8 @@ public class Gear
 	private transient Slot slot;
 	/** Derived from the names and id; cleared by their setters. Transient keeps them out of Gson and equals. */
 	private transient String lowerCombatName;
+	@lombok.Setter(lombok.AccessLevel.NONE)
+	private transient String familyName;
 	private transient Boolean dmmEquipment;
 
 	private int stabBonus;
@@ -73,6 +75,26 @@ public class Gear
 	private List<String> styles;
 	private List<Integer> ammunition;
 
+	/** A catalogue copy owns its mutable lists. Their elements and the cached names and DMM flag are immutable. */
+	Gear copy()
+	{
+		try
+		{
+			Gear copy = (Gear) super.clone();
+			if (styles != null)
+				copy.styles = new ArrayList<>(styles);
+			if (ammunition != null)
+				copy.ammunition = new ArrayList<>(ammunition);
+			if (variants != null)
+				copy.variants = new ArrayList<>(variants);
+			return copy;
+		}
+		catch (CloneNotSupportedException e)
+		{
+			throw new AssertionError(e);
+		}
+	}
+
 	public List<String> getStyles()
 	{
 		return styles == null ? Collections.emptyList() : styles;
@@ -109,8 +131,17 @@ public class Gear
 	public void setName(String name)
 	{
 		this.name = name;
+		familyName = null;
 		lowerCombatName = null;
 		dmmEquipment = null;
+	}
+
+	/** A slot's item menus compare many of the same names on each search. */
+	public String getFamilyName()
+	{
+		if (familyName == null)
+			familyName = Game.familyName(getName());
+		return familyName;
 	}
 
 	public void setCombatName(String combatName)

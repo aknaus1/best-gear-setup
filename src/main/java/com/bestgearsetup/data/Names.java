@@ -62,12 +62,7 @@ public final class Names
 	/** The named list; an unknown name fails at once, so a typo can't silently match nothing. */
 	public static NameList list(String key)
 	{
-		JsonElement list = Lists.DATA.get(key);
-		if (list == null || !list.isJsonArray())
-		{
-			throw new IllegalArgumentException("Unknown name list " + key);
-		}
-		return NameList.of(list);
+		return NameList.of(rows(key));
 	}
 
 	/** Structured rows bundled under this name, such as "slayer equipment". */
@@ -167,11 +162,10 @@ public final class Names
 		{
 			if (pattern.endsWith(" (*)"))
 			{
-				String base = pattern.substring(0, pattern.length() - 4);
-				exact.add(base);
-				globs.add((base + " (*").split("\\*", -1));
+				exact.add(pattern.substring(0, pattern.length() - 4));
+				pattern = pattern.substring(0, pattern.length() - 1);
 			}
-			else if (pattern.indexOf('*') < 0)
+			if (pattern.indexOf('*') < 0)
 			{
 				exact.add(pattern);
 			}

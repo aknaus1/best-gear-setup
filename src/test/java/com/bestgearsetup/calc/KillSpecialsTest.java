@@ -481,9 +481,13 @@ public class KillSpecialsTest
 		Gear bolts = item(21905, "dragon bolts", Slot.AMMO);
 		bolts.setRangedStr(122);
 		bolts.setPrice(2_000);
-		crossbow.setAmmunition(Collections.singletonList(bolts.getId()));
+		// The weaker bolts are tried last. Scoring them must leave the winning switch intact.
+		Gear weak = item(9140, "iron bolts", Slot.AMMO);
+		weak.setRangedStr(46);
+		weak.setPrice(2_000);
+		crossbow.setAmmunition(Arrays.asList(bolts.getId(), weak.getId()));
 		owned.addAll(Arrays.asList(bow.getId(), arrows.getId(), crossbow.getId()));
-		Game data = TestData.gameData(Arrays.asList(bow, arrows, crossbow, bolts), Collections.emptyList());
+		Game data = TestData.gameData(Arrays.asList(bow, arrows, crossbow, bolts, weak), Collections.emptyList());
 		Context ctx = TestFactories.combatContext(target(250, 600), Levels.maxed(), false, true, null);
 		Limits.LimitsBuilder settings = Limits.builder().killSpecials(true)
 			.specEnergy(SpecEnergy.FULL_BAR).spellbooks(Collections.singleton("standard"));

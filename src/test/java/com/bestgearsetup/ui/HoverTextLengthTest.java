@@ -98,7 +98,7 @@ public class HoverTextLengthTest
 		SwingUtilities.invokeAndWait(() ->
 		{
 			EquipmentGrid grid = new EquipmentGrid(new Setup(Combat.MELEE, loadout, null, 0, 0, java.util.Collections.emptySet(), java.util.Collections.emptySet(), null, null),
-				Collections.emptyMap(), plugin, images, null, 0, null, null, slot -> { });
+				Collections.emptyMap(), plugin, images, null, 0, slot -> { });
 			JComponent neck = (JComponent) grid.getComponent(4);
 			MouseEvent hover = new MouseEvent(neck, MouseEvent.MOUSE_MOVED, 0, 0, 1, 1, 0, false);
 			when(plugin.itemLocations(amulet)).thenReturn(Collections.singleton("STASH: Bob's <tower>"));

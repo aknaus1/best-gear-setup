@@ -93,6 +93,24 @@ public class StatusEffectsTest
 		assertTrue(fight.damage(0) == 0);
 	}
 
+	/** Check the final bisection interval directly, including attacks that land partway through a tick. */
+	@Test
+	public void killTimeBracketsTheFirstLethalInstant()
+	{
+		double direct = 1.75;
+		for (double speed : new double[]{3, 3.5, 3.75, 4})
+		{
+			StatusEffects.Fight fight = new StatusEffects.Fight(sources(0.2, 26, 0.1, 0.15), speed);
+			for (int hp = 10; hp < 300; hp++)
+			{
+				double tick = fight.killTime(direct, hp);
+				double earlier = tick - 0.001;
+				assertTrue(direct * tick + fight.damage(tick) >= hp);
+				assertTrue(direct * earlier + fight.damage(earlier) < hp);
+			}
+		}
+	}
+
 	/** More direct damage never takes longer to kill, so a stronger bonus never scores lower in the gear search. */
 	@Test
 	public void moreDamageNeverKillsSlower()

@@ -13,6 +13,8 @@ import com.bestgearsetup.data.Slot;
 import com.bestgearsetup.data.Spell;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.function.IntUnaryOperator;
 import net.runelite.http.api.RuneLiteAPI;
 import org.junit.Test;
@@ -382,6 +384,33 @@ public class CombatMechanicsTest
 		assertEquals(l.get(Slot.HEAD), r.getLoadout().get(Slot.HEAD));
 		assertEquals(l.get(Slot.BODY), r.getLoadout().get(Slot.BODY));
 		assertEquals(l.get(Slot.LEGS), r.getLoadout().get(Slot.LEGS));
+	}
+
+	@Test
+	public void outfitKeysCompareBonusesEvenWhenItemIdsMatch()
+	{
+		Outfit original = loadout("sword", "slash sword", "chop,slash,aggressive");
+		Outfit other = loadout("sword", "slash sword", "chop,slash,aggressive");
+		Set<Outfit> seen = new HashSet<>();
+		seen.add(original);
+		assertTrue(seen.contains(other));
+		other.getWeapon().setMeleeStr(101);
+		assertTrue(seen.add(other));
+		assertTrue(seen.contains(original.copy()));
+	}
+
+	@Test
+	public void trialChangesLeaveScoredOutfitsIntact()
+	{
+		Outfit trial = loadout("sword", "slash sword", "chop,slash,aggressive");
+		Set<Outfit> scored = new HashSet<>();
+		scored.add(trial.copy());
+		trial.setStyle(Style.parse("stab,stab,accurate"));
+		assertFalse(scored.contains(trial));
+		trial.setStyle(Style.parse("chop,slash,aggressive"));
+		assertTrue(scored.contains(trial));
+		trial.set(Slot.SHIELD, item(301, "shield", Slot.SHIELD));
+		assertFalse(scored.contains(trial));
 	}
 
 	@Test

@@ -3,6 +3,8 @@ package com.bestgearsetup.calc;
 import com.bestgearsetup.data.*;
 import java.util.*;
 import java.util.function.LongUnaryOperator;
+import static com.bestgearsetup.data.Slot.*;
+import static java.lang.Math.*;
 import static com.bestgearsetup.calc.Effects.*;
 import static com.bestgearsetup.calc.Rules.*;
 import static com.bestgearsetup.calc.Weapons.*;
@@ -27,7 +29,7 @@ public final class Calc
 	}
 
 	/** Gauss-Legendre nodes and weights on [0, 1]; exact for cubic 1/DPS between breakpoints. */
-	private static final double[] NODES = {0.5 - Math.sqrt(0.15), 0.5, 0.5 + Math.sqrt(0.15)};
+	private static final double[] NODES = {0.5 - sqrt(0.15), 0.5, 0.5 + sqrt(0.15)};
 	private static final double[] WEIGHTS = {5 / 18.0, 8 / 18.0, 5 / 18.0};
 
 	/**
@@ -53,7 +55,7 @@ public final class Calc
 		int upper = startHp;
 		for (int b = 0; b <= breaks.length; b++)
 		{
-			int lower = b < breaks.length ? Math.max(0, Math.min(upper, breaks[b])) : 0;
+			int lower = b < breaks.length ? max(0, min(upper, breaks[b])) : 0;
 			if (upper <= lower)
 			{
 				continue;
@@ -61,7 +63,7 @@ public final class Calc
 			for (int i = 0; i < NODES.length; i++)
 			{
 				// Remaining HP is at least 1 while the target is alive.
-				int hp = Math.max(1, (int) Math.ceil(lower + (upper - lower) * NODES[i]));
+				int hp = max(1, (int) ceil(lower + (upper - lower) * NODES[i]));
 				Dps at = hp == startHp ? start : snapshot(loadout, ctx.atTargetHp(hp));
 				if (at.getPrimaryDps() <= 0)
 				{
@@ -86,7 +88,7 @@ public final class Calc
 			return null;
 		}
 		String weapon = lower(l.getWeapon());
-		String ammo = lower(l.get(Slot.AMMO));
+		String ammo = lower(l.get(AMMO));
 		boolean ruby = classOf(l.getStyle()) == Combat.RANGED
 			&& l.getWeapon() != null && l.getWeapon().getSubcategory().equals("crossbow")
 			&& firesAmmoSlot(l.getWeapon()) && ammo.startsWith("ruby ");
@@ -138,32 +140,32 @@ public final class Calc
 		{
 			int hp = ctx.getModifiers().targetHp(m);
 			int speed = ratWeapon(weapon) ? 1 : r.getAttackSpeedTicks();
-			r = result(hp, hp, 1, speed).withDetail("Target dies in one successful attack");
+			r = result(hp, hp, 1, speed, "Target dies in one successful attack");
 		}
 		else if (named(m, "respiratory system") && demonbane(loadout))
 		{
 			int hp = m.getHitpoints();
-			r = result(hp * r.getAccuracy(), hp, r.getAccuracy(), r.getAttackSpeedTicks()).withDetail("Demonbane one-hit kill");
+			r = result(hp * r.getAccuracy(), hp, r.getAccuracy(), r.getAttackSpeedTicks(), "Demonbane one-hit kill");
 		}
 		else if (titanElemental(m) && classOf(style) == Combat.MAGIC)
 		{
 			// Royal Titans elementals: accuracy from the Magic attack bonus alone; successful hits are maximum.
-			double accuracy = Math.min(1.0, Math.max(0, b.magic) / 100.0 + 0.3);
+			double accuracy = min(1.0, max(0, b.magic) / 100.0 + 0.3);
 			if (hasVoid(loadout, "void mage helm"))
 			{
-				accuracy = Math.min(1.0, accuracy * 1.45);
+				accuracy = min(1.0, accuracy * 1.45);
 			}
-			r = result(r.getMaxHit() * accuracy, r.getMaxHit(), accuracy, r.getAttackSpeedTicks())
-				.withDetail("Bonus-based accuracy; guaranteed maximum damage");
+			r = result(r.getMaxHit() * accuracy, r.getMaxHit(), accuracy, r.getAttackSpeedTicks(),
+				"Bonus-based accuracy; guaranteed maximum damage");
 		}
 		else if (alwaysMax(m, classOf(style))
 			|| flareMax(m, loadout) || araxyteMax(m, loadout))
 		{
-			r = result(r.getMaxHit(), r.getMaxHit(), 1, r.getAttackSpeedTicks()).withDetail("Guaranteed maximum damage");
+			r = result(r.getMaxHit(), r.getMaxHit(), 1, r.getAttackSpeedTicks(), "Guaranteed maximum damage");
 		}
 		if (tormentedBonus(m, loadout))
 		{
-			r = r.withExpectedSpeed(Math.max(1, r.getExpectedSpeedTicks() - 1));
+			r = r.withExpectedSpeed(max(1, r.getExpectedSpeedTicks() - 1));
 		}
 		if (r.getDps() > 0 && SupportSpell.thrall(loadout, ctx))
 		{
@@ -185,7 +187,7 @@ public final class Calc
 		int effAtt = effective(ctx, Combat.MELEE, ctx.getAttack(), false, attStance + 8);
 		int effStr = effective(ctx, Combat.MELEE, ctx.getStrength(), true, strStance + 8);
 		String wName = lower(weapon);
-		int stacks = Math.max(0, Math.min(5, ctx.getModifiers().getSoulreaperStacks()));
+		int stacks = max(0, min(5, ctx.getModifiers().getSoulreaperStacks()));
 		if (wName.startsWith("soulreaper axe") && spec == null)
 		{
 			effStr += ctx.getStrength() * stacks * 6 / 100;
@@ -227,7 +229,7 @@ public final class Calc
 		long attRoll = (long) effAtt * (attBonus + 64);
 		long maxHit = baseHit(effStr, b.meleeStr);
 		long baseMax = maxHit;
-		if (named(l, Slot.AMMO, "crystal blessing"))
+		if (named(l, AMMO, "crystal blessing"))
 		{
 			maxHit = maxHit * (40 + crystalPieces(l)) / 40;
 		}
@@ -236,8 +238,8 @@ public final class Calc
 		attRoll = applyBonus(attRoll, tier, ctx, 7, 6);
 		maxHit = applyBonus(maxHit, tier, ctx, 7, 6);
 
-		if (tzhaar(wName) && named(l, Slot.HEAD, "obsidian helmet") && named(l, Slot.BODY, "obsidian platebody")
-			&& named(l, Slot.LEGS, "obsidian platelegs"))
+		if (tzhaar(wName) && named(l, HEAD, "obsidian helmet") && named(l, BODY, "obsidian platebody")
+			&& named(l, LEGS, "obsidian platelegs"))
 		{
 			attRoll = attRoll * 11 / 10;
 			maxHit += baseMax / 10;
@@ -279,7 +281,7 @@ public final class Calc
 			{
 				attRoll = attRoll * 125 / 100;
 			}
-			if (named(l, Slot.RING, "efaritay's aid") && EncounterImmunities.silver(l))
+			if (named(l, RING, "efaritay's aid") && EncounterImmunities.silver(l))
 			{
 				attRoll = attRoll * 23 / 20;
 			}
@@ -309,7 +311,7 @@ public final class Calc
 		}
 		if (wName.equals("colossal blade"))
 		{
-			maxHit += Math.min(10, Math.max(1, m.getSize()) * 2);
+			maxHit += min(10, max(1, m.getSize()) * 2);
 		}
 		if (ratWeapon(weapon) && m.hasAttribute("rat"))
 		{
@@ -447,7 +449,7 @@ public final class Calc
 			detail = "25% defence-bypassing roll";
 		}
 		detail = join(detail, rule.detail);
-		Dps r = result(avgDamage, displayMax, accuracy, speed).withDetail(detail);
+		Dps r = result(avgDamage, displayMax, accuracy, speed, detail);
 		if (bloodMoon(l))
 		{
 			// Bloodrager rolls 0..99 and triggers at <=32: exactly 33%, not one third.
@@ -460,14 +462,14 @@ public final class Calc
 			if (wName.equals("hallowfell"))
 			{
 				// Two distinct secondary enemies, each at half max; no repeated hits on large enemies.
-				int targets = Math.min(3, ctx.getAoeTargets());
+				int targets = min(3, ctx.getAoeTargets());
 				double cleave = accuracy * average(rule, l, ctx, 0, maxHit / 2);
 				r = r.withAreaDamage(cleave * (targets - 1), 0, targets);
 			}
 			else if (scythe)
 			{
-				int primaryHits = Math.max(1, Math.min(3, m.getSize()));
-				int extraTargets = Math.min(ctx.getAoeTargets() - 1, 3 - primaryHits);
+				int primaryHits = max(1, min(3, m.getSize()));
+				int extraTargets = min(ctx.getAoeTargets() - 1, 3 - primaryHits);
 				double extra = 0;
 				for (int i = primaryHits; i < primaryHits + extraTargets; i++)
 				{
@@ -529,11 +531,11 @@ public final class Calc
 				maxHit = maxHit * 23 / 20;
 				taskDamage = false;
 			}
-			int magic = Math.min(m.hasAttribute("xerician") ? 350 : 250,
-				Math.max(m.getMagicLevel(), m.getMagicAttackBonus()));
+			int magic = min(m.hasAttribute("xerician") ? 350 : 250,
+				max(m.getMagicLevel(), m.getMagicAttackBonus()));
 			int t = 3 * magic / 10;
-			int accPct = Math.max(0, Math.min(140, 140 + (3 * magic - 10) / 100 - (t - 100) * (t - 100) / 100));
-			int dmgPct = Math.max(0, Math.min(250, 250 + (3 * magic - 14) / 100 - (t - 140) * (t - 140) / 100));
+			int accPct = max(0, min(140, 140 + (3 * magic - 10) / 100 - (t - 100) * (t - 100) / 100));
+			int dmgPct = max(0, min(250, 250 + (3 * magic - 14) / 100 - (t - 140) * (t - 140) / 100));
 			attRoll = attRoll * accPct / 100;
 			if (wardenP2(m))
 			{
@@ -594,7 +596,7 @@ public final class Calc
 					break;
 				case DARK_BOW:
 				{
-					boolean dragonArrows = lower(l.get(Slot.AMMO)).startsWith("dragon arrow");
+					boolean dragonArrows = lower(l.get(AMMO)).startsWith("dragon arrow");
 					specMin = dragonArrows ? 8 : 5;
 					maxHit = maxHit * (dragonArrows ? 15 : 13) / 10;
 					break;
@@ -642,7 +644,7 @@ public final class Calc
 		if (spec != null)
 		{
 			return SpecialDamage.ranged(spec, l, ctx, rule, spec.isGuaranteed() ? 1 : accuracy,
-				Math.max(minimum, specMin), maxHit, attRoll, defBonus, speed);
+				max(minimum, specMin), maxHit, attRoll, defBonus, speed);
 		}
 		double avgDamage = accuracy * average(rule, l, ctx, minimum, maxHit);
 		long rawMax = maxHit;
@@ -671,18 +673,18 @@ public final class Calc
 				detail = join(bolts.getDetail(), detail);
 			}
 		}
-		Dps r = result(avgDamage, (int) maxHit, accuracy, speed).withDetail(detail);
+		Dps r = result(avgDamage, (int) maxHit, accuracy, speed, detail);
 		if (ctx.getAoeTargets() > 1 && r.getDps() > 0)
 		{
 			if (sub.equals("chinchompa"))
 			{
-				int targets = Math.min(wName.startsWith("black chinchompa") ? 12 : 11, ctx.getAoeTargets());
+				int targets = min(wName.startsWith("black chinchompa") ? 12 : 11, ctx.getAoeTargets());
 				r = r.withAreaDamage(avgDamage * (targets - 1), 0, targets);
 			}
 			else if (wName.startsWith("venator bow") && !wName.contains("uncharged"))
 			{
 				double bounce = accuracy * average(rule, l, ctx, 0, rawMax * 2 / 3);
-				int targets = Math.min(3, ctx.getAoeTargets());
+				int targets = min(3, ctx.getAoeTargets());
 				r = r.withAreaDamage(2 * bounce, targets == 2 ? bounce : 0, targets,
 					targets == 2 ? rule.maximum(rawMax * 2 / 3) : 0);
 			}
@@ -741,11 +743,11 @@ public final class Calc
 		String element = SpellRules.element(l.getSpell());
 		boolean standard = l.getSpell() != null && "standard".equalsIgnoreCase(l.getSpell().getSpellbook());
 		boolean ancient = l.getSpell() != null && "ancient".equalsIgnoreCase(l.getSpell().getSpellbook());
-		if (standard && spell.endsWith(" bolt") && named(l, Slot.HANDS, "chaos gauntlets"))
+		if (standard && spell.endsWith(" bolt") && named(l, HANDS, "chaos gauntlets"))
 		{
 			baseMax += 3;
 		}
-		if (!element.isEmpty() && (named(l, Slot.NECK, "elemental amulet") || named(l, Slot.NECK, "amulet of " + element)))
+		if (!element.isEmpty() && (named(l, NECK, "elemental amulet") || named(l, NECK, "amulet of " + element)))
 		{
 			baseMax += 2;
 		}
@@ -779,7 +781,7 @@ public final class Calc
 		{
 			int factor = toa(m) ? 4 : 3;
 			magicBonus *= factor;
-			gearDmg = Math.min(100, gearDmg * factor);
+			gearDmg = min(100, gearDmg * factor);
 		}
 		dmgPct += gearDmg;
 
@@ -798,12 +800,12 @@ public final class Calc
 			: tier == BONUS_SALVE ? 15 : tier == BONUS_SALVE_E ? 20 : 0;
 		additiveAccuracy += additive;
 		dmgPct += additive;
-		if (vampyre(ctx) && named(l, Slot.RING, "efaritay's aid") && EncounterImmunities.silver(l))
+		if (vampyre(ctx) && named(l, RING, "efaritay's aid") && EncounterImmunities.silver(l))
 		{
 			additiveAccuracy += 15;
 		}
 		attRoll = attRoll * (100 + additiveAccuracy) / 100;
-		long maxHit = (long) Math.floor(baseMax * (1 + dmgPct / 100));
+		long maxHit = (long) floor(baseMax * (1 + dmgPct / 100));
 		if (tier == BONUS_TASK)
 		{
 			attRoll = attRoll * 23 / 20;
@@ -829,8 +831,8 @@ public final class Calc
 			attRoll = attRoll * 3 / 2;
 			maxHit = maxHit * 3 / 2;
 		}
-		if (standard && named(l, Slot.SHIELD, "tome of water")
-			&& !lower(l.get(Slot.SHIELD)).contains("empty") && element.equals("water"))
+		if (standard && named(l, SHIELD, "tome of water")
+			&& !lower(l.get(SHIELD)).contains("empty") && element.equals("water"))
 		{
 			attRoll = attRoll * 6 / 5;
 		}
@@ -844,11 +846,11 @@ public final class Calc
 		}
 		if (!element.isEmpty() && element.equalsIgnoreCase(m.getWeaknessType()))
 		{
-			attRoll += baseRoll * Math.max(0, m.getWeakness()) / 100;
-			maxHit += (long) baseMax * Math.max(0, m.getWeakness()) / 100;
+			attRoll += baseRoll * max(0, m.getWeakness()) / 100;
+			maxHit += (long) baseMax * max(0, m.getWeakness()) / 100;
 		}
 		long minimum = ctx.getModifiers().isSunfireRunes() && element.equals("fire") ? maxHit / 10 : 0;
-		String shield = lower(l.get(Slot.SHIELD));
+		String shield = lower(l.get(SHIELD));
 		if (standard && !shield.contains("empty") && !shield.contains("uncharged")
 			&& (element.equals("fire") || element.equals("water") || element.equals("earth"))
 			&& shield.startsWith("tome of " + element))
@@ -858,7 +860,7 @@ public final class Calc
 		}
 		if (wName.equals("dawnbringer"))
 		{
-			maxHit = Math.max(2, maxHit / 2);
+			maxHit = max(2, maxHit / 2);
 		}
 		int defenceLevel = defenceBasedMagic(m) ? m.getDefenceLevel() : m.getMagicLevel();
 		if (maxHit <= 0)
@@ -887,8 +889,8 @@ public final class Calc
 			long high = dawnbringer ? 150 : maxHit;
 			double hit = spec.isGuaranteed() ? 1 : accuracy;
 			return result(single(rule, l, ctx, hit, low, high),
-				maximum(rule, l, ctx, high), hit, speed)
-				.withDetail(join(spec.describe(), rule.detail));
+				maximum(rule, l, ctx, high), hit, speed,
+				join(spec.describe(), rule.detail));
 		}
 		double average = accuracy * average(rule, l, ctx, minimum, maxHit);
 		int displayMax = maximum(rule, l, ctx, maxHit);
@@ -912,14 +914,14 @@ public final class Calc
 		if (wName.startsWith("twinflame staff") && standard
 			&& (spell.endsWith(" bolt") || spell.endsWith(" blast") || spell.endsWith(" wave")))
 		{
-			average += accuracy * HitDamage.averageTransformed(rule, minimum, maxHit, h -> Math.max(1, h) * 4 / 10);
+			average += accuracy * HitDamage.averageTransformed(rule, minimum, maxHit, h -> max(1, h) * 4 / 10);
 			displayMax += rule.maximum(maxHit * 4 / 10);
 		}
-		Dps r = result(average, displayMax, accuracy, speed).withDetail(rule.detail);
+		Dps r = result(average, displayMax, accuracy, speed, rule.detail);
 		if (style.isAutocast() && ancient
 			&& (spell.endsWith(" burst") || spell.endsWith(" barrage")) && ctx.getAoeTargets() > 1 && r.getDps() > 0)
 		{
-			int targets = Math.min(9, ctx.getAoeTargets());
+			int targets = min(9, ctx.getAoeTargets());
 			r = r.withAreaDamage(average * (targets - 1), 0, targets);
 		}
 		return r;
@@ -949,8 +951,8 @@ public final class Calc
 			return accuracy;
 		}
 		int freeze = spell.endsWith("rush") ? 8 : spell.endsWith("burst") ? 17 : spell.endsWith("blitz") ? 26 : 35;
-		freeze = freeze * (100 - Math.max(0, resistance)) / 100;
-		int unbonused = Math.max(0, (int) Math.ceil((freeze + 5.0) / speed) - 1);
+		freeze = freeze * (100 - max(0, resistance)) / 100;
+		int unbonused = max(0, (int) ceil((freeze + 5.0) / speed) - 1);
 		double bonusCasts = 1 / bonus;
 		double share = bonusCasts / (bonusCasts + unbonused);
 		return share * bonus + (1 - share) * accuracy;
@@ -976,9 +978,9 @@ public final class Calc
 	/** Magic accuracy with confliction gauntlets and a brimstone ring, which ignores 10% of the defence on a quarter of attacks. */
 	private static double magicAccuracy(Outfit l, long attack, long defence)
 	{
-		boolean confliction = named(l, Slot.HANDS, "confliction gauntlets") && !l.getWeapon().isTwoHanded();
+		boolean confliction = named(l, HANDS, "confliction gauntlets") && !l.getWeapon().isTwoHanded();
 		double accuracy = magicAccuracy(attack, defence, confliction);
-		return named(l, Slot.RING, "brimstone ring")
+		return named(l, RING, "brimstone ring")
 			? 0.75 * accuracy + 0.25 * magicAccuracy(attack, defence * 9 / 10, confliction) : accuracy;
 	}
 
@@ -989,13 +991,13 @@ public final class Calc
 		return confliction ? HitChance.withRetryAfterMiss(single, HitChance.twoAttackRolls(attack, defence)) : single;
 	}
 
-	static Dps result(double avgDamage, int maxHit, double accuracy, int speed)
+	static Dps result(double avgDamage, int maxHit, double accuracy, int speed, String detail)
 	{
 		if (speed <= 0 || maxHit <= 0)
 		{
-			return new Dps(0, Math.max(0, maxHit), accuracy, speed, 0, null);
+			return new Dps(0, max(0, maxHit), accuracy, speed, 0, detail);
 		}
-		return new Dps(avgDamage / (speed * SECONDS_PER_TICK), maxHit, accuracy, speed, avgDamage, null);
+		return new Dps(avgDamage / (speed * SECONDS_PER_TICK), maxHit, accuracy, speed, avgDamage, detail);
 	}
 
 	private static long baseHit(long effective, int strength)
@@ -1006,7 +1008,7 @@ public final class Calc
 	/** Ammunition-only max hit of the ogre bows and the magic shortbow, magic longbow and Seercull specials. */
 	private static long arrowFormula(Outfit l, Context ctx)
 	{
-		return baseHit(ctx.getRanged() + 10L, l.get(Slot.AMMO) == null ? 0 : l.get(Slot.AMMO).getRangedStr());
+		return baseHit(ctx.getRanged() + 10L, l.get(AMMO) == null ? 0 : l.get(AMMO).getRangedStr());
 	}
 
 	/** An effective level: the boosted level under the class prayer's percentage, floored, plus stance and class constants. */
@@ -1014,7 +1016,7 @@ public final class Calc
 	{
 		OffensivePrayer prayer = ctx.getPrayer(cls);
 		double percent = prayer == null ? 0 : damage ? prayer.getDamagePercent() : prayer.getAccuracyPercent();
-		return (int) Math.floor(level * (1 + percent / 100)) + add;
+		return (int) floor(level * (1 + percent / 100)) + add;
 	}
 
 	private static final int BONUS_NONE = 0;
@@ -1030,17 +1032,17 @@ public final class Calc
 	 */
 	private static int targetBonus(Outfit l, Monster m, Context ctx, boolean imbuedSalve, boolean imbuedHelm)
 	{
-		if (named(l, Slot.NECK, "amulet of avarice") && m.getLowerName().startsWith("revenant"))
+		if (named(l, NECK, "amulet of avarice") && m.getLowerName().startsWith("revenant"))
 		{
 			return BONUS_AVARICE;
 		}
-		String salve = lower(l.get(Slot.NECK));
+		String salve = lower(l.get(NECK));
 		salve = salve.startsWith("salve amulet") ? salve.substring(12).replace(" ", "") : null;
 		if (m.hasAttribute("undead") && salve != null && (!imbuedSalve || salve.equals("(i)") || salve.equals("(ei)")))
 		{
 			return salve.equals("(e)") || salve.equals("(ei)") ? BONUS_SALVE_E : BONUS_SALVE;
 		}
-		Gear head = l.get(Slot.HEAD);
+		Gear head = l.get(HEAD);
 		return ctx.isOnTask() && isSlayerHelm(head) && (!imbuedHelm || lower(head).contains("(i)")) ? BONUS_TASK : BONUS_NONE;
 	}
 
@@ -1071,17 +1073,17 @@ public final class Calc
 
 	private static boolean hasVoid(Outfit l, String helm)
 	{
-		String body = lower(l.get(Slot.BODY));
-		String legs = lower(l.get(Slot.LEGS));
-		return named(l, Slot.HEAD, helm)
-			&& lower(l.get(Slot.HANDS)).startsWith("void knight gloves")
+		String body = lower(l.get(BODY));
+		String legs = lower(l.get(LEGS));
+		return named(l, HEAD, helm)
+			&& lower(l.get(HANDS)).startsWith("void knight gloves")
 			&& (body.startsWith("void knight top") || body.startsWith("elite void top"))
 			&& (legs.startsWith("void knight robe") || legs.startsWith("elite void robe"));
 	}
 
 	private static boolean isEliteVoid(Outfit l)
 	{
-		return lower(l.get(Slot.BODY)).startsWith("elite void top") && lower(l.get(Slot.LEGS)).startsWith("elite void robe");
+		return lower(l.get(BODY)).startsWith("elite void top") && lower(l.get(LEGS)).startsWith("elite void robe");
 	}
 
 	/**
@@ -1118,7 +1120,7 @@ public final class Calc
 				b.magic += item.getMagicBonus();
 				b.meleeStr += item.getMeleeStr();
 				b.magicStr += item.getMagicStr();
-				if (slot != Slot.AMMO || firesAmmo)
+				if (slot != AMMO || firesAmmo)
 				{
 					b.ranged += item.getRangedBonus();
 					b.rangedStr += item.getRangedStr();
@@ -1130,9 +1132,9 @@ public final class Calc
 				b.rangedStr += loaded.getRangedStr();
 			}
 			// A charged Dizana's quiver adds +10 ranged accuracy and +1 ranged strength to fired arrows and bolts.
-			Gear ammo = l.get(Slot.AMMO);
+			Gear ammo = l.get(AMMO);
 			if (firesAmmo && ammo != null && weapon.getAmmunition().contains(ammo.getCombatId())
-				&& QUIVERS.contains(lower(l.get(Slot.CAPE))))
+				&& QUIVERS.contains(lower(l.get(CAPE))))
 			{
 				b.ranged += 10;
 				b.rangedStr += 1;
@@ -1148,7 +1150,7 @@ public final class Calc
 						defence += item.getStabDef() + item.getSlashDef() + item.getCrushDef() + item.getRangedDef();
 					}
 				}
-				b.meleeStr += Math.max(0, (defence - 800) / 12 - 38);
+				b.meleeStr += max(0, (defence - 800) / 12 - 38);
 			}
 			return b;
 		}
@@ -1163,6 +1165,6 @@ public final class Calc
 	/** Weight of the worn pieces of a head, body and legs set. */
 	private static int pieces(Outfit l, String head, int h, String body, int b, String legs, int g)
 	{
-		return (named(l, Slot.HEAD, head) ? h : 0) + (named(l, Slot.BODY, body) ? b : 0) + (named(l, Slot.LEGS, legs) ? g : 0);
+		return (named(l, HEAD, head) ? h : 0) + (named(l, BODY, body) ? b : 0) + (named(l, LEGS, legs) ? g : 0);
 	}
 }

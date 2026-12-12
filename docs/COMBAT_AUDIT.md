@@ -4,6 +4,46 @@ This page explains how the calculator handles each sustained-attack mechanic, wh
 and how they're tested. It **doesn't claim that every OSRS mechanic, phase, item state or encounter
 rotation is implemented**. The gaps, and what it would take to close them, are listed at the end.
 
+## Search efficiency
+
+The exact search builds optimistic equipment only for a bounded search. Only the lead totals from
+`Optimizer.totals` use the remaining slots' minimum and maximum bonuses. The total Wilderness cap uses
+the same sorted, deduplicated risk values as the expensive-item check. These are internal changes to
+`Optimizer` and `Access` with no change to combat formulas, item values or defaults. The search oracle
+and `WildernessRiskTest` exercise these rules.
+
+Search profiles showed repeated bonus scans in `GroupSearch.openBound` and duplicate scoring in
+`Optimizer.special`. Each option group now reuses bounds only for its own unchanged slot pools and
+bonus totals. An unbudgeted search that filled at least one slot already filtered its final partials
+by those totals. Special attacks reuse the eligible styles for the same class and weapon and keep the
+ammunition winner as the starting score for off-hand comparisons. `KillSpecialsTest` checks that a
+later, weaker ammunition choice leaves the winner intact. Outfit hashes use slot item IDs while equality
+still checks the full gear, as exercised by `CombatMechanicsTest`. The Deadman name check in
+`Mitigation.lower` now checks the prefix first. All rules and formulas come from the existing engine.
+
+The budget search reuses the existing price and bonus ordering in Optimizer.loadouts. Each slot
+starts with the cheapest partial setup. It can afford every choice a later partial can afford.
+When bonuses add independently, a cheaper or equally priced item that matches or beats another's
+totals still does so on every later partial. The search keeps the existing tie order, including
+spare bonuses. It skips this shortcut for relative attack bonuses and Wilderness risk because they
+depend on other slots. A fixed setup or special switch that already exceeds the budget cannot be
+made cheaper by adding gear. These changes follow the existing optimizer rules. CandidateSearchTest
+checks a purchase at the exact budget in both item orders, and OptimizerOracleTest compares results
+with exhaustive searches.
+
+StatusEffects.Fight uses the existing timer model described below. At whole-tick attack speeds,
+the integer elapsed time for each attack is constant within a tick. The kill-time search reuses
+that effect damage for consecutive probes in the same tick, still evaluating direct damage at
+each probe. Fractional speeds keep separate evaluations. The burn cap is constant for the fight.
+Without burns the loop can stop once neither poison nor venom exceeds the existing probability
+cutoff. StatusEffectsTest checks both sides of the lethal instant at whole and fractional speeds.
+
+Special attack scores now use Outfit snapshots directly. Item IDs determine the hash and full
+equality distinguishes bonuses, styles, spells and loaded ammunition. CombatMechanicsTest checks
+collisions and changes to a trial outfit. Calc and SpecialDamage attach details when constructing
+the damage result. Access skips variant lookups for an already owned item, while ammunition
+shortfalls still count all equivalent stacks. These use existing engine rules and catalogue data.
+
 ## Evidence
 
 Monsters, equipment, spells, prayers and potions come from bundled Wiki snapshots
