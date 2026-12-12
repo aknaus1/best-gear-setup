@@ -8,6 +8,13 @@ the Plugin Hub.
 ## Unreleased
 
 - Search Settings by setting name, description or section. Filtering keeps change counts and unseen indicators.
+- The Fights thrall menu can turn off the shared Thralls setting.
+
+- Exclude or restore all combat spellbooks together under Excluded spellbooks.
+
+- Fights can exclude a spellbook from Going in using the shared spellbook settings.
+
+- Exclude entire spellbooks from gear searches in Rules.
 
 ## 1.1.7 (in progress)
 

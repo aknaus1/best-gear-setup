@@ -45,6 +45,9 @@ class ConstraintsPanel extends JPanel
 	private final RuleCard blockedSpells;
 	private final RuleCard owned;
 	private final SidebarSection prayers;
+	private final SidebarSection spellbooks;
+	private final JCheckBox allBooks = new JCheckBox("Exclude all spellbooks");
+	private final Map<String, JCheckBox> spellbookToggles = new LinkedHashMap<>();
 	/** Each card's heading counts its rules; the total marks the Rules button. */
 	final SidebarSection.Accordion accordion = new SidebarSection.Accordion(true);
 	private final JPanel prayerGrid = new JPanel(new GridLayout(0, 5, 2, 2));
@@ -88,6 +91,24 @@ class ConstraintsPanel extends JPanel
 		Sidebar.clearColumn(otherPrayers);
 		prayers.getContent().add(transparent(otherPrayers));
 
+		spellbooks = accordion.create(Options.EXCLUDED_SPELLBOOKS_KEY, "Excluded spellbooks");
+		add(Sidebar.left(spellbooks));
+		allBooks.setName("excludeAllSpellbooks");
+		allBooks.setOpaque(false);
+		allBooks.setToolTipText("Toggle all spellbooks without changing individual spell rules");
+		allBooks.addActionListener(e -> plugin.setConfig(Options.EXCLUDED_SPELLBOOKS_KEY,
+			allBooks.isSelected() ? String.join(",", Options.SPELLBOOKS) : ""));
+		spellbooks.getContent().add(transparent(allBooks));
+		for (String book : Options.SPELLBOOKS)
+		{
+			JCheckBox toggle = new JCheckBox(Game.titleCase(book));
+			toggle.setOpaque(false);
+			toggle.setToolTipText("Exclude " + Game.titleCase(book) + " spells");
+			toggle.addActionListener(e -> plugin.setSpellbookExcluded(book, toggle.isSelected()));
+			spellbookToggles.put(book, toggle);
+			spellbooks.getContent().add(transparent(toggle));
+		}
+
 		forcedSpells = new RuleCard("forcedSpells");
 		forcedSpells.addSearch(() -> suggestSpells(forcedSpells, plugin.getSpellFilter().getForced(), SpellRule.FORCE));
 
@@ -124,6 +145,10 @@ class ConstraintsPanel extends JPanel
 		Game data = plugin.getGameData();
 		rebuildLocks(data);
 		rebuildExcluded(data);
+		Set<String> excludedBooks = plugin.getExcludedSpellbooks();
+		allBooks.setSelected(excludedBooks.containsAll(Options.SPELLBOOKS));
+		spellbookToggles.forEach((book, toggle) -> toggle.setSelected(excludedBooks.contains(book)));
+		spellbooks.setSummary(excludedBooks);
 		rebuildSpells(plugin.getSpellFilter());
 		rebuildPrayers();
 		rebuildOwned(data);

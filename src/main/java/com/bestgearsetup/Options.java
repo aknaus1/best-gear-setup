@@ -4,6 +4,7 @@ import com.bestgearsetup.calc.*;
 import com.bestgearsetup.data.Phase;
 import com.bestgearsetup.ui.Theme;
 import java.awt.Color;
+import java.util.List;
 import net.runelite.client.config.*;
 
 @ConfigGroup(Options.GROUP)
@@ -19,6 +20,8 @@ public interface Options extends Config
 	String LOCKS_KEY = "locks";
 	String EXCLUDED_KEY = "excluded";
 	String EXCLUDED_PRAYERS_KEY = "excludedPrayers";
+	List<String> SPELLBOOKS = List.of("standard", "ancient", "arceuus");
+	String EXCLUDED_SPELLBOOKS_KEY = "excludedSpellbooks";
 	String BLOCKED_SPELLS_KEY = "blockedSpells";
 	String FORCED_SPELLS_KEY = "forcedSpells";
 	String HIGHLIGHT_BANK_GEAR_KEY = "highlightBankGear";
@@ -721,6 +724,12 @@ public interface Options extends Config
 	default String excluded()
 	{
 		return value("excluded", "");
+	}
+
+	@ConfigItem(keyName = EXCLUDED_SPELLBOOKS_KEY, name = "Excluded spellbooks", description = "Spellbooks to omit from gear searches", hidden = true)
+	default String excludedSpellbooks()
+	{
+		return value(EXCLUDED_SPELLBOOKS_KEY, "");
 	}
 
 	@ConfigItem(keyName = BLOCKED_SPELLS_KEY, name = "", description = "", hidden = true)
