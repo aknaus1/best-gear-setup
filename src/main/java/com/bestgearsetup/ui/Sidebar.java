@@ -1010,6 +1010,7 @@ public class Sidebar extends PluginPanel
 	{
 		plugin.clearGearSearch();
 		extensionTarget = target;
+		fightOptions.setRaid(target);
 		searchField.setText(target);
 		closeMatches();
 		showTarget(null, target);

@@ -41,6 +41,10 @@ public class MonsterSearchTest
 
 	private final BestGearSetupPlugin plugin = new BestGearSetupPlugin()
 	{
+		@Override public void clearGearSearch() {}
+		@Override public void searchExtension(String target) {}
+		@Override public void extensionSelected(boolean on) {}
+
 		@Override
 		public net.runelite.client.config.ConfigDescriptor getConfigDescriptor()
 		{
@@ -90,6 +94,32 @@ public class MonsterSearchTest
 	private static void click(java.awt.Component row)
 	{
 		row.dispatchEvent(new MouseEvent(row, MouseEvent.MOUSE_CLICKED, 0, 0, 1, 1, 1, false));
+	}
+
+	@Test
+	public void wholeRaidSearchEnablesOnlyItsScalingSettings() throws Exception
+	{
+		Summary goblin = summary("goblin", 2, false);
+		Game data = new Game(List.of(goblin), Map.of(), List.of(), List.of(), Map.of(), Map.of());
+		SwingUtilities.invokeAndWait(() ->
+		{
+			Sidebar panel = new Sidebar(plugin, new Options() {}, null, null, null);
+			panel.onDataLoaded(data);
+			panel.host("Fights", new JPanel(), new JPanel(), List.of("Tombs of Amascut",
+				"Chambers of Xeric", "Theatre of Blood", "The Fractured Archive"), Map.of());
+			for (String raid : List.of("toa", "cox", "tob", "tfa"))
+			{
+				panel.searchField.setText(raid);
+				click(panel.suggestions.getComponent(0));
+				assertTrue(raid, Sidebar.named(panel, "raidPartySize").isEnabled());
+				assertEquals(raid.equals("toa"), Sidebar.named(panel, "toaRaidLevel").isEnabled());
+				assertEquals(raid.equals("toa"), Sidebar.named(panel, "toaPathLevel").isEnabled());
+				assertEquals(raid.equals("cox"), Sidebar.named(panel, "coxChallengeMode").isEnabled());
+				assertFalse(Sidebar.named(panel, "autoRaid").isEnabled());
+			}
+			panel.selectMonster(goblin, false);
+			assertFalse(Sidebar.named(panel, "raidPartySize").isEnabled());
+		});
 	}
 
 	@Test

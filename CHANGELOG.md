@@ -7,6 +7,8 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Enable the relevant Raid scaling settings when searching a whole raid with Fights.
+
 ## 1.1.7 (in progress)
 
 - Code size cuts with no visible change (about -1.3k tokens): shared helpers in the side panel, the account
