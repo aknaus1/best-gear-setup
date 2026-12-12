@@ -7,6 +7,8 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Empty searches show one red error. Additional warnings and blocked locks fold into Search details.
+
 ## 1.1.7 (in progress)
 
 - Code size cuts with no visible change (about -1.3k tokens): shared helpers in the side panel, the account
