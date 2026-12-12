@@ -43,10 +43,12 @@ This page covers what the plugin assumes and what it enforces. For installation 
   returns when a single version is picked), and the extension is told with `<id>`/`selected`
   `{version, selected}` each time it is picked or left. The entry lasts until another monster is searched
   or the search is cleared, and a repeated offer leaves the user's pick alone, so the extension offers it
-  for each target it has something to show for. `bestgearsetup`/`layout` `{version, id, worn, inventory}`
+  for each target it has something to show for. `bestgearsetup`/`layout` `{version, id, worn, wornSlots, inventory}`
   gives the bank what the picked entry needs, in place of the result's setup: `worn` (a list of equipment
   item ids) fills the equipment cells and `inventory` the inventory, all highlighted like a selected setup; it
   is ignored while the entry isn't picked, and the result's own setup returns to the bank when it is left.
+  When present, `wornSlots` maps equipment slot names such as `WEAPON` to item ids and takes precedence over
+  `worn`. Older senders can omit it. The bank treats a dart in a flat worn list as a weapon.
   `inventory` is a list by inventory slot, up to 28, each an empty list for a free slot or a list of integers:
   what the slot holds (0 gear, 1 a spell item, 2 a boost, 3 a prayer restore, 4 a cure or antifire, 5 food),
   then its item ids, its own first and after it the ones that may stand in. The extension decides which slot
@@ -55,9 +57,10 @@ This page covers what the plugin assumes and what it enforces. For installation 
   status line and the Boss phase picker are hidden, as the section covers them. So a result shown in the
   section can change the same rules a result here does, the hosted extension may post
   `bestgearsetup`/`set` `{version, id, key, value}` (`key` one of `locks`, `excluded`, `excludedPrayers`,
-  `blockedSpells`, `forcedSpells`, or `coxChallengeMode` with `value` `"true"` or `"false"`; stored as this
-  plugin's own setting, as its editors store it, so the panel follows and the target is searched again),
-  `bestgearsetup`/`owned`
+  `blockedSpells`, `forcedSpells`, `excludedSpellbooks`, or `coxChallengeMode` and `thrall` with a string value of
+  `"true"` or `"false"`). Each is stored as this
+  plugin's own setting, as its editors store it, so the panel follows and the target is searched again.
+  The extension can also send `bestgearsetup`/`owned`
   `{version, id, item, owned}` (a mark as owned, or taking it back) and `bestgearsetup`/`chooseLock`
   `{version, id, slot}` (opens the lock search of that slot).
   The theme reaches only the components there when it is applied, so after a rebuild the hosted extension
@@ -71,7 +74,10 @@ This page covers what the plugin assumes and what it enforces. For installation 
   in the monster list, or the extension's own search item that was picked; empty when nothing is searched) and `onTask` (whether the *Slayer task* setting puts that
   target on task; false until its search has matched it). It is sent again whenever owned items settle to new
   totals, those settings change, a search starts (each one, so the extension can follow it), its search finds
-  another task state or the search is cleared.
+  another task state or the search is cleared. The optional `shops` field is an empty map when No GE is inactive.
+  With No GE active it carries Field Guide's version 1 `coins` and `other` maps, even when both are empty.
+  Changes to active stock also trigger an update. A subscription works independently of a hosted panel.
+  Withdrawing an extension, replacing it with another or stopping the plugin ends its subscription.
 - **Moving items**: a deposit, withdrawal or equip arrives as one container update per side, sometimes on
   different game ticks, so in between the item looks lost or doubled. The bank, inventory, worn equipment,
   looting bag and costume room (and DWMS's reply, when it was asked) are added up every tick, and a new total

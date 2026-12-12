@@ -7,6 +7,13 @@ the Plugin Hub.
 
 ## Unreleased
 
+## 1.1.7 (in progress)
+
+- Clear hosted bank gear and return to the search panel on account changes.
+- Remove raid suggestions when their plugin leaves and ignore clicks on old rows.
+- Keep wielded darts and blessings in their own bank cells in hosted plans.
+- Share active No GE shop stock and prices with local account subscribers.
+- Remove the Fights login prompt and clarify how long search prices are cached.
 - Keep the themed equipment grid and pending swaps during comparisons, and cache variant names for item menus.
 - Share button borders and streamline theme loading and equipment tooltips.
 - Share control painting and styling, reuse result tabs and refresh trip supplies in one panel update.
@@ -22,8 +29,6 @@ the Plugin Hub.
 - Skip unused search bounds, reuse Wilderness risk calculations and simplify search defaults.
 - Calculate result costs and shop currencies together without per-item arrays.
 - Shorten repeated helper and slot references in the shared code.
-
-## 1.1.7 (in progress)
 
 - Search Settings by setting name, description or section. Filtering keeps change counts and unseen indicators.
 - The Fights thrall menu can turn off the shared Thralls setting.
@@ -74,8 +79,6 @@ the Plugin Hub.
 - Internal: the source is reorganised into layered packages (data, calc, account, live, supplies, bank, search,
   ui) with no visible change. docs/architecture.md describes them and where new code goes.
 - The combat audit moved to docs/COMBAT_AUDIT.md.
-- The Fights popup gives up its turn for a login when a right-click *Best setup* (or a lookup from another plugin)
-  opens the panel, instead of covering the result.
 - Esc closes the monster search's open matches or its no-matches hint.
 - Fixed: marking an item owned while an extension's own target is shown now reaches the extension at once, and a
   change of account sends it the new account's items rather than the last one's.
@@ -89,9 +92,6 @@ the Plugin Hub.
 - Assumptions: *Expensive items allowed* is no longer cut off.
 - Fixed a search that never finished ("Searching setups...") on a profile whose Kandarin hard diary state was
   never read, such as a search made before the first login.
-- Side panel: a popup about the Best Gear Setup: Fights plugin, the first time the panel is open after each login
-  while that plugin isn't installed. It follows the theme, and closing it (the close button, *Got it* or a click
-  outside it) hides it until the next login; *Don't show again* turns it off for good.
 
 ## 1.1.6 (released 2026-12-02)
 

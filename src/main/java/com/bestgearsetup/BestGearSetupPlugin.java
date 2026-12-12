@@ -56,7 +56,7 @@ public class BestGearSetupPlugin extends Plugin
 	private static final int ENGAGEMENT_TICKS = 16;
 	private static final long PRICES_MILLIS = 300_000;
 	/** Settings that change neither a search nor the sidebar. */
-	private static final List<String> NO_SEARCH_KEYS = Arrays.asList("showMenuOption", "activeEncounter", Options.GUIDE_KEY, Options.FIGHTS_NOTICE_KEY,
+	private static final List<String> NO_SEARCH_KEYS = Arrays.asList("showMenuOption", "activeEncounter", Options.GUIDE_KEY,
 		Options.HIGHLIGHT_BANK_GEAR_KEY, Options.BANK_HIGHLIGHT_COLOR_KEY,
 		Options.HIGHLIGHT_INVENTORY_GEAR_KEY, Options.INVENTORY_HIGHLIGHT_COLOR_KEY);
 
@@ -154,6 +154,9 @@ public class BestGearSetupPlugin extends Plugin
 	private volatile ShopStock shopPrices;
 	/** What shops sell this account, as Field Guide last said; null while Field Guide is off. No GE needs it. */
 	private volatile ShopStock fieldGuideShops;
+	/** Immutable Field Guide stock for extensions, which cannot share our classes. */
+	private volatile Map<String, Object> shopMessage = Map.of();
+	private volatile int profileGeneration;
 	/** The plugin whose panel the sidebar hosts (Swing thread), and the plugins sent the account snapshot. */
 	private String extensionId;
 	/** The extension's Version entry is picked: the bank follows its layout, and the result's own waits here. */
@@ -307,6 +310,7 @@ public class BestGearSetupPlugin extends Plugin
 	protected void shutDown()
 	{
 		fieldGuideShops = null;
+		shopMessage = Map.of();
 		lifecycle.incrementAndGet();
 		searchGeneration.incrementAndGet();
 		// Release the setups (and through them the catalogue) and stop running searches from storing more.
@@ -530,15 +534,6 @@ public class BestGearSetupPlugin extends Plugin
 		if (event.getGameState() == GameState.LOGIN_SCREEN && storedItemsBridge != null)
 		{
 			storedItemsBridge.reset();
-		}
-		// The Fights notice is due once per login: when the panel is next opened, or now if it is already open.
-		if (event.getGameState() == GameState.LOGIN_SCREEN || event.getGameState() == GameState.LOGGED_IN)
-		{
-			boolean in = event.getGameState() == GameState.LOGGED_IN;
-			onPanel(p ->
-			{
-				if (!in || p.isShowing()) { p.offerFights(in); }
-			});
 		}
 		if (event.getGameState().getState() >= GameState.LOGIN_SCREEN.getState())
 		{
@@ -828,6 +823,8 @@ public class BestGearSetupPlugin extends Plugin
 	@Subscribe
 	public void onRuneScapeProfileChanged(RuneScapeProfileChanged event)
 	{
+		profileGeneration++;
+		extensionShown = false;
 		dropTarget();
 		int generation = searchGeneration.incrementAndGet();
 		runner.tabCache.clear();
@@ -849,6 +846,7 @@ public class BestGearSetupPlugin extends Plugin
 		{
 			if (generation == searchGeneration.get())
 			{
+				p.resetExtension();
 				p.clearResults("Account changed. Click " + Theme.text("searchLabel") + " to use this account's levels and items.");
 			}
 			p.syncFromConfig();
@@ -890,7 +888,7 @@ public class BestGearSetupPlugin extends Plugin
 		{
 			return;
 		}
-		if (Arrays.asList(Options.MODE_KEY, Options.BUDGET_KEY, Options.LOCKS_KEY, Options.EXCLUDED_KEY).contains(key))
+		if (Arrays.asList(Options.MODE_KEY, Options.BUDGET_KEY, Options.LOCKS_KEY, Options.EXCLUDED_KEY, Options.NO_GE_KEY).contains(key))
 		{
 			sendAccount(accountReplies);
 		}
@@ -967,7 +965,7 @@ public class BestGearSetupPlugin extends Plugin
 		}
 		else if (ours && "shopAccess".equals(message.getName()))
 		{
-			setFieldGuideShops(ShopStock.fromFieldGuide(data));
+			setFieldGuideShops(data);
 		}
 		else if (ours && "lookup".equals(message.getName()) && data != null && data.get("npc") instanceof Integer
 			&& (data.get("name") == null || data.get("name") instanceof String)
@@ -1020,9 +1018,10 @@ public class BestGearSetupPlugin extends Plugin
 		List<Integer> worn = only(data.get("worn"), n -> n instanceof Integer);
 		Object inventory = data.get("inventory");
 		Object item = data.get("item");
+		int profile = profileGeneration;
 		onPanel(p ->
 		{
-			if (extensionId == null || !extensionId.equals(id))
+			if (profile != profileGeneration || extensionId == null || !extensionId.equals(id))
 			{
 				return;
 			}
@@ -1059,15 +1058,29 @@ public class BestGearSetupPlugin extends Plugin
 					p.showLockSearch(slot);
 				}
 			}
-			if ("layout".equals(name) && extensionShown && data.get("worn") instanceof List && inventory instanceof List)
+			if ("layout".equals(name) && extensionShown && gameData != null && data.get("worn") instanceof List && inventory instanceof List)
 			{
 				Outfit outfit = new Outfit();
-				for (int held : worn)
+				if (data.get("wornSlots") instanceof Map)
 				{
-					Gear gear = gameData.findItem(held);
-					if (gear != null)
+					Map<?, ?> slots = (Map<?, ?>) data.get("wornSlots");
+					for (Slot slot : Slot.values())
 					{
-						outfit.set(gear.getSlot(), gear);
+						Object idInSlot = slots.get(slot.name());
+						if (idInSlot instanceof Integer)
+						{
+							outfit.set(slot, gameData.getItem(slot, (Integer) idInSlot));
+						}
+					}
+				}
+				else
+				{
+					// Older senders put loaded darts in inventory. A worn dart is the weapon.
+					for (int held : worn)
+					{
+						Gear gear = gameData.getItem(Slot.WEAPON, held);
+						if (gear == null) { gear = gameData.findItem(held); }
+						if (gear != null) { outfit.set(gear.getSlot(), gear); }
 					}
 				}
 				List<List<Integer>> cells = new ArrayList<>();
@@ -1115,6 +1128,8 @@ public class BestGearSetupPlugin extends Plugin
 			}
 			if (extensionId != null && !extensionId.equals(id))
 			{
+				accountReplies.remove(extensionId);
+				p.resetExtension();
 				unhost();
 			}
 			// Before hosting, so the extension rebuilds for its new place before the theme is applied.
@@ -1187,7 +1202,7 @@ public class BestGearSetupPlugin extends Plugin
 				"owned", new HashMap<>(ownedItems.capture(config.mode()).getQuantities()), "mode", config.mode().name(),
 				"budget", Math.max(0, Budget.parse(config.budget())), "locks", config.locks(),
 				"excluded", new ArrayList<>(getExcluded()), "target", target == null ? "" : target,
-				"onTask", searchedOnTask)));
+				"onTask", searchedOnTask, "shops", shopStock(config) == null ? Map.of() : shopMessage)));
 		}
 	}
 
@@ -1212,7 +1227,6 @@ public class BestGearSetupPlugin extends Plugin
 		lookupTarget = live;
 		onPanel(p ->
 		{
-			p.passFights();
 			clientToolbar.openPanel(navButton);
 			Game data = gameData;
 			if (data == null)
@@ -1881,24 +1895,6 @@ public class BestGearSetupPlugin extends Plugin
 			.anyMatch(plugin -> name.equals(plugin.getName()) && pluginManager.isPluginActive(plugin));
 	}
 
-	/** Whether a plugin with this name is installed, on or off. */
-	public boolean pluginInstalled(String name)
-	{
-		return pluginManager != null && pluginManager.getPlugins().stream().anyMatch(plugin -> name.equals(plugin.getName()));
-	}
-
-	/** Whether the player is logged in. */
-	public boolean loggedIn()
-	{
-		return client != null && client.getGameState() == GameState.LOGGED_IN;
-	}
-
-	/** Whether the panel stored true under this key in this RuneLite profile. */
-	public boolean flag(String key)
-	{
-		return configManager != null && "true".equals(configManager.getConfiguration(Options.GROUP, key));
-	}
-
 	/** Open Field Guide on an item; it moves the request to the client thread itself. */
 	public void lookUpInFieldGuide(int itemId)
 	{
@@ -1929,8 +1925,11 @@ public class BestGearSetupPlugin extends Plugin
 	}
 
 	/** Field Guide's latest answer (null when it stopped); No GE searches again with it when it changes. */
-	void setFieldGuideShops(ShopStock shops)
+	private void setFieldGuideShops(Map<String, Object> data)
 	{
+		ShopStock shops = ShopStock.fromFieldGuide(data);
+		shopMessage = shops == null ? Map.of() : Map.of("version", 1, "coins", Map.copyOf((Map<?, ?>) data.get("coins")),
+			"other", Map.copyOf((Map<?, ?>) data.get("other")));
 		ShopStock before = fieldGuideShops;
 		fieldGuideShops = shops;
 		if (!Objects.equals(before, shops))
@@ -1938,6 +1937,7 @@ public class BestGearSetupPlugin extends Plugin
 			onPanel(Sidebar::updateNoGe);
 			if (config.noGe())
 			{
+				sendAccount(accountReplies);
 				rerun();
 			}
 		}

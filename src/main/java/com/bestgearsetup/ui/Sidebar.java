@@ -94,10 +94,6 @@ public class Sidebar extends PluginPanel
 	private final JPanel cards = darkPanel(views);
 	/** The Getting started tour, over the views. */
 	final Tour tour;
-	/** The popup about the Fights plugin, over the whole panel; see {@link #offerFights}. */
-	final FightsNotice fightsNotice;
-	/** Whether the notice had its turn since the player logged in. */
-	private boolean fightsOffered;
 	/** The Assumptions card an extension's settings show in, by title: made once each, as an accordion keeps its cards. */
 	private final Map<String, SidebarSection> extensionCards = new HashMap<>();
 	final JPanel resultsPanel = new JPanel();
@@ -194,11 +190,7 @@ public class Sidebar extends PluginPanel
 		});
 		JLayer<JPanel> layer = new JLayer<>(cards);
 		layer.setGlassPane(tour);
-		fightsNotice = new FightsNotice(() -> plugin.setConfig(Options.FIGHTS_NOTICE_KEY, true), skillIconManager);
-		JLayer<JLayer<JPanel>> top = new JLayer<>(layer);
-		top.setGlassPane(fightsNotice);
-		fightsNotice.setVisible(false);
-		add(top);
+		add(layer);
 
 		ButtonGroup filterGroup = new ButtonGroup();
 		for (JToggleButton button : new JToggleButton[]{bossesButton, allButton})
@@ -394,7 +386,7 @@ public class Sidebar extends PluginPanel
 		findButton.setEnabled(false);
 		findButton.setName("findButton");
 		// Picking a target or changing a setting already searches; this catches up with new gear, levels and prices.
-		findButton.setToolTipText("Re-run with your current gear, levels and prices");
+		findButton.setToolTipText("Search again. GE prices cached for five minutes.");
 		findButton.setFocusable(false);
 		primary(findButton);
 		label(findButton, "searchLabel");
@@ -626,6 +618,10 @@ public class Sidebar extends PluginPanel
 		extensionCards.values().forEach(card -> card.getContent().removeAll());
 		extensionTargets = targets;
 		targetPictures = pictures;
+		if (suggestions.getComponentCount() > 0 || noMatches.isVisible())
+		{
+			updateSuggestions();
+		}
 		if (section != null)
 		{
 			extension.add(section);
@@ -725,40 +721,6 @@ public class Sidebar extends PluginPanel
 		editorOrigin = gearButton;
 		openEditor("gear");
 		constraints.startLockSearch(slot);
-	}
-
-	/** RuneLite opened this panel. */
-	@Override
-	public void onActivate()
-	{
-		offerFights(plugin.loggedIn());
-	}
-
-	/**
-	 * The panel is in use: show the Fights popup the first time since {@code loggedIn}, unless that plugin is
-	 * installed or the popup was turned off. A login that finds the tour open passes it over, so it never comes up
-	 * later mid-use; logging out or installing that plugin takes it down.
-	 */
-	public void offerFights(boolean loggedIn)
-	{
-		boolean wanted = loggedIn && !plugin.pluginInstalled("Best Gear Setup: Fights");
-		if (!loggedIn) { fightsOffered = false; }
-		if (!wanted)
-		{
-			fightsNotice.setShown(false);
-		}
-		else if (!fightsOffered)
-		{
-			fightsOffered = true;
-			fightsNotice.setShown(!tour.isVisible() && !plugin.flag(Options.FIGHTS_NOTICE_KEY));
-		}
-	}
-
-	/** A lookup is about to open the panel on its result: the popup gives up this login's turn instead of covering it. */
-	public void passFights()
-	{
-		fightsOffered = plugin.loggedIn();
-		fightsNotice.setShown(false);
 	}
 
 	/** Start the Getting started tour, or end it; ending it marks it seen, so it never starts itself again. */
@@ -957,6 +919,16 @@ public class Sidebar extends PluginPanel
 		searchField.setText(text);
 	}
 
+	/** Leave a hosted raid or version, keeping any ordinary monster selected for the next search. */
+	public void resetExtension()
+	{
+		if (extensionTarget != null)
+		{
+			clearSearch();
+		}
+		offer(null);
+	}
+
 	/** Reset the current target and recommendations after the plugin cancels outstanding work. */
 	public void clearSearch()
 	{
@@ -1008,6 +980,10 @@ public class Sidebar extends PluginPanel
 	/** Search one of the extension's own items: its section shows in place of a result, with no monster targeted. */
 	private void selectTarget(String target)
 	{
+		if (!extensionTargets.contains(target))
+		{
+			return;
+		}
 		plugin.clearGearSearch();
 		extensionTarget = target;
 		fightOptions.setRaid(target);
