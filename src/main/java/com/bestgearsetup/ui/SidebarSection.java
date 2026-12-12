@@ -104,7 +104,8 @@ class SidebarSection extends JPanel
 	/** Note the changes as seen while the card is open in the editor in view. */
 	private void view()
 	{
-		if (accordion.open && content.isVisible() && unseen())
+		// Search opens matching cards automatically and can hide the rows that changed.
+		if (accordion.open && !accordion.filtering && content.isVisible() && unseen())
 		{
 			accordion.seen.put(key, state);
 			toggle.repaint();
@@ -120,7 +121,7 @@ class SidebarSection extends JPanel
 
 	void setExpanded(boolean expanded)
 	{
-		if (expanded && !accordion.independent)
+		if (expanded && !accordion.independent && !accordion.filtering)
 		{
 			accordion.sections.stream().filter(section -> section != this)
 				.forEach(section -> section.setExpanded(false));
@@ -183,6 +184,12 @@ class SidebarSection extends JPanel
 		};
 		/** Whether this group's editor is the view shown. */
 		private boolean open;
+		private boolean filtering;
+
+		void setFiltering(boolean filtering)
+		{
+			this.filtering = filtering;
+		}
 
 		Accordion(boolean independent)
 		{

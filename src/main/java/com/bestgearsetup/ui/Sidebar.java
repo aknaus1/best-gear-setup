@@ -1010,6 +1010,7 @@ public class Sidebar extends PluginPanel
 	{
 		plugin.clearGearSearch();
 		extensionTarget = target;
+		fightOptions.setRaid(target);
 		searchField.setText(target);
 		closeMatches();
 		showTarget(null, target);
@@ -1143,12 +1144,11 @@ public class Sidebar extends PluginPanel
 	}
 
 	/** One line per lock the search couldn't apply; locked slots are otherwise marked in the equipment grid. */
-	private static String blockedLocks(SearchResults found)
+	private static List<String> blockedLocks(SearchResults found)
 	{
 		return found.getLocks().stream().filter(LockStatus::isBlocking)
-			.map(lock -> escape(lock.getSlot().getDisplayName()) + " lock can't be used: " + escape(lock.getProblem())
-				+ ". Remove it under Gear.")
-			.collect(Collectors.joining("<br>"));
+			.map(lock -> lock.getSlot().getDisplayName() + " lock can't be used: " + lock.getProblem() + ". Remove it under Gear.")
+			.collect(Collectors.toList());
 	}
 
 	/** Shows the current setup's supplies again after Kills per trip or food filling changed, without searching. */
@@ -1176,10 +1176,11 @@ public class Sidebar extends PluginPanel
 		resultsPanel.removeAll();
 
 		String status = found.isEmpty() ? "No usable setup found." : targetSummary(found);
-		if (found.hasBlockingLock())
+		List<String> locks = blockedLocks(found);
+		if (!locks.isEmpty())
 		{
-			String locks = blockedLocks(found);
-			status += found.isEmpty() ? "<br>" + locks : "<br><font color='#FFD24D'>" + locks + "</font>";
+			String message = locks.size() == 1 ? escape(locks.get(0)) : "Multiple locks cannot be used. See Search details.";
+			status += found.isEmpty() ? " " + message : "<br><font color='#FF6B6B'>" + message + "</font>";
 		}
 		else if (found.isEmpty())
 		{
@@ -1188,16 +1189,33 @@ public class Sidebar extends PluginPanel
 				: config.mode() == SearchMode.INVENTORY_ONLY
 				? " Only your inventory and worn equipment are used; withdraw gear or change the mode."
 				: " Check locks, excluded items"
-				+ (SpellFilter.parse(config.blockedSpells(), config.forcedSpells()).isEmpty() ? "" : ", spell rules")
+				+ (config.excludedSpellbooks().isEmpty() && SpellFilter.parse(config.blockedSpells(), config.forcedSpells()).isEmpty()
+					? "" : ", spell rules")
 				+ " and style / experience filters.";
 		}
-		setStatus(status + (found.isAssumedLevels() ? "<br>Not logged in: assuming 99 in all combat stats."
-			: found.isRememberedLevels() ? "<br>Not logged in: using the levels last seen on this account." : ""));
+		String levels = found.isAssumedLevels() ? "Not logged in: assuming 99 in all combat stats."
+			: found.isRememberedLevels() ? "Not logged in: using the levels last seen on this account." : "";
+		List<String> issues = new ArrayList<>(new LinkedHashSet<>(found.getWarnings()));
+		if (found.isEmpty())
+		{
+			if (!levels.isEmpty())
+			{
+				issues.add(levels);
+			}
+			statusError = true;
+			statusLabel.setForeground(ERROR_COLOR);
+			statusLabel.setText(html(status));
+		}
+		else
+		{
+			setStatus(status + (levels.isEmpty() ? "" : "<br>" + levels));
+		}
 
 		assumptionWarnings = null;
-		if (!found.getWarnings().isEmpty())
+		if (!found.isEmpty() && !issues.isEmpty())
 		{
-			JLabel warnings = small(lines(found.getWarnings()), Theme.color("warning"));
+			JLabel warnings = small(issues.size() == 1 ? lines(issues) : html(issues.size() + " warnings. See Search details."),
+				Theme.color("warning"));
 			warnings.setName("assumptionWarnings");
 			assumptionWarnings = warnings;
 			resultsPanel.add(left(warnings));
@@ -1211,7 +1229,16 @@ public class Sidebar extends PluginPanel
 			resultsPanel.add(left(resultView));
 		}
 		// This search's own details; how the plugin works belongs to the guide and hover text.
-		List<String> detailLines = found.getNotes();
+		List<String> detailLines = new ArrayList<>();
+		if (locks.size() > 1)
+		{
+			detailLines.addAll(locks);
+		}
+		if (found.isEmpty() || issues.size() > 1)
+		{
+			detailLines.addAll(issues);
+		}
+		detailLines.addAll(found.getNotes());
 		if (!detailLines.isEmpty())
 		{
 			JPanel details = darkPanel(new BorderLayout());
@@ -1220,7 +1247,7 @@ public class Sidebar extends PluginPanel
 			ghost(toggle);
 			toggle.setIcon(Chevron.fold(false));
 			toggle.setIconTextGap(6);
-			JLabel notes = small(lines(detailLines), ColorScheme.LIGHT_GRAY_COLOR);
+			JLabel notes = small(lines(detailLines), found.isEmpty() ? ERROR_COLOR : ColorScheme.LIGHT_GRAY_COLOR);
 			notes.setName("searchDetails");
 			notes.setVisible(false);
 			details.add(toggle, BorderLayout.NORTH);

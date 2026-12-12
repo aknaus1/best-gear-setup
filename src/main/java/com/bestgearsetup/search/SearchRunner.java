@@ -37,8 +37,6 @@ public class SearchRunner
 	/** Marks the current search failed. */
 	private final Runnable searchFailed;
 
-	/** The spellbooks searched, in the order the spell rules list them. */
-	public static final List<String> SPELLBOOKS = Arrays.asList("standard", "ancient", "arceuus");
 	/** The skills a potion can boost, each with the combat class whose potion setting applies to it. */
 	private static final String[] BOOST_SKILLS = {"attack", "strength", "ranged", "magic"};
 	private static final Combat[] BOOST_CLASSES = {Combat.MELEE, Combat.MELEE, Combat.RANGED, Combat.MAGIC};
@@ -101,7 +99,9 @@ public class SearchRunner
 				boosted[i] = PotionChoice.boostedLevel(data, BOOST_SKILLS[i], boosted[i], boosts, monster);
 			}
 			Context ctx = new Context(monster, levels, config.onSlayerTask(),
-				boosted[0], boosted[1], boosted[2], boosted[3], prayers, config.thrall()).withFightOptions(config.aoe() ? config.aoeTargets() : 1, 0)
+				boosted[0], boosted[1], boosted[2], boosted[3], prayers,
+				config.thrall() && settings.getSpellbooks().contains("arceuus"))
+				.withFightOptions(config.aoe() ? config.aoeTargets() : 1, 0)
 				.withModifiers(CombatModifiers.builder().currentHitpoints(config.currentHitpoints())
 					.wilderness(config.wilderness())
 					.forinthrySurge(config.forinthrySurge())
@@ -365,6 +365,8 @@ public class SearchRunner
 				styles.add(type);
 			}
 		}
+		Set<String> books = new HashSet<>(Options.SPELLBOOKS);
+		books.removeAll(Unlocks.excluded(config.excludedSpellbooks()));
 		return Limits.builder()
 			.mode(config.mode())
 			.budget(Math.max(0, Budget.parse(config.budget())))
@@ -372,7 +374,7 @@ public class SearchRunner
 			.maxExpensiveItems(Math.max(0, Math.min(11, config.maxExpensiveItems())))
 			.expensiveItemThreshold(Math.max(0, Budget.parse(config.expensiveItemThreshold())))
 			.maxTotalRisk(Math.max(0, Budget.parse(config.maxTotalRisk())))
-			.spellbooks(new HashSet<>(SPELLBOOKS))
+			.spellbooks(books)
 			.spellFilter(SpellFilter.parse(config.blockedSpells(), config.forcedSpells()))
 			.styles(styles)
 			.weaponHands(config.weaponHands())

@@ -9,6 +9,13 @@ the Plugin Hub.
 
 ## 1.1.7 (in progress)
 
+- Search Settings by setting name, description or section. Filtering keeps change counts and unseen indicators.
+- The Fights thrall menu can turn off the shared Thralls setting.
+- Exclude or restore all combat spellbooks together under Excluded spellbooks.
+- Fights can exclude a spellbook from Going in using the shared spellbook settings.
+- Exclude entire spellbooks from gear searches in Rules.
+- Empty searches show one red error. Additional warnings and blocked locks fold into Search details.
+- Enable the relevant Raid scaling settings when searching a whole raid with Fights.
 - Code size cuts with no visible change (about -1.3k tokens): shared helpers in the side panel, the account
   facts, owned items and setting rows, Lombok constructors for the highlight overlays, and simpler loops.
 - An extension can set CoX Challenge Mode through the "set" message (`coxChallengeMode`, "true" or "false"); the

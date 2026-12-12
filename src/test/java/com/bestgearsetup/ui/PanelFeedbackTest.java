@@ -260,7 +260,7 @@ public class PanelFeedbackTest
 	}
 
 	@Test
-	public void assumptionWarningsAreShownWithTheResults() throws Exception
+	public void emptySearchCollapsesWarningsAndKeepsTheErrorRed() throws Exception
 	{
 		SwingUtilities.invokeAndWait(() ->
 		{
@@ -270,9 +270,10 @@ public class PanelFeedbackTest
 			panel.showResults(com.bestgearsetup.TestResults.of(new Monster(), 100, Collections.emptyMap(), Collections.emptyList(),
 				Collections.emptyMap(), Collections.emptyMap(), false, Collections.emptyList(), false, false,
 				Collections.singletonList("Ranged potion picked by name: Smelling Salts - only usable in the Tombs of Amascut.")));
-			JLabel warnings = (JLabel) named(panel, "assumptionWarnings");
-			assertNotNull(warnings);
-			assertTrue(warnings.isVisible());
+			assertNull(named(panel, "assumptionWarnings"));
+			assertEquals(new java.awt.Color(0xFF6B6B), panel.statusLabel.getForeground());
+			JLabel warnings = (JLabel) named(panel, "searchDetails");
+			assertFalse(warnings.isVisible());
 			assertTrue(warnings.getText().contains("Smelling Salts"));
 		});
 	}
@@ -350,7 +351,7 @@ public class PanelFeedbackTest
 			com.bestgearsetup.data.Summary next = new com.bestgearsetup.data.Summary();
 			next.setName("Vorkath");
 			panel.showSearching(next);
-			assertNotNull("Previous results stay until the new ones arrive", named(panel, "assumptionWarnings"));
+			assertNotNull("Previous results stay until the new ones arrive", named(panel, "searchDetails"));
 			assertTrue("The bank layout isn't dropped while searching", highlights.isEmpty());
 			assertTrue(panel.statusLabel.getText().contains("Searching setups for"));
 			// Clearing forgets the shown view, so a supplies-only setting change can't bring its bank layout back.

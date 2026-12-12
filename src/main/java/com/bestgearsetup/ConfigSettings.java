@@ -89,6 +89,7 @@ public final class ConfigSettings
 		Options::autoSpecs,
 		Options::locks,
 		Options::excluded,
+		Options::excludedSpellbooks,
 		Options::blockedSpells,
 		Options::forcedSpells,
 		Options::excludedPrayers);

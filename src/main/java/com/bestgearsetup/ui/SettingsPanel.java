@@ -7,6 +7,7 @@ import java.util.stream.Collectors;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import net.runelite.client.config.*;
+import net.runelite.client.ui.components.IconTextField;
 
 /**
  * The plugin's persistent preferences, grouped into the sections RuneLite's configuration page uses and
@@ -19,12 +20,20 @@ class SettingsPanel extends JPanel
 
 	private final SettingRows settingRows;
 	private final ThemeEditor themeEditor;
+	private final IconTextField search = new IconTextField();
+	private final JLabel noMatches = new JLabel("No matching settings");
+	private final Map<JComponent, String> searchableRows = new LinkedHashMap<>();
+	private final Map<SidebarSection, Boolean> expandedBeforeSearch = new LinkedHashMap<>();
+	private boolean searching;
 	/** Each card's heading counts its changed settings; the total marks the Settings button. */
 	final SidebarSection.Accordion accordion = new SidebarSection.Accordion(false);
 
 	SettingsPanel(BestGearSetupPlugin plugin, Options config, ConfigDescriptor descriptor)
 	{
 		Sidebar.column(this);
+		search.setName("settingsSearch");
+		search.getAccessibleContext().setAccessibleName("Search settings");
+		add(Sidebar.left(search));
 		settingRows = new SettingRows(plugin, config, descriptor.getItems(), SPINNER_COLUMNS, this::summarise);
 		List<ConfigItemDescriptor> shown = descriptor.getItems().stream()
 			.filter(item -> !item.getItem().hidden())
@@ -35,7 +44,7 @@ class SettingsPanel extends JPanel
 		{
 			if (item.getItem().section().isEmpty())
 			{
-				add(settingRows.add(item.key()));
+				add(searchableRow(item, ""));
 			}
 		}
 		// One section open at a time, as in the Fight editor, keeps the list short enough to scan.
@@ -51,12 +60,13 @@ class SettingsPanel extends JPanel
 			{
 				if (item.getItem().section().equals(section.key()))
 				{
-					group.getContent().add(settingRows.add(item.key()));
+					group.getContent().add(searchableRow(item, section.name()));
 				}
 			}
 			if (group.getContent().getComponentCount() > 0)
 			{
 				add(Sidebar.left(group));
+				expandedBeforeSearch.put(group, false);
 				first = first == null ? group : first;
 			}
 		}
@@ -64,7 +74,12 @@ class SettingsPanel extends JPanel
 		custom.setToolTip("Make, export and import your own theme");
 		themeEditor = new ThemeEditor(plugin, config);
 		custom.getContent().add(themeEditor);
+		searchableRows.put(themeEditor, "custom theme make export import your own theme");
+		expandedBeforeSearch.put(custom, false);
 		add(Sidebar.left(custom));
+		noMatches.setName("settingsNoMatches");
+		noMatches.setVisible(false);
+		add(noMatches);
 		if (first != null)
 		{
 			first.setExpanded(true);
@@ -82,7 +97,44 @@ class SettingsPanel extends JPanel
 		JPanel link = Sidebar.left(runeLite);
 		link.setBorder(new EmptyBorder(6, 0, 0, 0));
 		add(link);
+		Controls.search(search, 0, "Search settings", this::filter);
 		refresh();
+	}
+
+	private JPanel searchableRow(ConfigItemDescriptor item, String section)
+	{
+		JPanel row = settingRows.add(item.key());
+		searchableRows.put(row, (item.name() + " " + item.getItem().description() + " " + section)
+			.toLowerCase(Locale.ROOT));
+		return row;
+	}
+
+	private void filter()
+	{
+		String query = search.getText().strip().toLowerCase(Locale.ROOT);
+		boolean filtering = !query.isEmpty();
+		if (!searching && !filtering)
+		{
+			return;
+		}
+		if (!searching)
+		{
+			expandedBeforeSearch.replaceAll((group, expanded) -> group.getContent().isVisible());
+		}
+		searching = filtering;
+		accordion.setFiltering(true);
+		String[] words = query.split("\\s+");
+		searchableRows.forEach((row, text) -> row.setVisible(Arrays.stream(words).allMatch(text::contains)));
+		expandedBeforeSearch.forEach((group, expanded) ->
+		{
+			boolean matches = Arrays.stream(group.getContent().getComponents()).anyMatch(java.awt.Component::isVisible);
+			group.setVisible(matches);
+			group.setExpanded(filtering ? matches : expanded);
+		});
+		accordion.setFiltering(filtering);
+		noMatches.setVisible(filtering && searchableRows.keySet().stream().noneMatch(JComponent::isVisible));
+		revalidate();
+		repaint();
 	}
 
 	/** Show the saved values; called when configuration changes anywhere. */

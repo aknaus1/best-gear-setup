@@ -203,6 +203,7 @@ public class AssumptionsTest
 		GETTERS.put("autoSpecs", Options::autoSpecs);
 		GETTERS.put("locks", Options::locks);
 		GETTERS.put("excluded", Options::excluded);
+		GETTERS.put("excludedSpellbooks", Options::excludedSpellbooks);
 		GETTERS.put("blockedSpells", Options::blockedSpells);
 		GETTERS.put("forcedSpells", Options::forcedSpells);
 	}

@@ -257,6 +257,10 @@ public class ExtensionHostTest
 		assertEquals("true", settings.get("set:coxChallengeMode"));
 		send(plugin, "set", "version", 1, "id", "bestgearsetupfights", "key", "coxChallengeMode", "value", "false");
 		assertEquals("false", settings.get("set:coxChallengeMode"));
+		send(plugin, "set", "version", 1, "id", "bestgearsetupfights", "key", "excludedSpellbooks", "value", "ancient");
+		assertEquals("ancient", settings.get("set:excludedSpellbooks"));
+		send(plugin, "set", "version", 1, "id", "bestgearsetupfights", "key", "thrall", "value", "false");
+		assertEquals("false", settings.get("set:thrall"));
 		// A result arriving meanwhile, or a clear, waits; an offer repeated with each search changes nothing.
 		SwingUtilities.invokeAndWait(() -> plugin.setBankHighlightedSetup(single));
 		assertEquals(Set.of(10828, 12926, 4151), plugin.getBankHighlightIds());

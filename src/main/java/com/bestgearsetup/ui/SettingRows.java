@@ -179,12 +179,12 @@ final class SettingRows
 	}
 
 	/**
-	 * How many rows under {@code within} show a value other than the setting's default. Rows hidden or dimmed for this target
-	 * and controls the target forces (disabled) don't count; a collapsed card's rows do.
+	 * Count enabled settings changed from their defaults, including rows hidden by a search or a collapsed card.
+	 * The target disables settings it forces or doesn't use.
 	 */
 	int changed(Container within)
 	{
-		return (int) settings.keySet().stream().filter(key -> rows.get(key).isVisible() && control(key).isEnabled()
+		return (int) settings.keySet().stream().filter(key -> control(key).isEnabled()
 			&& SwingUtilities.isDescendingFrom(rows.get(key), within)
 			&& !Objects.equals(reads.get(key).get(), settings.get(key).apply(DEFAULTS))).count();
 	}
