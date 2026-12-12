@@ -1188,7 +1188,8 @@ public class Sidebar extends PluginPanel
 				: config.mode() == SearchMode.INVENTORY_ONLY
 				? " Only your inventory and worn equipment are used; withdraw gear or change the mode."
 				: " Check locks, excluded items"
-				+ (SpellFilter.parse(config.blockedSpells(), config.forcedSpells()).isEmpty() ? "" : ", spell rules")
+				+ (config.excludedSpellbooks().isEmpty() && SpellFilter.parse(config.blockedSpells(), config.forcedSpells()).isEmpty()
+					? "" : ", spell rules")
 				+ " and style / experience filters.";
 		}
 		setStatus(status + (found.isAssumedLevels() ? "<br>Not logged in: assuming 99 in all combat stats."

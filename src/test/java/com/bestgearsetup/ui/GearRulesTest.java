@@ -88,6 +88,12 @@ public class GearRulesTest
 		}
 
 		@Override
+		public Set<String> getExcludedSpellbooks()
+		{
+			return com.bestgearsetup.account.Unlocks.excluded((String) saved.getOrDefault("excludedSpellbooks", ""));
+		}
+
+		@Override
 		public Set<String> getExcludedPrayers()
 		{
 			return new java.util.TreeSet<>(excludedPrayers);
@@ -131,6 +137,28 @@ public class GearRulesTest
 		{
 			throw new UncheckedIOException(e);
 		}
+	}
+
+	@Test
+	public void excludeAllSpellbooksTracksIndividualChoices() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() ->
+		{
+			ConstraintsPanel panel = new ConstraintsPanel(plugin, null, null);
+			panel.refresh();
+			javax.swing.JCheckBox all = (javax.swing.JCheckBox) named(panel, "excludeAllSpellbooks");
+			assertFalse(all.isSelected());
+			all.doClick(0);
+			assertEquals("standard,ancient,arceuus", saved.get("excludedSpellbooks"));
+			plugin.setSpellbookExcluded("ancient", false);
+			panel.refresh();
+			assertFalse(all.isSelected());
+			plugin.setSpellbookExcluded("ancient", true);
+			panel.refresh();
+			assertTrue(all.isSelected());
+			all.doClick(0);
+			assertEquals("", saved.get("excludedSpellbooks"));
+		});
 	}
 
 	@Test

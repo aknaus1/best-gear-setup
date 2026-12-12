@@ -7,6 +7,14 @@ the Plugin Hub.
 
 ## Unreleased
 
+- The Fights thrall menu can turn off the shared Thralls setting.
+
+- Exclude or restore all combat spellbooks together under Excluded spellbooks.
+
+- Fights can exclude a spellbook from Going in using the shared spellbook settings.
+
+- Exclude entire spellbooks from gear searches in Rules.
+
 ## 1.1.7 (in progress)
 
 - Code size cuts with no visible change (about -1.3k tokens): shared helpers in the side panel, the account

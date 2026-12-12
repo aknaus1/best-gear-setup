@@ -1042,9 +1042,9 @@ public class BestGearSetupPlugin extends Plugin
 				p.picture((String) data.get("monster"), to);
 			}
 			if ("set".equals(name) && value instanceof String
-				&& (Arrays.asList("locks", "excluded", "excludedPrayers", "blockedSpells", "forcedSpells").contains(key)
+				&& (Arrays.asList("locks", "excluded", "excludedPrayers", "blockedSpells", "forcedSpells", Options.EXCLUDED_SPELLBOOKS_KEY).contains(key)
 				// Stored as the Assumptions checkbox stores it; its config change re-syncs the box and searches again.
-				|| "coxChallengeMode".equals(key) && List.of("true", "false").contains(value)))
+				|| ("coxChallengeMode".equals(key) || "thrall".equals(key)) && List.of("true", "false").contains(value)))
 			{
 				setConfig((String) key, value);
 			}
@@ -1293,7 +1293,7 @@ public class BestGearSetupPlugin extends Plugin
 			Boolean kourendElite = readKourendEliteDiary();
 			Map<String, Object> detected = new HashMap<>();
 			List<String> detectedNotes = new ArrayList<>();
-			if (config.thrall())
+			if (config.thrall() && !getExcludedSpellbooks().contains("arceuus"))
 			{
 				// Thralls need A Kingdom Divided; logged out, the last known state is used.
 				Boolean kingdomDivided = readRemembered("kingdomDivided",
@@ -1669,6 +1669,29 @@ public class BestGearSetupPlugin extends Plugin
 
 	// ------------------------------------------------------------ locks, exclusions, potions (panel API)
 
+	/** Returns the spellbooks excluded from searches. */
+	public Set<String> getExcludedSpellbooks()
+	{
+		Set<String> excluded = Unlocks.excluded(config == null ? "" : config.excludedSpellbooks());
+		excluded.retainAll(Options.SPELLBOOKS);
+		return excluded;
+	}
+
+	/** Updates the exclusion for one spellbook. */
+	public void setSpellbookExcluded(String book, boolean excluded)
+	{
+		Set<String> books = getExcludedSpellbooks();
+		if (excluded)
+		{
+			books.add(book);
+		}
+		else
+		{
+			books.remove(book);
+		}
+		setConfig(Options.EXCLUDED_SPELLBOOKS_KEY, String.join(",", books));
+	}
+
 	/** Returns the current blocked and forced spell rules. */
 	public SpellFilter getSpellFilter()
 	{
@@ -1745,7 +1768,7 @@ public class BestGearSetupPlugin extends Plugin
 	private static int spellbookOrder(String spellbook)
 	{
 		int order = 0;
-		while (order < SearchRunner.SPELLBOOKS.size() && !SearchRunner.SPELLBOOKS.get(order).equalsIgnoreCase(spellbook))
+		while (order < Options.SPELLBOOKS.size() && !Options.SPELLBOOKS.get(order).equalsIgnoreCase(spellbook))
 		{
 			order++;
 		}
