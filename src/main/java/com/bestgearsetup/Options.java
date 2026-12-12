@@ -32,8 +32,6 @@ public interface Options extends Config
 	String CUSTOM_THEME_KEY = "customTheme";
 	/** Whether the sidebar's Getting started guide was closed; set by the panel, not a config item. */
 	String GUIDE_KEY = "guideSeen";
-	/** Whether the sidebar's notice about the Fights plugin was turned off for good; set by the panel, not a config item. */
-	String FIGHTS_NOTICE_KEY = "fightsNoticeOff";
 	/** The changes each editor card held when last opened, so its dot stays cleared; set by the panel. */
 	String SEEN_KEY = "seenChanges";
 

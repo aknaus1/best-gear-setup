@@ -7,6 +7,11 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Clear hosted bank gear and return to the search panel on account changes.
+- Remove raid suggestions when their plugin leaves and ignore clicks on old rows.
+- Keep wielded darts and blessings in their own bank cells in hosted plans.
+- Share active No GE shop stock and prices with local account subscribers.
+- Remove the Fights login prompt and clarify how long search prices are cached.
 - Keep the themed equipment grid and pending swaps during comparisons, and cache variant names for item menus.
 - Share button borders and streamline theme loading and equipment tooltips.
 - Share control painting and styling, reuse result tabs and refresh trip supplies in one panel update.

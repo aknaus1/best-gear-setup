@@ -60,7 +60,10 @@ search options, attack styles, equipment, experience filters, fill empty slots, 
   aren't modelled. See [COMBAT_AUDIT.md](docs/COMBAT_AUDIT.md) for known gaps and
   [docs/mechanics.md](docs/mechanics.md) for how everything is worked out.
 - All data is bundled and the search runs locally, so the plugin makes no network requests. Prices come
-  from RuneLite.
+  from RuneLite and can be reused for five minutes between searches.
+- Other RuneLite plugins can subscribe locally to item quantities, the selected target, Slayer task status,
+  search mode, budget, locks, exclusions and active No GE shop prices, even without showing a panel here.
+  See [how extensions work](docs/mechanics.md).
 
 ## Support
 

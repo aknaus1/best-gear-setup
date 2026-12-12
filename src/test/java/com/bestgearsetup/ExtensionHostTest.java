@@ -6,6 +6,10 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.eq;
+import org.mockito.ArgumentCaptor;
 import com.bestgearsetup.account.AccountInternals;
 import com.bestgearsetup.account.OwnedItems;
 import com.bestgearsetup.bank.BankButton;
@@ -51,6 +55,113 @@ import org.junit.Test;
 /** Another plugin's section and settings card hosted in the sidebar, and the account snapshot it can subscribe to. */
 public class ExtensionHostTest
 {
+	private BestGearSetupPlugin hostedRaid() throws Exception
+	{
+		BestGearSetupPlugin p = plugin();
+		p.ownedItems = new OwnedItems(mock(net.runelite.client.config.ConfigManager.class), null);
+		com.google.gson.Gson gson = net.runelite.http.api.RuneLiteAPI.GSON;
+		p.gameData = com.bestgearsetup.data.WikiData.get(gson).gameData(gson);
+		SwingUtilities.invokeAndWait(() -> p.panel.onDataLoaded(p.gameData));
+		send(p, "account", "version", 1, "reply", "bestgearsetupfights");
+		send(p, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", new JPanel(),
+			"settings", new JPanel(), "targets", List.of("Chambers of Xeric"));
+		SwingUtilities.invokeAndWait(() -> p.panel.showSearch("cox"));
+		return p;
+	}
+
+	private void selectRaid(BestGearSetupPlugin p) throws Exception
+	{
+		SwingUtilities.invokeAndWait(() -> field((Container) PanelInternals.named(p.panel, "search")).postActionEvent());
+		assertTrue(PanelInternals.named(p.panel, "extension").isVisible());
+	}
+
+	@Test
+	public void changingProfilesLeavesTheRaidAndClearsItsBankImmediately() throws Exception
+	{
+		BestGearSetupPlugin p = hostedRaid();
+		selectRaid(p);
+		send(p, "layout", "version", 1, "id", "bestgearsetupfights", "worn", List.of(4151), "inventory", List.of());
+		assertTrue(p.getBankHighlightIds().contains(4151));
+		SwingUtilities.invokeAndWait(() ->
+		{
+			// Queue one last layout before the profile changes, while the panel reset must wait.
+			p.onPluginMessage(new PluginMessage("bestgearsetup", "layout", Map.of("version", 1,
+				"id", "bestgearsetupfights", "worn", List.of(22947), "inventory", List.of())));
+			p.onRuneScapeProfileChanged(null);
+			assertTrue(p.getBankHighlightIds().isEmpty());
+		});
+		send(p, "offer", "version", 1, "id", "bestgearsetupfights");
+		assertEquals("", lastAccount().get("target"));
+		assertTrue(p.getBankHighlightIds().isEmpty());
+		assertFalse(PanelInternals.named(p.panel, "extension").isVisible());
+		assertTrue(PanelInternals.named(p.panel, "results").isVisible());
+		assertTrue(PanelInternals.statusLabel(p.panel).isVisible());
+		assertTrue(PanelInternals.statusLabel(p.panel).getText().contains("Account changed"));
+	}
+
+	private Map<String, Object> lastAccount()
+	{
+		return posted.stream().filter(m -> "account".equals(m.getName())).reduce((x, y) -> y).get().getData();
+	}
+
+	@Test
+	public void aWieldedDartKeepsTheBlessingInTheAmmoCell() throws Exception
+	{
+		BestGearSetupPlugin p = hostedRaid();
+		selectRaid(p);
+		List<Integer> worn = List.of(22947, 11230);
+		send(p, "layout", "version", 1, "id", "bestgearsetupfights", "worn", worn, "inventory", List.of());
+		assertTrue("old senders", p.getBankHighlightIds().containsAll(worn));
+		BankView bank = mock(BankView.class);
+		set(p, "bankView", bank);
+		send(p, "layout", "version", 1, "id", "bestgearsetupfights", "worn", worn, "inventory", List.of(),
+			"wornSlots", Map.of("AMMO", 22947, "WEAPON", 11230));
+		ArgumentCaptor<Setup> setup = ArgumentCaptor.forClass(Setup.class);
+		verify(bank).setSelection(setup.capture(), any(), eq(List.of()));
+		assertEquals(22947, setup.getValue().getLoadout().get(Slot.AMMO).getId());
+		assertEquals(11230, setup.getValue().getLoadout().getWeapon().getId());
+		assertTrue(p.getBankHighlightIds().containsAll(worn));
+	}
+
+	@Test
+	public void withdrawingAnExtensionRemovesOpenSuggestionsAndInvalidatesOldClicks() throws Exception
+	{
+		BestGearSetupPlugin p = hostedRaid();
+		Container list = (Container) PanelInternals.named(p.panel, "suggestions");
+		Component row = list.getComponent(0);
+		send(p, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights");
+		assertEquals(0, list.getComponentCount());
+		SwingUtilities.invokeAndWait(() ->
+		{
+			row.dispatchEvent(new java.awt.event.MouseEvent(row, java.awt.event.MouseEvent.MOUSE_CLICKED, 0, 0, 1, 1, 1, false));
+			field((Container) PanelInternals.named(p.panel, "search")).postActionEvent();
+		});
+		assertFalse(PanelInternals.named(p.panel, "extension").isVisible());
+		send(p, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", new JPanel(),
+			"settings", new JPanel(), "targets", List.of("Chambers of Xeric"));
+		SwingUtilities.invokeAndWait(() -> p.panel.showSearch("cox"));
+		selectRaid(p);
+	}
+
+	@Test
+	public void hostedRaidReceivesEffectiveShopStockAndChanges() throws Exception
+	{
+		settings.put("mode", "BUDGET");
+		BestGearSetupPlugin p = hostedRaid();
+		selectRaid(p);
+		Map<Integer, Integer> coins = new HashMap<>(Map.of(9144, 33));
+		send(p, "shopAccess", "version", 1, "coins", coins, "other", Map.of(4151, "50 points"));
+		assertEquals(Map.of(), lastAccount().get("shops"));
+		settings.put("noGe", "true");
+		p.onConfigChanged(changed(Options.NO_GE_KEY));
+		coins.clear();
+		assertEquals(Map.of("version", 1, "coins", Map.of(9144, 33), "other", Map.of(4151, "50 points")), lastAccount().get("shops"));
+		send(p, "shopAccess", "version", 1, "coins", coins, "other", Map.of());
+		assertEquals(Map.of("version", 1, "coins", Map.of(), "other", Map.of()), lastAccount().get("shops"));
+		send(p, "shopAccess", "version", 1, "stopped", true);
+		assertEquals(Map.of(), lastAccount().get("shops"));
+	}
+
 	/** What the plugin posted, in order. */
 	private final List<PluginMessage> posted = new ArrayList<>();
 	private final Map<String, String> settings = new HashMap<>();
@@ -69,6 +180,7 @@ public class ExtensionHostTest
 		{
 			@Override public SearchMode mode() { return SearchMode.valueOf(settings.getOrDefault("mode", "OWNED_ONLY")); }
 			@Override public String budget() { return settings.getOrDefault("budget", "50m"); }
+			@Override public boolean noGe() { return Boolean.parseBoolean(settings.get("noGe")); }
 			@Override public String locks() { return "WEAPON:4151"; }
 		};
 		com.bestgearsetup.data.OwnershipRules.init(net.runelite.http.api.RuneLiteAPI.GSON);
