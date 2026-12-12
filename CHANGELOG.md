@@ -15,6 +15,7 @@ the Plugin Hub.
 - Fights can exclude a spellbook from Going in using the shared spellbook settings.
 
 - Exclude entire spellbooks from gear searches in Rules.
+- Empty searches show one red error. Additional warnings and blocked locks fold into Search details.
 
 ## 1.1.7 (in progress)
 
