@@ -26,7 +26,11 @@ public interface Options extends Config
 	String FORCED_SPELLS_KEY = "forcedSpells";
 	String HIGHLIGHT_BANK_GEAR_KEY = "highlightBankGear";
 	String BANK_HIGHLIGHT_COLOR_KEY = "bankHighlightColor";
-	String HIGHLIGHT_INVENTORY_GEAR_KEY = "highlightInventoryGear";
+	/** The one inventory toggle before it was split in three; stored only by an install from then, until it is carried over. */
+	String OLD_HIGHLIGHT_INVENTORY_KEY = "highlightInventoryGear";
+	String HIGHLIGHT_INVENTORY_GEAR_KEY = "inventoryHighlightGear";
+	String HIGHLIGHT_INVENTORY_SPEC_KEY = "inventoryHighlightSpec";
+	String HIGHLIGHT_INVENTORY_OTHER_KEY = "inventoryHighlightOther";
 	String INVENTORY_HIGHLIGHT_COLOR_KEY = "inventoryHighlightColor";
 	String THEME_KEY = "theme";
 	String CUSTOM_THEME_KEY = "customTheme";
@@ -128,18 +132,34 @@ public interface Options extends Config
 		section = displaySection, position = 3)
 	default boolean highlightInventoryGear()
 	{
-		return value("highlightInventoryGear", true);
+		return value(HIGHLIGHT_INVENTORY_GEAR_KEY, true);
+	}
+
+	@ConfigItem(keyName = HIGHLIGHT_INVENTORY_SPEC_KEY, name = "Highlight inventory spec",
+		description = "Outline the setup's special attack items in your inventory",
+		section = displaySection, position = 4)
+	default boolean highlightInventorySpec()
+	{
+		return value(HIGHLIGHT_INVENTORY_SPEC_KEY, false);
+	}
+
+	@ConfigItem(keyName = HIGHLIGHT_INVENTORY_OTHER_KEY, name = "Highlight inventory other",
+		description = "Outline the setup's runes, potions and supplies when carried",
+		section = displaySection, position = 5)
+	default boolean highlightInventoryOther()
+	{
+		return value(HIGHLIGHT_INVENTORY_OTHER_KEY, false);
 	}
 
 	@ConfigItem(keyName = INVENTORY_HIGHLIGHT_COLOR_KEY, name = "Inventory color",
-		description = "Outline color for the selected setup's inventory items", section = displaySection, position = 4)
+		description = "Outline color for the selected setup's inventory items", section = displaySection, position = 6)
 	default Color inventoryHighlightColor()
 	{
 		return value("inventoryHighlightColor", new Color(0x00, 0xFF, 0x80));
 	}
 
 	@ConfigItem(keyName = THEME_KEY, name = "Theme",
-		description = "Look of the panel's buttons, cards and boxes", section = displaySection, position = 5)
+		description = "Look of the panel's buttons, cards and boxes", section = displaySection, position = 7)
 	default Theme theme()
 	{
 		return value(THEME_KEY, Theme.CLASSIC);

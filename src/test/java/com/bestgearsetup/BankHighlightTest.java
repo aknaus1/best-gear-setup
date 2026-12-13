@@ -1,9 +1,11 @@
 package com.bestgearsetup;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import com.bestgearsetup.BestGearSetupPlugin.Highlight;
 import com.bestgearsetup.bank.BankView;
 import com.bestgearsetup.calc.Outfit;
 import com.bestgearsetup.calc.Setup;
@@ -52,6 +54,96 @@ public class BankHighlightTest
 		assertEquals(4, first.size());
 		plugin.setBankHighlightedSetup(null);
 		assertTrue(plugin.getBankHighlightIds().isEmpty());
+	}
+
+	@Test
+	public void gearAndOtherItemsAreToldApartAndEachInventoryToggleOutlinesItsOwn()
+	{
+		BestGearSetupPlugin plugin = new BestGearSetupPlugin();
+		Outfit melee = new Outfit();
+		melee.set(Slot.WEAPON, item(4151));
+		melee.set(Slot.SHIELD, item(12954));
+		// The special attack keeps the worn defender on: only its godsword is the special's own.
+		com.bestgearsetup.calc.SpecialPlan special = new com.bestgearsetup.calc.SpecialPlan(item(11804), item(12954), null, null, null, null,
+			null, null, null, null, 2, 0, 0);
+		Setup setup = new Setup(Combat.MELEE, melee, null, 0, 0, java.util.Collections.emptySet(), java.util.Collections.emptySet(), special, null);
+		plugin.setBankHighlightedSetup(setup, java.util.Collections.emptyList(),
+			java.util.Collections.singletonList(new com.bestgearsetup.supplies.Supplies.Supply("Shark", Arrays.asList(385), 1)));
+		assertEquals(new HashSet<>(Arrays.asList(4151, 12954, 11804, 385)), plugin.getBankHighlightIds());
+		assertEquals("shared gear wins", Highlight.GEAR, plugin.getHighlights().get(12954));
+		assertEquals(Highlight.SPEC, plugin.getHighlights().get(11804));
+		assertEquals(Highlight.OTHER, plugin.getHighlights().get(385));
+
+		assertEquals(Arrays.asList(4151, 11804, 385), outlined(plugin, true, true, true));
+		assertEquals(Arrays.asList(4151), outlined(plugin, true, false, false));
+		assertEquals(Arrays.asList(11804), outlined(plugin, false, true, false));
+		assertEquals(Arrays.asList(385), outlined(plugin, false, false, true));
+		assertEquals(Arrays.asList(4151, 385), outlined(plugin, true, false, true));
+		assertEquals(Arrays.asList(4151, 11804), outlined(plugin, true, true, false));
+		assertEquals(Arrays.asList(11804, 385), outlined(plugin, false, true, true));
+		assertTrue(outlined(plugin, false, false, false).isEmpty());
+		plugin.setBankHighlightedSetup(null);
+		assertTrue(plugin.getHighlights().isEmpty());
+	}
+
+	/** The ids the inventory overlay goes on to outline, of the whip, the godsword and the shark, under these toggles. */
+	private static java.util.List<Integer> outlined(BestGearSetupPlugin plugin, boolean gear, boolean spec, boolean other)
+	{
+		java.util.List<Integer> drawn = new java.util.ArrayList<>();
+		net.runelite.client.game.ItemManager items = org.mockito.Mockito.mock(net.runelite.client.game.ItemManager.class);
+		org.mockito.Mockito.when(items.canonicalize(org.mockito.Mockito.anyInt())).thenAnswer(call -> call.getArgument(0));
+		org.mockito.Mockito.when(items.getItemOutline(org.mockito.Mockito.anyInt(), org.mockito.Mockito.anyInt(), org.mockito.Mockito.any()))
+			.thenAnswer(call ->
+			{
+				drawn.add(call.getArgument(0));
+				return new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
+			});
+		Options config = new Options()
+		{
+			@Override
+			public boolean highlightInventoryGear()
+			{
+				return gear;
+			}
+
+			@Override
+			public boolean highlightInventorySpec()
+			{
+				return spec;
+			}
+
+			@Override
+			public boolean highlightInventoryOther()
+			{
+				return other;
+			}
+		};
+		Graphics2D graphics = new BufferedImage(40, 40, BufferedImage.TYPE_INT_ARGB).createGraphics();
+		try
+		{
+			InventoryOverlay overlay = new InventoryOverlay(plugin, config, items);
+			for (int id : new int[]{4151, 11804, 385})
+			{
+				overlay.renderItemOverlay(graphics, id, new WidgetItem(id, 1, new Rectangle(0, 0, 36, 32), null, null));
+			}
+		}
+		finally
+		{
+			graphics.dispose();
+		}
+		for (int id : new int[]{4151, 11804, 385})
+		{
+			org.mockito.Mockito.verify(items).canonicalize(id);
+		}
+		return drawn;
+	}
+
+	@Test
+	public void aNewInstallOutlinesOnlyItsGear()
+	{
+		Options fresh = new Options() {};
+		assertTrue(fresh.highlightInventoryGear());
+		assertFalse(fresh.highlightInventorySpec() || fresh.highlightInventoryOther());
 	}
 
 	@Test(expected = UnsupportedOperationException.class)

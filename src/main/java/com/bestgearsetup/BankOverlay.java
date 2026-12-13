@@ -84,7 +84,7 @@ class BankOverlay extends WidgetItemOverlay
 	{
 		if (config.highlightBankGear() && !bankView.isActive())
 		{
-			InventoryOverlay.outline(graphics, plugin, itemManager, itemId, widgetItem, config::bankHighlightColor);
+			InventoryOverlay.outline(graphics, plugin, itemManager, itemId, widgetItem, config, true);
 		}
 	}
 }

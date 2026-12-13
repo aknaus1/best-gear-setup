@@ -58,7 +58,7 @@ public class BestGearSetupPlugin extends Plugin
 	/** Settings that change neither a search nor the sidebar. */
 	private static final List<String> NO_SEARCH_KEYS = Arrays.asList("showMenuOption", "activeEncounter", Options.GUIDE_KEY,
 		Options.HIGHLIGHT_BANK_GEAR_KEY, Options.BANK_HIGHLIGHT_COLOR_KEY,
-		Options.HIGHLIGHT_INVENTORY_GEAR_KEY, Options.INVENTORY_HIGHLIGHT_COLOR_KEY);
+		Options.HIGHLIGHT_INVENTORY_GEAR_KEY, Options.HIGHLIGHT_INVENTORY_SPEC_KEY, Options.HIGHLIGHT_INVENTORY_OTHER_KEY, Options.INVENTORY_HIGHLIGHT_COLOR_KEY);
 
 	@Inject
 	Client client;
@@ -123,9 +123,17 @@ public class BestGearSetupPlugin extends Plugin
 	@Inject
 	private ColorPickerManager colorPickerManager;
 
-	/** Immutable selection snapshot shared between the sidebar and the bank and inventory renderers. */
-	@Getter
-	private volatile Set<Integer> bankHighlightIds = Collections.emptySet();
+	enum Highlight { GEAR, SPEC, OTHER }
+
+	/** One immutable selection shared by both overlays, replaced when the sidebar changes the plan. */
+	@Getter(lombok.AccessLevel.PACKAGE)
+	private volatile Map<Integer, Highlight> highlights = Map.of();
+
+	/** All highlighted item IDs for the bank, regardless of the inventory display choices. */
+	public Set<Integer> getBankHighlightIds()
+	{
+		return highlights.keySet();
+	}
 
 	@Getter
 	@Inject
@@ -858,6 +866,10 @@ public class BestGearSetupPlugin extends Plugin
 	@Subscribe
 	public void onProfileChanged(ProfileChanged event)
 	{
+		if (configManager != null)
+		{
+			PreferenceMigration.inventoryHighlights(configManager);
+		}
 		// First, so re-theming the open editor marks cards seen against this profile's state, not the last one's.
 		onPanel(Sidebar::reloadSeenChanges);
 		applyTheme();
@@ -905,7 +917,7 @@ public class BestGearSetupPlugin extends Plugin
 		}
 		// Per-account keys (owned items) change with every bank update; they must not trigger a search. Nor does
 		// noting which changes the panel's cards have shown.
-		if (event.getProfile() != null || Options.SEEN_KEY.equals(key))
+		if (event.getProfile() != null || Options.SEEN_KEY.equals(key) || Options.OLD_HIGHLIGHT_INVENTORY_KEY.equals(key))
 		{
 			return;
 		}
@@ -1096,7 +1108,8 @@ public class BestGearSetupPlugin extends Plugin
 					}
 					cells.add(ids);
 				}
-				bank(new Setup(Combat.MELEE, outfit, Dps.ZERO, 0, 0, Set.of(), Set.of(), null, null), List.of(), List.of(), cells);
+				bank(new Setup(Combat.MELEE, outfit, Dps.ZERO, 0, 0, Set.of(), Set.of(), null, null), List.of(), List.of(), cells,
+					only(data.get("specItems"), idValue -> idValue instanceof Integer));
 			}
 		});
 		if (!"extension".equals(name) || !(id instanceof String) || !(title instanceof String)
@@ -1169,7 +1182,7 @@ public class BestGearSetupPlugin extends Plugin
 		extensionShown = on;
 		if (on)
 		{
-			bank(null, List.of(), List.of(), null);
+			bank(null, List.of(), List.of(), null, List.of());
 		}
 		else
 		{
@@ -1559,47 +1572,63 @@ public class BestGearSetupPlugin extends Plugin
 	/** Publish the displayed setup's equipment, loaded ammunition, spell runes, boosts and trip supplies to the bank. */
 	public void setBankHighlightedSetup(Setup setup, List<Potion> potions, List<Supplies.Supply> supplies)
 	{
-		resultBank = () -> bank(setup, potions, supplies, null);
+		resultBank = () -> bank(setup, potions, supplies, null, List.of());
 		if (!extensionShown)
 		{
 			resultBank.run();
 		}
 	}
 
-	private void bank(Setup setup, List<Potion> potions, List<Supplies.Supply> supplies, List<List<Integer>> inventory)
+	private void bank(Setup setup, List<Potion> potions, List<Supplies.Supply> supplies, List<List<Integer>> inventory,
+		List<Integer> specItems)
 	{
-		Set<Integer> ids = new HashSet<>();
+		Set<Integer> gear = new HashSet<>();
+		Set<Integer> spec = new HashSet<>();
+		Set<Integer> other = new HashSet<>();
 		if (setup != null)
 		{
 			for (Slot slot : Slot.values())
 			{
-				highlight(ids, setup.getLoadout().get(slot));
+				highlight(gear, setup.getLoadout().get(slot));
 			}
-			highlight(ids, setup.getLoadout().getLoadedAmmo());
+			highlight(gear, setup.getLoadout().getLoadedAmmo());
 			SpecialPlan special = setup.getSpecial();
 			if (special != null)
 			{
-				highlight(ids, special.getWeapon(), special.getOffhand(), special.getAmmo(), special.getLoadedAmmo());
+				highlight(spec, special.getWeapon(), special.getOffhand(), special.getAmmo(), special.getLoadedAmmo());
 			}
 			List<Integer> runes = Runes.required(setup);
 			if (!runes.isEmpty())
 			{
-				ids.addAll(Runes.POUCHES);
+				other.addAll(Runes.POUCHES);
 			}
 			for (int rune : runes)
 			{
-				ids.add(rune);
-				ids.addAll(Runes.substitutes(rune));
+				other.add(rune);
+				other.addAll(Runes.substitutes(rune));
 			}
 			// Raid supplies are handed out inside the raid, never withdrawn.
-			potions.stream().filter(potion -> !potion.isRaidSupply()).forEach(potion -> ids.addAll(BoostAccess.itemIds(potion)));
-			supplies.forEach(supply -> ids.addAll(supply.getIds()));
+			potions.stream().filter(potion -> !potion.isRaidSupply()).forEach(potion -> other.addAll(BoostAccess.itemIds(potion)));
+			supplies.forEach(supply -> other.addAll(supply.getIds()));
 			if (inventory != null)
 			{
-				inventory.forEach(cell -> ids.addAll(cell.subList(Math.min(1, cell.size()), cell.size())));
+				for (List<Integer> cell : inventory)
+				{
+					if (cell.size() > 1)
+					{
+						// Only gear cells can be special. Their variants inherit the primary item's role.
+						Set<Integer> group = cell.get(0) != 0 ? other : specItems.contains(cell.get(1)) ? spec : gear;
+						group.addAll(cell.subList(1, cell.size()));
+					}
+				}
 			}
 		}
-		bankHighlightIds = Collections.unmodifiableSet(ids);
+		// Regular gear takes priority when a special attack keeps an item equipped.
+		Map<Integer, Highlight> selection = new HashMap<>();
+		other.forEach(id -> selection.put(id, Highlight.OTHER));
+		spec.forEach(id -> selection.put(id, Highlight.SPEC));
+		gear.forEach(id -> selection.put(id, Highlight.GEAR));
+		highlights = Collections.unmodifiableMap(selection);
 		if (bankView != null)
 		{
 			if (inventory != null)
@@ -2064,6 +2093,7 @@ public class BestGearSetupPlugin extends Plugin
 			"raidPartySize", "toaRaidLevel", "toaPathLevel", "coxChallengeMode"})
 		{ stored.put(key, configManager.getConfiguration(Options.GROUP, key)); }
 		PreferenceMigration.plan(stored).forEach((key, value) -> configManager.setConfiguration(Options.GROUP, key, value));
+		PreferenceMigration.inventoryHighlights(configManager);
 	}
 
 	/** Client thread: the interacting or looked-up NPC if it is a live, nearby instance of this monster. */

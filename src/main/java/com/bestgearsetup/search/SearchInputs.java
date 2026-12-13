@@ -28,7 +28,8 @@ public final class SearchInputs
 	 * and the style toggles, which only choose which tabs run (each tab searches its own {@link Style.Type}).
 	 */
 	public static final Set<String> UNSEARCHED = Set.of("showMenuOption", "activeEncounter", "highlightBankGear",
-		"bankHighlightColor", "highlightInventoryGear", "inventoryHighlightColor", "theme", "customTheme", "fillFood", "killsPerTrip", "godItems",
+		"bankHighlightColor", "inventoryHighlightGear", "inventoryHighlightSpec",
+		"inventoryHighlightOther", "inventoryHighlightColor", "theme", "customTheme", "fillFood", "killsPerTrip", "godItems",
 		"bossesOnly", "styleStab", "styleSlash", "styleCrush", "styleRanged", "styleMagic", "styleAtlatl");
 	/**
 	 * One copy of each large part (prices, owned ids) by content, shared by every key built with it: keys then

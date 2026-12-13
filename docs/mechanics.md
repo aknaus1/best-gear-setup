@@ -225,9 +225,13 @@ This page covers what the plugin assumes and what it enforces. For installation 
   layout is open.
 - **Clear search**, next to **Search again**, cancels the current search and clears its target,
   recommendations, bank and inventory highlights, and bank gear layout. Your saved settings stay.
-- **Inventory highlights** outline the same setup's gear and ammunition in your inventory, including while
-  the bank is open. **Highlight inventory gear** and **Inventory color** under **Display & interaction**
-  control them separately from the bank highlights.
+- **Inventory highlights** outline the same setup's items in your inventory, including while the bank is open.
+  **Highlight inventory gear** covers its worn gear and ammunition, **Highlight inventory spec** the special
+  attack's weapon and whatever else it swaps in, and **Highlight inventory other** its runes, potions and
+  supplies; with **Inventory color**, under **Display & interaction**, they are set separately from the bank
+  highlights. A new install starts with gear only. When upgrading, all three start at the previous setting.
+  For hosted fights and raids, regular switches count as gear. An item used only for special attacks anywhere
+  in the plan counts as spec. Older versions of Fights report all carried equipment as gear.
 
 ## Side panel
 

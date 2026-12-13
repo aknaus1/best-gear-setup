@@ -1,15 +1,15 @@
 package com.bestgearsetup;
 
+import com.bestgearsetup.BestGearSetupPlugin.Highlight;
 import java.awt.*;
-import java.util.Set;
-import java.util.function.Supplier;
+import java.util.Map;
 import javax.inject.Inject;
 import lombok.RequiredArgsConstructor;
 import net.runelite.api.widgets.WidgetItem;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.ui.overlay.WidgetItemOverlay;
 
-/** Outlines the selected setup's equipment in the inventory, including while banking. */
+/** Outlines selected inventory items by role, including while banking. */
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 class InventoryOverlay extends WidgetItemOverlay
 {
@@ -24,22 +24,26 @@ class InventoryOverlay extends WidgetItemOverlay
 	@Override
 	public void renderItemOverlay(Graphics2D graphics, int itemId, WidgetItem widgetItem)
 	{
-		if (config.highlightInventoryGear())
-		{
-			outline(graphics, plugin, itemManager, itemId, widgetItem, config::inventoryHighlightColor);
-		}
+		outline(graphics, plugin, itemManager, itemId, widgetItem, config, false);
 	}
 
-	/** Outline the item in this colour if it belongs to the selected setup; the bank's overlay shares this. */
+	/** The bank uses the entire selection. Inventory checks just the matched item's setting. */
 	static void outline(Graphics2D graphics, BestGearSetupPlugin plugin, ItemManager itemManager, int itemId,
-		WidgetItem widgetItem, Supplier<Color> color)
+		WidgetItem widgetItem, Options config, boolean bank)
 	{
-		Set<Integer> ids = plugin.getBankHighlightIds();
-		if (itemId > 0 && widgetItem.getQuantity() > 0 && !ids.isEmpty() && ids.contains(itemManager.canonicalize(itemId)))
+		Map<Integer, Highlight> selection = plugin.getHighlights();
+		if (itemId <= 0 || widgetItem.getQuantity() <= 0 || selection.isEmpty())
+		{
+			return;
+		}
+		Highlight kind = selection.get(itemManager.canonicalize(itemId));
+		if (kind != null && (bank || kind == Highlight.GEAR && config.highlightInventoryGear()
+			|| kind == Highlight.SPEC && config.highlightInventorySpec()
+			|| kind == Highlight.OTHER && config.highlightInventoryOther()))
 		{
 			Rectangle bounds = widgetItem.getCanvasBounds();
-			graphics.drawImage(itemManager.getItemOutline(itemId, widgetItem.getQuantity(), color.get()), bounds.x, bounds.y,
-				null);
+			Color color = bank ? config.bankHighlightColor() : config.inventoryHighlightColor();
+			graphics.drawImage(itemManager.getItemOutline(itemId, widgetItem.getQuantity(), color), bounds.x, bounds.y, null);
 		}
 	}
 }
