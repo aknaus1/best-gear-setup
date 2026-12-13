@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.eq;
 import org.mockito.ArgumentCaptor;
+import com.bestgearsetup.BestGearSetupPlugin.Highlight;
 import com.bestgearsetup.account.AccountInternals;
 import com.bestgearsetup.account.OwnedItems;
 import com.bestgearsetup.bank.BankButton;
@@ -102,6 +103,30 @@ public class ExtensionHostTest
 	private Map<String, Object> lastAccount()
 	{
 		return posted.stream().filter(m -> "account".equals(m.getName())).reduce((x, y) -> y).get().getData();
+	}
+
+	@Test
+	public void specialOnlyGearAndItsVariantsKeepTheirBankCellsAndOlderLayoutsClearTheRole() throws Exception
+	{
+		BestGearSetupPlugin p = hostedRaid();
+		selectRaid(p);
+		// The live client supplies the cache name of the ornamented godsword.
+		p.gameData.addVariantItems(net.runelite.http.api.RuneLiteAPI.GSON,
+			id -> id == 20370 ? "Bandos godsword (or)" : null, id -> false);
+		List<List<Integer>> inventory = List.of(List.of(0, 11804), List.of(), List.of(0, 4151), List.of(2, 2444, 169));
+		send(p, "layout", "version", 1, "id", "bestgearsetupfights", "worn", List.of(10828), "inventory", inventory,
+			"specItems", List.of(11804, 10828, 2444, "4151", -1));
+		assertEquals(Highlight.GEAR, p.getHighlights().get(10828));
+		assertEquals(Highlight.GEAR, p.getHighlights().get(4151));
+		assertEquals(Highlight.SPEC, p.getHighlights().get(11804));
+		assertEquals(Highlight.SPEC, p.getHighlights().get(20370));
+		assertEquals(Highlight.OTHER, p.getHighlights().get(2444));
+		assertFalse(p.getBankHighlightIds().contains(-1));
+		Set<Integer> bank = p.getBankHighlightIds();
+		send(p, "layout", "version", 1, "id", "bestgearsetupfights", "worn", List.of(10828), "inventory", inventory);
+		assertEquals(bank, p.getBankHighlightIds());
+		assertEquals(Highlight.GEAR, p.getHighlights().get(11804));
+		assertFalse(p.getHighlights().containsValue(Highlight.SPEC));
 	}
 
 	@Test
@@ -352,6 +377,8 @@ public class ExtensionHostTest
 		send(plugin, "layout", "version", 1, "id", "bestgearsetupfights", "worn", Arrays.asList(10828, 12926),
 			"inventory", Arrays.asList(Arrays.asList(0, 4151), List.of(), Arrays.asList(2, 2444, 169), Arrays.asList(2, 2444, 169)));
 		assertEquals(Set.of(10828, 12926, 4151, 2444, 169), plugin.getBankHighlightIds());
+		assertEquals("a carried switch is gear", Highlight.GEAR, plugin.getHighlights().get(4151));
+		assertEquals(Highlight.OTHER, plugin.getHighlights().get(169));
 		send(plugin, "layout", "version", 1, "id", "bestgearsetupfights", "worn", Arrays.asList(10828, 12926),
 			"inventory", Arrays.asList(Arrays.asList(0, 4151)));
 		assertFalse("the section says its own status", PanelInternals.statusLabel(plugin.panel).isVisible());

@@ -2,12 +2,32 @@ package com.bestgearsetup;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import net.runelite.client.config.ConfigManager;
 
 /** One-time migration also handles defaults RuneLite writes before plugin startup. */
 final class PreferenceMigration
 {
 	static final String MARKER = "compactSettingsMigrated";
 	private PreferenceMigration() {}
+
+	/**
+	 * The one inventory toggle became three under new keys, so only an install from before still stores the old one:
+	 * all three take its value, over the defaults RuneLite has written by now, and it is dropped. Each profile has
+	 * its own.
+	 */
+	static void inventoryHighlights(ConfigManager config)
+	{
+		String old = config.getConfiguration(Options.GROUP, Options.OLD_HIGHLIGHT_INVENTORY_KEY);
+		if (old != null)
+		{
+			for (String key : new String[]{Options.HIGHLIGHT_INVENTORY_GEAR_KEY, Options.HIGHLIGHT_INVENTORY_SPEC_KEY,
+				Options.HIGHLIGHT_INVENTORY_OTHER_KEY})
+			{
+				config.setConfiguration(Options.GROUP, key, Boolean.parseBoolean(old));
+			}
+			config.unsetConfiguration(Options.GROUP, Options.OLD_HIGHLIGHT_INVENTORY_KEY);
+		}
+	}
 
 	static Map<String, Object> plan(Map<String, String> old)
 	{

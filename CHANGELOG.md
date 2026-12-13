@@ -9,6 +9,9 @@ the Plugin Hub.
 
 ## 1.1.7 (in progress)
 
+- Split inventory outlines into gear, special attack items and supplies, including hosted fight and raid plans.
+  New profiles start with gear only. Existing profiles keep their old choice for all three without rerunning a search.
+- Look up each inventory item once per draw, even with several highlight options enabled.
 - Clear hosted bank gear and return to the search panel on account changes.
 - Remove raid suggestions when their plugin leaves and ignore clicks on old rows.
 - Keep wielded darts and blessings in their own bank cells in hosted plans.

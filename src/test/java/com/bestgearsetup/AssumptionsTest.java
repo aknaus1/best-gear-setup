@@ -128,7 +128,9 @@ public class AssumptionsTest
 		GETTERS.put("showMenuOption", Options::showMenuOption);
 		GETTERS.put("highlightBankGear", Options::highlightBankGear);
 		GETTERS.put("bankHighlightColor", Options::bankHighlightColor);
-		GETTERS.put("highlightInventoryGear", Options::highlightInventoryGear);
+		GETTERS.put("inventoryHighlightGear", Options::highlightInventoryGear);
+		GETTERS.put("inventoryHighlightSpec", Options::highlightInventorySpec);
+		GETTERS.put("inventoryHighlightOther", Options::highlightInventoryOther);
 		GETTERS.put("inventoryHighlightColor", Options::inventoryHighlightColor);
 		GETTERS.put("theme", Options::theme);
 		GETTERS.put("customTheme", Options::customTheme);

@@ -16,6 +16,8 @@ public final class ConfigSettings
 		Options::highlightBankGear,
 		Options::bankHighlightColor,
 		Options::highlightInventoryGear,
+		Options::highlightInventorySpec,
+		Options::highlightInventoryOther,
 		Options::inventoryHighlightColor,
 		Options::theme,
 		Options::customTheme,

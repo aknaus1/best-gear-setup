@@ -48,4 +48,46 @@ public class PreferenceMigrationTest
 		Map<String,String> unseen = new HashMap<>(); unseen.put(Options.GUIDE_KEY,"false");
 		assertFalse(PreferenceMigration.plan(unseen).containsKey(Options.GUIDE_KEY));
 	}
+
+	@Test
+	public void migratingOrChangingInventoryHighlightsNeverRepeatsASearch()
+	{
+		BestGearSetupPlugin plugin = new BestGearSetupPlugin()
+		{
+			@Override
+			public void rerun()
+			{
+				throw new AssertionError("Inventory display changes must not search");
+			}
+		};
+		plugin.panel = org.mockito.Mockito.mock(com.bestgearsetup.ui.Sidebar.class);
+		for (String key : new String[]{"highlightInventoryGear", "inventoryHighlightGear", "inventoryHighlightSpec", "inventoryHighlightOther"})
+		{
+			net.runelite.client.events.ConfigChanged event = new net.runelite.client.events.ConfigChanged();
+			event.setGroup(Options.GROUP);
+			event.setKey(key);
+			plugin.onConfigChanged(event);
+		}
+	}
+
+	@Test
+	public void theOldInventoryToggleSetsAllThreeOnceAndANewInstallKeepsItsDefaults()
+	{
+		for (String old : new String[]{"true", "false"})
+		{
+			net.runelite.client.config.ConfigManager config = org.mockito.Mockito.mock(net.runelite.client.config.ConfigManager.class);
+			org.mockito.Mockito.when(config.getConfiguration(Options.GROUP, "highlightInventoryGear")).thenReturn(old);
+			PreferenceMigration.inventoryHighlights(config);
+			for (String key : new String[]{"inventoryHighlightGear", "inventoryHighlightSpec", "inventoryHighlightOther"})
+			{
+				org.mockito.Mockito.verify(config).setConfiguration(Options.GROUP, key, "true".equals(old));
+			}
+			org.mockito.Mockito.verify(config).unsetConfiguration(Options.GROUP, "highlightInventoryGear");
+		}
+		// A new install never stored the old key: nothing is written over its defaults.
+		net.runelite.client.config.ConfigManager fresh = org.mockito.Mockito.mock(net.runelite.client.config.ConfigManager.class);
+		PreferenceMigration.inventoryHighlights(fresh);
+		org.mockito.Mockito.verify(fresh).getConfiguration(Options.GROUP, "highlightInventoryGear");
+		org.mockito.Mockito.verifyNoMoreInteractions(fresh);
+	}
 }
