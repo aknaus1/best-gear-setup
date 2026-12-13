@@ -657,13 +657,16 @@ public class BestGearSetupPlugin extends Plugin
 		// Either way a selection still queued for an earlier target is dropped.
 		int sequence = activeSequence.incrementAndGet();
 		// A changed raid level, party or path level makes the shown results stale.
-		if (!extensionShown && showsSameType(match) && liveRaid(npc, match).key().equals(searchedRaid))
+		boolean same = showsSameType(match) && liveRaid(npc, match).key().equals(searchedRaid);
+		if (same && !extensionShown)
 		{
 			return;
 		}
 		onPanel(p ->
 		{
-			if (sequence == activeSequence.get() && config.activeEncounter() && !followInExtension(data, npcId, match))
+			// Offer even a return to the original target, but keep reusable results if the extension ignores it.
+			if (sequence == activeSequence.get() && config.activeEncounter()
+				&& !followInExtension(data, npcId, match) && !same)
 			{
 				p.selectMonster(match, true);
 			}

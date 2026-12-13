@@ -43,7 +43,12 @@ This page covers what the plugin assumes and what it enforces. For installation 
   returns when a single version is picked), and the extension is told with `<id>`/`selected`
   `{version, selected}` each time it is picked or left. The entry lasts until another monster is searched
   or the search is cleared, and a repeated offer leaves the user's pick alone, so the extension offers it
-  for each target it has something to show for. `bestgearsetup`/`layout` `{version, id, worn, wornSlots, inventory}`
+  for each target it has something to show for.
+  With **Active encounter** enabled, the visible extension receives `<id>`/`encounter`
+  `{version, monsters, handled}` on the Swing thread. The list starts with the matched monster's catalog
+  name and includes other names sharing its NPC id. To keep the plan, the extension must set the
+  `handled` AtomicBoolean to true before returning. Otherwise the normal search rules apply.
+  `bestgearsetup`/`layout` `{version, id, worn, wornSlots, inventory}`
   gives the bank what the picked entry needs, in place of the result's setup: `worn` (a list of equipment
   item ids) fills the equipment cells and `inventory` the inventory, all highlighted like a selected setup; it
   is ignored while the entry isn't picked, and the result's own setup returns to the bank when it is left.
@@ -272,7 +277,8 @@ are in combat with, checked once per game tick, and selects and searches it in t
 one of your own hitsplats (including blocked hits) lands on the NPC, or when the NPC attacks you back while you
 target it; clicking, walking up to or standing near an NPC does not. With several NPCs hit at once (AoE,
 chinning) the one you target leads. Combat lapses after 16 ticks without either signal, or when the NPC dies or
-despawns. A new NPC, or a new id on the same NPC that is listed as its own monster (the Kalphite Queen's airborne
+despawns. A visible fight plan gets the first chance to select the target within the plan, keeping the
+search and bank layout intact. Otherwise a new NPC, or a new id on the same NPC that is listed as its own monster (the Kalphite Queen's airborne
 form), starts a search unless the results shown (or being searched) are already for that variant and came from a
 live NPC, so fighting the next abyssal demon keeps the results, as do Akkha's forms, which share one entry. With
 **Use active raid** on, a live raid level, party size or path level that differs from the shown search's also
