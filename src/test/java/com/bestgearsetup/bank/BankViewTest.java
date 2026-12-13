@@ -205,20 +205,20 @@ public class BankViewTest
 		attack.setId(ItemID._4DOSE2ATTACK);
 		bank.view.setSelection(new Setup(Combat.MAGIC, loadout, null, 0, 0, java.util.Collections.emptySet(), java.util.Collections.emptySet(), null, null), Collections.singletonList(attack));
 		assertTrue(bank.view.show());
-		// Own cells: the weapon; air and mind runes in the pouch row under the inventory, whose first slot the
-		// (missing) pouch takes; the super attack in the second inventory slot.
+		// Own cells: the weapon; air and mind runes in the pouch row under the equipment. The
+		// (missing) pouch takes the first slot and the super attack is a pre-pot.
 		assertEquals(72, bank.items[0].value("OriginalY"));
-		assertEquals(252, bank.items[4].value("OriginalY"));
-		assertEquals(243, bank.items[4].value("OriginalX"));
-		assertEquals(252, bank.items[6].value("OriginalY"));
-		assertEquals(291, bank.items[6].value("OriginalX"));
-		assertEquals(0, bank.items[7].value("OriginalY"));
-		assertEquals(291, bank.items[7].value("OriginalX"));
-		// Extras under the pouch row: the gear variant, then the mist rune and the super combat each on a row of their own.
-		assertEquals(288, bank.items[1].value("OriginalY"));
-		assertEquals(324, bank.items[5].value("OriginalY"));
+		assertEquals(180, bank.items[4].value("OriginalY"));
+		assertEquals(51, bank.items[4].value("OriginalX"));
+		assertEquals(180, bank.items[6].value("OriginalY"));
+		assertEquals(99, bank.items[6].value("OriginalX"));
+		assertEquals(216, bank.items[7].value("OriginalY"));
+		assertEquals(51, bank.items[7].value("OriginalX"));
+		// The extra super combat comes before the gear variant and the mist rune.
+		assertEquals(324, bank.items[1].value("OriginalY"));
+		assertEquals(360, bank.items[5].value("OriginalY"));
 		assertEquals(51, bank.items[5].value("OriginalX"));
-		assertEquals(360, bank.items[8].value("OriginalY"));
+		assertEquals(288, bank.items[8].value("OriginalY"));
 		assertEquals(51, bank.items[8].value("OriginalX"));
 		assertEquals(396, bank.container.value("ScrollHeight"));
 	}
@@ -238,8 +238,8 @@ public class BankViewTest
 		assertTrue(bank.view.show());
 		// The placeholder counts as owning air runes, so it keeps the air cell and the mist rune is an extra.
 		assertFalse(bank.items[4].widget.isSelfHidden());
-		assertEquals(252, bank.items[4].value("OriginalY"));
-		assertEquals(243, bank.items[4].value("OriginalX"));
+		assertEquals(180, bank.items[4].value("OriginalY"));
+		assertEquals(51, bank.items[4].value("OriginalX"));
 		assertEquals(288, bank.items[5].value("OriginalY"));
 		// The rune pouch takes the first inventory slot.
 		assertFalse(bank.items[7].widget.isSelfHidden());
@@ -260,15 +260,15 @@ public class BankViewTest
 		bank.view.setSelection(setup(Slot.WEAPON, item(12926, 12924)), Collections.singletonList(attack));
 		assertTrue(bank.view.show());
 		// The highest dose of the potion itself fills its cell ahead of the stand-in super combat.
-		assertEquals(0, bank.items[4].value("OriginalY"));
-		assertEquals(243, bank.items[4].value("OriginalX"));
-		// Gear extra, then the remaining super attack, then both super combats together on the next row.
-		assertEquals(288, bank.items[1].value("OriginalY"));
-		assertEquals(324, bank.items[6].value("OriginalY"));
+		assertEquals(216, bank.items[4].value("OriginalY"));
+		assertEquals(51, bank.items[4].value("OriginalX"));
+		// The remaining super attack and both super combats have separate rows above the extra gear.
+		assertEquals(360, bank.items[1].value("OriginalY"));
+		assertEquals(288, bank.items[6].value("OriginalY"));
 		assertEquals(51, bank.items[6].value("OriginalX"));
-		assertEquals(360, bank.items[5].value("OriginalY"));
+		assertEquals(324, bank.items[5].value("OriginalY"));
 		assertEquals(51, bank.items[5].value("OriginalX"));
-		assertEquals(360, bank.items[7].value("OriginalY"));
+		assertEquals(324, bank.items[7].value("OriginalY"));
 		assertEquals(99, bank.items[7].value("OriginalX"));
 	}
 
@@ -507,17 +507,17 @@ public class BankViewTest
 		// The manta rays take the first inventory slot.
 		assertEquals(243, bank.items[4].value("OriginalX"));
 		assertEquals(0, bank.items[4].value("OriginalY"));
-		// The gear extra has its row; the three other foods share the next in the right-hand block, unlike potion types.
-		assertEquals(288, bank.items[1].value("OriginalY"));
+		// The three other foods share a row on the right, above the extra gear.
+		assertEquals(324, bank.items[1].value("OriginalY"));
 		for (int i = 0; i < 3; i++)
 		{
-			assertEquals(324, bank.items[5 + i].value("OriginalY"));
+			assertEquals(288, bank.items[5 + i].value("OriginalY"));
 			assertEquals(243 + 48 * i, bank.items[5 + i].value("OriginalX"));
 		}
 	}
 
 	@Test
-	public void alternativesFillFourBlocksUnderTheLayout() throws Exception
+	public void alternativesStackIndependentlyInTwoBlocksUnderTheLayout() throws Exception
 	{
 		// Items 4 to 6 are the trip's own; the rest are other doses, potions and foods the bank also holds.
 		Fixture bank = new Fixture(ItemID._4DOSE2ATTACK, ItemID._4DOSEPRAYERRESTORE, ItemID.SHARK,
@@ -533,18 +533,18 @@ public class BankViewTest
 			Arrays.asList(new Supplies.Supply("Prayer potion", restores, 1), new Supplies.Supply("Superantipoison", cures, 1),
 				new Supplies.Supply("Shark", Arrays.asList(ItemID.SHARK, 391, 7946), 2)));
 		assertTrue(bank.view.show());
-		// Boosts on the left of the first band, each potion on its own row; prayer restores on its right.
+		// Boosts on the left, each potion on its own row, and prayer restores on the right.
 		assertCell(bank, 7, 64);
 		assertCell(bank, 8, 72);
 		assertCell(bank, 9, 68);
 		assertCell(bank, 10, 76);
 		assertCell(bank, 11, 77);
-		// The second band starts under the taller block: cures on the left, other foods on the right.
+		// Cures follow the boosts and other foods follow the restores.
 		assertCell(bank, 13, 80);
 		assertCell(bank, 14, 88);
 		assertCell(bank, 15, 84);
 		assertCell(bank, 16, 85);
-		assertEquals(12 * 36, bank.container.value("ScrollHeight"));
+		assertEquals(432, bank.container.value("ScrollHeight"));
 	}
 
 	@Test
@@ -553,7 +553,7 @@ public class BankViewTest
 		Fixture bank = new Fixture(4151, ItemID.SHARK, 391);
 		bank.view.setSelection(setup(Slot.WEAPON, item(12926)), BankView::itemIds, Arrays.asList(
 			Arrays.asList(5, ItemID.SHARK, 391), List.of(), Arrays.asList(9, 1), Arrays.asList(5, ItemID.SHARK, 391),
-			Arrays.asList(0, 4151)));
+			Arrays.asList(0, 4151)), List.of());
 		assertTrue(bank.view.show());
 		// The shark in slot 0 and again, as a spare slot's copy, in slot 3; the whip in slot 4; the other food below.
 		assertCell(bank, 5, 4);
@@ -569,6 +569,49 @@ public class BankViewTest
 	{
 		assertEquals("item " + item + " column", 51 + cell % 8 * 48, bank.items[item].value("OriginalX"));
 		assertEquals("item " + item + " row", cell / 8 * 36, bank.items[item].value("OriginalY"));
+	}
+
+	@Test
+	public void preparationDoesNotDisplaceInventoryAndScrollsWithMissingItems() throws Exception
+	{
+		Fixture bank = new Fixture(ItemID.BH_RUNE_POUCH, ItemID.FIRERUNE, ItemID._4DOSE2ATTACK, ItemID.SHARK);
+		when(bank.container.widget.getCanvasLocation()).thenReturn(new net.runelite.api.Point(10, 20));
+		List<List<Integer>> inventory = new ArrayList<>(Collections.nCopies(28, List.of()));
+		inventory.set(0, List.of(1, ItemID.BH_RUNE_POUCH));
+		inventory.set(1, List.of(2, ItemID._4DOSE2ATTACK));
+		inventory.set(27, List.of(5, ItemID.SHARK));
+		bank.view.setSelection(setup(Slot.WEAPON, item(12926)), BankView::itemIds, inventory,
+			List.of(List.of(1, ItemID.FIRERUNE), List.of(1, ItemID.COSMICRUNE), List.of(2, ItemID._4DOSE2ATTACK)));
+		assertTrue(bank.view.show());
+		assertCell(bank, 4, 4);
+		assertCell(bank, 6, 5);
+		assertCell(bank, 7, 55);
+		assertEquals(51, bank.items[5].value("OriginalX"));
+		assertEquals(180, bank.items[5].value("OriginalY"));
+		assertEquals(ItemID._4DOSE2ATTACK, bank.spares[0].widget.getItemId());
+		assertEquals(216, bank.spares[0].widget.getOriginalY());
+		assertEquals(252, bank.container.value("ScrollHeight"));
+		bank.container.widget.setScrollY(120);
+		assertEquals(Map.of(new java.awt.Rectangle(109, 80, 36, 32), ItemID.COSMICRUNE), bank.view.missingCells());
+		bank.view.clear();
+		assertTrue(bank.view.missingCells().isEmpty());
+	}
+
+	@Test
+	public void aFourthPrePotWrapsAboveAlternativesOnTheNativeBankGrid() throws Exception
+	{
+		Fixture bank = new Fixture(ItemID._4DOSE2ATTACK, ItemID._4DOSE2STRENGTH,
+			ItemID._4DOSERANGERSPOTION, ItemID._4DOSE1MAGIC, ItemID._3DOSE1MAGIC);
+		bank.view.setSelection(setup(Slot.WEAPON, item(12926)), BankView::itemIds, List.of(),
+			List.of(List.of(2, ItemID._4DOSE2ATTACK), List.of(2, ItemID._4DOSE2STRENGTH),
+				List.of(2, ItemID._4DOSERANGERSPOTION), List.of(2, ItemID._4DOSE1MAGIC, ItemID._3DOSE1MAGIC)));
+		assertTrue(bank.view.show());
+		assertCell(bank, 4, 48);
+		assertCell(bank, 5, 49);
+		assertCell(bank, 6, 50);
+		assertCell(bank, 7, 56);
+		assertCell(bank, 8, 64);
+		assertEquals(9 * 36, bank.container.value("ScrollHeight"));
 	}
 
 	@Test

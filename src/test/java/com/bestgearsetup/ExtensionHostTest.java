@@ -130,6 +130,22 @@ public class ExtensionHostTest
 	}
 
 	@Test
+	public void preparationIsSeparateFromTheHostedInventoryAndClearedByOlderPlans() throws Exception
+	{
+		BestGearSetupPlugin p = hostedRaid();
+		selectRaid(p);
+		BankView bank = mock(BankView.class);
+		set(p, "bankView", bank);
+		List<List<Integer>> supplies = List.of(List.of(1, 554, 4694), List.of(2, 2444, 169));
+		send(p, "layout", "version", 1, "id", "bestgearsetupfights", "worn", List.of(4151), "inventory", List.of(),
+			"preparation", supplies);
+		verify(bank).setSelection(any(), any(java.util.function.Function.class), eq(List.of()), eq(supplies));
+		assertTrue(p.getBankHighlightIds().containsAll(List.of(554, 4694, 2444, 169)));
+		send(p, "layout", "version", 1, "id", "bestgearsetupfights", "worn", List.of(4151), "inventory", List.of());
+		assertEquals(Set.of(4151), p.getBankHighlightIds());
+	}
+
+	@Test
 	public void aWieldedDartKeepsTheBlessingInTheAmmoCell() throws Exception
 	{
 		BestGearSetupPlugin p = hostedRaid();
@@ -142,7 +158,7 @@ public class ExtensionHostTest
 		send(p, "layout", "version", 1, "id", "bestgearsetupfights", "worn", worn, "inventory", List.of(),
 			"wornSlots", Map.of("AMMO", 22947, "WEAPON", 11230));
 		ArgumentCaptor<Setup> setup = ArgumentCaptor.forClass(Setup.class);
-		verify(bank).setSelection(setup.capture(), any(), eq(List.of()));
+		verify(bank).setSelection(setup.capture(), any(), eq(List.of()), eq(List.of()));
 		assertEquals(22947, setup.getValue().getLoadout().get(Slot.AMMO).getId());
 		assertEquals(11230, setup.getValue().getLoadout().getWeapon().getId());
 		assertTrue(p.getBankHighlightIds().containsAll(worn));
@@ -297,7 +313,7 @@ public class ExtensionHostTest
 		assertEquals(1, posted.size());
 		assertEquals("bestgearsetupfights", posted.get(0).getNamespace());
 		assertEquals("hosted", posted.get(0).getName());
-		assertEquals(Collections.singletonMap("version", 1), posted.get(0).getData());
+		assertEquals(Map.of("version", 1, "bankSections", true), posted.get(0).getData());
 
 		// Offered again (after "ready"): the new components replace the old ones.
 		JPanel again = new JPanel();

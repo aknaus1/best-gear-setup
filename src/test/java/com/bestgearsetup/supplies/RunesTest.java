@@ -254,7 +254,7 @@ public class RunesTest
 		assertEquals(Integer.valueOf(5), cells.get(ItemID.BLOODRUNE));
 		assertEquals(Integer.valueOf(6), cells.get(ItemID.BOOK_OF_THE_DEAD));
 		// Aether replaces soul and cosmic; it sits with the first of those (soul), in the pouch row.
-		assertEquals(Integer.valueOf(61), cells.get(ItemID.AETHERRUNE));
+		assertEquals(Integer.valueOf(41), cells.get(ItemID.AETHERRUNE));
 		Map<Integer, Integer> thrall = BankView.cellsFor(new Setup(Combat.MELEE,
 			loadout(null, "abyssal whip", null), null, 0, 0, Collections.emptySet(), EnumSet.of(SupportSpell.THRALL), null, null),
 			Collections.emptyList(), Collections.emptyList());
@@ -262,28 +262,28 @@ public class RunesTest
 	}
 
 	@Test
-	public void bankLayoutPutsThePouchInTheInventoryAndItsRunesUnderIt()
+	public void bankLayoutPutsThePouchInTheInventoryAndRunesUnderGear()
 	{
 		Outfit loadout = loadout("fire surge", "staff of earth", null);
 		loadout.set(Slot.HEAD, gear(ItemID.WRATHRUNE, "test helm"));
 		Map<Integer, Integer> cells = BankView.cellsFor(
 			new Setup(Combat.MAGIC, loadout, null, 0, 0, Collections.emptySet(), Collections.emptySet(), null, null), Collections.emptyList(), Collections.emptyList());
 		// Equipment keeps its silhouette cell; a rune pouch takes the first inventory slot and its runes sit in the
-		// row under the inventory, in spellbook order.
+		// row under the equipment, in spellbook order.
 		assertEquals(Integer.valueOf(1), cells.get(ItemID.WRATHRUNE));
 		assertEquals(Integer.valueOf(4), cells.get(ItemID.DIVINE_RUNE_POUCH));
 		assertEquals(Integer.valueOf(4), cells.get(ItemID.BH_RUNE_POUCH));
-		assertEquals(Integer.valueOf(60), cells.get(ItemID.AIRRUNE));
+		assertEquals(Integer.valueOf(40), cells.get(ItemID.AIRRUNE));
 		// A combination rune sits with the first rune it replaces.
-		assertEquals(Integer.valueOf(60), cells.get(ItemID.SMOKERUNE));
-		assertEquals(Integer.valueOf(61), cells.get(ItemID.FIRERUNE));
-		assertEquals(Integer.valueOf(61), cells.get(ItemID.SUNFIRERUNE));
-		assertEquals(Integer.valueOf(61), cells.get(ItemID.LAVARUNE));
+		assertEquals(Integer.valueOf(40), cells.get(ItemID.SMOKERUNE));
+		assertEquals(Integer.valueOf(41), cells.get(ItemID.FIRERUNE));
+		assertEquals(Integer.valueOf(41), cells.get(ItemID.SUNFIRERUNE));
+		assertEquals(Integer.valueOf(41), cells.get(ItemID.LAVARUNE));
 		assertFalse(cells.containsKey(ItemID.EARTHRUNE));
 	}
 
 	@Test
-	public void bankLayoutPacksBoostsIntoTheInventoryWithEveryDose()
+	public void bankLayoutPutsBoostsWithoutTripBottlesInPrePots()
 	{
 		Potion combat = new Potion();
 		combat.setId(ItemID._4DOSE2COMBAT);
@@ -292,10 +292,10 @@ public class RunesTest
 		Map<Integer, Integer> cells = BankView.cellsFor(new Setup(Combat.MELEE,
 			loadout(null, "abyssal whip", null), null, 0, 0, Collections.emptySet(), Collections.emptySet(), null, null), Arrays.asList(combat, heart),
 			Collections.emptyList());
-		assertEquals(Integer.valueOf(4), cells.get(ItemID._4DOSE2COMBAT));
-		assertEquals(Integer.valueOf(4), cells.get(ItemID._2DOSE2COMBAT));
-		assertEquals(Integer.valueOf(4), cells.get(ItemID._3DOSEDIVINECOMBAT));
-		assertEquals(Integer.valueOf(5), cells.get(ItemID.SATURATED_HEART));
+		assertEquals(Integer.valueOf(48), cells.get(ItemID._4DOSE2COMBAT));
+		assertEquals(Integer.valueOf(48), cells.get(ItemID._2DOSE2COMBAT));
+		assertEquals(Integer.valueOf(48), cells.get(ItemID._3DOSEDIVINECOMBAT));
+		assertEquals(Integer.valueOf(49), cells.get(ItemID.SATURATED_HEART));
 		Potion attack = new Potion();
 		attack.setId(ItemID._4DOSE2ATTACK);
 		Potion strength = new Potion();
@@ -304,9 +304,9 @@ public class RunesTest
 			loadout(null, "abyssal whip", null), null, 0, 0, Collections.emptySet(), Collections.emptySet(), null, null), Arrays.asList(attack, strength),
 			Collections.emptyList());
 		// A super combat covers both and sits with the first; each keeps its own cell.
-		assertEquals(Integer.valueOf(4), split.get(ItemID._4DOSE2ATTACK));
-		assertEquals(Integer.valueOf(4), split.get(ItemID._3DOSE2COMBAT));
-		assertEquals(Integer.valueOf(5), split.get(ItemID._4DOSE2STRENGTH));
+		assertEquals(Integer.valueOf(48), split.get(ItemID._4DOSE2ATTACK));
+		assertEquals(Integer.valueOf(48), split.get(ItemID._3DOSE2COMBAT));
+		assertEquals(Integer.valueOf(49), split.get(ItemID._4DOSE2STRENGTH));
 		BestGearSetupPlugin plugin = new BestGearSetupPlugin();
 		plugin.setBankHighlightedSetup(new Setup(Combat.MELEE, loadout(null, "abyssal whip", null), null, 0, 0, java.util.Collections.emptySet(), java.util.Collections.emptySet(), null, null),
 			Collections.singletonList(combat), Collections.emptyList());

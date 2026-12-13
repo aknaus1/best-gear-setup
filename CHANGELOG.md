@@ -9,6 +9,9 @@ the Plugin Hub.
 
 ## 1.1.7 (in progress)
 
+- Group pouch runes and pre-pots below worn gear and place spare potions opposite prayer restores and food.
+- Use the Going in pre-pots and packed inventory sent by Fights when available.
+
 - Split inventory outlines into gear, special attack items and supplies, including hosted fight and raid plans.
   New profiles start with gear only. Existing profiles keep their old choice for all three without rerunning a search.
 - Look up each inventory item once per draw, even with several highlight options enabled.
