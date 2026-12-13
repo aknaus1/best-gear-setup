@@ -189,25 +189,22 @@ This page covers what the plugin assumes and what it enforces. For installation 
   Empty bank placeholders are skipped. You can change **Highlight bank gear** and **Bank color** under
   **Display & interaction** in the plugin settings.
 - The **bank gear layout** shows the selected setup's equipment and ammunition from your bank, arranged like
-  the equipment slots in the sidebar, and beside it the inventory as you'd pack it, in a 4x7 grid: the special
-  attack switch (weapon, off-hand and ammunition), the rune pouch and any spell items beyond its three, each
-  boost bottle the trip needs, antifire, restores and cure, then food. Loaded blowpipe darts take the ammunition cell when no ammunition is worn, or
-  the cell under the silhouette otherwise.
-  - If the setup casts a spell, the pouch's three runes sit under the grid, including runes for any Mark of
-    Darkness, Charge or thrall the DPS assumes (plus the Book of the dead for a thrall). Elemental runes
-    that the equipped staff or tome provides are left out, and combination, sunfire and aether runes count
+  the equipment slots in the sidebar. Loaded darts use the ammunition cell if free or sit beside the legs.
+  The 4×7 inventory on the right holds the special attack switch, rune pouch, loose runes, Book of the dead
+  for a thrall, bottles and food as needed.
+  - Up to three pouch runes for combat and support spells sit below the worn equipment.
+    Elemental runes supplied by your staff or tome are left out. Combination, sunfire and aether runes count
     as substitutes.
+  - Pre-pots sit below the runes. They include boosts without a carried bottle or the boosts on **Going in** for a Fights plan.
+    A boost you also carry can appear in both places.
   - For potions and hearts any dose and the divine version count, and a (super) combat potion stands in for
     the matching attack and strength potions, and the other way round.
   - An item carried more than once (a trip's second bottle, the rest of its food) is repeated in the bank's
     spare slots, fainter, and withdrawing it takes from the real stack. A full bank has no spare slots.
   - Each cell shows its own item if you have it (the basic rune, the 4-dose potion, the exact gear piece).
-    Combination runes, other doses and other variants then go underneath. Gear comes first, then spell
-    items, each starting a new row. Below them the alternatives sit in four blocks, each four cells wide, in
-    the same two columns as the layout above: boosts under the worn gear and prayer restores under the
-    inventory, then cures and antifires on the left and food on the right. In a block the potions are grouped
-    by type, one row per potion, highest dose first; other owned foods share their rows. These alternatives
-    only fill the main cell when its own item is missing.
+    Spare boosts, cures and antifires sit on the left by type, highest dose first.
+    Extra prayer restores and food sit on the right. Spare gear and spell items follow
+    below. Alternatives fill the main cell only when its own item is missing.
   - When a cell has nothing left to withdraw, its item's placeholder stays in the cell, so withdrawing
     gear doesn't empty the layout. A real item (such as another variant or dose) still takes the cell
     ahead of a placeholder, and spare placeholders aren't shown in the extra rows.

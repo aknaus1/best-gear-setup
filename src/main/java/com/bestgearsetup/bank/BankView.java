@@ -33,14 +33,11 @@ public class BankView
 {
 	// Equipment silhouette on the bank's eight-column grid, matching the sidebar.
 	private static final int[] CELLS = {1, 8, 9, 10, 16, 17, 18, 25, 32, 33, 34};
-	// Ammunition loaded into a weapon (a blowpipe's darts), then a spec weapon's, below the silhouette.
-	private static final int LOADED_CELL = 40;
-	// The carried inventory fills the 4×7 grid right of the silhouette; a rune pouch's runes sit under it.
-	private static final int POUCH_ROW = 7 * 8 + 4;
-	private static final int POUCH_RUNES = 3;
-	// Extra matches go below the layout: gear and spell items each on rows of their own, then two bands of two
-	// four-column blocks: boosts beside prayer restores, then cures and antifires beside food.
-	private static final int EXTRA_ROWS_START = 8 * 8;
+	// Loaded ammunition flanks the legs. The last two rows on the left are for pouch runes and pre-pots.
+	private static final int POUCH_ROW = 40;
+	private static final int PREPOT_ROW = 48;
+	private static final int EXTRA_ROWS_START = 64;
+	private static final int ROW = 36;
 	/** A repeated entry's opacity, fainter than the stack it repeats. */
 	private static final int COPY_OPACITY = 100;
 	private static final int GEAR = 0;
@@ -80,9 +77,10 @@ public class BankView
 	/**
 	 * An extension's selection: the worn setup and its inventory by slot, each empty or its group (gear 0, spell
 	 * item 1, boost 2, prayer restore 3, cure or antifire 4, food 5) and its ids, its own first. A slot holding an
-	 * earlier slot's item repeats it.
+	 * earlier slot's item repeats it. Preparation cells use spell for pouch runes and boost for pre-pots.
 	 */
-	public void setSelection(Setup setup, Function<Gear, List<Integer>> itemIds, List<List<Integer>> inventory)
+	public void setSelection(Setup setup, Function<Gear, List<Integer>> itemIds, List<List<Integer>> inventory,
+		List<List<Integer>> preparation)
 	{
 		Layout layout = layoutFor(setup, List.of(), itemIds, List.of());
 		for (int slot = 0; slot < Math.min(inventory.size(), Supplies.INVENTORY_SLOTS); slot++)
@@ -96,6 +94,11 @@ public class BankView
 				else
 					layout.repeats.put(inventoryCell(slot), first);
 			}
+		}
+		for (List<Integer> cell : preparation)
+		{
+			if (cell.size() > 1)
+				layout.prepare(cell.subList(1, cell.size()), cell.get(0));
 		}
 		selection = layout;
 	}
@@ -116,7 +119,7 @@ public class BankView
 			{
 				addItem(layout, itemIds, loadout.get(slot), CELLS[slot.ordinal()]);
 			}
-			addItem(layout, itemIds, loadout.getLoadedAmmo(), loadout.get(Slot.AMMO) == null ? 10 : LOADED_CELL);
+			addItem(layout, itemIds, loadout.getLoadedAmmo(), loadout.get(Slot.AMMO) == null ? 10 : 24);
 			// The inventory is packed in the slots Supplies.usedSlots counts: the spec switch, the rune pouch
 			// and runes beyond its three, each bottle, then food.
 			int slot = 0;
@@ -127,18 +130,16 @@ public class BankView
 					slot = carry(layout, itemIds, special.getWeapon(), slot);
 				slot = carry(layout, itemIds, special.getOffhand(), slot);
 				slot = carry(layout, itemIds, special.getAmmo(), slot);
-				addItem(layout, itemIds, special.getLoadedAmmo(), LOADED_CELL + 1);
+				addItem(layout, itemIds, special.getLoadedAmmo(), 26);
 			}
 			List<Integer> spellItems = Runes.required(setup);
-			if (!spellItems.isEmpty())
+			if (spellItems.stream().anyMatch(id -> id != ItemID.BOOK_OF_THE_DEAD))
 				slot = layout.carry(Runes.POUCHES, slot, 1, SPELL);
-			for (int i = 0; i < spellItems.size(); i++)
+			for (int id : spellItems)
 			{
-				List<Integer> ids = new ArrayList<>(Runes.substitutes(spellItems.get(i)));
-				ids.add(0, spellItems.get(i));
-				if (i < POUCH_RUNES)
-					layout.add(ids, POUCH_ROW + i, SPELL);
-				else
+				List<Integer> ids = new ArrayList<>(Runes.substitutes(id));
+				ids.add(0, id);
+				if (id == ItemID.BOOK_OF_THE_DEAD || !layout.prepare(ids, SPELL))
 					slot = layout.carry(ids, slot, 1, SPELL);
 			}
 			for (Potion potion : potions)
@@ -147,11 +148,14 @@ public class BankView
 				if (!potion.isRaidSupply())
 				{
 					// Each dose of the potion, then its divine version and potions giving the same boost; as many
-					// bottles as the trip needs (one without a trip).
+					// bottles as the trip needs. A boost without a carried bottle is taken before leaving.
 					List<Integer> ids = new ArrayList<>(BoostAccess.itemIds(potion));
 					int count = supplies.stream().filter(s -> s.getIds().get(0).equals(ids.get(0)))
-						.mapToInt(Supplies.Supply::getCount).findFirst().orElse(1);
-					slot = layout.carry(ids, slot, count, BOOST);
+						.mapToInt(Supplies.Supply::getCount).findFirst().orElse(0);
+					if (count > 0)
+						slot = layout.carry(ids, slot, count, BOOST);
+					else
+						layout.prepare(ids, BOOST);
 				}
 			}
 			// A food's other owned foods only fill its cell when it's missing, otherwise they share the food block.
@@ -210,6 +214,30 @@ public class BankView
 		private final Set<Integer> primary = new HashSet<>();
 		/** Inventory cells repeating another cell's item (a trip's second bottle, the rest of its food), in order. */
 		private final Map<Integer, Integer> repeats = new LinkedHashMap<>();
+
+		private int runes;
+		private int prepots;
+
+		/** A boost also carried in the inventory repeats its stack here without taking another slot. */
+		private boolean prepare(List<Integer> ids, int group)
+		{
+			int cell;
+			if (group == SPELL && runes < 3)
+				cell = POUCH_ROW + runes++;
+			else if (group == BOOST && prepots < 6)
+			{
+				cell = PREPOT_ROW + prepots / 3 * 8 + prepots % 3;
+				prepots++;
+			}
+			else
+				return false;
+			Integer first = cells.get(ids.get(0));
+			if (first == null)
+				add(ids, cell, group);
+			else
+				repeats.put(cell, first);
+			return true;
+		}
 
 		/** {@code count} of an item from inventory slot {@code slot}, its copies only within the 28; the next slot. */
 		private int carry(List<Integer> ids, int slot, int count, int group)
@@ -429,7 +457,7 @@ public class BankView
 		for (int group = GEAR; group <= FOOD; group++)
 			extras.add(new ArrayList<>());
 		Map<Integer, Widget> placed = new HashMap<>();
-		int lastCell = 34;
+		int lastCell = layout.prepots > 3 ? 56 : 55;
 		for (Widget item : ordered)
 		{
 			int key = matches.get(item);
@@ -459,34 +487,15 @@ public class BankView
 			}
 		}
 		missing = empty;
-		// Extras start below every placed cell: gear, then spell items, each beginning a new row. Under them boosts
-		// (left) share a band with prayer restores (right), and cures and antifires (left) with food (right). In a
-		// block each potion type begins a new row, its doses together, highest first; spare foods run on.
-		int next = Math.max(EXTRA_ROWS_START, (lastCell / 8 + 1) * 8);
-		int[] rows = new int[FOOD + 1];
-		for (int group = GEAR; group <= FOOD; group++)
-		{
-			int side = group < BOOST ? 0 : (group - BOOST) % 2 * 4;
-			int width = group < BOOST ? 8 : 4;
-			int at = 0;
-			Integer type = null;
-			for (Widget item : extras.get(group))
-			{
-				int itemType = ItemVariationMapping.map(matches.get(item));
-				if (group >= BOOST && group != FOOD && type != null && type != itemType)
-					at = (at + width - 1) / width * width;
-				type = itemType;
-				int cell = next + at / width * 8 + side + at++ % width;
-				place(item, cell);
-				lastCell = Math.max(lastCell, cell);
-			}
-			// A band ends under the taller of its two blocks.
-			rows[group] = (at + width - 1) / width;
-			if (group < BOOST)
-				next += rows[group] * 8;
-			else if (side == 4)
-				next += Math.max(rows[group - 1], rows[group]) * 8;
-		}
+		// Alternatives start below the inventory, any second pre-pot row and any overflow from long trips.
+		int rows = lastCell / 8 + 1;
+		int start = Math.max(EXTRA_ROWS_START / 8, rows);
+		int left = extraRows(extras.get(BOOST), matches, start, 0, 3, true);
+		left = extraRows(extras.get(ANTI), matches, left, 0, 3, true);
+		int right = extraRows(extras.get(RESTORE), matches, start, 4, 4, true);
+		right = extraRows(extras.get(FOOD), matches, right, 4, 4, false);
+		int end = extraRows(extras.get(GEAR), matches, Math.max(left, right), 0, 8, false);
+		end = extraRows(extras.get(SPELL), matches, end, 0, 8, false);
 		// Like Bank Tags layouts, an item carried more than once is repeated in the bank's unused slots after its
 		// real stacks: the game builds their menus, and a click is pointed at the real stack. A full bank has none.
 		Iterator<Widget> spares = spareSlots(bank).iterator();
@@ -496,13 +505,39 @@ public class BankView
 			if (source != null && !isPlaceholder(source) && spares.hasNext())
 			{
 				copy(spares.next(), source, repeat.getKey());
-				lastCell = Math.max(lastCell, repeat.getKey());
 			}
 		}
-		bank.setScrollHeight(lastCell < 0 ? 0 : (lastCell / 8 + 1) * 36);
+		bank.setScrollHeight((end > start ? end : rows) * ROW);
 		bank.setScrollY(Math.max(0, Math.min(bank.getScrollY(), bank.getScrollHeight() - bank.getHeight())));
 		client.setVarcIntValue(VarClientID.BANK_SCROLLPOS, bank.getScrollY());
 		return bank.getScrollHeight();
+	}
+
+	/** Stack the two sides independently. Each potion family starts a fresh row, highest dose first. */
+	private int extraRows(List<Widget> items, Map<Widget, Integer> matches, int top, int column, int width, boolean doses)
+	{
+		int at = 0;
+		int previous = -1;
+		for (Widget item : items)
+		{
+			int type = doses ? ItemVariationMapping.map(matches.get(item)) : 0;
+			if (type != previous && at % width != 0)
+				at += width - at % width;
+			place(item, (top + at / width) * 8 + column + at % width);
+			previous = type;
+			at++;
+		}
+		return top + (at + width - 1) / width;
+	}
+
+	private static int x(int cell)
+	{
+		return 51 + cell % 8 * 48;
+	}
+
+	private static int y(int cell)
+	{
+		return cell / 8 * ROW;
 	}
 
 	/** Client thread. The canvas bounds of each layout cell nothing in the bank fills, with the item it is for. */
@@ -515,8 +550,8 @@ public class BankView
 		}
 		Map<Rectangle, Integer> cells = new LinkedHashMap<>();
 		Point origin = bank.getCanvasLocation();
-		missing.forEach((cell, id) -> cells.put(new Rectangle(origin.getX() + 51 + cell % 8 * 48,
-			origin.getY() + cell / 8 * 36 - bank.getScrollY(), 36, 32), id));
+		missing.forEach((cell, id) -> cells.put(new Rectangle(origin.getX() + x(cell),
+			origin.getY() + y(cell) - bank.getScrollY(), 36, 32), id));
 		return cells;
 	}
 
@@ -576,8 +611,8 @@ public class BankView
 		// Preserve each real widget's index and withdrawal actions; only change its display position.
 		// The scroll widget can be wider than its clipped viewport (e.g. stretched mode).
 		// Match RuneLite's bank layout spacing: 36px items with 12px horizontal padding.
-		item.setOriginalX(51 + (cell % 8) * 48);
-		item.setOriginalY((cell / 8) * 36);
+		item.setOriginalX(x(cell));
+		item.setOriginalY(y(cell));
 		item.revalidate();
 		dragSettings.putIfAbsent(item, new int[]{item.getDragDeadZone(), item.getDragDeadTime()});
 		// This is a temporary display layout, so dragging must not rearrange actual bank slots.

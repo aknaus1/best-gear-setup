@@ -1000,7 +1000,7 @@ public class BestGearSetupPlugin extends Plugin
 	 * once it is drawn; "offer" {id, entry} names the section's entry in the Version picker, where picking it shows the
 	 * section in place of the result ("selected" {selected} tells the extension); "layout" {id, worn, inventory} gives
 	 * the bank the worn item ids to lay out meanwhile and the inventory by slot, each empty or a group
-	 * ({@link BankView#setSelection(Setup, java.util.function.Function, List)}) and its item ids; "set" {id, key,
+	 * ({@link BankView#setSelection(Setup, java.util.function.Function, List, List)}) and its item ids; "set" {id, key,
 	 * value} stores a rule setting its result changed, "owned" {id, item, owned} a mark and "chooseLock" {id, slot}
 	 * opens the lock search; "restyle" {id} themes new components; "account" {reply} subscribes
 	 * to the account snapshot, which names the searched target and whether the Slayer task setting puts it on task.
@@ -1108,8 +1108,15 @@ public class BestGearSetupPlugin extends Plugin
 					}
 					cells.add(ids);
 				}
+				List<List<Integer>> preparation = new ArrayList<>();
+				for (Object cell : only(data.get("preparation"), valueCell -> valueCell instanceof List))
+				{
+					List<Integer> ids = only(cell, n -> n instanceof Integer && (Integer) n > 0);
+					if (ids.size() > 1 && ids.get(0) <= 2)
+						preparation.add(ids);
+				}
 				bank(new Setup(Combat.MELEE, outfit, Dps.ZERO, 0, 0, Set.of(), Set.of(), null, null), List.of(), List.of(), cells,
-					only(data.get("specItems"), idValue -> idValue instanceof Integer));
+					only(data.get("specItems"), idValue -> idValue instanceof Integer), preparation);
 			}
 		});
 		if (!"extension".equals(name) || !(id instanceof String) || !(title instanceof String)
@@ -1148,7 +1155,7 @@ public class BestGearSetupPlugin extends Plugin
 			// Before hosting, so the extension rebuilds for its new place before the theme is applied.
 			if (body != null)
 			{
-				eventBus.post(new PluginMessage((String) id, "hosted", Map.of("version", 1)));
+				eventBus.post(new PluginMessage((String) id, "hosted", Map.of("version", 1, "bankSections", true)));
 			}
 			p.host((String) title, (JComponent) body, body == null ? null : (JComponent) settings, targets, pictures);
 			extensionId = body == null ? null : (String) id;
@@ -1182,7 +1189,7 @@ public class BestGearSetupPlugin extends Plugin
 		extensionShown = on;
 		if (on)
 		{
-			bank(null, List.of(), List.of(), null, List.of());
+			bank(null, List.of(), List.of(), null, List.of(), List.of());
 		}
 		else
 		{
@@ -1572,7 +1579,7 @@ public class BestGearSetupPlugin extends Plugin
 	/** Publish the displayed setup's equipment, loaded ammunition, spell runes, boosts and trip supplies to the bank. */
 	public void setBankHighlightedSetup(Setup setup, List<Potion> potions, List<Supplies.Supply> supplies)
 	{
-		resultBank = () -> bank(setup, potions, supplies, null, List.of());
+		resultBank = () -> bank(setup, potions, supplies, null, List.of(), List.of());
 		if (!extensionShown)
 		{
 			resultBank.run();
@@ -1580,7 +1587,7 @@ public class BestGearSetupPlugin extends Plugin
 	}
 
 	private void bank(Setup setup, List<Potion> potions, List<Supplies.Supply> supplies, List<List<Integer>> inventory,
-		List<Integer> specItems)
+		List<Integer> specItems, List<List<Integer>> preparation)
 	{
 		Set<Integer> gear = new HashSet<>();
 		Set<Integer> spec = new HashSet<>();
@@ -1612,6 +1619,8 @@ public class BestGearSetupPlugin extends Plugin
 			supplies.forEach(supply -> other.addAll(supply.getIds()));
 			if (inventory != null)
 			{
+				for (List<Integer> cell : preparation)
+					other.addAll(cell.subList(1, cell.size()));
 				for (List<Integer> cell : inventory)
 				{
 					if (cell.size() > 1)
@@ -1633,7 +1642,7 @@ public class BestGearSetupPlugin extends Plugin
 		{
 			if (inventory != null)
 			{
-				bankView.setSelection(setup, this::bankItemIds, inventory);
+				bankView.setSelection(setup, this::bankItemIds, inventory, preparation);
 			}
 			else
 			{
