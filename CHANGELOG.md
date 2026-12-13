@@ -9,6 +9,7 @@ the Plugin Hub.
 
 ## 1.1.7 (in progress)
 
+- Let a visible fight plan follow Active encounter targets before starting a monster search.
 - Group pouch runes and pre-pots below worn gear and place spare potions opposite prayer restores and food.
 - Use the Going in pre-pots and packed inventory sent by Fights when available.
 

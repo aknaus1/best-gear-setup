@@ -646,8 +646,9 @@ public class BestGearSetupPlugin extends Plugin
 		}
 		// Remembered even without a match, so an NPC missing from the data isn't looked up every tick.
 		activeTarget = npc;
-		activeTargetId = npc.getId();
-		Summary match = data.matchNpc(npc.getId(), npc.getName(), npc.getCombatLevel());
+		int npcId = npc.getId();
+		activeTargetId = npcId;
+		Summary match = data.matchNpc(npcId, npc.getName(), npc.getCombatLevel());
 		if (match == null)
 		{
 			return;
@@ -656,17 +657,43 @@ public class BestGearSetupPlugin extends Plugin
 		// Either way a selection still queued for an earlier target is dropped.
 		int sequence = activeSequence.incrementAndGet();
 		// A changed raid level, party or path level makes the shown results stale.
-		if (showsSameType(match) && liveRaid(npc, match).key().equals(searchedRaid))
+		boolean same = showsSameType(match) && liveRaid(npc, match).key().equals(searchedRaid);
+		if (same && !extensionShown)
 		{
 			return;
 		}
 		onPanel(p ->
 		{
-			if (sequence == activeSequence.get() && config.activeEncounter())
+			// Offer even a return to the original target, but keep reusable results if the extension ignores it.
+			if (sequence == activeSequence.get() && config.activeEncounter()
+				&& !followInExtension(data, npcId, match) && !same)
 			{
 				p.selectMonster(match, true);
 			}
 		});
+	}
+
+	/** Swing thread: a visible plan can select the target synchronously before a search replaces it. */
+	private boolean followInExtension(Game data, int npcId, Summary match)
+	{
+		if (!extensionShown || extensionId == null)
+		{
+			return false;
+		}
+		// Several catalog entries can share an NPC id, even across fights (the two Nightmare totems).
+		List<String> monsters = new ArrayList<>();
+		monsters.add(match.getName());
+		for (Summary variant : data.getMonsters())
+		{
+			if (variant != match && variant.getIds().contains(npcId))
+			{
+				monsters.add(variant.getName());
+			}
+		}
+		AtomicBoolean handled = new AtomicBoolean();
+		eventBus.post(new PluginMessage(extensionId, "encounter",
+			Map.of("version", 1, "monsters", monsters, "handled", handled)));
+		return handled.get();
 	}
 
 	/**

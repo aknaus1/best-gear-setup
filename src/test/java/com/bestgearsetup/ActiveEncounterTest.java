@@ -1,10 +1,12 @@
 package com.bestgearsetup;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -14,11 +16,17 @@ import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Summary;
 import com.bestgearsetup.live.LiveRaid;
 import com.bestgearsetup.ui.Sidebar;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
+import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
+import net.runelite.client.eventbus.EventBus;
+import net.runelite.client.events.PluginMessage;
 import net.runelite.api.*;
 import net.runelite.api.events.*;
 import net.runelite.api.gameval.NpcID;
@@ -27,6 +35,46 @@ import org.junit.Test;
 
 public class ActiveEncounterTest
 {
+	@Test
+	public void visibleFightGetsFirstChoiceEvenForTheOriginalLiveTarget() throws Exception
+	{
+		Summary add = monster(201, "add");
+		Fixture f = new Fixture(monster(200, "boss"), monster(200, "other form"), add);
+		f.plugin.eventBus = mock(EventBus.class);
+		List<List<?>> offered = new ArrayList<>();
+		doAnswer(call ->
+		{
+			PluginMessage message = call.getArgument(0);
+			if ("encounter".equals(message.getName()) && "fight".equals(message.getNamespace()))
+			{
+				List<?> names = (List<?>) message.getData().get("monsters");
+				offered.add(names);
+				((AtomicBoolean) message.getData().get("handled")).set(names.contains("other form"));
+			}
+			return null;
+		}).when(f.plugin.eventBus).post(any(PluginMessage.class));
+		f.showFight();
+		f.shown(f.boss);
+		f.engage(f.npc(200, "Boss"));
+		verify(f.plugin.panel, never()).selectMonster(any(), anyBoolean());
+		f.engage(f.npc(201, "Add"));
+		verify(f.plugin.panel).selectMonster(add, true);
+		assertEquals(List.of(List.of("boss", "other form"), List.of("add")), offered);
+	}
+
+	@Test
+	public void olderFightKeepsTheSameLiveSearchWhenItIgnoresEncounters() throws Exception
+	{
+		Fixture f = new Fixture();
+		f.plugin.eventBus = mock(EventBus.class);
+		f.showFight();
+		f.shown(f.boss);
+		f.engage(f.npc(200, "Boss"));
+		verify(f.plugin.panel, never()).selectMonster(any(), anyBoolean());
+		f.engage(f.npc(201, "Add"));
+		verify(f.plugin.panel).selectMonster(f.add, true);
+	}
+
 	/** The Kalphite Queen's airborne form is its own monster, so changing into it searches again. */
 	@Test
 	public void searchesAFormListedAsItsOwnMonster() throws Exception
@@ -262,6 +310,13 @@ public class ActiveEncounterTest
 			plugin.panel = mock(Sidebar.class);
 			plugin.client = client;
 			plugin.ownedItems = ConfigItemsForTests.emptyOwnedItems();
+		}
+
+		void showFight() throws Exception
+		{
+			plugin.onPluginMessage(new PluginMessage("bestgearsetup", "extension", Map.of("version", 1,
+				"id", "fight", "title", "Fight", "component", new JPanel(), "settings", new JPanel())));
+			SwingUtilities.invokeAndWait(() -> plugin.extensionSelected(true));
 		}
 
 		NPC npc(int id, String name)
