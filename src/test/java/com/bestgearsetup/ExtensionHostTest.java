@@ -123,7 +123,23 @@ public class ExtensionHostTest
 		assertEquals(Highlight.OTHER, p.getHighlights().get(2444));
 		assertFalse(p.getBankHighlightIds().contains(-1));
 		Set<Integer> bank = p.getBankHighlightIds();
+		send(p, "layout", "version", 1, "id", "bestgearsetupfights", "worn", List.of(10828), "inventory", inventory,
+			"specItems", List.of(11804), "phaseGear", List.of(4151));
+		assertEquals(bank, p.getBankHighlightIds());
+		assertEquals(Highlight.BANK_ONLY, p.getHighlights().get(10828));
+		assertEquals(Highlight.GEAR, p.getHighlights().get(4151));
+		assertEquals(Highlight.SPEC, p.getHighlights().get(11804));
+		assertEquals(Highlight.OTHER, p.getHighlights().get(2444));
+		send(p, "layout", "version", 1, "id", "bestgearsetupfights", "worn", List.of(10828), "inventory", inventory,
+			"phaseGear", List.of(11804));
+		assertEquals(Highlight.GEAR, p.getHighlights().get(20370));
+		assertEquals(Highlight.BANK_ONLY, p.getHighlights().get(4151));
+		send(p, "layout", "version", 1, "id", "bestgearsetupfights", "worn", List.of(10828), "inventory", inventory,
+			"phaseGear", List.of());
+		assertFalse(p.getHighlights().containsValue(Highlight.GEAR));
+		assertEquals(bank, p.getBankHighlightIds());
 		send(p, "layout", "version", 1, "id", "bestgearsetupfights", "worn", List.of(10828), "inventory", inventory);
+		assertEquals(Highlight.GEAR, p.getHighlights().get(4151));
 		assertEquals(bank, p.getBankHighlightIds());
 		assertEquals(Highlight.GEAR, p.getHighlights().get(11804));
 		assertFalse(p.getHighlights().containsValue(Highlight.SPEC));

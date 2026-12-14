@@ -123,7 +123,7 @@ public class BestGearSetupPlugin extends Plugin
 	@Inject
 	private ColorPickerManager colorPickerManager;
 
-	enum Highlight { GEAR, SPEC, OTHER }
+	enum Highlight { GEAR, SPEC, OTHER, BANK_ONLY }
 
 	/** One immutable selection shared by both overlays, replaced when the sidebar changes the plan. */
 	@Getter(lombok.AccessLevel.PACKAGE)
@@ -1143,7 +1143,8 @@ public class BestGearSetupPlugin extends Plugin
 						preparation.add(ids);
 				}
 				bank(new Setup(Combat.MELEE, outfit, Dps.ZERO, 0, 0, Set.of(), Set.of(), null, null), List.of(), List.of(), cells,
-					only(data.get("specItems"), idValue -> idValue instanceof Integer), preparation);
+					only(data.get("specItems"), idValue -> idValue instanceof Integer), preparation,
+					data.get("phaseGear") instanceof List ? only(data.get("phaseGear"), n -> n instanceof Integer) : null);
 			}
 		});
 		if (!"extension".equals(name) || !(id instanceof String) || !(title instanceof String)
@@ -1216,7 +1217,7 @@ public class BestGearSetupPlugin extends Plugin
 		extensionShown = on;
 		if (on)
 		{
-			bank(null, List.of(), List.of(), null, List.of(), List.of());
+			bank(null, List.of(), List.of(), null, List.of(), List.of(), null);
 		}
 		else
 		{
@@ -1606,7 +1607,7 @@ public class BestGearSetupPlugin extends Plugin
 	/** Publish the displayed setup's equipment, loaded ammunition, spell runes, boosts and trip supplies to the bank. */
 	public void setBankHighlightedSetup(Setup setup, List<Potion> potions, List<Supplies.Supply> supplies)
 	{
-		resultBank = () -> bank(setup, potions, supplies, null, List.of(), List.of());
+		resultBank = () -> bank(setup, potions, supplies, null, List.of(), List.of(), null);
 		if (!extensionShown)
 		{
 			resultBank.run();
@@ -1614,7 +1615,7 @@ public class BestGearSetupPlugin extends Plugin
 	}
 
 	private void bank(Setup setup, List<Potion> potions, List<Supplies.Supply> supplies, List<List<Integer>> inventory,
-		List<Integer> specItems, List<List<Integer>> preparation)
+		List<Integer> specItems, List<List<Integer>> preparation, List<Integer> phaseGear)
 	{
 		Set<Integer> gear = new HashSet<>();
 		Set<Integer> spec = new HashSet<>();
@@ -1664,6 +1665,19 @@ public class BestGearSetupPlugin extends Plugin
 		other.forEach(id -> selection.put(id, Highlight.OTHER));
 		spec.forEach(id -> selection.put(id, Highlight.SPEC));
 		gear.forEach(id -> selection.put(id, Highlight.GEAR));
+		// Older layouts omit phaseGear. An empty list means the page has no outfit.
+		if (phaseGear != null)
+		{
+			Set<Integer> active = new HashSet<>(phaseGear);
+			for (int id : phaseGear)
+			{
+				highlight(active, gameData.findItem(id));
+			}
+			for (int id : gear)
+			{
+				if (!active.contains(id)) { selection.put(id, Highlight.BANK_ONLY); }
+			}
+		}
 		highlights = Collections.unmodifiableMap(selection);
 		if (bankView != null)
 		{
