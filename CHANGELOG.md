@@ -7,9 +7,9 @@ the Plugin Hub.
 
 ## Unreleased
 
-- Include Zorya's flow in special attack searches, with three faster shots when the opener lands.
-
 ## 1.1.7 (in progress)
+
+- Include Zorya's flow in special attack searches, with three faster shots when the opener lands.
 
 - Remember the weapon picked under each style for a monster and restore it when available.
 
