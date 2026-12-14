@@ -47,6 +47,8 @@ public final class SpecialAttack
 		BLOOD_MOON,
 		/** Damage range fixed at 75-150. */
 		DAWNBRINGER,
+		/** A hit empowers three more attacks with the tome. */
+		ZORYA,
 		/** 50-150% of the maximum, always accurate, mitigated as Magic. */
 		VOIDWAKER,
 		/** Four hits at 40% of the maximum. */

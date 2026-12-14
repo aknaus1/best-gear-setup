@@ -789,7 +789,8 @@ class ResultView extends JPanel
 		JLabel label = stat(tint("#FF9F40", escape(Game.titleCase(plan.getSpecial().getName())))
 			+ " spec (" + plan.getSpecial().getEnergy() + "%)"
 			+ "<br>~" + fmt(plan.getSpecsPerKill(), 1) + " per kill, " + uses
-			+ "<br>Max " + spec.getMaxHit() + ", " + fmt(spec.getAccuracy() * 100, 1) + "% acc");
+			+ "<br>Max " + spec.getMaxHit() + (plan.getSpecial().getKind() == SpecialAttack.Kind.ZORYA ? " total" : "")
+			+ ", " + fmt(spec.getAccuracy() * 100, 1) + "% acc");
 		// The label already shows energy, specs per kill, max hit and accuracy; the icons show the spec weapon.
 		box.setToolTipText("Without specs: " + fmt(plan.getOrdinary().getDps(), 2) + " DPS"
 			+ (newWeapon ? "; switch weapons for it" : ""));

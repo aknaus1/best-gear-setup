@@ -93,6 +93,12 @@ public class SpecialAttackParityTest
 							LegacySpecialAttack was = LegacySpecialAttack.of(l, ctx);
 							String where = weapon.getName() + " / " + style + " / set " + wearingSet + " / "
 								+ target.getAttributes().size() + " / " + stacks;
+							// Added after the legacy table was frozen.
+							if (weapon.getLowerCombatName().equals("zorya's tome") && l.getStyle().getType() == Style.Type.MAGIC)
+							{
+								assertEquals(where, SpecialAttack.Kind.ZORYA, now.getKind());
+								continue;
+							}
 							if (was == null)
 							{
 								assertNull(where, now);

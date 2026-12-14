@@ -62,6 +62,7 @@
     {"match": ["tonalztics of ralos*"], "name": "Tonalztics of Ralos", "energy": 50, "kind": "TONALZTICS", "hits": 2, "accuracy": [3, 2], "drain": "TONALZTICS"}
   ],
   "magic": [
+    {"match": ["zorya's tome"], "name": "Zorya's tome", "energy": 50, "kind": "ZORYA", "accuracy": [5, 2], "damage": [8, 5]},
     {"match": ["accursed sceptre*"], "name": "Accursed sceptre", "energy": 50, "accuracy": [3, 2], "damage": [3, 2]},
     {"match": ["volatile nightmare staff*"], "name": "Volatile nightmare staff", "energy": 55, "accuracy": [3, 2], "damage": [1, 1]},
     {"match": ["eldritch nightmare staff*"], "name": "Eldritch nightmare staff", "energy": 55, "damage": [1, 1]},
