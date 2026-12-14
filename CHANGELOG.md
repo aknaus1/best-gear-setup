@@ -7,9 +7,9 @@ the Plugin Hub.
 
 ## Unreleased
 
-- Keep the current fight or raid plan when right-clicking Best setup on one of its targets.
-
 ## 1.1.7 (in progress)
+
+- Keep the current fight or raid plan when right-clicking Best setup on one of its targets.
 
 - Limit inventory gear outlines to the phase shown by Fights while keeping the full bank kit.
 
