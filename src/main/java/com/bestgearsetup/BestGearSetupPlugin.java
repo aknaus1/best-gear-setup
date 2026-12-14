@@ -649,7 +649,7 @@ public class BestGearSetupPlugin extends Plugin
 		int npcId = npc.getId();
 		activeTargetId = npcId;
 		Summary match = data.matchNpc(npcId, npc.getName(), npc.getCombatLevel());
-		if (match == null)
+		if (match == null && !extensionShown)
 		{
 			return;
 		}
@@ -657,7 +657,7 @@ public class BestGearSetupPlugin extends Plugin
 		// Either way a selection still queued for an earlier target is dropped.
 		int sequence = activeSequence.incrementAndGet();
 		// A changed raid level, party or path level makes the shown results stale.
-		boolean same = showsSameType(match) && liveRaid(npc, match).key().equals(searchedRaid);
+		boolean same = match != null && showsSameType(match) && liveRaid(npc, match).key().equals(searchedRaid);
 		if (same && !extensionShown)
 		{
 			return;
@@ -666,7 +666,7 @@ public class BestGearSetupPlugin extends Plugin
 		{
 			// Offer even a return to the original target, but keep reusable results if the extension ignores it.
 			if (sequence == activeSequence.get() && config.activeEncounter()
-				&& !followInExtension(data, npcId, match) && !same)
+				&& !followInExtension(data, npcId, match) && match != null && !same)
 			{
 				p.selectMonster(match, true);
 			}
@@ -682,7 +682,8 @@ public class BestGearSetupPlugin extends Plugin
 		}
 		// Several catalog entries can share an NPC id, even across fights (the two Nightmare totems).
 		List<String> monsters = new ArrayList<>();
-		monsters.add(match.getName());
+		// Some targets, such as the ejected Warden cores, have no independent catalog entry.
+		if (match != null) { monsters.add(match.getName()); }
 		for (Summary variant : data.getMonsters())
 		{
 			if (variant != match && variant.getIds().contains(npcId))
@@ -692,7 +693,7 @@ public class BestGearSetupPlugin extends Plugin
 		}
 		AtomicBoolean handled = new AtomicBoolean();
 		eventBus.post(new PluginMessage(extensionId, "encounter",
-			Map.of("version", 1, "monsters", monsters, "handled", handled)));
+			Map.of("version", 1, "npcId", npcId, "monsters", monsters, "handled", handled)));
 		return handled.get();
 	}
 
@@ -1283,17 +1284,17 @@ public class BestGearSetupPlugin extends Plugin
 				return;
 			}
 			Summary match = data.matchNpc(id, name, level);
+			if (live != null && followInExtension(data, id, match))
+			{
+				return;
+			}
 			if (match == null)
 			{
 				p.showSearch(name == null ? "" : Text.removeTags(name));
 				p.showError("No monster data for " + (name == null ? "NPC" : Text.removeTags(name)) + " (id " + id + ").");
 				return;
 			}
-			// An explicit right-click can turn the open plan even with Active encounter off.
-			if (live == null || !followInExtension(data, id, match))
-			{
-				p.selectMonster(match, true);
-			}
+			p.selectMonster(match, true);
 		});
 	}
 
