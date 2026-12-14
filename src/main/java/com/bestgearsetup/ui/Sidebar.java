@@ -1200,8 +1200,14 @@ public class Sidebar extends PluginPanel
 		resultView = null;
 		if (!found.isEmpty())
 		{
-			resultView = new ResultView(found, plugin, itemManager, sprites, skillIcons, config.ammoCount(), pickedStyle,
-				style -> pickedStyle = style);
+			SetupPicks picks = new SetupPicks(plugin, found.getMonster());
+			resultView = new ResultView(found, plugin, itemManager, sprites, skillIcons, config.ammoCount(),
+				pickedStyle != null ? pickedStyle : picks.latest, picks.weapons, (style, id) ->
+				{
+					pickedStyle = style;
+					if (id != null)
+						picks.save(style, id);
+				});
 			resultsPanel.add(left(resultView));
 		}
 		// This search's own details; how the plugin works belongs to the guide and hover text.
