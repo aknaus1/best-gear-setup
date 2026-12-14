@@ -65,6 +65,37 @@ public class ActiveEncounterTest
 	}
 
 	@Test
+	public void visiblePlanGetsEachFormAndCoresWithoutCatalogEntries() throws Exception
+	{
+		Summary akkha = monster(11790, "akkha");
+		Fixture f = new Fixture(akkha);
+		f.plugin.eventBus = mock(EventBus.class);
+		List<Object> ids = new ArrayList<>();
+		doAnswer(call ->
+		{
+			PluginMessage message = call.getArgument(0);
+			if ("encounter".equals(message.getName()))
+			{
+				ids.add(message.getData().get("npcId"));
+				((AtomicBoolean) message.getData().get("handled")).set(true);
+			}
+			return null;
+		}).when(f.plugin.eventBus).post(any(PluginMessage.class));
+		f.showFight();
+		NPC boss = f.npc(11790, "Akkha");
+		f.engage(boss);
+		when(boss.getId()).thenReturn(11791);
+		f.tick();
+		f.tick();
+		f.engage(f.npc(11770, "Core"));
+		f.plugin.clientToolbar = mock(ClientToolbar.class);
+		f.bestSetup(f.npc(11771, "Core"));
+		assertEquals(List.of(11790, 11791, 11770, 11771), ids);
+		verify(f.plugin.panel, never()).selectMonster(any(), anyBoolean());
+		verify(f.plugin.panel, never()).showError(any());
+	}
+
+	@Test
 	public void olderFightKeepsTheSameLiveSearchWhenItIgnoresEncounters() throws Exception
 	{
 		Fixture f = new Fixture();

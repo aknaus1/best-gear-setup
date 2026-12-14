@@ -9,6 +9,8 @@ the Plugin Hub.
 
 ## 1.1.7 (in progress)
 
+- Pass the targeted NPC form to open fight plans, including targets without a monster entry.
+
 - Keep the current fight or raid plan when right-clicking Best setup on one of its targets.
 
 - Limit inventory gear outlines to the phase shown by Fights while keeping the full bank kit.
