@@ -1289,7 +1289,11 @@ public class BestGearSetupPlugin extends Plugin
 				p.showError("No monster data for " + (name == null ? "NPC" : Text.removeTags(name)) + " (id " + id + ").");
 				return;
 			}
-			p.selectMonster(match, true);
+			// An explicit right-click can turn the open plan even with Active encounter off.
+			if (live == null || !followInExtension(data, id, match))
+			{
+				p.selectMonster(match, true);
+			}
 		});
 	}
 
