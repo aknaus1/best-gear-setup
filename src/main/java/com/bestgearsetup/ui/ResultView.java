@@ -78,8 +78,9 @@ class ResultView extends JPanel
 	private Slot swapSlot;
 	/** The swaps worked out for that slot on the shown setup; null while they are being calculated. */
 	private List<Setup> swaps;
-	/** Told the style tab the player clicks, so the panel can reopen it on the next recalculation. */
-	private final Consumer<Style.Type> onPick;
+	/** A tab click passes no weapon. Only an explicit setup pick supplies an item id. */
+	private final BiConsumer<Style.Type, Integer> onPick;
+	private final Map<Style.Type, Integer> weapons;
 	private List<Supplies.Supply> supplies = Collections.emptyList();
 	/** Each style's setups in the plain Best in slot search the tabs compare with; empty until it is done. */
 	private Map<Style.Type, List<Setup>> bestInSlot = Collections.emptyMap();
@@ -104,8 +105,9 @@ class ResultView extends JPanel
 
 	/** @param kept the style tab to open on when these results have one; otherwise the best style */
 	ResultView(SearchResults results, BestGearSetupPlugin plugin, ItemManager itemManager, SpriteCache sprites,
-		SkillIconManager skillIcons, int ammoCount, Style.Type kept, Consumer<Style.Type> onPick)
+		SkillIconManager skillIcons, int ammoCount, Style.Type kept, Map<Style.Type, Integer> weapons, BiConsumer<Style.Type, Integer> onPick)
 	{
+		this.weapons = weapons;
 		this.onPick = onPick;
 		this.results = results;
 		this.plugin = plugin;
@@ -172,7 +174,7 @@ class ResultView extends JPanel
 			for (Style.Type type : tabOrder)
 				tabs.add(new StyleTab(type));
 			Style.Type initial = tabOrder.contains(kept) ? kept : tabOrder.get(0);
-			select(initial, best(initial));
+			open(initial);
 		}
 	}
 
@@ -317,6 +319,19 @@ class ResultView extends JPanel
 
 	// ------------------------------------------------------------ tabs
 
+	private void open(Style.Type type)
+	{
+		Integer id = weapons.get(type);
+		select(type, id == null ? best(type) : results.getByType().get(type).stream()
+			.filter(s -> weaponId(s) == id).findFirst().orElse(best(type)));
+	}
+
+	private static int weaponId(Setup setup)
+	{
+		Gear weapon = setup.getLoadout().getWeapon();
+		return weapon == null ? 0 : weapon.getId();
+	}
+
 	private Setup best(Style.Type type)
 	{
 		return results.getByType().get(type).get(0);
@@ -389,8 +404,8 @@ class ResultView extends JPanel
 			compare();
 			onClick(this, () ->
 			{
-				onPick.accept(type);
-				select(type, best(type));
+				onPick.accept(type, null);
+				open(type);
 			});
 		}
 
@@ -1028,7 +1043,11 @@ class ResultView extends JPanel
 		SpecialPlan plan = r.getSpecial();
 		return pickRow(r.getLoadout().getWeapon(), fmt(dps(r), 2) + " dps<br>" + costNote(r), current,
 			plan == null ? "Show this setup" : "Show setup; specs with " + itemName(plan.getWeapon()),
-			() -> select(selectedType, r));
+			() ->
+			{
+				onPick.accept(selectedType, weaponId(r));
+				select(selectedType, r);
+			});
 	}
 
 	/** "owned" in green, or the GP to buy in yellow ("+?" with unpriced items, "+ shop" with other currencies). */

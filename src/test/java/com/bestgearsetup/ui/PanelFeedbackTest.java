@@ -356,7 +356,7 @@ public class PanelFeedbackTest
 			assertTrue(panel.statusLabel.getText().contains("Searching setups for"));
 			// Clearing forgets the shown view, so a supplies-only setting change can't bring its bank layout back.
 			panel.resultView = new ResultView(com.bestgearsetup.TestResults.of(new Monster(), 100, Collections.emptyMap(),
-				Collections.emptyList(), Collections.emptyMap(), Collections.emptyMap(), false), null, null, null, null, 0, null, style -> { });
+				Collections.emptyList(), Collections.emptyMap(), Collections.emptyMap(), false), null, null, null, null, 0, null, Collections.emptyMap(), (style, id) -> { });
 			panel.clearResults("Account changed");
 			highlights.clear();
 			panel.refreshSupplies();

@@ -945,7 +945,7 @@ public class BestGearSetupPlugin extends Plugin
 		}
 		// Per-account keys (owned items) change with every bank update; they must not trigger a search. Nor does
 		// noting which changes the panel's cards have shown.
-		if (event.getProfile() != null || Options.SEEN_KEY.equals(key) || Options.OLD_HIGHLIGHT_INVENTORY_KEY.equals(key))
+		if (event.getProfile() != null || key.startsWith("setupPick_") || Options.SEEN_KEY.equals(key) || Options.OLD_HIGHLIGHT_INVENTORY_KEY.equals(key))
 		{
 			return;
 		}
@@ -2204,6 +2204,12 @@ public class BestGearSetupPlugin extends Plugin
 	{
 		Sidebar p = panel;
 		return p != null && bankButton != null && "bankButton".equals(p.guideTarget()) ? bankButton.bounds() : null;
+	}
+
+	/** Saved setup choices for one monster variant in the current RuneLite profile. */
+	public String setupPicks(String key)
+	{
+		return configManager == null ? null : configManager.getConfiguration(Options.GROUP, key);
 	}
 
 	public void setConfig(String key, Object value)

@@ -250,7 +250,7 @@ public class ResultViewTest
 		int hp = monster.getHitpoints();
 		SearchResults results = com.bestgearsetup.TestResults.of(monster, hp, Collections.emptyMap(), Collections.emptyList(),
 			Collections.emptyMap(), Collections.emptyMap(), false);
-		return new ResultView(results, null, null, null, null, 0, null, style -> { });
+		return new ResultView(results, null, null, null, null, 0, null, Collections.emptyMap(), (style, id) -> { });
 	}
 
 	private static Setup setup(String spellName, String weapon, double dps, java.util.Set<SupportSpell> support)
@@ -302,7 +302,7 @@ public class ResultViewTest
 				Collections.emptyList(), Collections.emptyMap(), Collections.emptyMap(), false);
 			SwingUtilities.invokeAndWait(() ->
 			{
-				ResultView view = new ResultView(results, null, null, null, null, 0, null, style -> { });
+				ResultView view = new ResultView(results, null, null, null, null, 0, null, Collections.emptyMap(), (style, id) -> { });
 				JPanel box = view.statsBox(new Dps(2, 10, 0.5, 4, 4.8, null), null, null, false, false);
 				boolean found = false;
 				for (Component component : box.getComponents())
@@ -371,7 +371,7 @@ public class ResultViewTest
 			Collections.emptyMap(), Collections.emptyMap(), false);
 		SwingUtilities.invokeAndWait(() ->
 		{
-			ResultView view = new ResultView(results, plugin, null, null, null, 10, null, style -> { });
+			ResultView view = new ResultView(results, plugin, null, null, null, 10, null, Collections.emptyMap(), (style, id) -> { });
 			String text = ((JLabel) view.costBox(outfit, null).getComponent(0)).getText();
 			assertTrue(text, text.contains(">50</font>"));
 			assertTrue(text, text.contains(">20</font>"));
@@ -420,6 +420,41 @@ public class ResultViewTest
 	}
 
 	@Test
+	public void setupClickRestoresWeaponByIdAndFallsBackWhenMissing() throws Exception
+	{
+		BestGearSetupPlugin plugin = mock(BestGearSetupPlugin.class);
+		when(plugin.getOwnedItems()).thenReturn(mock(com.bestgearsetup.account.OwnedItems.class));
+		net.runelite.client.game.ItemManager images = mock(net.runelite.client.game.ItemManager.class);
+		when(images.getImage(org.mockito.ArgumentMatchers.anyInt())).thenReturn(mock(net.runelite.client.util.AsyncBufferedImage.class));
+		Map<String, String> profile = new java.util.HashMap<>();
+		when(plugin.setupPicks(any())).thenAnswer(call -> profile.get(call.getArgument(0)));
+		org.mockito.Mockito.doAnswer(call -> profile.put(call.getArgument(0), call.getArgument(1))).when(plugin).setConfig(any(), any());
+		SwingUtilities.invokeAndWait(() ->
+		{
+			SearchResults results = styles();
+			Setup other = styleSetup("hammer", 4);
+			other.getLoadout().getWeapon().setId(101);
+			results.getByType().put(Style.Type.CRUSH, List.of(best(results, Style.Type.CRUSH), other));
+			SetupPicks picks = new SetupPicks(plugin, results.getMonster());
+			ResultView view = new ResultView(results, plugin, images, null, null, 0, null, picks.weapons, picks::save);
+			assertTrue(profile.isEmpty());
+			Component row = all(view).stream().filter(c -> c instanceof JLabel && "Hammer".equals(((JLabel) c).getText()))
+				.findFirst().get().getParent();
+			row.dispatchEvent(new java.awt.event.MouseEvent(row, java.awt.event.MouseEvent.MOUSE_CLICKED, 0, 0, 1, 1, 1, false));
+			assertEquals(other, highlighted(plugin));
+			SetupPicks restored = new SetupPicks(plugin, results.getMonster());
+			assertEquals(Style.Type.CRUSH, restored.latest);
+			assertEquals(Integer.valueOf(101), restored.weapons.get(Style.Type.CRUSH));
+			new ResultView(results, plugin, images, null, null, 0, restored.latest, restored.weapons, restored::save);
+			assertEquals(other, highlighted(plugin));
+			SearchResults missing = styles();
+			new ResultView(missing, plugin, images, null, null, 0, restored.latest, restored.weapons, restored::save);
+			assertEquals(best(missing, Style.Type.CRUSH), highlighted(plugin));
+			assertEquals(Integer.valueOf(101), restored.weapons.get(Style.Type.CRUSH));
+		});
+	}
+
+	@Test
 	public void aRecalculationOpensOnThePickedStyle() throws Exception
 	{
 		com.bestgearsetup.BestGearSetupPlugin plugin = org.mockito.Mockito.mock(com.bestgearsetup.BestGearSetupPlugin.class);
@@ -431,7 +466,7 @@ public class ResultViewTest
 		SwingUtilities.invokeAndWait(() ->
 		{
 			SearchResults results = styles();
-			ResultView view = new ResultView(results, plugin, images, null, null, 0, null, picked::add);
+			ResultView view = new ResultView(results, plugin, images, null, null, 0, null, Collections.emptyMap(), (type, id) -> picked.add(type));
 			assertEquals(best(results, Style.Type.CRUSH), highlighted(plugin));
 			Component stab = all(view).stream().filter(c -> c instanceof javax.swing.JComponent
 				&& String.valueOf(((javax.swing.JComponent) c).getToolTipText()).startsWith("Stab:")).findFirst().get();
@@ -440,9 +475,9 @@ public class ResultViewTest
 			assertEquals(best(results, Style.Type.STAB), highlighted(plugin));
 
 			SearchResults recalculated = styles();
-			new ResultView(recalculated, plugin, images, null, null, 0, Style.Type.STAB, picked::add);
+			new ResultView(recalculated, plugin, images, null, null, 0, Style.Type.STAB, Collections.emptyMap(), (type, id) -> picked.add(type));
 			assertEquals(best(recalculated, Style.Type.STAB), highlighted(plugin));
-			new ResultView(recalculated, plugin, images, null, null, 0, Style.Type.MAGIC, picked::add);
+			new ResultView(recalculated, plugin, images, null, null, 0, Style.Type.MAGIC, Collections.emptyMap(), (type, id) -> picked.add(type));
 			assertEquals("A kept style these results lack opens on the best one", best(recalculated, Style.Type.CRUSH),
 				highlighted(plugin));
 		});
@@ -462,7 +497,7 @@ public class ResultViewTest
 			.thenReturn(org.mockito.Mockito.mock(net.runelite.client.util.AsyncBufferedImage.class));
 		SwingUtilities.invokeAndWait(() ->
 		{
-			ResultView view = new ResultView(styles(), plugin, images, null, null, 0, null, style -> { });
+			ResultView view = new ResultView(styles(), plugin, images, null, null, 0, null, Collections.emptyMap(), (style, id) -> { });
 			assertEquals("Crush: 5.00 DPS with Mace", tabTip(view, "Crush:"));
 			Map<Style.Type, List<Setup>> best = new EnumMap<>(Style.Type.class);
 			best.put(Style.Type.CRUSH, Collections.singletonList(styleSetup("maul", 8)));
@@ -488,7 +523,7 @@ public class ResultViewTest
 		SwingUtilities.invokeAndWait(() ->
 		{
 			SearchResults results = styles();
-			ResultView view = new ResultView(results, plugin, images, null, null, 0, null, style -> { });
+			ResultView view = new ResultView(results, plugin, images, null, null, 0, null, Collections.emptyMap(), (style, id) -> { });
 			assertTrue("no comparison yet", all(view).stream().noneMatch(c -> "showBestInSlot".equals(c.getName())));
 			Setup found = best(results, Style.Type.CRUSH);
 			assertEquals(found, highlighted(plugin));
@@ -522,7 +557,7 @@ public class ResultViewTest
 			.thenReturn(org.mockito.Mockito.mock(net.runelite.client.util.AsyncBufferedImage.class));
 		SwingUtilities.invokeAndWait(() ->
 		{
-			ResultView view = new ResultView(styles(), plugin, images, null, null, 0, null, style -> { });
+			ResultView view = new ResultView(styles(), plugin, images, null, null, 0, null, Collections.emptyMap(), (style, id) -> { });
 			Map<Style.Type, List<Setup>> best = new EnumMap<>(Style.Type.class);
 			best.put(Style.Type.CRUSH, Collections.singletonList(styleSetup("maul", 8)));
 			best.put(Style.Type.STAB, Collections.singletonList(styleSetup("lance", 7)));
@@ -558,7 +593,7 @@ public class ResultViewTest
 			.thenReturn(org.mockito.Mockito.mock(net.runelite.client.util.AsyncBufferedImage.class));
 		SwingUtilities.invokeAndWait(() ->
 		{
-			ResultView view = new ResultView(styles(), plugin, images, null, null, 0, null, style -> { });
+			ResultView view = new ResultView(styles(), plugin, images, null, null, 0, null, Collections.emptyMap(), (style, id) -> { });
 			openWeapon(view);
 			assertTrue(hasText(view, "Weapon swaps"));
 			org.mockito.Mockito.clearInvocations(plugin);
@@ -582,7 +617,7 @@ public class ResultViewTest
 			try
 			{
 				Theme.use(Theme.FORGED);
-				ResultView view = new ResultView(styles(), plugin, images, null, null, 0, null, style -> { });
+				ResultView view = new ResultView(styles(), plugin, images, null, null, 0, null, Collections.emptyMap(), (style, id) -> { });
 				Component grid = all(view).stream().filter(EquipmentGrid.class::isInstance).findFirst().get();
 				Component stats = all(view).stream().filter(c -> "statsToggle".equals(c.getName())).findFirst().get();
 				openWeapon(view);
@@ -637,7 +672,7 @@ public class ResultViewTest
 		ResultView[] views = new ResultView[1];
 		SwingUtilities.invokeAndWait(() ->
 		{
-			views[0] = new ResultView(results, plugin, images, null, null, 0, null, type -> { });
+			views[0] = new ResultView(results, plugin, images, null, null, 0, null, Collections.emptyMap(), (type, id) -> { });
 			openWeapon(views[0]);
 			// The pending swap search belongs to the original setup, even while Best in slot is held.
 			views[0].compareWith(Map.of(Style.Type.CRUSH, List.of(styleSetup("club", 8))), false, null);
