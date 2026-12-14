@@ -7,9 +7,9 @@ the Plugin Hub.
 
 ## Unreleased
 
-- Remember the weapon picked under each style for a monster and restore it when available.
-
 ## 1.1.7 (in progress)
+
+- Remember the weapon picked under each style for a monster and restore it when available.
 
 - Pass the targeted NPC form to open fight plans, including targets without a monster entry.
 
