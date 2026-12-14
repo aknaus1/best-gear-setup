@@ -50,6 +50,52 @@ public class SpecialAttackTest
 	}
 
 	@Test
+	public void zoryaEmpowersThreeIndependentShotsOnlyOnAHit()
+	{
+		String style = "accurate,magic,accurate";
+		Gear tome = weapon(34725, "zorya's tome", "powered staff", 3, style);
+		tome.setMagicBonus(45);
+		tome.setMagicStr(15);
+		Outfit l = loadout(tome, style);
+		Monster m = monster(100, 50);
+		Context ctx = context(m, SPEC);
+		assertEquals(50, SpecialAttack.of(l, ctx).getEnergy());
+		Dps normal = Calc.calculate(l, context(m, CombatModifiers.builder().build()));
+		assertEquals(27, normal.getMaxHit());
+		assertEquals(3, normal.getExpectedSpeedTicks(), EPS);
+
+		Dps burst = Calc.calculate(l, ctx);
+		double p = HitChance.single(110L * 109 * 5 / 2, 109L * 114);
+		double damage = p * ordinary(43) * (1 + 3 * p);
+		double ticks = (1 - p) * 3 + p * 9;
+		assertEquals(p, burst.getAccuracy(), EPS);
+		assertEquals(4 * 43, burst.getMaxHit());
+		assertEquals(damage, burst.getAverageHit(), EPS);
+		assertEquals(ticks, burst.getExpectedSpeedTicks(), EPS);
+		assertEquals(damage / (ticks * 0.6), burst.getDps(), EPS);
+		Dps basic = new Dps(5, 20, 1, 3, 9, null);
+		SpecialRotation.Blend blend = SpecialRotation.blend(basic, burst, 50, 500, SpecEnergy.FULL_BAR, 0);
+		assertEquals(2, blend.getSpecsPerKill(), EPS);
+		assertEquals(500 / (2 * ticks * 0.6 + (500 - 2 * damage) / 5), blend.getResult().getDps(), EPS);
+	}
+
+	@Test
+	public void zulrahRerollsEachEmpoweredShotSeparately()
+	{
+		String style = "accurate,magic,accurate";
+		Gear tome = weapon(34725, "zorya's tome", "powered staff", 3, style);
+		tome.setMagicStr(50);
+		Monster m = monster(100, 50);
+		m.setId(2042);
+		Dps burst = Calc.calculate(loadout(tome, style), context(m, SPEC));
+		// Raw max 57. Rolls 51-57 each reroll to 45-50, and a successful zero becomes one.
+		double mean = (1 + 50 * 51 / 2 + 7 * 47.5) / 58;
+		double p = burst.getAccuracy();
+		assertEquals(200, burst.getMaxHit());
+		assertEquals(mean * p * (1 + 3 * p), burst.getAverageHit(), EPS);
+	}
+
+	@Test
 	public void armadylGodswordAppliesGodswordThenOwnMultiplierWithDoubleAccuracy()
 	{
 		Outfit l = loadout(melee("armadyl godsword", 132, 132, 6), "slash,slash,aggressive");

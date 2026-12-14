@@ -295,7 +295,7 @@ final class SpecialDamage
 	{
 		String n = lower(weapon);
 		return n.startsWith("accursed sceptre") || n.startsWith("volatile nightmare staff")
-			|| n.startsWith("eldritch nightmare staff");
+			|| n.startsWith("eldritch nightmare staff") || n.equals("zorya's tome");
 	}
 
 	/** Built-in spec max hits of the nightmare staves; other staves use their powered formula. */

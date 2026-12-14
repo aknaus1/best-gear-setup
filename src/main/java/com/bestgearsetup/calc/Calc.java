@@ -42,7 +42,7 @@ public final class Calc
 		Dps start = snapshot(loadout, ctx);
 		if (ctx.getModifiers().isSpecialAttack())
 		{
-			// A special attack is one hit at the selected HP, not a whole fight.
+			// Score one activation at the selected HP, including any follow-up attacks.
 			return start;
 		}
 		int startHp = ctx.getModifiers().targetHp(ctx.getMonster());
@@ -162,6 +162,15 @@ public final class Calc
 			|| flareMax(m, loadout) || araxyteMax(m, loadout))
 		{
 			r = result(r.getMaxHit(), r.getMaxHit(), 1, r.getAttackSpeedTicks(), "Guaranteed maximum damage");
+		}
+		if (spec != null && spec.getKind() == SpecialAttack.Kind.ZORYA && !oneHit(m))
+		{
+			// Finish each burst before spending more energy. Each follow-up rolls independently
+			// with the opener's bonuses and mitigation. A miss on the opener costs only its own interval.
+			double shots = 3 * r.getAccuracy();
+			int cap = r.getMaxHit();
+			r = result(r.getAverageHit() * (1 + shots), 4 * cap, r.getAccuracy(), r.getAttackSpeedTicks(),
+				join("up to 4 x " + cap, r.getMaxHitDetail())).withExpectedSpeed(r.getAttackSpeedTicks() + 2 * shots);
 		}
 		if (tormentedBonus(m, loadout))
 		{
