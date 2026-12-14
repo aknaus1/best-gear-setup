@@ -23,10 +23,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.events.PluginMessage;
+import net.runelite.client.ui.ClientToolbar;
 import net.runelite.api.*;
 import net.runelite.api.events.*;
 import net.runelite.api.gameval.NpcID;
@@ -72,6 +74,30 @@ public class ActiveEncounterTest
 		f.engage(f.npc(200, "Boss"));
 		verify(f.plugin.panel, never()).selectMonster(any(), anyBoolean());
 		f.engage(f.npc(201, "Add"));
+		verify(f.plugin.panel).selectMonster(f.add, true);
+	}
+
+	@Test
+	public void bestSetupKeepsIncludedTargetsEvenWithAutomaticFollowingOff() throws Exception
+	{
+		Fixture f = new Fixture();
+		f.following = false;
+		f.plugin.clientToolbar = mock(ClientToolbar.class);
+		f.plugin.eventBus = mock(EventBus.class);
+		doAnswer(call ->
+		{
+			PluginMessage message = call.getArgument(0);
+			if ("encounter".equals(message.getName()))
+			{
+				((AtomicBoolean) message.getData().get("handled")).set(List.of("boss").equals(message.getData().get("monsters")));
+			}
+			return null;
+		}).when(f.plugin.eventBus).post(any(PluginMessage.class));
+		f.showFight();
+		f.bestSetup(f.npc(200, "Boss"));
+		verify(f.plugin.clientToolbar).openPanel(null);
+		verify(f.plugin.panel, never()).selectMonster(any(), anyBoolean());
+		f.bestSetup(f.npc(201, "Add"));
 		verify(f.plugin.panel).selectMonster(f.add, true);
 	}
 
@@ -317,6 +343,26 @@ public class ActiveEncounterTest
 			plugin.onPluginMessage(new PluginMessage("bestgearsetup", "extension", Map.of("version", 1,
 				"id", "fight", "title", "Fight", "component", new JPanel(), "settings", new JPanel())));
 			SwingUtilities.invokeAndWait(() -> plugin.extensionSelected(true));
+		}
+
+		void bestSetup(NPC npc) throws Exception
+		{
+			Menu menu = mock(Menu.class);
+			when(client.getMenu()).thenReturn(menu);
+			MenuEntry examine = mock(MenuEntry.class);
+			when(examine.getType()).thenReturn(MenuAction.EXAMINE_NPC);
+			when(examine.getNpc()).thenReturn(npc);
+			MenuEntry entry = mock(MenuEntry.class, org.mockito.Mockito.RETURNS_SELF);
+			when(menu.createMenuEntry(-1)).thenReturn(entry);
+			doAnswer(call ->
+			{
+				Consumer<MenuEntry> click = call.getArgument(0);
+				click.accept(entry);
+				return entry;
+			}).when(entry).onClick(any());
+			plugin.onMenuEntryAdded(new MenuEntryAdded(examine));
+			verify(entry).setOption("Best setup");
+			SwingUtilities.invokeAndWait(() -> {});
 		}
 
 		NPC npc(int id, String name)
