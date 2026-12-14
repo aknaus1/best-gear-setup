@@ -7,6 +7,8 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Limit inventory gear outlines to the phase shown by Fights while keeping the full bank kit.
+
 ## 1.1.7 (in progress)
 
 - Let a visible fight plan follow Active encounter targets before starting a monster search.
