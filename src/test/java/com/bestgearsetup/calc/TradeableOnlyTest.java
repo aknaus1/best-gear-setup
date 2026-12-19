@@ -67,10 +67,11 @@ public class TradeableOnlyTest
 		assertTrue(tradeable.available(trident));
 		assertFalse(tradeable.available(fireCape));
 		assertEquals("it can't be bought (Tradeable only)", tradeable.unusableReason(fireCape));
-		// Made from an untradeable dragon defender, not just the tradeable hilt.
-		for (int defender : new int[]{22322, 27550, 27552})
+		// Avernic defenders need a dragon defender, not just the hilt; the bonecrusher necklace a diary reward; the
+		// charged ring an earned imbue; (bh) gear a Bounty Hunter scroll.
+		for (int earned : new int[]{22322, 27550, 27552, 22986, 20657, 27853, 27857, 27859, 27861})
 		{
-			Gear item = data.getItem(Slot.SHIELD, defender);
+			Gear item = data.findItem(earned);
 			assertNotNull(item);
 			assertFalse(item.getName(), tradeable.available(item));
 			assertFalse(item.getName(), access(SearchMode.BUDGET, false, null, Collections.emptySet()).available(item));

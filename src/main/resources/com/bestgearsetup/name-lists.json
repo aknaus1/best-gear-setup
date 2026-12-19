@@ -243,9 +243,10 @@
     [25576, 25574],
     [30066, 30064]
   ],
-  "_earned upgrades": "Earned imbues and upgrades: a budget search can't buy them through their tradable base (an Avernic defender also needs a dragon defender).",
+  "_earned upgrades": "Earned imbues and upgrades: a budget search can't buy them through their tradable base (an Avernic defender also needs a dragon defender, a bonecrusher necklace the Morytania diary reward, (bh) gear a Bounty Hunter scroll).",
   "earned upgrades": ["*ring (i)", "ring of the gods (i)", "ring of suffering (i)", "black mask (i)", "slayer helmet (i)",
-    "salve amulet*", "slayer helmet", "*cape (i)", "*avernic defender*"],
+    "salve amulet*", "slayer helmet", "*cape (i)", "*avernic defender*",
+    "ring of suffering (ri)", "bonecrusher necklace", "*(bh)"],
   "_spell runes": "Runes one cast of each combat spell takes, as [spell, rune, count, ...] in spellbook order (Wiki).",
   "spell runes": [
     ["wind strike", "air", 1, "mind", 1],
