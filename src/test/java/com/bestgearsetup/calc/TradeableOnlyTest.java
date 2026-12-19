@@ -1,0 +1,134 @@
+package com.bestgearsetup.calc;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import com.bestgearsetup.data.Combat;
+import com.bestgearsetup.data.Game;
+import com.bestgearsetup.data.Gear;
+import com.bestgearsetup.data.ItemCosts;
+import com.bestgearsetup.data.Monster;
+import com.bestgearsetup.data.Monsters;
+import com.bestgearsetup.data.SampleShops;
+import com.bestgearsetup.data.ShopStock;
+import com.bestgearsetup.data.Slot;
+import com.bestgearsetup.data.WikiData;
+import com.google.gson.Gson;
+import java.util.Collections;
+import java.util.Set;
+import net.runelite.http.api.RuneLiteAPI;
+import org.junit.BeforeClass;
+import org.junit.Test;
+
+/** Tradeable only: Best in slot leaves out earned untradeables but keeps gear bought through tradable parts. */
+public class TradeableOnlyTest
+{
+	private static final Gson GSON = RuneLiteAPI.GSON;
+	private static Game data;
+	private static Context ctx;
+	private static Gear whip;
+	private static Gear fireCape;
+	private static Gear trident;
+
+	@BeforeClass
+	public static void load() throws Exception
+	{
+		data = WikiData.get(GSON).gameData(GSON);
+		Monster target = Monsters.get(GSON).monster(data.searchMonsterGroups("vorkath", 1, true).get(0).getPrimary().getName());
+		ctx = TestFactories.combatContext(target, Levels.maxed(), false, true, TestData.piety());
+		whip = data.getItem(Slot.WEAPON, 4151);
+		fireCape = data.getItem(Slot.CAPE, 6570);
+		trident = data.getItem(Slot.WEAPON, 11907);
+		assertNotNull(whip);
+		assertNotNull(fireCape);
+		assertNotNull(trident);
+		assertFalse(fireCape.isTradeable());
+		assertFalse(trident.isTradeable());
+		assertTrue("Charged trident is bought through its parts", ItemCosts.hasTradableComponents(trident.getId()));
+	}
+
+	private static Access access(SearchMode mode, boolean tradeableOnly, ShopStock shops, Set<Integer> owned)
+	{
+		Limits settings = Limits.builder().mode(mode).budget(Long.MAX_VALUE).tradeableOnly(tradeableOnly).shopStock(shops)
+			.antifire(Antifire.SUPER).protectMagic(false).spellbooks(Collections.singleton("standard")).build();
+		return Optimizers.of(data, ctx, settings, owned::contains, item -> 1_000L).getAccess();
+	}
+
+	@Test
+	public void bestInSlotKeepsOnlyGearThatCanBeBought()
+	{
+		Access plain = access(SearchMode.UNLIMITED, false, null, Collections.emptySet());
+		assertTrue(plain.available(fireCape));
+
+		Access tradeable = access(SearchMode.UNLIMITED, true, null, Collections.emptySet());
+		assertTrue(tradeable.available(whip));
+		assertTrue(tradeable.available(trident));
+		assertFalse(tradeable.available(fireCape));
+		assertEquals("it can't be bought (Tradeable only)", tradeable.unusableReason(fireCape));
+		// Avernic defenders need a dragon defender, not just the hilt; the bonecrusher necklace a diary reward; the
+		// charged ring an earned imbue; (bh) gear Bounty Hunter points; emberlight an Arclight; a magma helm a
+		// Zulrah mutagen; a black dragon hunter crossbow a boss head; Gauntlet crystal armour Gauntlet materials.
+		for (int earned : new int[]{22322, 27550, 27552, 22986, 20657, 27853, 27857, 27859, 27861, 29589, 13197, 25918, 23890})
+		{
+			Gear item = data.findItem(earned);
+			assertNotNull(item);
+			assertFalse(item.getName(), tradeable.available(item));
+			assertFalse(item.getName(), access(SearchMode.BUDGET, false, null, Collections.emptySet()).available(item));
+		}
+		// Best in slot ignores ownership, so an owned untradeable is left out too.
+		assertFalse(access(SearchMode.UNLIMITED, true, null, Collections.singleton(6570)).available(fireCape));
+	}
+
+	@Test
+	public void cosmeticsOfEarnedGearStayEarned()
+	{
+		Game expanded = data.withMonsters(GSON, data.getMonsters());
+		expanded.addVariantItems(GSON, id -> "variant " + id, id -> false);
+		Gear trimmed = expanded.getItem(Slot.SHIELD, 19722);
+		assertNotNull("dragon defender (t)", trimmed);
+		Limits settings = Limits.builder().mode(SearchMode.UNLIMITED).tradeableOnly(true)
+			.antifire(Antifire.SUPER).protectMagic(false).spellbooks(Collections.singleton("standard")).build();
+		Access tradeable = Optimizers.of(expanded, ctx, settings, id -> false, item -> 1_000L).getAccess();
+		assertFalse(tradeable.available(trimmed));
+		for (Gear item : expanded.allItems())
+		{
+			Gear source = data.findItem(item.getId());
+			if (source == null && item.isEarnedCosmetic())
+				assertFalse(item.getName(), tradeable.available(item));
+		}
+		// Raid ornaments need a kit only the raid gives, though the staff itself is bought through its parts.
+		Gear holy = expanded.findItem(25731);
+		assertNotNull(holy);
+		assertFalse(tradeable.available(holy));
+		assertTrue(tradeable.available(expanded.findItem(22323)));
+	}
+
+	@Test
+	public void searchesStillFindSetupsWithoutUntradeables()
+	{
+		Limits settings = Limits.builder().mode(SearchMode.UNLIMITED).tradeableOnly(true)
+			.antifire(Antifire.SUPER).protectMagic(false).spellbooks(Collections.singleton("standard")).build();
+		Optimizer optimizer = Optimizers.of(data, ctx, settings, id -> false, item -> 1_000L);
+		for (Combat cls : Combat.values())
+		{
+			for (Setup r : optimizer.optimize(cls, () -> false, done -> { }))
+			{
+				for (Slot slot : Slot.values())
+				{
+					Gear item = r.getLoadout().get(slot);
+					assertTrue(cls + ": " + (item == null ? "" : item.getName()), item == null || optimizer.getAccess().available(item));
+				}
+			}
+		}
+	}
+
+	@Test
+	public void noGeTakesOverInBestInSlot()
+	{
+		Access shops = access(SearchMode.UNLIMITED, true, SampleShops.get(), Collections.emptySet());
+		assertFalse(shops.available(whip));
+		assertNull(shops.unusableReason(data.getItem(Slot.BODY, 8839)));
+	}
+}

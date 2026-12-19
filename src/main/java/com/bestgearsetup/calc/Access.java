@@ -112,7 +112,8 @@ public class Access
 		// whatever a shop stocks, in any currency.
 		if (settings.getMode() == SearchMode.UNLIMITED)
 		{
-			return settings.getShopStock() == null || settings.getShopStock().stocks(item);
+			return settings.getShopStock() != null ? settings.getShopStock().stocks(item)
+				: !settings.isTradeableOnly() || buyable(item);
 		}
 		if (owns(item) && ammoShortfall(item) == 0)
 		{
@@ -124,7 +125,7 @@ public class Access
 			// It still costs what buying it would (itemCost), so the result shows the price to pay.
 			return item.getSlot() != null && lockedItem(item.getSlot()) == item;
 		}
-		if (DiaryRewards.isReward(item.getId()) || !purchasable(item))
+		if (!buyable(item))
 		{
 			return false;
 		}
@@ -142,6 +143,12 @@ public class Access
 		return lock == null || lock.getKind() != Lock.Kind.ITEM ? null : data.getItem(slot, lock.getItemId());
 	}
 
+	/** Bought rather than earned: never a diary reward, which needs its diary tier. */
+	private boolean buyable(Gear item)
+	{
+		return !DiaryRewards.isReward(item.getId()) && purchasable(item);
+	}
+
 	/**
 	 * Tradeable, or bought through tradable components (a charged staff, a demonic weapon's synapse, an
 	 * imbued ring). Other untradeables (fire capes, quest gear) count in owned modes only when owned. With No GE,
@@ -150,7 +157,7 @@ public class Access
 	private boolean purchasable(Gear item)
 	{
 		ShopStock shops = settings.getShopStock();
-		return !OwnershipRules.requiresOwnership(item.getId()) && (shops != null ? shops.stocks(item)
+		return !OwnershipRules.requiresOwnership(item.getId()) && !item.isEarnedCosmetic() && (shops != null ? shops.stocks(item)
 			: item.isTradeable() || ItemCosts.hasTradableComponents(item.getId()));
 	}
 
@@ -175,6 +182,10 @@ public class Access
 		if (settings.getShopStock() != null && !settings.getShopStock().stocks(item))
 		{
 			return "no shop stocks it (No GE)";
+		}
+		if (settings.getMode() == SearchMode.UNLIMITED)
+		{
+			return "it can't be bought (Tradeable only)";
 		}
 		if (DiaryRewards.isReward(item.getId()))
 		{

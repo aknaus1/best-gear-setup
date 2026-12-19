@@ -25,6 +25,7 @@ public final class ConfigSettings
 		Options::mode,
 		Options::budget,
 		Options::noGe,
+		Options::tradeableOnly,
 		Options::bossesOnly,
 		Options::onSlayerTask,
 		Options::preventManualCast,

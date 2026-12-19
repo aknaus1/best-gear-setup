@@ -79,8 +79,11 @@ public class SearchRunner
 			Monster monster = specials.apply(MonsterStates.atHealth(scaled, 0));
 
 			boolean eliteDiary = Boolean.TRUE.equals(kourendElite);
-			Limits settings = buildSettings(config).toBuilder().kourendEliteDiary(eliteDiary)
-				.karuulmDungeon(karuulmDungeon).shopStock(shopStock(config, shops)).build();
+			ShopStock stock = shopStock(config, shops);
+			Limits base = buildSettings(config);
+			// No GE already limits Best in slot to what shops sell, so Tradeable only doesn't apply with it.
+			Limits settings = base.toBuilder().kourendEliteDiary(eliteDiary).karuulmDungeon(karuulmDungeon)
+				.shopStock(stock).tradeableOnly(stock == null && base.isTradeableOnly()).build();
 			Map<Combat, OffensivePrayer> prayers = new EnumMap<>(Combat.class);
 			Predicate<String> available = Unlocks.available(prayerUnlocks, config.excludedPrayers());
 			for (Combat cls : Combat.values())
@@ -213,7 +216,8 @@ public class SearchRunner
 			// Loads the overhead notes here rather than on the Swing thread when the first result is shown.
 			Overheads.recommend(monster, Combat.MELEE);
 			onPanel.accept(generation, p -> p.showResults(found));
-			if (!byType.isEmpty() && (settings.getMode() != SearchMode.UNLIMITED || settings.getShopStock() != null))
+			if (!byType.isEmpty() && (settings.getMode() != SearchMode.UNLIMITED || settings.getShopStock() != null
+				|| settings.isTradeableOnly()))
 			{
 				// Then, on the same task, so it never delays these results and a newer search cancels it: the plain
 				// Best in slot search the style tabs compare with. Ownership only breaks ties there, so it is
@@ -244,10 +248,11 @@ public class SearchRunner
 		}
 	}
 
-	/** A search's settings in plain Best in slot mode: No GE is ignored, and the antifire is bought. */
+	/** A search's settings in plain Best in slot mode: No GE and Tradeable only are ignored, and the antifire is bought. */
 	public static Options bestInSlot(Options config)
 	{
 		return Assumptions.capture(config, Map.of(Options.MODE_KEY, SearchMode.UNLIMITED, Options.NO_GE_KEY, false,
+			Options.TRADEABLE_ONLY_KEY, false,
 			"antifire", BoostAccess.antifire(SearchMode.UNLIMITED, Collections.emptySet(), SearchInputs.excluded(config))));
 	}
 
@@ -369,6 +374,7 @@ public class SearchRunner
 		books.removeAll(Unlocks.excluded(config.excludedSpellbooks()));
 		return Limits.builder()
 			.mode(config.mode())
+			.tradeableOnly(config.tradeableOnly() && config.mode() == SearchMode.UNLIMITED)
 			.budget(Math.max(0, Budget.parse(config.budget())))
 			.wildernessRiskLimited(config.wilderness() && config.limitWildernessRisk())
 			.maxExpensiveItems(Math.max(0, Math.min(11, config.maxExpensiveItems())))

@@ -15,6 +15,8 @@ public class Limits
 	long budget;
 	/** No GE: when set, a budget or best-in-slot search buys only what a shop stocks. */
 	ShopStock shopStock;
+	/** Tradeable only: a best-in-slot search without No GE leaves out gear that can't be bought. */
+	boolean tradeableOnly;
 	/** Limit all equipped expensive items for a Wilderness search, including owned gear. */
 	boolean wildernessRiskLimited;
 	@Builder.Default
