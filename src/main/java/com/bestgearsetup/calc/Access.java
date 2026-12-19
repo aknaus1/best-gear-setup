@@ -157,12 +157,11 @@ public class Access
 	private boolean purchasable(Gear item)
 	{
 		ShopStock shops = settings.getShopStock();
-		int base = item.getEarnedCosmeticOf() != 0 ? item.getEarnedCosmeticOf() : OwnershipRules.upgradeBase(item.getId());
-		if (OwnershipRules.requiresOwnership(item.getId()) || item.getEarnedCosmeticOf() != 0)
+		if (OwnershipRules.requiresOwnership(item.getId()) || item.isEarnedCosmetic())
 		{
-			// Earned gear is bought only as an upgrade of an earned item the player owns: an Avernic defender's hilt
-			// for a dragon defender, an ornament kit for the item it decorates. Every other part must have a price.
-			return base != 0 && shops == null && ownsItem(base) && ItemCosts.hasTradableComponents(item.getId())
+			// Earned gear is bought only as a reviewed upgrade of an earned item the player owns (an Avernic defender's
+			// hilt for a dragon defender), whose price counts just the parts to buy. Shops don't sell those parts.
+			return shops == null && OwnershipRules.upgradeBases(item.getId()).stream().anyMatch(this::ownsItem)
 				&& ItemCosts.isKnown(price(item));
 		}
 		return shops != null ? shops.stocks(item) : item.isTradeable() || ItemCosts.hasTradableComponents(item.getId());

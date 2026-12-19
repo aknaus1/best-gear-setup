@@ -69,6 +69,8 @@ public class SearchInputsTest
 		assertTrue(SearchInputs.gearIds(data).contains(WHIP));
 		assertFalse(SearchInputs.gearIds(data).contains(SHARK));
 		assertFalse(SearchInputs.gearIds(data).contains(ItemID.COINS));
+		// Owning a bonecrusher lets a search buy the bonecrusher necklace, so it changes the key like gear.
+		assertTrue(SearchInputs.gearIds(data).contains(13116));
 		assertTrue(SearchInputs.consumableIds(data).contains(ARROW));
 	}
 

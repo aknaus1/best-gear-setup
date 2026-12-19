@@ -117,9 +117,12 @@ public final class SearchInputs
 			&& values.equals(((SearchInputs) other).values);
 	}
 
+	/** Equipment ids with their variants, and the earned bases that let a search buy an upgrade. */
 	public static Set<Integer> gearIds(Game data)
 	{
-		return idsWithVariants(data, item -> true);
+		Set<Integer> ids = new HashSet<>(idsWithVariants(data, item -> true));
+		ids.addAll(OwnershipRules.upgradeBaseIds());
+		return Collections.unmodifiableSet(ids);
 	}
 
 	public static Set<Integer> consumableIds(Game data)

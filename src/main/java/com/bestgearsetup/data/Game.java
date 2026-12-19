@@ -230,11 +230,8 @@ public class Game
 					}
 					copy.setTradeable(tradeable.test(variant));
 					// RuneLite maps such a copy to its kit alone when the item it decorates is untradeable.
-					if (!copy.isTradeable() && (OwnershipRules.requiresOwnership(item.getId())
-						|| !item.isTradeable() && !ItemCosts.hasTradableComponents(item.getId())))
-					{
-						copy.setEarnedCosmeticOf(item.getId());
-					}
+					copy.setEarnedCosmetic(!copy.isTradeable() && (item.isEarnedCosmetic() || OwnershipRules.requiresOwnership(item.getId())
+						|| !item.isTradeable() && !ItemCosts.hasTradableComponents(item.getId())));
 					copy.setVariants(singletonList(variant));
 					addItem(slot, copy);
 				}

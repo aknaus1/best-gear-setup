@@ -27,7 +27,7 @@ public final class OwnershipRules
 		private final Map<Integer, Integer> states = new HashMap<>();
 		private final Set<Integer> equipmentFamilies = new HashSet<>();
 		private final Set<Integer> earned = new HashSet<>();
-		private final Map<Integer, Integer> bases = new HashMap<>();
+		private final Map<Integer, List<Integer>> bases = new HashMap<>();
 
 		Rules()
 		{
@@ -73,8 +73,9 @@ public final class OwnershipRules
 			}
 			for (JsonElement row : Names.rows("earned upgrade bases"))
 			{
-				JsonArray ids = row.getAsJsonArray();
-				bases.put(ids.get(0).getAsInt(), ids.get(1).getAsInt());
+				List<Integer> ids = new ArrayList<>();
+				row.getAsJsonArray().forEach(id -> ids.add(id.getAsInt()));
+				bases.put(ids.get(0), ids.subList(1, ids.size()));
 			}
 		}
 	}
@@ -134,12 +135,20 @@ public final class OwnershipRules
 	}
 
 	/**
-	 * The earned item an earned upgrade is made from with bought parts (the dragon defender for an Avernic defender),
-	 * or 0 if owning nothing short of the upgrade itself makes it obtainable.
+	 * The earned items, any one of which an earned upgrade is made from by buying the parts its price counts (a dragon
+	 * defender, trimmed or locked, for an Avernic defender's hilt); empty if only owning the upgrade itself will do.
 	 */
-	public static int upgradeBase(int id)
+	public static List<Integer> upgradeBases(int id)
 	{
-		return RULES.get().bases.getOrDefault(id, 0);
+		return RULES.get().bases.getOrDefault(id, Collections.emptyList());
+	}
+
+	/** Every earned upgrade base, which a search's ownership must track like gear. */
+	public static Set<Integer> upgradeBaseIds()
+	{
+		Set<Integer> ids = new HashSet<>();
+		RULES.get().bases.values().forEach(ids::addAll);
+		return ids;
 	}
 
 	/** Earned imbues cannot be acquired just by buying the tradable base in a budget search. */

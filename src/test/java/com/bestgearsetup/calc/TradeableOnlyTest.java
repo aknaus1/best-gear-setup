@@ -11,12 +11,14 @@ import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.ItemCosts;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Monsters;
+import com.bestgearsetup.data.OwnershipRules;
 import com.bestgearsetup.data.SampleShops;
 import com.bestgearsetup.data.ShopStock;
 import com.bestgearsetup.data.Slot;
 import com.bestgearsetup.data.WikiData;
 import com.google.gson.Gson;
 import java.util.Collections;
+import java.util.Map;
 import java.util.Set;
 import net.runelite.http.api.RuneLiteAPI;
 import org.junit.BeforeClass;
@@ -82,6 +84,18 @@ public class TradeableOnlyTest
 	}
 
 	@Test
+	public void upgradesCostOnlyThePartsToBuy()
+	{
+		assertEquals(Map.of(22477, 1L), ItemCosts.components(22322));
+		assertEquals(Map.of(29580, 1L), ItemCosts.components(29589));
+		assertEquals(Map.of(22988, 1L, 22111, 1L), ItemCosts.components(22986));
+		assertEquals(Map.of(20143, 1L), ItemCosts.components(19722));
+		for (int upgrade : new int[]{22322, 29589, 22986, 19722})
+			for (int base : OwnershipRules.upgradeBases(upgrade))
+				assertFalse(upgrade + " counts its base " + base, ItemCosts.components(upgrade).containsKey(base));
+	}
+
+	@Test
 	public void anOwnedEarnedBaseLetsTheUpgradeBeBought()
 	{
 		Gear avernic = data.findItem(22322);
@@ -98,6 +112,9 @@ public class TradeableOnlyTest
 			assertFalse(mode.name(), owner.available(ghommal));
 			assertFalse(mode.name(), access(mode, tradeableOnly, null, Collections.emptySet()).available(avernic));
 		}
+		// A trimmed or locked dragon defender reverts to the plain one.
+		for (int variant : new int[]{19722, 24143})
+			assertTrue(access(SearchMode.BUDGET, false, null, Set.of(variant)).available(avernic));
 		// Shops don't sell hilts: No GE still needs the defender itself.
 		assertFalse(access(SearchMode.BUDGET, false, SampleShops.get(), bases).available(avernic));
 	}
@@ -113,14 +130,17 @@ public class TradeableOnlyTest
 			.antifire(Antifire.SUPER).protectMagic(false).spellbooks(Collections.singleton("standard")).build();
 		Access tradeable = Optimizers.of(expanded, ctx, settings, id -> false, item -> 1_000L).getAccess();
 		assertFalse(tradeable.available(trimmed));
-		assertEquals(12954, trimmed.getEarnedCosmeticOf());
-		// Owning the dragon defender, the kit is all there is to buy.
+		// Owning the dragon defender, the kit is all there is to buy; other earned cosmetics still need owning.
 		Set<Integer> defender = Collections.singleton(12954);
-		assertTrue(Optimizers.of(expanded, ctx, settings, defender::contains, item -> 1_000L).getAccess().available(trimmed));
+		Access owner = Optimizers.of(expanded, ctx, settings, defender::contains, item -> 1_000L).getAccess();
+		assertTrue(owner.available(trimmed));
+		for (Gear item : expanded.allItems())
+			if (item.isEarnedCosmetic() && item.getId() != 19722)
+				assertFalse(item.getName(), owner.available(item));
 		for (Gear item : expanded.allItems())
 		{
 			Gear source = data.findItem(item.getId());
-			if (source == null && item.getEarnedCosmeticOf() != 0)
+			if (source == null && item.isEarnedCosmetic() && OwnershipRules.upgradeBases(item.getId()).isEmpty())
 				assertFalse(item.getName(), tradeable.available(item));
 		}
 		// Raid ornaments need a kit only the raid gives, though the staff itself is bought through its parts.
