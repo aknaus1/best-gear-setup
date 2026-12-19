@@ -157,7 +157,7 @@ public class Access
 	private boolean purchasable(Gear item)
 	{
 		ShopStock shops = settings.getShopStock();
-		return !OwnershipRules.requiresOwnership(item.getId()) && (shops != null ? shops.stocks(item)
+		return !OwnershipRules.requiresOwnership(item.getId()) && !item.isEarnedCosmetic() && (shops != null ? shops.stocks(item)
 			: item.isTradeable() || ItemCosts.hasTradableComponents(item.getId()));
 	}
 

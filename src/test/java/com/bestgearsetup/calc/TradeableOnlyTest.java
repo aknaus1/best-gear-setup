@@ -80,6 +80,30 @@ public class TradeableOnlyTest
 	}
 
 	@Test
+	public void cosmeticsOfEarnedGearStayEarned()
+	{
+		Game expanded = data.withMonsters(GSON, data.getMonsters());
+		expanded.addVariantItems(GSON, id -> "variant " + id, id -> false);
+		Gear trimmed = expanded.getItem(Slot.SHIELD, 19722);
+		assertNotNull("dragon defender (t)", trimmed);
+		Limits settings = Limits.builder().mode(SearchMode.UNLIMITED).tradeableOnly(true)
+			.antifire(Antifire.SUPER).protectMagic(false).spellbooks(Collections.singleton("standard")).build();
+		Access tradeable = Optimizers.of(expanded, ctx, settings, id -> false, item -> 1_000L).getAccess();
+		assertFalse(tradeable.available(trimmed));
+		for (Gear item : expanded.allItems())
+		{
+			Gear source = data.findItem(item.getId());
+			if (source == null && item.isEarnedCosmetic())
+				assertFalse(item.getName(), tradeable.available(item));
+		}
+		// Ornaments on gear bought through its parts stay buyable.
+		Gear holy = expanded.findItem(25731);
+		assertNotNull(holy);
+		assertFalse(holy.isEarnedCosmetic());
+		assertTrue(tradeable.available(holy));
+	}
+
+	@Test
 	public void searchesStillFindSetupsWithoutUntradeables()
 	{
 		Limits settings = Limits.builder().mode(SearchMode.UNLIMITED).tradeableOnly(true)
