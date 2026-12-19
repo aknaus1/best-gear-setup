@@ -9,6 +9,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Monster;
+import com.bestgearsetup.data.Monsters;
 import com.bestgearsetup.data.Slot;
 import com.bestgearsetup.data.Spell;
 import net.runelite.http.api.RuneLiteAPI;
@@ -102,6 +103,20 @@ public class CombatEdgeCasesTest
 		assertEquals(20, result.getMaximum());
 		assertNull(Bolts.calculate(l, ctx.withModifiers(CombatModifiers.builder().currentHitpoints(9).build()),
 			Mitigation.unmitigated(), 0.25, 0, 20));
+	}
+
+	@Test
+	public void rubyBoltsUseFixedCrabDamageWithoutGivingItFiniteHealth() throws Exception
+	{
+		Monsters data = Monsters.get(RuneLiteAPI.GSON);
+		Context crab = context(data.monster("gemstone crab"));
+		Outfit l = crossbow("ruby bolts (e)");
+		l.getWeapon().setAmmunition(java.util.List.of(l.get(Slot.AMMO).getId()));
+		assertEquals(0, crab.getTargetHitpoints());
+		assertEquals(60, Calc.calculate(l, crab).getMaxHit());
+		l.getWeapon().setName("zaryte crossbow");
+		assertEquals(66, Calc.calculate(l, crab).getMaxHit());
+		assertNull(Bolts.calculate(l, context(data.monster("lava beast")), Mitigation.unmitigated(), 1, 0, 20));
 	}
 
 	@Test

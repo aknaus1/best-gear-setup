@@ -336,6 +336,8 @@ public final class Scaling
 					base.getDefenceLevel(), scaled.getDefenceLevel());
 			case TOB:
 			case TOB_ENTRY:
+				if (base.getHitpoints() <= 0)
+					return null;
 				return String.format("ToB %sHP scaling: party %d (%s); HP %d -> %d.",
 					raid(base) == Raid.TOB_ENTRY ? "entry-mode " : "", s.getPartySize(),
 					raid(base) == Raid.TOB_ENTRY ? "1-5" : "below 3 counts as 3",

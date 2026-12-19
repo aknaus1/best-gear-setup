@@ -31,13 +31,15 @@ final class Bolts
 		double effectMiss;
 		boolean missBecomesAccurate = false;
 		int effectMax;
-		if (ammo.startsWith("ruby ") && ctx.getModifiers().playerHp(ctx.getLevels()) >= 10
-			&& ctx.getModifiers().targetHp(monster) > 0)
+		int hp = ctx.getModifiers().targetHp(monster);
+		if (ammo.startsWith("ruby ") && ctx.getModifiers().playerHp(ctx.getLevels()) >= 10)
 		{
+			// The Gemstone Crab has no killable health pool, but Blood Forfeit treats it as 300 HP.
+			int rubyHp = Mitigation.gemstoneCrab(monster) ? 300 : hp;
+			if (rubyHp <= 0)
+				return null;
 			chance = 0.06 * diary;
-			boolean infinite = Mitigation.gemstoneCrab(monster);
-			int cap = infinite ? zaryte ? 66 : 60 : zaryte ? 110 : 100;
-			int damage = Math.min(cap, ctx.getModifiers().targetHp(monster) * (zaryte ? 22 : 20) / 100);
+			int damage = Math.min(500, rubyHp) * (zaryte ? 22 : 20) / 100;
 			// Corp's reduction precedes ruby replacement, so ruby effect damage bypasses it.
 			Mitigation.Rule rubyRule = Mitigation.corp(monster) ? Mitigation.unmitigated() : rule;
 			effectHit = rubyRule.mean(Math.max(1, damage));
@@ -100,9 +102,9 @@ final class Bolts
 			+ (effectMiss >= 0 ? (1 - accuracy) * chance * effectMiss : 0);
 		double accurate = missBecomesAccurate ? accuracy + (1 - accuracy) * chance : accuracy;
 		return new Result(average, Math.max(normalMax, effectMax), accurate,
-			String.format(java.util.Locale.ROOT, "%s: %s proc; target HP %d", ammo,
+			String.format(java.util.Locale.ROOT, "%s: %s proc%s", ammo,
 				guaranteed ? "guaranteed on hit" : String.format(java.util.Locale.ROOT, "%.1f%%", chance * 100),
-				ctx.getModifiers().targetHp(monster)));
+				hp > 0 ? "; target HP " + hp : ""));
 	}
 
 	@Value

@@ -626,13 +626,20 @@ class ResultView extends JPanel
 		line(box, "Accuracy: " + fmt(d.getAccuracy() * 100, 1) + "%");
 		line(box, (area ? "Avg attack: " : "Avg hit: ") + fmt(d.getAverageHit(), 2));
 		line(box, "Speed: " + fmt(d.getExpectedSpeedTicks() * 0.6, 2) + "s");
-		line(box, "TTK: ~" + fmt(ttk, ttk < 9.95 ? 1 : 0) + "s", null, "Enemy hitpoints / DPS, ignoring overkill");
+		int hp = results.getMonster().getHitpoints();
+		if (hp > 0)
+			line(box, "TTK: ~" + fmt(ttk, ttk < 9.95 ? 1 : 0) + "s", null, "Enemy hitpoints / DPS, ignoring overkill");
 		if (area)
 		{
 			line(box, "Primary DPS: " + fmt(d.getPrimaryDps(), 2));
 			line(box, "Enemies hit: " + d.getTargetsHit());
 		}
-		double kph = results.getMonster().getHitpoints() > 0 ? d.getDps() * 3600 / results.getMonster().getHitpoints() : 0;
+		if (hp <= 0)
+		{
+			line(box, "No fixed HP", null, "Kill time and per-kill estimates are unavailable");
+			return box;
+		}
+		double kph = d.getDps() * 3600 / hp;
 		line(box, "Est. KPH: " + fmt(kph, 1), null, "DPS / enemy HP; continuous combat, no downtime");
 		if (runes != null && !runes.getAttack().isEmpty())
 		{

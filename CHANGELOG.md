@@ -7,6 +7,9 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Find Gemstone Crab, Lava beast and Entry Mode Verzik's Nylocas Matomenos even without fixed HP. Show DPS without kill estimates and use the crab's ruby bolt damage.
+- Refresh Wiki monsters and status immunities, including Skeletal Horror and the new Animated Sword variants.
+
 ## 1.1.7 (in progress)
 
 - Include Zorya's flow in special attack searches, with three faster shots when the opener lands.

@@ -13,6 +13,7 @@ public class Monster implements Cloneable
 	private int id;
 	private String name;
 	private int combatLevel;
+	/** Zero when the Wiki gives no fixed HP. Use sustained DPS and omit per-kill estimates. */
 	private int hitpoints;
 	private int attackLevel;
 	private int strengthLevel;

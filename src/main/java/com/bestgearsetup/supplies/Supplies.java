@@ -75,11 +75,12 @@ public final class Supplies
 		return oneRun(monster) ? 1 : setting;
 	}
 
-	/** Seconds one kill takes: the target's hitpoints over the setup's DPS; infinite when it deals no damage. */
+	/** Seconds one kill takes: the target's hitpoints over the setup's DPS; infinite without fixed HP or damage. */
 	public static double killSeconds(Setup setup, SearchResults results)
 	{
 		double dps = setup.getDps() == null ? 0 : setup.getDps().getPrimaryDps();
-		return dps > 0 ? results.getStartingHitpoints() / dps : Double.POSITIVE_INFINITY;
+		int hp = results.getStartingHitpoints();
+		return dps > 0 && hp > 0 ? hp / dps : Double.POSITIVE_INFINITY;
 	}
 
 	/**

@@ -323,6 +323,22 @@ public class ResultViewTest
 	}
 
 	@Test
+	public void noFixedHealthShowsDamageWithoutKillEstimates() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() ->
+		{
+			JPanel box = view(0).statsBox(dps(8), null, null, false, true);
+			assertNotNull(label(box, "DPS:"));
+			assertNotNull(label(box, "No fixed HP"));
+			assertNull(label(box, "TTK:"));
+			assertNull(label(box, "KPH:"));
+			assertNull(named(box, "runesPerKill"));
+			view(0).addTripLines(box, setup(null, "whip", 8, Collections.emptySet()), 5, Collections.emptyList());
+			assertNull(named(box, "tripCombatTime"));
+		});
+	}
+
+	@Test
 	public void ttkKeepsADecimalOnlyBelowTenSeconds() throws Exception
 	{
 		SwingUtilities.invokeAndWait(() ->
