@@ -67,6 +67,14 @@ public class TradeableOnlyTest
 		assertTrue(tradeable.available(trident));
 		assertFalse(tradeable.available(fireCape));
 		assertEquals("it can't be bought (Tradeable only)", tradeable.unusableReason(fireCape));
+		// Made from an untradeable dragon defender, not just the tradeable hilt.
+		for (int defender : new int[]{22322, 27550, 27552})
+		{
+			Gear item = data.getItem(Slot.SHIELD, defender);
+			assertNotNull(item);
+			assertFalse(item.getName(), tradeable.available(item));
+			assertFalse(item.getName(), access(SearchMode.BUDGET, false, null, Collections.emptySet()).available(item));
+		}
 		// Best in slot ignores ownership, so an owned untradeable is left out too.
 		assertFalse(access(SearchMode.UNLIMITED, true, null, Collections.singleton(6570)).available(fireCape));
 	}

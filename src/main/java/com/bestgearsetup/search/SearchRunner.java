@@ -94,9 +94,7 @@ public class SearchRunner
 					prayers.put(cls, p);
 				}
 			}
-			// Tradeable only buys every boost but the hearts, owned or not, as it does gear.
-			Predicate<Potion> boosts = (settings.isTradeableOnly() ? BoostAccess.allowed(SearchMode.BUDGET, Collections.emptySet())
-				: BoostAccess.allowed(settings.getMode(), owned))
+			Predicate<Potion> boosts = BoostAccess.allowed(settings.getMode(), owned)
 				.and(p -> !settings.getExcluded().contains(p.getId()));
 			int[] boosted = boostBases(levels);
 			for (int i = 0; i < boosted.length; i++)
