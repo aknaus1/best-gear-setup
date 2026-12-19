@@ -588,7 +588,7 @@ Offensive prayers are checked against RuneLite's actual prayer list. Piety keeps
 ### Bundled data
 
 The plugin has its own DPS calculator (using OSRS Wiki formulas) and optimiser. By default it reads two
-bundled snapshots: 3,167 monster variants (`tools/wiki_monsters.py`) and about 1,900 pieces of equipment
+bundled snapshots: 3,197 monster variants (`tools/wiki_monsters.py`) and about 1,900 pieces of equipment
 along with the spell, prayer and potion tables (`tools/wiki_equipment.py`). Copies with identical stats
 (charges, ornament kits, locked, poisoned, degraded and NMZ versions, recolours) are merged into one entry,
 and owning any of them counts. Separate items that are still equal in everything the search scores (the

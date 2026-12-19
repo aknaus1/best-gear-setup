@@ -12,6 +12,29 @@ def row(**fields):
     return {**base, **fields}
 
 
+class MonsterHealthTest(unittest.TestCase):
+    def test_unfixed_hp_keeps_defensive_stats_and_variant(self):
+        for page, npc, version in (("Gemstone Crab", "14779", None), ("Lava beast", "7817", None),
+                                   ("Nylocas Matomenos", "10845", "Entry Mode Verzik")):
+            source = row(page_name=page, id=[npc], version_anchor=version, magic_level=1)
+            del source["hitpoints"]
+            record, = wiki_monsters.records(source, set())
+            self.assertEqual(page.lower() + (" (entry mode verzik)" if version else ""), record["name"])
+            self.assertEqual([int(npc)], record["ids"])
+            self.assertEqual(0, record["level_hp"])
+            self.assertEqual(50, record["level_defence"])
+            self.assertEqual(1, record["level_magic"])
+
+    def test_only_usable_targets_pass_without_numeric_hp(self):
+        source = row(hitpoints="Varies", magic_level=1)
+        self.assertEqual(0, wiki_monsters.records(source, set())[0]["level_hp"])
+        for fields in (dict(id=[]), dict(defence_level=None), dict(magic_level="?"),
+                       dict(version_anchor="Challenge Mode")):
+            self.assertEqual([], wiki_monsters.records({**source, **fields}, set()))
+        self.assertEqual([], wiki_monsters.records(row(attack_level=None, defence_level=None), set()))
+        self.assertEqual(100, wiki_monsters.records(row(), set())[0]["level_hp"])
+
+
 class PoisonsTest(unittest.TestCase):
     def test_venom_link_is_venom(self):
         self.assertEqual("venom", wiki_monsters.poisons("Yes ([[venom]])"))

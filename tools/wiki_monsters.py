@@ -54,7 +54,7 @@ FRACTURED_ARCHIVE_BOSSES = {"archive guardian", "ezekiel", "bork", "the smorks",
                             "dagon'hai monk", "dreadnoth the jellied", "xarth", "ocellus"}
 FRACTURED_ARCHIVE = FRACTURED_ARCHIVE_BOSSES | {"jelly (dreadnoth)", "undead binder", "corpse (xarth)", "void rift",
                                                 "void augmenter", "void siphon", "animated sword",
-                                                "inert guardian (wall)"}
+                                                "inert guardian", "inert guardian (wall)"}
 # Attacks an infobox leaves out, from the encounter's strategy page: {(page, version): {style: (max hit, weighting)}}.
 # The Archive Guardian's infobox gives only crush 25. Flying, it mostly throws ranged rocks (up to 50+) at the tank,
 # slams whoever steps under it with melee and, enraged, fires a magic hyper beam (99+); grounded, its landing slam hits
@@ -237,7 +237,7 @@ STAT_FIELDS = ["attack_level", "strength_level", "defence_level", "ranged_level"
 
 
 def stub(row):
-    """A page with hitpoints but no combat levels and no defence bonuses (a new monster's unfinished infobox):
+    """A page with no combat levels and no defence bonuses (a new monster's unfinished infobox):
     zero Defence would make every setup look equally accurate, so the variant waits for its stats."""
     return all(row.get(f) in (None, "", []) for f in STAT_FIELDS)
 
@@ -245,7 +245,13 @@ def stub(row):
 def records(row, bosses):
     ids = [int(i) for i in as_list(row.get("id")) if str(i).isdigit()]
     version = row.get("version_anchor")
-    if not ids or number(row.get("hitpoints"), None) is None or version and "challenge mode" in version.lower() or stub(row):
+    # The numeric bucket omits HP for infinite (Gemstone Crab), variable (Entry Verzik's Nylocas)
+    # and lower-bound (Lava beast) values. Keep targets with known defensive levels for sustained DPS.
+    # build() writes zero for missing HP so the calculator skips per-kill estimates.
+    if number(row.get("hitpoints"), None) is None and any(
+            number(row.get(field), None) is None for field in ("defence_level", "magic_level")):
+        return []
+    if not ids or version and "challenge mode" in version.lower() or stub(row):
         # Challenge Mode variants come from the CoX scaling option applied to the normal stats.
         return []
     if row.get("name") in OWN_PAGE_NAMES:
