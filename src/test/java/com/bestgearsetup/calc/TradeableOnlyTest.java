@@ -68,8 +68,9 @@ public class TradeableOnlyTest
 		assertFalse(tradeable.available(fireCape));
 		assertEquals("it can't be bought (Tradeable only)", tradeable.unusableReason(fireCape));
 		// Avernic defenders need a dragon defender, not just the hilt; the bonecrusher necklace a diary reward; the
-		// charged ring an earned imbue; (bh) gear a Bounty Hunter scroll.
-		for (int earned : new int[]{22322, 27550, 27552, 22986, 20657, 27853, 27857, 27859, 27861})
+		// charged ring an earned imbue; (bh) gear Bounty Hunter points; emberlight an Arclight; a magma helm a
+		// Zulrah mutagen; a black dragon hunter crossbow a boss head; Gauntlet crystal armour Gauntlet materials.
+		for (int earned : new int[]{22322, 27550, 27552, 22986, 20657, 27853, 27857, 27859, 27861, 29589, 13197, 25918, 23890})
 		{
 			Gear item = data.findItem(earned);
 			assertNotNull(item);
@@ -97,11 +98,11 @@ public class TradeableOnlyTest
 			if (source == null && item.isEarnedCosmetic())
 				assertFalse(item.getName(), tradeable.available(item));
 		}
-		// Ornaments on gear bought through its parts stay buyable.
+		// Raid ornaments need a kit only the raid gives, though the staff itself is bought through its parts.
 		Gear holy = expanded.findItem(25731);
 		assertNotNull(holy);
-		assertFalse(holy.isEarnedCosmetic());
-		assertTrue(tradeable.available(holy));
+		assertFalse(tradeable.available(holy));
+		assertTrue(tradeable.available(expanded.findItem(22323)));
 	}
 
 	@Test

@@ -17,6 +17,8 @@ public final class OwnershipRules
 	private static final Names.NameList CHARGE_STATES = Names.list("ownership charge states");
 	/** Earned imbues and upgrades, which buying the tradable base doesn't give. */
 	private static final Names.NameList EARNED = Names.list("earned upgrades");
+	/** Exact ids of earned versions whose base is bought, such as raid ornaments. */
+	private static final Names.NameList EARNED_IDS = Names.list("earned item ids");
 	private static final Supplier<Rules> RULES = Suppliers.memoize(Rules::new);
 
 	/** Built once from the bundled catalogue, on first use rather than at class load, so it can use the client's Gson. */
@@ -128,6 +130,6 @@ public final class OwnershipRules
 	/** Earned imbues cannot be acquired just by buying the tradable base in a budget search. */
 	public static boolean requiresOwnership(int id)
 	{
-		return DiaryRewards.isReward(id) || RULES.get().earned.contains(id);
+		return DiaryRewards.isReward(id) || RULES.get().earned.contains(id) || EARNED_IDS.matches(String.valueOf(id));
 	}
 }

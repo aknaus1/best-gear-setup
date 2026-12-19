@@ -10,7 +10,7 @@ the Plugin Hub.
 ## 1.1.7 (in progress)
 
 - Add a Tradeable only box under Best in slot that leaves out gear you can't buy, such as quest and minigame rewards. Gear bought through tradeable parts stays.
-- Owned + budget no longer buys an Avernic defender for its hilt alone, or ornamented earned gear such as a dragon defender (t) for its kit alone. Ring of suffering (ri), the bonecrusher necklace and (bh) gear need owning too.
+- Owned + budget no longer buys an Avernic defender for its hilt alone, or ornamented earned gear such as a dragon defender (t) for its kit alone. Ring of suffering (ri), the bonecrusher necklace, (bh) gear, emberlight, mutagen helms, coloured dragon hunter crossbows, Gauntlet crystal armour and raid and Bounty Hunter ornaments need owning too.
 
 - Find Gemstone Crab, Lava beast and Entry Mode Verzik's Nylocas Matomenos even without fixed HP. Show DPS without kill estimates and use the crab's ruby bolt damage.
 - Refresh Wiki monsters and status immunities, including Skeletal Horror and the new Animated Sword variants.
