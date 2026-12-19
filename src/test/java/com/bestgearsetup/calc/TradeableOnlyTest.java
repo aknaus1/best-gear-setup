@@ -87,10 +87,9 @@ public class TradeableOnlyTest
 	public void upgradesCostOnlyThePartsToBuy()
 	{
 		assertEquals(Map.of(22477, 1L), ItemCosts.components(22322));
-		assertEquals(Map.of(29580, 1L), ItemCosts.components(29589));
 		assertEquals(Map.of(22988, 1L, 22111, 1L), ItemCosts.components(22986));
 		assertEquals(Map.of(20143, 1L), ItemCosts.components(19722));
-		for (int upgrade : new int[]{22322, 29589, 22986, 19722})
+		for (int upgrade : new int[]{22322, 22986, 19722})
 			for (int base : OwnershipRules.upgradeBases(upgrade))
 				assertFalse(upgrade + " counts its base " + base, ItemCosts.components(upgrade).containsKey(base));
 	}
@@ -107,13 +106,14 @@ public class TradeableOnlyTest
 			boolean tradeableOnly = mode == SearchMode.UNLIMITED;
 			Access owner = access(mode, tradeableOnly, null, bases);
 			assertTrue(mode + ": hilt on an owned dragon defender", owner.available(avernic));
-			assertTrue(mode + ": synapse on an owned arclight", owner.available(emberlight));
+			// An Arclight also needs untradeable ancient shards to infuse, so emberlight still needs owning.
+			assertFalse(mode + ": emberlight", owner.available(emberlight));
 			// Ghommal's defenders also need Combat Achievements: owning the dragon defender isn't enough.
 			assertFalse(mode.name(), owner.available(ghommal));
 			assertFalse(mode.name(), access(mode, tradeableOnly, null, Collections.emptySet()).available(avernic));
 		}
 		// A trimmed or locked dragon defender reverts to the plain one.
-		for (int variant : new int[]{19722, 24143})
+		for (int variant : new int[]{19722, 24143, 27008})
 			assertTrue(access(SearchMode.BUDGET, false, null, Set.of(variant)).available(avernic));
 		// Shops don't sell hilts: No GE still needs the defender itself.
 		assertFalse(access(SearchMode.BUDGET, false, SampleShops.get(), bases).available(avernic));

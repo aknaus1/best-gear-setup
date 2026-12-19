@@ -9,7 +9,7 @@ the Plugin Hub.
 
 ## 1.1.7 (in progress)
 
-- Tradeable only keeps untradeables you own. Owning an earned base lets a search buy its upgrade: an Avernic defender's hilt for your dragon defender, a synapse for your Arclight, the other parts for your bonecrusher, the kit for your dragon defender (t). Owning a trimmed or locked dragon defender counts.
+- Tradeable only keeps untradeables you own. Owning an earned base lets a search buy its upgrade: an Avernic defender's hilt for your dragon defender, the other parts for your bonecrusher, the kit for your dragon defender (t). Owning a trimmed or locked dragon defender counts.
 
 - Add a Tradeable only box under Best in slot that leaves out gear you can't buy, such as quest and minigame rewards. Gear bought through tradeable parts stays.
 - Owned + budget no longer buys an Avernic defender for its hilt alone, or ornamented earned gear such as a dragon defender (t) for its kit alone. Ring of suffering (ri), the bonecrusher necklace, (bh) gear, emberlight, mutagen helms, coloured dragon hunter crossbows, Gauntlet crystal armour and raid and Bounty Hunter ornaments need owning too.
