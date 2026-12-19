@@ -27,6 +27,7 @@ public final class OwnershipRules
 		private final Map<Integer, Integer> states = new HashMap<>();
 		private final Set<Integer> equipmentFamilies = new HashSet<>();
 		private final Set<Integer> earned = new HashSet<>();
+		private final Map<Integer, Integer> bases = new HashMap<>();
 
 		Rules()
 		{
@@ -69,6 +70,11 @@ public final class OwnershipRules
 				{
 					states.put(id.getAsInt(), base);
 				}
+			}
+			for (JsonElement row : Names.rows("earned upgrade bases"))
+			{
+				JsonArray ids = row.getAsJsonArray();
+				bases.put(ids.get(0).getAsInt(), ids.get(1).getAsInt());
 			}
 		}
 	}
@@ -125,6 +131,15 @@ public final class OwnershipRules
 		}
 		int base = ItemVariationMapping.map(id);
 		return RULES.get().equipmentFamilies.contains(base) ? id : base;
+	}
+
+	/**
+	 * The earned item an earned upgrade is made from with bought parts (the dragon defender for an Avernic defender),
+	 * or 0 if owning nothing short of the upgrade itself makes it obtainable.
+	 */
+	public static int upgradeBase(int id)
+	{
+		return RULES.get().bases.getOrDefault(id, 0);
 	}
 
 	/** Earned imbues cannot be acquired just by buying the tradable base in a budget search. */

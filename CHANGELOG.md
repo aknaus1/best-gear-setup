@@ -7,6 +7,8 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Tradeable only keeps untradeables you own. Owning an earned base lets a search buy its upgrade: an Avernic defender's hilt for your dragon defender, a synapse for your Arclight, an ornament kit for the item it decorates.
+
 ## 1.1.7 (in progress)
 
 - Add a Tradeable only box under Best in slot that leaves out gear you can't buy, such as quest and minigame rewards. Gear bought through tradeable parts stays.

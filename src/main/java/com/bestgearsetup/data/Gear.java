@@ -39,8 +39,11 @@ public class Gear implements Cloneable
 	@lombok.Setter(lombok.AccessLevel.NONE)
 	private transient String familyName;
 	private transient Boolean dmmEquipment;
-	/** A cosmetic copy of earned gear (dragon defender (t), ornamented Void): its ornament kit alone doesn't buy it. */
-	private transient boolean earnedCosmetic;
+	/**
+	 * For a cosmetic copy of earned gear (dragon defender (t), ornamented Void), the id of the item it decorates, else 0:
+	 * its ornament kit buys it only for a player who owns that item.
+	 */
+	private transient int earnedCosmeticOf;
 
 	private int stabBonus;
 	private int slashBonus;

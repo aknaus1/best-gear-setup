@@ -66,7 +66,7 @@ public class TradeableOnlyTest
 		assertTrue(tradeable.available(whip));
 		assertTrue(tradeable.available(trident));
 		assertFalse(tradeable.available(fireCape));
-		assertEquals("it can't be bought (Tradeable only)", tradeable.unusableReason(fireCape));
+		assertEquals("you don't own it and it can't be bought (Tradeable only)", tradeable.unusableReason(fireCape));
 		// Avernic defenders need a dragon defender, not just the hilt; the bonecrusher necklace a diary reward; the
 		// charged ring an earned imbue; (bh) gear Bounty Hunter points; emberlight an Arclight; a magma helm a
 		// Zulrah mutagen; a black dragon hunter crossbow a boss head; Gauntlet crystal armour Gauntlet materials.
@@ -77,8 +77,29 @@ public class TradeableOnlyTest
 			assertFalse(item.getName(), tradeable.available(item));
 			assertFalse(item.getName(), access(SearchMode.BUDGET, false, null, Collections.emptySet()).available(item));
 		}
-		// Best in slot ignores ownership, so an owned untradeable is left out too.
-		assertFalse(access(SearchMode.UNLIMITED, true, null, Collections.singleton(6570)).available(fireCape));
+		// Untradeables the player owns stay.
+		assertTrue(access(SearchMode.UNLIMITED, true, null, Collections.singleton(6570)).available(fireCape));
+	}
+
+	@Test
+	public void anOwnedEarnedBaseLetsTheUpgradeBeBought()
+	{
+		Gear avernic = data.findItem(22322);
+		Gear ghommal = data.findItem(27552);
+		Gear emberlight = data.findItem(29589);
+		Set<Integer> bases = Set.of(12954, 19675);
+		for (SearchMode mode : new SearchMode[]{SearchMode.UNLIMITED, SearchMode.BUDGET})
+		{
+			boolean tradeableOnly = mode == SearchMode.UNLIMITED;
+			Access owner = access(mode, tradeableOnly, null, bases);
+			assertTrue(mode + ": hilt on an owned dragon defender", owner.available(avernic));
+			assertTrue(mode + ": synapse on an owned arclight", owner.available(emberlight));
+			// Ghommal's defenders also need Combat Achievements: owning the dragon defender isn't enough.
+			assertFalse(mode.name(), owner.available(ghommal));
+			assertFalse(mode.name(), access(mode, tradeableOnly, null, Collections.emptySet()).available(avernic));
+		}
+		// Shops don't sell hilts: No GE still needs the defender itself.
+		assertFalse(access(SearchMode.BUDGET, false, SampleShops.get(), bases).available(avernic));
 	}
 
 	@Test
@@ -92,10 +113,14 @@ public class TradeableOnlyTest
 			.antifire(Antifire.SUPER).protectMagic(false).spellbooks(Collections.singleton("standard")).build();
 		Access tradeable = Optimizers.of(expanded, ctx, settings, id -> false, item -> 1_000L).getAccess();
 		assertFalse(tradeable.available(trimmed));
+		assertEquals(12954, trimmed.getEarnedCosmeticOf());
+		// Owning the dragon defender, the kit is all there is to buy.
+		Set<Integer> defender = Collections.singleton(12954);
+		assertTrue(Optimizers.of(expanded, ctx, settings, defender::contains, item -> 1_000L).getAccess().available(trimmed));
 		for (Gear item : expanded.allItems())
 		{
 			Gear source = data.findItem(item.getId());
-			if (source == null && item.isEarnedCosmetic())
+			if (source == null && item.getEarnedCosmeticOf() != 0)
 				assertFalse(item.getName(), tradeable.available(item));
 		}
 		// Raid ornaments need a kit only the raid gives, though the staff itself is bought through its parts.

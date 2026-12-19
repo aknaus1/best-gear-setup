@@ -113,7 +113,7 @@ public class Access
 		if (settings.getMode() == SearchMode.UNLIMITED)
 		{
 			return settings.getShopStock() != null ? settings.getShopStock().stocks(item)
-				: !settings.isTradeableOnly() || buyable(item);
+				: !settings.isTradeableOnly() || owns(item) || buyable(item);
 		}
 		if (owns(item) && ammoShortfall(item) == 0)
 		{
@@ -157,8 +157,21 @@ public class Access
 	private boolean purchasable(Gear item)
 	{
 		ShopStock shops = settings.getShopStock();
-		return !OwnershipRules.requiresOwnership(item.getId()) && !item.isEarnedCosmetic() && (shops != null ? shops.stocks(item)
-			: item.isTradeable() || ItemCosts.hasTradableComponents(item.getId()));
+		int base = item.getEarnedCosmeticOf() != 0 ? item.getEarnedCosmeticOf() : OwnershipRules.upgradeBase(item.getId());
+		if (OwnershipRules.requiresOwnership(item.getId()) || item.getEarnedCosmeticOf() != 0)
+		{
+			// Earned gear is bought only as an upgrade of an earned item the player owns: an Avernic defender's hilt
+			// for a dragon defender, an ornament kit for the item it decorates. Every other part must have a price.
+			return base != 0 && shops == null && ownsItem(base) && ItemCosts.hasTradableComponents(item.getId())
+				&& ItemCosts.isKnown(price(item));
+		}
+		return shops != null ? shops.stocks(item) : item.isTradeable() || ItemCosts.hasTradableComponents(item.getId());
+	}
+
+	private boolean ownsItem(int id)
+	{
+		Gear base = data.findItem(id);
+		return base != null ? owns(base) : owned.test(id);
 	}
 
 
@@ -185,7 +198,7 @@ public class Access
 		}
 		if (settings.getMode() == SearchMode.UNLIMITED)
 		{
-			return "it can't be bought (Tradeable only)";
+			return "you don't own it and it can't be bought (Tradeable only)";
 		}
 		if (DiaryRewards.isReward(item.getId()))
 		{
