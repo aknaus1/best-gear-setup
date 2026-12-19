@@ -364,7 +364,7 @@ public class Sidebar extends PluginPanel
 		tradeableBox.setName("tradeableOnly");
 		tradeableBox.setFocusable(false);
 		tradeableBox.setAlignmentX(LEFT_ALIGNMENT);
-		tradeableBox.setToolTipText("Skip gear you can't buy, like quest rewards");
+		tradeableBox.setToolTipText("Only gear you own or can buy");
 		tradeableBox.addActionListener(e -> save(Options.TRADEABLE_ONLY_KEY, tradeableBox.isSelected()));
 		settings.add(tradeableBox);
 

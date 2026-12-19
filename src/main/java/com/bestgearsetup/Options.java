@@ -204,9 +204,9 @@ public interface Options extends Config
 		return value("noGe", false);
 	}
 
-	/** Tradeable only: Best in slot leaves out gear that can't be bought. Edited by its own sidebar control under the mode. */
+	/** Tradeable only: Best in slot leaves out gear the player can't buy or doesn't own. Edited by its own sidebar control under the mode. */
 	@ConfigItem(keyName = TRADEABLE_ONLY_KEY, name = "Tradeable only",
-		description = "Best in slot uses only gear you can buy", hidden = true)
+		description = "Uses only gear you own or can buy", hidden = true)
 	default boolean tradeableOnly()
 	{
 		return value("tradeableOnly", false);
