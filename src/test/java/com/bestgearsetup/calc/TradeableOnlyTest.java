@@ -1,0 +1,100 @@
+package com.bestgearsetup.calc;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import com.bestgearsetup.data.Combat;
+import com.bestgearsetup.data.Game;
+import com.bestgearsetup.data.Gear;
+import com.bestgearsetup.data.ItemCosts;
+import com.bestgearsetup.data.Monster;
+import com.bestgearsetup.data.Monsters;
+import com.bestgearsetup.data.SampleShops;
+import com.bestgearsetup.data.ShopStock;
+import com.bestgearsetup.data.Slot;
+import com.bestgearsetup.data.WikiData;
+import com.google.gson.Gson;
+import java.util.Collections;
+import java.util.Set;
+import net.runelite.http.api.RuneLiteAPI;
+import org.junit.BeforeClass;
+import org.junit.Test;
+
+/** Tradeable only: Best in slot leaves out earned untradeables but keeps gear bought through tradable parts. */
+public class TradeableOnlyTest
+{
+	private static final Gson GSON = RuneLiteAPI.GSON;
+	private static Game data;
+	private static Context ctx;
+	private static Gear whip;
+	private static Gear fireCape;
+	private static Gear trident;
+
+	@BeforeClass
+	public static void load() throws Exception
+	{
+		data = WikiData.get(GSON).gameData(GSON);
+		Monster target = Monsters.get(GSON).monster(data.searchMonsterGroups("vorkath", 1, true).get(0).getPrimary().getName());
+		ctx = TestFactories.combatContext(target, Levels.maxed(), false, true, TestData.piety());
+		whip = data.getItem(Slot.WEAPON, 4151);
+		fireCape = data.getItem(Slot.CAPE, 6570);
+		trident = data.getItem(Slot.WEAPON, 11907);
+		assertNotNull(whip);
+		assertNotNull(fireCape);
+		assertNotNull(trident);
+		assertFalse(fireCape.isTradeable());
+		assertFalse(trident.isTradeable());
+		assertTrue("Charged trident is bought through its parts", ItemCosts.hasTradableComponents(trident.getId()));
+	}
+
+	private static Access access(SearchMode mode, boolean tradeableOnly, ShopStock shops, Set<Integer> owned)
+	{
+		Limits settings = Limits.builder().mode(mode).budget(Long.MAX_VALUE).tradeableOnly(tradeableOnly).shopStock(shops)
+			.antifire(Antifire.SUPER).protectMagic(false).spellbooks(Collections.singleton("standard")).build();
+		return Optimizers.of(data, ctx, settings, owned::contains, item -> 1_000L).getAccess();
+	}
+
+	@Test
+	public void bestInSlotKeepsOnlyGearThatCanBeBought()
+	{
+		Access plain = access(SearchMode.UNLIMITED, false, null, Collections.emptySet());
+		assertTrue(plain.available(fireCape));
+
+		Access tradeable = access(SearchMode.UNLIMITED, true, null, Collections.emptySet());
+		assertTrue(tradeable.available(whip));
+		assertTrue(tradeable.available(trident));
+		assertFalse(tradeable.available(fireCape));
+		assertEquals("it can't be bought (Tradeable only)", tradeable.unusableReason(fireCape));
+		// Best in slot ignores ownership, so an owned untradeable is left out too.
+		assertFalse(access(SearchMode.UNLIMITED, true, null, Collections.singleton(6570)).available(fireCape));
+	}
+
+	@Test
+	public void searchesStillFindSetupsWithoutUntradeables()
+	{
+		Limits settings = Limits.builder().mode(SearchMode.UNLIMITED).tradeableOnly(true)
+			.antifire(Antifire.SUPER).protectMagic(false).spellbooks(Collections.singleton("standard")).build();
+		Optimizer optimizer = Optimizers.of(data, ctx, settings, id -> false, item -> 1_000L);
+		for (Combat cls : Combat.values())
+		{
+			for (Setup r : optimizer.optimize(cls, () -> false, done -> { }))
+			{
+				for (Slot slot : Slot.values())
+				{
+					Gear item = r.getLoadout().get(slot);
+					assertTrue(cls + ": " + (item == null ? "" : item.getName()), item == null || optimizer.getAccess().available(item));
+				}
+			}
+		}
+	}
+
+	@Test
+	public void noGeTakesOverInBestInSlot()
+	{
+		Access shops = access(SearchMode.UNLIMITED, true, SampleShops.get(), Collections.emptySet());
+		assertFalse(shops.available(whip));
+		assertNull(shops.unusableReason(data.getItem(Slot.BODY, 8839)));
+	}
+}

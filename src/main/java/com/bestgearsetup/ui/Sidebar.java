@@ -63,6 +63,7 @@ public class Sidebar extends PluginPanel
 	final JComboBox<SearchMode> modeBox = new JComboBox<>(SearchMode.values());
 	final JTextField budgetField = new JTextField();
 	final JCheckBox noGeBox = new JCheckBox("No GE (shop items only)");
+	final JCheckBox tradeableBox = new JCheckBox("Tradeable only");
 	final JButton useGpButton = new JButton("Use my GP");
 	final JPanel budgetRow = darkPanel(new BorderLayout(4, 0));
 	private final CardLayout views = new CardLayout();
@@ -351,8 +352,21 @@ public class Sidebar extends PluginPanel
 		noGeBox.setFocusable(false);
 		noGeBox.setAlignmentX(LEFT_ALIGNMENT);
 		noGeBox.setToolTipText("Buy only what shops sell you, at your price");
-		noGeBox.addActionListener(e -> save(Options.NO_GE_KEY, noGeBox.isSelected()));
+		noGeBox.addActionListener(e ->
+		{
+			updateNoGe();
+			save(Options.NO_GE_KEY, noGeBox.isSelected());
+		});
 		settings.add(noGeBox);
+
+		// Best in slot only: the other modes already buy only tradeables, keeping owned untradeables.
+		smallCheckBox(tradeableBox);
+		tradeableBox.setName("tradeableOnly");
+		tradeableBox.setFocusable(false);
+		tradeableBox.setAlignmentX(LEFT_ALIGNMENT);
+		tradeableBox.setToolTipText("Skip gear you can't buy, like quest rewards");
+		tradeableBox.addActionListener(e -> save(Options.TRADEABLE_ONLY_KEY, tradeableBox.isSelected()));
+		settings.add(tradeableBox);
 
 		budgetRow.setBorder(new EmptyBorder(4, 0, 0, 0));
 		budgetRow.setAlignmentX(LEFT_ALIGNMENT);
@@ -1309,6 +1323,7 @@ public class Sidebar extends PluginPanel
 			showPhases(selected);
 			budgetField.setText(config.budget());
 			noGeBox.setSelected(config.noGe());
+			tradeableBox.setSelected(config.tradeableOnly());
 			fightOptions.refresh();
 			settingsPanel.refresh();
 			updateBudgetEnabled();
@@ -1334,7 +1349,10 @@ public class Sidebar extends PluginPanel
 	 */
 	public void updateNoGe()
 	{
-		noGeBox.setVisible(plugin.hasShopAccess() && !((SearchMode) modeBox.getSelectedItem()).isHeldOnly());
+		SearchMode mode = (SearchMode) modeBox.getSelectedItem();
+		noGeBox.setVisible(plugin.hasShopAccess() && !mode.isHeldOnly());
+		// No GE already limits Best in slot to what shops sell.
+		tradeableBox.setVisible(mode == SearchMode.UNLIMITED && !(noGeBox.isVisible() && noGeBox.isSelected()));
 		noGeBox.revalidate();
 	}
 

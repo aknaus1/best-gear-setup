@@ -138,6 +138,7 @@ public class AssumptionsTest
 		GETTERS.put("mode", Options::mode);
 		GETTERS.put("budget", Options::budget);
 		GETTERS.put("noGe", Options::noGe);
+		GETTERS.put("tradeableOnly", Options::tradeableOnly);
 		GETTERS.put("bossesOnly", Options::bossesOnly);
 		GETTERS.put("onSlayerTask", Options::onSlayerTask);
 		GETTERS.put("membersItems", Options::membersItems);

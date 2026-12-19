@@ -14,6 +14,7 @@ public interface Options extends Config
 	String MODE_KEY = "mode";
 	String BUDGET_KEY = "budget";
 	String NO_GE_KEY = "noGe";
+	String TRADEABLE_ONLY_KEY = "tradeableOnly";
 	String ON_TASK_KEY = "onSlayerTask";
 	String BOSSES_ONLY_KEY = "bossesOnly";
 	String PHASE_KEY = "encounterPhase";
@@ -201,6 +202,14 @@ public interface Options extends Config
 	default boolean noGe()
 	{
 		return value("noGe", false);
+	}
+
+	/** Tradeable only: Best in slot leaves out gear that can't be bought. Edited by its own sidebar control under the mode. */
+	@ConfigItem(keyName = TRADEABLE_ONLY_KEY, name = "Tradeable only",
+		description = "Best in slot uses only gear you can buy", hidden = true)
+	default boolean tradeableOnly()
+	{
+		return value("tradeableOnly", false);
 	}
 
 	@ConfigItem(

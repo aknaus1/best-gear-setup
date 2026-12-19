@@ -112,7 +112,8 @@ public class Access
 		// whatever a shop stocks, in any currency.
 		if (settings.getMode() == SearchMode.UNLIMITED)
 		{
-			return settings.getShopStock() == null || settings.getShopStock().stocks(item);
+			return settings.getShopStock() != null ? settings.getShopStock().stocks(item)
+				: !settings.isTradeableOnly() || buyable(item);
 		}
 		if (owns(item) && ammoShortfall(item) == 0)
 		{
@@ -124,7 +125,7 @@ public class Access
 			// It still costs what buying it would (itemCost), so the result shows the price to pay.
 			return item.getSlot() != null && lockedItem(item.getSlot()) == item;
 		}
-		if (DiaryRewards.isReward(item.getId()) || !purchasable(item))
+		if (!buyable(item))
 		{
 			return false;
 		}
@@ -140,6 +141,12 @@ public class Access
 	{
 		Lock lock = settings.getLocks().get(slot);
 		return lock == null || lock.getKind() != Lock.Kind.ITEM ? null : data.getItem(slot, lock.getItemId());
+	}
+
+	/** Bought rather than earned: never a diary reward, which needs its diary tier. */
+	private boolean buyable(Gear item)
+	{
+		return !DiaryRewards.isReward(item.getId()) && purchasable(item);
 	}
 
 	/**
@@ -175,6 +182,10 @@ public class Access
 		if (settings.getShopStock() != null && !settings.getShopStock().stocks(item))
 		{
 			return "no shop stocks it (No GE)";
+		}
+		if (settings.getMode() == SearchMode.UNLIMITED)
+		{
+			return "it can't be bought (Tradeable only)";
 		}
 		if (DiaryRewards.isReward(item.getId()))
 		{
