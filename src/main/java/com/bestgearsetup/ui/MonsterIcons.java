@@ -97,7 +97,8 @@ public final class MonsterIcons
 	{
 		stopped = true;
 		queue.clear();
-		SwingUtilities.invokeLater(waiting::clear);
+		if (SwingUtilities.isEventDispatchThread()) { waiting.clear(); }
+		else { SwingUtilities.invokeLater(waiting::clear); }
 	}
 
 	/** Client thread, once a frame while requests wait: reads a few models; true (done) once none are left. */
@@ -161,6 +162,7 @@ public final class MonsterIcons
 	{
 		SwingUtilities.invokeLater(() ->
 		{
+			if (stopped) { return; }
 			Set<Runnable> ready = waiting.remove(id);
 			drawn.put(id, image);
 			if (drawn.size() > KEPT)

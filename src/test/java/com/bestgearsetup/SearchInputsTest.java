@@ -235,7 +235,7 @@ public class SearchInputsTest
 		Map<Integer, Long> repriced = new HashMap<>(prices);
 		repriced.put(WHIP, 1L);
 		assertNotEquals(base, SearchInputs.of(data, "vorkath", Levels.maxed(), new int[]{118, 118, 112, 112}, null,
-			false, false, 99, 0, repriced, repriced, new HashSet<>(Arrays.asList(WHIP, SHARK, ARROW)), stacks, config));
+			false, false, 99, 0, repriced, prices, new HashSet<>(Arrays.asList(WHIP, SHARK, ARROW)), stacks, config));
 	}
 
 	@Test

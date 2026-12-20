@@ -848,6 +848,14 @@ public class ExtensionHostTest
 		settings.put("mode", "UNLIMITED");
 		changed(plugin, Options.MODE_KEY);
 		assertEquals(true, lastAccount().get("tradeableOnly"));
+		int before = posted.size();
+		settings.put("tradeableOnly", "false");
+		changed(plugin, Options.TRADEABLE_ONLY_KEY);
+		assertEquals("unticking it sends the snapshot again", before + 1, posted.size());
+		assertEquals(false, lastAccount().get("tradeableOnly"));
+		settings.put("tradeableOnly", "true");
+		changed(plugin, Options.TRADEABLE_ONLY_KEY);
+		assertEquals(true, lastAccount().get("tradeableOnly"));
 		settings.put("noGe", "true");
 		changed(plugin, Options.NO_GE_KEY);
 		assertEquals("No GE without Field Guide's stock leaves it on", true, lastAccount().get("tradeableOnly"));

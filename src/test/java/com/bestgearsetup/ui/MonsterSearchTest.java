@@ -155,6 +155,11 @@ public class MonsterSearchTest
 			}
 			panel.searchField.setText("lood");
 			assertFalse("not from inside a word", panel.matches(10).contains("Theatre of Blood"));
+			for (String typed : List.of("-", "!!!"))
+			{
+				panel.searchField.setText(typed);
+				assertTrue("punctuation alone finds no raid: " + typed, panel.matches(10).stream().noneMatch(m -> m instanceof String));
+			}
 			panel.searchField.setText("a");
 			List<Object> matches = panel.matches(10);
 			assertFalse(matches.get(0) instanceof String);

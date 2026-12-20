@@ -1057,8 +1057,8 @@ public class Sidebar extends PluginPanel
 		{
 			String name = target.toLowerCase(Locale.ROOT);
 			int rank = name.replaceAll("\\s*(\\S)\\S*", "$1").startsWith(query) ? 1 : rank(name, query);
-			if (rank == 2 && !Arrays.stream(query.split("\\W+")).allMatch(word ->
-				Arrays.stream(name.split("\\W+")).anyMatch(part -> part.startsWith(word))))
+			if (rank == 2 && !(query.matches(".*\\w.*") && Arrays.stream(query.split("\\W+")).allMatch(word ->
+				Arrays.stream(name.split("\\W+")).anyMatch(part -> part.startsWith(word)))))
 			{
 				continue;
 			}

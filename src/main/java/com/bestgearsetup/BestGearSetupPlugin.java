@@ -1190,10 +1190,12 @@ public class BestGearSetupPlugin extends Plugin
 			if (body == null)
 			{
 				accountReplies.remove(id);
+				accountQueue.remove(id);
 			}
 			if (extensionId != null && !extensionId.equals(id))
 			{
 				accountReplies.remove(extensionId);
+				accountQueue.remove(extensionId);
 				p.resetExtension();
 				unhost();
 			}
