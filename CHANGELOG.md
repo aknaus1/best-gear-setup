@@ -9,6 +9,19 @@ the Plugin Hub.
 
 ## 1.1.7 (in progress)
 
+- Send the account snapshot to extensions from the Swing thread only, in order, so none keeps an older one, and to the hosted extension just before "hosted"; it now says whether Tradeable only applies, and is sent again when it changes (docs/mechanics.md).
+- Only the hosted extension's own withdrawal drops its account subscription, kept in order with a restart's new one; a snapshot still queued for it is dropped too.
+- Ignore extension settings over 65,536 characters and owned marks for item ids of 0 or below.
+- A hosted layout whose worn slots aren't keyed by slot name keeps the rest of its layout.
+- A failed search without a message names the error instead of "null".
+- A Grand Exchange refresh that changes only a No GE search's risk prices searches again instead of reusing cached tabs.
+- An earned upgrade you could buy onto your base, left out only for a missing price, says it has no current Grand Exchange price.
+- Paint monster pictures off the game's client thread, which now only reads the model, and downscale them with a box average.
+- One failing picture callback no longer leaves the other rows waiting for that monster's picture.
+- Remember a monster whose model never loads as having no picture instead of asking again on every paint.
+- Drop waiting picture callbacks when the plugin stops, and pictures still being painted then.
+- Draw pictures in the open Version list as they arrive, without waiting for the pointer.
+- Match fight and raid names from the start of their words, and let a monster whose name matches more closely come first and take Enter, so blood finds Blood Moon.
 - Tradeable only keeps untradeables you own. Owning an earned base lets a search buy its upgrade: an Avernic defender's hilt for your dragon defender, the other parts for your bonecrusher, the kit for your dragon defender (t). Owning a trimmed or locked dragon defender counts.
 
 - Add a Tradeable only box under Best in slot that leaves out gear you can't buy, such as quest and minigame rewards. Gear bought through tradeable parts stays.

@@ -161,10 +161,16 @@ public class Access
 		{
 			// Earned gear is bought only as a reviewed upgrade of an earned item the player owns (an Avernic defender's
 			// hilt for a dragon defender), whose price counts just the parts to buy. Shops don't sell those parts.
-			return shops == null && OwnershipRules.upgradeBases(item.getId()).stream().anyMatch(this::ownsItem)
-				&& ItemCosts.isKnown(price(item));
+			return upgradable(item) && ItemCosts.isKnown(price(item));
 		}
 		return shops != null ? shops.stocks(item) : item.isTradeable() || ItemCosts.hasTradableComponents(item.getId());
+	}
+
+	/** Earned gear whose reviewed upgrade the player could buy onto an owned base, priced or not. */
+	private boolean upgradable(Gear item)
+	{
+		return (OwnershipRules.requiresOwnership(item.getId()) || item.isEarnedCosmetic()) && settings.getShopStock() == null
+			&& OwnershipRules.upgradeBases(item.getId()).stream().anyMatch(this::ownsItem);
 	}
 
 	private boolean ownsItem(int id)
@@ -195,9 +201,12 @@ public class Access
 		{
 			return "no shop stocks it (No GE)";
 		}
+		// Only a missing price stops an upgrade of an owned earned base.
+		String unpriced = "it has no current Grand Exchange price";
 		if (settings.getMode() == SearchMode.UNLIMITED)
 		{
-			return "you don't own it and it can't be bought (Tradeable only)";
+			return upgradable(item) && !ItemCosts.isKnown(price(item)) ? unpriced
+				: "you don't own it and it can't be bought (Tradeable only)";
 		}
 		if (DiaryRewards.isReward(item.getId()))
 		{
@@ -214,11 +223,11 @@ public class Access
 		}
 		if (!purchasable(item))
 		{
-			return settings.getShopStock() != null ? "it must be earned and you don't own it"
+			return upgradable(item) ? unpriced : settings.getShopStock() != null ? "it must be earned and you don't own it"
 				: "it's untradeable and you don't own it";
 		}
 		long price = price(item);
-		return !ItemCosts.isKnown(price) ? "it has no current Grand Exchange price"
+		return !ItemCosts.isKnown(price) ? unpriced
 			: "it costs " + Budget.format(price) + ", over your " + Budget.format(settings.getBudget()) + " budget";
 	}
 

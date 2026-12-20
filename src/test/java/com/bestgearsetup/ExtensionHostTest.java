@@ -178,6 +178,75 @@ public class ExtensionHostTest
 		assertEquals(22947, setup.getValue().getLoadout().get(Slot.AMMO).getId());
 		assertEquals(11230, setup.getValue().getLoadout().getWeapon().getId());
 		assertTrue(p.getBankHighlightIds().containsAll(worn));
+		// Slots keyed by anything but their names are ignored, and the rest of the layout still applies.
+		send(p, "layout", "version", 1, "id", "bestgearsetupfights", "worn", worn, "inventory", List.of(List.of(0, 4151)),
+			"wornSlots", new java.util.TreeMap<>(Map.of(1, 22947, 3, 11230)));
+		assertEquals(Set.of(4151), p.getBankHighlightIds());
+	}
+
+	/**
+	 * The host's own result (a followed form's, or a version picked by hand) outlines its gear: the previous form's
+	 * stay while the next is searched, its result replaces them, and a failure clears them.
+	 */
+	@Test
+	public void inventoryOutlinesFollowTheShownResult() throws Exception
+	{
+		BestGearSetupPlugin p = plugin();
+		Summary crawling = new Summary();
+		crawling.setName("Kalphite Queen (Crawling)");
+		p.gameData = new Game(Collections.singletonList(crawling), Collections.emptyMap(), Arrays.asList(gear(4151, Slot.WEAPON),
+			gear(12926, Slot.WEAPON)), Collections.emptyList(), Collections.emptyMap(), Collections.emptyMap());
+		net.runelite.client.game.ItemManager images = mock(net.runelite.client.game.ItemManager.class);
+		org.mockito.Mockito.when(images.getImage(org.mockito.ArgumentMatchers.anyInt())).thenAnswer(i ->
+			new net.runelite.client.util.AsyncBufferedImage(null, 32, 32, java.awt.image.BufferedImage.TYPE_INT_ARGB));
+		SwingUtilities.invokeAndWait(() ->
+		{
+			p.panel = new Sidebar(p, p.config, images, mock(net.runelite.client.game.SpriteManager.class),
+				mock(net.runelite.client.game.SkillIconManager.class));
+			p.panel.onDataLoaded(p.gameData);
+			p.panel.showResults(result(4151));
+			assertEquals(Set.of(4151), gearOutlined(p));
+			p.panel.showSearching(crawling);
+			assertEquals(Set.of(4151), gearOutlined(p));
+			p.panel.showResults(result(12926));
+			assertEquals(Set.of(12926), gearOutlined(p));
+			p.panel.clearResults("");
+			assertTrue(p.getHighlights().isEmpty());
+		});
+	}
+
+	/** The items outlined as gear; the result's trip supplies are outlined too. */
+	private static Set<Integer> gearOutlined(BestGearSetupPlugin p)
+	{
+		Set<Integer> gear = new java.util.HashSet<>();
+		p.getHighlights().forEach((id, kind) -> { if (kind == Highlight.GEAR) gear.add(id); });
+		return gear;
+	}
+
+	private static SearchResults result(int weapon)
+	{
+		Outfit worn = new Outfit();
+		worn.set(Slot.WEAPON, gear(weapon, Slot.WEAPON));
+		Setup setup = new Setup(Combat.MELEE, worn, new com.bestgearsetup.calc.Dps(3, 0, 1, 4, 12, null), 0, 0,
+			Collections.emptySet(), Collections.emptySet(), null, null);
+		return TestResults.of(new com.bestgearsetup.data.Monster(), 100, Map.of(com.bestgearsetup.calc.Style.Type.SLASH,
+			List.of(setup)), List.of(), Map.of(), Map.of(), false);
+	}
+
+	/** The extension leaving takes its phase outlines with it. */
+	@Test
+	public void withdrawingTheExtensionClearsItsPhaseOutlines() throws Exception
+	{
+		BestGearSetupPlugin p = hostedRaid();
+		selectRaid(p);
+		send(p, "layout", "version", 1, "id", "bestgearsetupfights", "worn", List.of(10828), "inventory",
+			List.of(List.of(0, 4151)), "phaseGear", List.of());
+		assertEquals(Highlight.BANK_ONLY, p.getHighlights().get(4151));
+		send(p, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights");
+		assertFalse(p.getHighlights().containsValue(Highlight.BANK_ONLY));
+		send(p, "layout", "version", 1, "id", "bestgearsetupfights", "worn", List.of(10828), "inventory",
+			List.of(List.of(0, 4151)), "phaseGear", List.of());
+		assertFalse("a late layout changes nothing", p.getHighlights().containsValue(Highlight.BANK_ONLY));
 	}
 
 	@Test
@@ -210,7 +279,7 @@ public class ExtensionHostTest
 		send(p, "shopAccess", "version", 1, "coins", coins, "other", Map.of(4151, "50 points"));
 		assertEquals(Map.of(), lastAccount().get("shops"));
 		settings.put("noGe", "true");
-		p.onConfigChanged(changed(Options.NO_GE_KEY));
+		changed(p, Options.NO_GE_KEY);
 		coins.clear();
 		assertEquals(Map.of("version", 1, "coins", Map.of(9144, 33), "other", Map.of(4151, "50 points")), lastAccount().get("shops"));
 		send(p, "shopAccess", "version", 1, "coins", coins, "other", Map.of());
@@ -238,6 +307,7 @@ public class ExtensionHostTest
 			@Override public SearchMode mode() { return SearchMode.valueOf(settings.getOrDefault("mode", "OWNED_ONLY")); }
 			@Override public String budget() { return settings.getOrDefault("budget", "50m"); }
 			@Override public boolean noGe() { return Boolean.parseBoolean(settings.get("noGe")); }
+			@Override public boolean tradeableOnly() { return Boolean.parseBoolean(settings.get("tradeableOnly")); }
 			@Override public String locks() { return "WEAPON:4151"; }
 		};
 		com.bestgearsetup.data.OwnershipRules.init(net.runelite.http.api.RuneLiteAPI.GSON);
@@ -326,10 +396,11 @@ public class ExtensionHostTest
 		assertEquals(cards.indexOf(PanelInternals.named(plugin.panel, "raidScalingSection").getParent()) - 1, cards.indexOf(slot));
 		assertNull(PanelInternals.named(plugin.panel, "extensionEditor"));
 		assertNull(PanelInternals.named(plugin.panel, "extensionButton"));
-		assertEquals(1, posted.size());
-		assertEquals("bestgearsetupfights", posted.get(0).getNamespace());
-		assertEquals("hosted", posted.get(0).getName());
-		assertEquals(Map.of("version", 1, "bankSections", true), posted.get(0).getData());
+		assertEquals(2, posted.size());
+		assertEquals("the account snapshot comes first", "account", posted.get(0).getName());
+		assertEquals("bestgearsetupfights", posted.get(1).getNamespace());
+		assertEquals("hosted", posted.get(1).getName());
+		assertEquals(Map.of("version", 1, "bankSections", true), posted.get(1).getData());
 
 		// Offered again (after "ready"): the new components replace the old ones.
 		JPanel again = new JPanel();
@@ -342,7 +413,7 @@ public class ExtensionHostTest
 		assertTrue(cardTitle(plugin), cardTitle(plugin).contains("Fights"));
 		assertSame(card(plugin, optionsAgain), PanelInternals.named(plugin.panel, "extensionSection"));
 		assertEquals(1, ((Container) PanelInternals.named(plugin.panel, "extensionCard")).getComponentCount());
-		assertEquals(2, posted.size());
+		assertEquals(4, posted.size());
 
 		// Withdrawn: both are handed back, detached, and nothing of them is left.
 		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights");
@@ -350,7 +421,7 @@ public class ExtensionHostTest
 		assertFalse(SwingUtilities.isDescendingFrom(optionsAgain, plugin.panel));
 		assertEquals(0, ((Container) PanelInternals.named(plugin.panel, "extension")).getComponentCount());
 		assertEquals(0, ((Container) PanelInternals.named(plugin.panel, "extensionCard")).getComponentCount());
-		assertEquals(2, posted.size());
+		assertEquals(4, posted.size());
 	}
 
 	/** The section's entry leads the Version picker, picked; while it is, the section stands in for the result. */
@@ -432,6 +503,16 @@ public class ExtensionHostTest
 		assertEquals("ancient", settings.get("set:excludedSpellbooks"));
 		send(plugin, "set", "version", 1, "id", "bestgearsetupfights", "key", "thrall", "value", "false");
 		assertEquals("false", settings.get("set:thrall"));
+		// Oversized values and impossible item ids are ignored.
+		send(plugin, "set", "version", 1, "id", "bestgearsetupfights", "key", "excluded", "value", "1,".repeat(40_000));
+		assertEquals("4151,11802", settings.get("set:excluded"));
+		send(plugin, "owned", "version", 1, "id", "bestgearsetupfights", "item", -5, "owned", true);
+		send(plugin, "owned", "version", 1, "id", "bestgearsetupfights", "item", 0, "owned", true);
+		assertTrue(plugin.ownedItems.getManual().isEmpty());
+		// A phase's outfit outlines only its own gear; picking another version by hand gives the result's outlines back.
+		send(plugin, "layout", "version", 1, "id", "bestgearsetupfights", "worn", Arrays.asList(10828, 12926),
+			"inventory", Arrays.asList(Arrays.asList(0, 4151)), "phaseGear", List.of());
+		assertEquals(Highlight.BANK_ONLY, plugin.getHighlights().get(4151));
 		// A result arriving meanwhile, or a clear, waits; an offer repeated with each search changes nothing.
 		SwingUtilities.invokeAndWait(() -> plugin.setBankHighlightedSetup(single));
 		assertEquals(Set.of(10828, 12926, 4151), plugin.getBankHighlightIds());
@@ -446,6 +527,7 @@ public class ExtensionHostTest
 		assertEquals(Map.of("version", 1, "selected", false), posted.get(1).getData());
 		assertTrue(PanelInternals.statusLabel(plugin.panel).isVisible());
 		assertEquals(Set.of(4151), plugin.getBankHighlightIds());
+		assertEquals(Map.of(4151, Highlight.GEAR), plugin.getHighlights());
 		send(plugin, "layout", "version", 1, "id", "bestgearsetupfights", "worn", Arrays.asList(10828),
 			"inventory", Collections.emptyList());
 		assertEquals("only while its entry is picked", Set.of(4151), plugin.getBankHighlightIds());
@@ -672,12 +754,32 @@ public class ExtensionHostTest
 		BestGearSetupPlugin plugin = plugin();
 		send(plugin, "account", "version", 1, "reply", "bestgearsetupfights");
 		send(plugin, "account", "version", 1, "reply", "another");
-		// Withdrawing forgets the subscription even when the panel was never hosted.
+		// Naming a plugin that isn't hosted unsubscribes nothing: anyone could send it.
+		send(plugin, "extension", "version", 1, "id", "another", "title", "Fights");
+		posted.clear();
+		changed(plugin, Options.BUDGET_KEY);
+		assertEquals(2, posted.size());
+		// The hosted extension withdrawing forgets its subscription.
+		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", new JPanel(),
+			"settings", new JPanel());
 		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights");
 		posted.clear();
-		plugin.onConfigChanged(changed(Options.BUDGET_KEY));
+		changed(plugin, Options.BUDGET_KEY);
 		assertEquals(1, posted.size());
 		assertEquals("another", posted.get(0).getNamespace());
+		// Restarting in one go, withdrawn and offered again before the panel catches up, keeps the new subscription.
+		SwingUtilities.invokeAndWait(() ->
+		{
+			plugin.onPluginMessage(new PluginMessage("bestgearsetup", "extension", Map.of("version", 1, "id", "another",
+				"title", "Other", "component", new JPanel(), "settings", new JPanel())));
+			plugin.onPluginMessage(new PluginMessage("bestgearsetup", "extension", Map.of("version", 1, "id", "another",
+				"title", "Other")));
+			plugin.onPluginMessage(new PluginMessage("bestgearsetup", "account", Map.of("version", 1, "reply", "another")));
+		});
+		SwingUtilities.invokeAndWait(() -> {});
+		posted.clear();
+		changed(plugin, Options.BUDGET_KEY);
+		assertEquals(1, posted.size());
 
 		set(plugin, "overlayManager", mock(OverlayManager.class));
 		set(plugin, "bankView", mock(BankView.class));
@@ -720,17 +822,84 @@ public class ExtensionHostTest
 
 		// A subscriber hears about the settings it was sent, not others.
 		settings.put("budget", "1m");
-		plugin.onConfigChanged(changed(Options.BUDGET_KEY));
-		plugin.onConfigChanged(changed("killsPerTrip"));
+		changed(plugin, Options.BUDGET_KEY);
+		changed(plugin, "killsPerTrip");
 		assertEquals(2, posted.size());
 		assertEquals(1_000_000L, posted.get(1).getData().get("budget"));
 
 		// Inventory + equipped only sends what that mode searches: nothing is carried here.
 		settings.put("mode", "INVENTORY_ONLY");
-		plugin.onConfigChanged(changed(Options.MODE_KEY));
+		changed(plugin, Options.MODE_KEY);
 		assertEquals(3, posted.size());
 		assertEquals("INVENTORY_ONLY", posted.get(2).getData().get("mode"));
 		assertEquals(Collections.emptyMap(), posted.get(2).getData().get("owned"));
+	}
+
+	/** Tradeable only is sent as the search applies it: in Best in slot alone, and not once No GE's stock limits it. */
+	@Test
+	public void theSnapshotSaysWhetherTradeableOnlyApplies() throws Exception
+	{
+		BestGearSetupPlugin plugin = plugin();
+		send(plugin, "account", "version", 1, "reply", "bestgearsetupfights");
+		assertEquals(false, lastAccount().get("tradeableOnly"));
+		settings.put("tradeableOnly", "true");
+		changed(plugin, Options.TRADEABLE_ONLY_KEY);
+		assertEquals("not in Owned only", false, lastAccount().get("tradeableOnly"));
+		settings.put("mode", "UNLIMITED");
+		changed(plugin, Options.MODE_KEY);
+		assertEquals(true, lastAccount().get("tradeableOnly"));
+		int before = posted.size();
+		settings.put("tradeableOnly", "false");
+		changed(plugin, Options.TRADEABLE_ONLY_KEY);
+		assertEquals("unticking it sends the snapshot again", before + 1, posted.size());
+		assertEquals(false, lastAccount().get("tradeableOnly"));
+		settings.put("tradeableOnly", "true");
+		changed(plugin, Options.TRADEABLE_ONLY_KEY);
+		assertEquals(true, lastAccount().get("tradeableOnly"));
+		settings.put("noGe", "true");
+		changed(plugin, Options.NO_GE_KEY);
+		assertEquals("No GE without Field Guide's stock leaves it on", true, lastAccount().get("tradeableOnly"));
+		int sent = posted.size();
+		send(plugin, "shopAccess", "version", 1, "coins", Map.of(9144, 33), "other", Map.of());
+		assertEquals("the stock arriving sends it again", sent + 1, posted.size());
+		assertEquals(false, lastAccount().get("tradeableOnly"));
+	}
+
+	/** Snapshots asked for from several threads leave from the Swing thread, in order, none older than the one before. */
+	@Test
+	public void accountSnapshotsLeaveInOrderFromTheSwingThread() throws Exception
+	{
+		BestGearSetupPlugin plugin = plugin();
+		List<Boolean> onSwing = new ArrayList<>();
+		EventBus bus = plugin.eventBus;
+		plugin.eventBus = new EventBus()
+		{
+			@Override public void post(Object event)
+			{
+				onSwing.add(SwingUtilities.isEventDispatchThread());
+				bus.post(event);
+			}
+		};
+		settings.put("budget", "0m");
+		send(plugin, "account", "version", 1, "reply", "bestgearsetupfights");
+		Thread[] threads = new Thread[4];
+		for (int i = 0; i < threads.length; i++)
+		{
+			String budget = (i + 1) + "m";
+			threads[i] = new Thread(() ->
+			{
+				synchronized (settings) { settings.put("budget", budget); }
+				plugin.onConfigChanged(changed(Options.BUDGET_KEY));
+			});
+			threads[i].start();
+		}
+		for (Thread thread : threads)
+			thread.join();
+		SwingUtilities.invokeAndWait(() -> {});
+		assertTrue(onSwing.stream().allMatch(Boolean::booleanValue));
+		// Changes that arrive together may share a snapshot, but the last one always reads the final setting.
+		assertTrue(posted.size() >= 2 && posted.size() <= 5);
+		assertEquals(Long.parseLong(settings.get("budget").replace("m", "")) * 1_000_000L, lastAccount().get("budget"));
 	}
 
 	/** With an extension's own target shown there is no search to run again, so the mark itself sends the account. */
@@ -779,11 +948,11 @@ public class ExtensionHostTest
 		assertTrue(posted.isEmpty());
 
 		set(plugin, "lastSearched", zulrah);
-		plugin.onConfigChanged(changed(Options.BUDGET_KEY));
+		changed(plugin, Options.BUDGET_KEY);
 		assertEquals("Zulrah (Serpentine)", posted.get(0).getData().get("target"));
 		assertEquals("its search found it off task", false, posted.get(0).getData().get("onTask"));
 		set(plugin, "searchedOnTask", true);
-		plugin.onConfigChanged(changed(Options.BUDGET_KEY));
+		changed(plugin, Options.BUDGET_KEY);
 		assertEquals(true, posted.get(1).getData().get("onTask"));
 		posted.clear();
 		SwingUtilities.invokeAndWait(plugin::clearGearSearch);
@@ -821,6 +990,13 @@ public class ExtensionHostTest
 		SwingUtilities.invokeAndWait(() -> {});
 		assertNull(fights.getParent());
 		assertTrue(posted.isEmpty());
+	}
+
+	/** A setting changed on another thread; the account snapshots it sends leave from the Swing thread. */
+	private static void changed(BestGearSetupPlugin plugin, String key) throws Exception
+	{
+		plugin.onConfigChanged(changed(key));
+		SwingUtilities.invokeAndWait(() -> {});
 	}
 
 	private static ConfigChanged changed(String key)

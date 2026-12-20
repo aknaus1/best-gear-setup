@@ -83,7 +83,7 @@ public class SearchRunner
 			Limits base = buildSettings(config);
 			// No GE already limits Best in slot to what shops sell, so Tradeable only doesn't apply with it.
 			Limits settings = base.toBuilder().kourendEliteDiary(eliteDiary).karuulmDungeon(karuulmDungeon)
-				.shopStock(stock).tradeableOnly(stock == null && base.isTradeableOnly()).build();
+				.shopStock(stock).tradeableOnly(tradeableOnly(config, shops)).build();
 			Map<Combat, OffensivePrayer> prayers = new EnumMap<>(Combat.class);
 			Predicate<String> available = Unlocks.available(prayerUnlocks, config.excludedPrayers());
 			for (Combat cls : Combat.values())
@@ -124,7 +124,7 @@ public class SearchRunner
 				percent -> onPanel.accept(generation, p -> p.showProgress(percent)));
 			// Built here, off the client thread; everything after the tabs (notes, locks, warnings) runs every time.
 			SearchInputs inputs = SearchInputs.of(data, summary.getName(), levels, boosted, prayerUnlocks, eliteDiary,
-				karuulmDungeon, mining, liveRaid.maxCombat, quotes, owned, quantities, config);
+				karuulmDungeon, mining, liveRaid.maxCombat, quotes, geQuotes, owned, quantities, config);
 			Map<Style.Type, List<Setup>> byType = new LinkedHashMap<>();
 			Function<Limits, Optimizer> optimizerFor = s -> new Optimizer(data, ctx, s, owned::contains,
 				id -> quantities.getOrDefault(id, 0L), item -> price(quotes, item));
@@ -243,9 +243,16 @@ public class SearchRunner
 			{
 				// The kept results belong to an earlier search; don't leave them beside the failure.
 				p.clearResults("");
-				p.showError("Search failed: " + e.getMessage());
+				p.showError(failure(e));
 			});
 		}
+	}
+
+	/** The panel's error for a failed search: the exception's message, or its kind when it has none. */
+	public static String failure(Throwable e)
+	{
+		String message = e.getMessage();
+		return "Search failed: " + (message == null || message.isBlank() ? e.getClass().getSimpleName() : message);
 	}
 
 	/** A search's settings in plain Best in slot mode: No GE and Tradeable only are ignored, and the antifire is bought. */
@@ -636,5 +643,14 @@ public class SearchRunner
 	public static ShopStock shopStock(Options config, ShopStock fieldGuide)
 	{
 		return config.noGe() && !config.mode().isHeldOnly() ? fieldGuide : null;
+	}
+
+	/**
+	 * Whether Tradeable only applies: in Best in slot only, and not when No GE's shop stock already limits it to what
+	 * shops sell. {@code fieldGuide} as for {@link #shopStock}.
+	 */
+	public static boolean tradeableOnly(Options config, ShopStock fieldGuide)
+	{
+		return config.tradeableOnly() && config.mode() == SearchMode.UNLIMITED && shopStock(config, fieldGuide) == null;
 	}
 }

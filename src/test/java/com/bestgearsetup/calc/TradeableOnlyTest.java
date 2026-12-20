@@ -120,6 +120,23 @@ public class TradeableOnlyTest
 	}
 
 	@Test
+	public void anUnpricedUpgradeSaysItHasNoPrice()
+	{
+		Gear avernic = data.findItem(22322);
+		Set<Integer> defender = Set.of(12954);
+		for (SearchMode mode : new SearchMode[]{SearchMode.UNLIMITED, SearchMode.BUDGET})
+		{
+			Limits settings = Limits.builder().mode(mode).budget(Long.MAX_VALUE).tradeableOnly(mode == SearchMode.UNLIMITED)
+				.antifire(Antifire.SUPER).protectMagic(false).spellbooks(Collections.singleton("standard")).build();
+			Access unpriced = Optimizers.of(data, ctx, settings, defender::contains, item -> ItemCosts.UNKNOWN).getAccess();
+			assertFalse(mode.name(), unpriced.available(avernic));
+			assertEquals(mode.name(), "it has no current Grand Exchange price", unpriced.unusableReason(avernic));
+		}
+		assertEquals("it's untradeable and you don't own it",
+			access(SearchMode.BUDGET, false, null, Collections.emptySet()).unusableReason(avernic));
+	}
+
+	@Test
 	public void cosmeticsOfEarnedGearStayEarned()
 	{
 		Game expanded = data.withMonsters(GSON, data.getMonsters());
