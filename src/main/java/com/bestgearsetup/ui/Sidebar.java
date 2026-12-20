@@ -13,6 +13,7 @@ import java.util.regex.*;
 import java.util.stream.Collectors;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
+import javax.swing.plaf.basic.ComboPopup;
 import net.runelite.client.config.ConfigDescriptor;
 import net.runelite.client.game.*;
 import net.runelite.client.ui.*;
@@ -117,7 +118,16 @@ public class Sidebar extends PluginPanel
 	/** Where a picture that isn't drawn yet goes, so every row's text starts at the same place. */
 	private static final Icon NO_PICTURE = new ImageIcon(
 		new BufferedImage(MonsterIcons.WIDTH, MonsterIcons.HEIGHT, BufferedImage.TYPE_INT_ARGB));
-	private final Runnable repaintVersions = versionBox::repaint;
+	/** Repaints the Version picker and, while open, its list, whose entries would otherwise wait for the pointer. */
+	private final Runnable repaintVersions = () ->
+	{
+		versionBox.repaint();
+		Object popup = versionBox.isPopupVisible() ? versionBox.getUI().getAccessibleChild(versionBox, 0) : null;
+		if (popup instanceof ComboPopup)
+		{
+			((ComboPopup) popup).getList().repaint();
+		}
+	};
 	/** The one of them searched in place of a monster, or null. */
 	private String extensionTarget;
 	private boolean syncing;
@@ -210,18 +220,16 @@ public class Sidebar extends PluginPanel
 		searchField.setEnabled(false);
 		searchField.addActionListener(e ->
 		{
-			List<String> targets = matchingTargets();
-			if (!targets.isEmpty())
+			// Enter picks the first match listed.
+			List<Object> matches = matches(1);
+			Object first = matches.isEmpty() ? null : matches.get(0);
+			if (first instanceof String)
 			{
-				selectTarget(targets.get(0));
+				selectTarget((String) first);
 			}
-			else if (data != null)
+			else if (first != null)
 			{
-				List<MonsterGroup> matches = data.searchMonsterGroups(searchField.getText(), 1, bossesButton.isSelected());
-				if (!matches.isEmpty())
-				{
-					select(matches.get(0), matches.get(0).getPrimary(), true);
-				}
+				select((MonsterGroup) first, ((MonsterGroup) first).getPrimary(), true);
 			}
 		});
 		JPanel searchRow = left(searchField);
@@ -1029,22 +1037,43 @@ public class Sidebar extends PluginPanel
 	}
 
 	/**
-	 * The extension's search items with the typed text anywhere in their name, or starting the first letters of its
-	 * words, so Chambers of Xeric is also found as cox.
+	 * The typed text's matches in listed order: the extension's search items and up to this many monster groups. An
+	 * item matches from the start of its name, of its initials (so Chambers of Xeric is also found as cox) or, for
+	 * each typed word, of one of its words. Items go ahead of the monsters unless the first monster matches more
+	 * closely (exact, then from the start), so typing blood picks Blood Moon over Theatre of Blood.
 	 */
-	private List<String> matchingTargets()
+	List<Object> matches(int limit)
 	{
 		String query = searchField.getText().trim().toLowerCase(Locale.ROOT);
-		List<String> matches = new ArrayList<>();
-		for (String target : extensionTargets)
+		List<MonsterGroup> monsters = data == null ? List.of() : data.searchMonsterGroups(query, limit, bossesButton.isSelected());
+		int best = monsters.isEmpty() ? 3 : rank(monsters.get(0).getName(), query);
+		for (Summary variant : monsters.isEmpty() ? List.<Summary>of() : monsters.get(0).getVariants())
+		{
+			best = Math.min(best, rank(variant.getName(), query));
+		}
+		List<Object> first = new ArrayList<>();
+		List<Object> after = new ArrayList<>();
+		for (String target : query.isEmpty() ? List.<String>of() : extensionTargets)
 		{
 			String name = target.toLowerCase(Locale.ROOT);
-			if (!query.isEmpty() && (name.contains(query) || name.replaceAll("\\s*(\\S)\\S*", "$1").startsWith(query)))
+			int rank = name.replaceAll("\\s*(\\S)\\S*", "$1").startsWith(query) ? 1 : rank(name, query);
+			if (rank == 2 && !Arrays.stream(query.split("\\W+")).allMatch(word ->
+				Arrays.stream(name.split("\\W+")).anyMatch(part -> part.startsWith(word))))
 			{
-				matches.add(target);
+				continue;
 			}
+			(rank <= best ? first : after).add(target);
 		}
-		return matches;
+		first.addAll(monsters);
+		first.addAll(after);
+		return first;
+	}
+
+	/** 0 for an exact name, 1 for one starting with the text, 2 otherwise. */
+	private static int rank(String name, String query)
+	{
+		String lower = name.toLowerCase(Locale.ROOT);
+		return lower.equals(query) ? 0 : lower.startsWith(query) ? 1 : 2;
 	}
 
 	private void showVersions(MonsterGroup group, Summary monster)
@@ -1393,22 +1422,15 @@ public class Sidebar extends PluginPanel
 	{
 		suggestions.removeAll();
 		String query = searchField.getText();
-		boolean none = false;
-		List<String> targets = matchingTargets();
-		for (String target : targets)
+		List<Object> matches = matches(MAX_SUGGESTIONS);
+		for (Object match : matches)
 		{
-			// One of the extension's own search items.
-			suggestions.add(matchRow(named(targetPictures.get(target)), target, Theme.color("boss"), () -> selectTarget(target)));
+			// One of the extension's own search items, or a monster group.
+			String target = match instanceof String ? (String) match : null;
+			suggestions.add(target != null ? matchRow(named(targetPictures.get(target)), target, Theme.color("boss"),
+				() -> selectTarget(target)) : suggestionRow((MonsterGroup) match));
 		}
-		if (data != null)
-		{
-			List<MonsterGroup> matches = data.searchMonsterGroups(query, MAX_SUGGESTIONS, bossesButton.isSelected());
-			for (MonsterGroup group : matches)
-			{
-				suggestions.add(suggestionRow(group));
-			}
-			none = matches.isEmpty() && targets.isEmpty() && !query.trim().isEmpty();
-		}
+		boolean none = data != null && matches.isEmpty() && !query.trim().isEmpty();
 		if (none)
 		{
 			boolean hiddenByFilter = hiddenByFilter();

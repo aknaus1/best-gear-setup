@@ -88,7 +88,7 @@ public class MonsterIconsTest
 		when(client.loadModelData(9)).thenReturn(data);
 		when(data.cloneColors()).thenReturn(data);
 		when(data.light(64, 850, -30, -50, -30)).thenReturn(lit);
-		MonsterIcons icons = new MonsterIcons(client, clientThread);
+		MonsterIcons icons = new MonsterIcons(client, clientThread, Runnable::run);
 		Summary monster = new Summary();
 		monster.setId(5);
 		int[] told = new int[1];
@@ -109,6 +109,87 @@ public class MonsterIconsTest
 			assertNotNull(icons.get(monster, ready));
 		});
 		verify(client, times(1)).loadModelData(anyInt());
+	}
+
+	/** The client thread only reads the model; painting waits for the painter, and a failing callback stops no other. */
+	@Test
+	public void paintingLeavesTheClientThreadAndOneFailingCallbackStopsNoOther() throws Exception
+	{
+		Client client = client(mock(ModelData.class));
+		ClientThread clientThread = mock(ClientThread.class);
+		java.util.List<Runnable> painting = new java.util.ArrayList<>();
+		MonsterIcons icons = new MonsterIcons(client, clientThread, painting::add);
+		Summary monster = new Summary();
+		monster.setId(5);
+		int[] told = new int[1];
+		SwingUtilities.invokeAndWait(() ->
+		{
+			icons.get(monster, () ->
+			{
+				throw new IllegalStateException("another plugin's");
+			});
+			icons.get(monster, () -> told[0]++);
+		});
+		assertTrue(step(clientThread).getAsBoolean());
+		assertEquals(1, painting.size());
+		SwingUtilities.invokeAndWait(() -> assertEquals("not painted yet", 0, told[0]));
+		painting.get(0).run();
+		SwingUtilities.invokeAndWait(() ->
+		{
+			assertEquals(1, told[0]);
+			assertNotNull(icons.get(monster, null));
+		});
+	}
+
+	/** A model that never loads is given up on once, and kept as having no picture rather than asked for again. */
+	@Test
+	public void aModelThatNeverLoadsIsKeptAsMissing() throws Exception
+	{
+		Client client = client(null);
+		ClientThread clientThread = mock(ClientThread.class);
+		MonsterIcons icons = new MonsterIcons(client, clientThread, Runnable::run);
+		Summary monster = new Summary();
+		monster.setId(5);
+		int[] told = new int[1];
+		SwingUtilities.invokeAndWait(() -> assertNull(icons.get(monster, () -> told[0]++)));
+		BooleanSupplier step = step(clientThread);
+		int frames = 1;
+		while (!step.getAsBoolean())
+		{
+			assertTrue("gives up", ++frames <= 200);
+		}
+		SwingUtilities.invokeAndWait(() ->
+		{
+			assertNull(icons.get(monster, () -> told[0]++));
+			assertEquals("never told", 0, told[0]);
+		});
+		verify(clientThread, times(1)).invokeLater(org.mockito.ArgumentMatchers.any(BooleanSupplier.class));
+		verify(client, times(100)).loadModelData(anyInt());
+	}
+
+	/** A client whose NPC 5 has model 9, loading as this (null: never), lit as one visible face. */
+	private static Client client(ModelData data)
+	{
+		Client client = mock(Client.class);
+		NPCComposition npc = mock(NPCComposition.class);
+		when(client.getGameState()).thenReturn(GameState.LOGIN_SCREEN);
+		when(client.getNpcDefinition(5)).thenReturn(npc);
+		when(npc.getModels()).thenReturn(new int[]{9});
+		when(client.loadModelData(9)).thenReturn(data);
+		if (data != null)
+		{
+			Model lit = model(new float[6], new int[]{BLUE, BLUE}, new int[]{-1, -1});
+			when(data.cloneColors()).thenReturn(data);
+			when(data.light(64, 850, -30, -50, -30)).thenReturn(lit);
+		}
+		return client;
+	}
+
+	private static BooleanSupplier step(ClientThread clientThread)
+	{
+		ArgumentCaptor<BooleanSupplier> step = ArgumentCaptor.forClass(BooleanSupplier.class);
+		verify(clientThread).invokeLater(step.capture());
+		return step.getValue();
 	}
 
 	/** Two faces over vertices 0-2 and 3-5 at these depths, each one colour (or hidden, by its third colour). */
