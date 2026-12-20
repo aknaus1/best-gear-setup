@@ -27,19 +27,4 @@ public final class EncounterPhases
 			monster.setDefMagic(monster.getPhase() == Phase.YAMA_MELEE_TANK ? -30 : 60);
 		}
 	}
-
-	/** A summary for the search notes, or null when the standard state is selected. */
-	public static String describe(Monster monster)
-	{
-		Phase phase = monster.getPhase();
-		if (phase == Phase.STANDARD)
-		{
-			return Rules.yamaTankDependent(monster) ? Mitigation.note("yama target") : null;
-		}
-		if (!applies(monster, phase))
-		{
-			return "Boss phase \"" + phase + "\" does not apply to this target and is ignored.";
-		}
-		return Mitigation.note(phase.name());
-	}
 }

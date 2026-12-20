@@ -70,16 +70,16 @@ public class Optimizer
 	/** Sets whose effect needs every piece, worn whole by the search ({@link #wholeSets}). */
 	private static final JsonArray SETS = Names.rows("optimizer sets");
 	/** Bonuses a total can read; {@link #ABOVE} plus ten times one attack bonus plus another is how far it leads. */
-	private static final int STAB = 1;
-	private static final int SLASH = 2;
-	private static final int CRUSH = 3;
-	private static final int RANGED = 4;
-	private static final int MAGIC = 5;
-	private static final int MELEE_STR = 6;
-	private static final int RANGED_STR = 7;
-	private static final int MAGIC_STR = 8;
-	private static final int DEFENCE = 9;
-	private static final int ABOVE = 100;
+	private static final int STAB = 1,
+		SLASH = 2,
+		CRUSH = 3,
+		RANGED = 4,
+		MAGIC = 5,
+		MELEE_STR = 6,
+		RANGED_STR = 7,
+		MAGIC_STR = 8,
+		DEFENCE = 9,
+		ABOVE = 100;
 	/** Each total's bonus by code: the defences' sum for {@link #DEFENCE}; after it, each defence and prayer for {@link #noWorseBonuses}. */
 	private static final List<ToDoubleFunction<Gear>> STATS = Arrays.asList(null, Gear::getStabBonus, Gear::getSlashBonus,
 		Gear::getCrushBonus, Gear::getRangedBonus, Gear::getMagicBonus, Gear::getMeleeStr, Gear::getRangedStr, Gear::getMagicStr,
@@ -182,7 +182,7 @@ public class Optimizer
 		origins.clear();
 		specShields = candidates.getOrDefault(SHIELD, emptyList());
 		List<Gear> weapons = weapons(cls);
-		Steps steps = new Steps(progress, weapons.size() * 2);
+		var steps = new Steps(progress, weapons.size() * 2);
 		List<Found> found = new ArrayList<>();
 		for (Gear weapon : weapons)
 		{
@@ -283,7 +283,7 @@ public class Optimizer
 
 	private int tieCompare(Outfit a, long costA, Outfit b, long costB)
 	{
-		for (ToDoubleFunction<Gear> bonus : tieOrder())
+		for (var bonus : tieOrder())
 		{
 			double d = worn(b, bonus) - worn(a, bonus);
 			if (abs(d) > EPS)
@@ -617,10 +617,10 @@ public class Optimizer
 			items.addAll(candidates.get(slot));
 			choices.put(slot, items);
 		}
-		Exact best = new Exact();
+		var best = new Exact();
 		for (Gear a : ammo)
 		{
-			Outfit base = new Outfit();
+			var base = new Outfit();
 			base.set(WEAPON, weapon);
 			// Put locked items / empties in place. Locked slots are then left out of the search.
 			for (Slot slot : settings.getLocks().keySet())
@@ -726,8 +726,8 @@ public class Optimizer
 			// Slots offering several kinds of effect gear are fixed first, so the rest can be bounded early.
 			List<Slot> order = new ArrayList<>(free);
 			order.sort(comparingInt((Slot slot) -> -effects.get(slot).size()));
-			GroupSearch search = new GroupSearch(base, order, pools, effects, totals, group);
-			for (Map<Slot, List<Gear>> set : sets)
+			var search = new GroupSearch(base, order, pools, effects, totals, group);
+			for (var set : sets)
 				search.fixEffects(0, new EnumMap<>(set), best);
 		}
 	}
@@ -922,7 +922,7 @@ public class Optimizer
 				return;
 			if (index == free.size())
 			{
-				Exact own = new Exact();
+				var own = new Exact();
 				solveFixed(fixed, own, best.score * (1 - ALTERNATIVE_SHARE));
 				if (own.loadout == null)
 					return;
@@ -1070,7 +1070,7 @@ public class Optimizer
 	/** An imaginary item with the highest of each total among the items (a lead's other bonus at its lowest). */
 	private static Gear boundItem(Slot slot, Gear like, List<Gear> items, int[] totals)
 	{
-		Gear bound = new Gear();
+		var bound = new Gear();
 		bound.setName(like == null ? "" : like.getName());
 		bound.setCombatName(like == null ? null : like.getCombatName());
 		bound.setId(like == null ? -1 : like.getId());
@@ -1546,7 +1546,7 @@ public class Optimizer
 					// Ordinary and spec attacks once drains land; each state is calculated once.
 					Map<Specials, Dps> specs = new HashMap<>();
 					specs.put(Specials.NONE, opening);
-					SpecialRotation.Fight fight = new SpecialRotation.Fight()
+					var fight = new SpecialRotation.Fight()
 					{
 						@Override
 						public Dps ordinary(Specials drains)
@@ -1730,7 +1730,7 @@ public class Optimizer
 	/** Whether {@code a} comes before {@code b} in the tie order's bonuses (an empty slot has none), then in cost. */
 	private static boolean ahead(List<ToDoubleFunction<Gear>> order, Gear a, long cost, Gear b, long bCost)
 	{
-		for (ToDoubleFunction<Gear> bonus : order)
+		for (var bonus : order)
 		{
 			double d = (a == null ? 0 : bonus.applyAsDouble(a)) - (b == null ? 0 : bonus.applyAsDouble(b));
 			if (abs(d) > EPS)
@@ -1869,7 +1869,7 @@ public class Optimizer
 		double[] w = new double[5];
 		if (monster.getAttackStyles() != null)
 		{
-			for (Map.Entry<String, Monster.MonsterAttack> e : monster.getAttackStyles().entrySet())
+			for (var e : monster.getAttackStyles().entrySet())
 			{
 				Monster.MonsterAttack a = e.getValue();
 				if (a == null || a.isTypeless())
@@ -2171,7 +2171,7 @@ public class Optimizer
 		Lock weaponLock = settings.getLocks().get(WEAPON);
 		List<Gear> out = new ArrayList<>();
 		List<Gear> byHand = new ArrayList<>();
-		Outfit alone = new Outfit();
+		var alone = new Outfit();
 		for (Gear w : data.getItems(WEAPON))
 		{
 			alone.set(WEAPON, w);
@@ -2300,7 +2300,7 @@ public class Optimizer
 	/** Whether any of the weapon's styles in this class has a damaging special attack. */
 	private boolean hasSpecialAttack(Gear weapon, Combat cls)
 	{
-		Outfit l = new Outfit();
+		var l = new Outfit();
 		l.set(WEAPON, weapon);
 		for (String raw : weapon.getStyles())
 		{

@@ -2,8 +2,9 @@ package com.bestgearsetup.ui;
 
 import com.bestgearsetup.*;
 import com.bestgearsetup.calc.*;
+import com.bestgearsetup.calc.Scaling.Raid;
 import com.bestgearsetup.data.*;
-import com.bestgearsetup.supplies.GodWarsProtection;
+import com.bestgearsetup.supplies.GodWarsTrip;
 import com.bestgearsetup.supplies.Supplies;
 import com.google.gson.*;
 import java.util.Collection;
@@ -25,10 +26,10 @@ class FightOptionsPanel extends JPanel
 	final SidebarSection.Accordion accordion = new SidebarSection.Accordion(true);
 	private final String wildernessTip;
 	private Monster target = new Monster();
-	private static final Map<String, Scaling.Raid> RAIDS = Map.of(
-		"chambers of xeric", Scaling.Raid.COX, "tombs of amascut", Scaling.Raid.TOA,
-		"theatre of blood", Scaling.Raid.TOB, "the fractured archive", Scaling.Raid.TFA);
-	private Scaling.Raid plan = Scaling.Raid.NONE;
+	private static final Map<String, Raid> RAIDS = Map.of(
+		"chambers of xeric", Raid.COX, "tombs of amascut", Raid.TOA,
+		"theatre of blood", Raid.TOB, "the fractured archive", Raid.TFA);
+	private Raid plan = Raid.NONE;
 
 	/** @param items the config's item descriptors, from {@link net.runelite.client.config.ConfigManager#getConfigDescriptor} */
 	FightOptionsPanel(BestGearSetupPlugin plugin, Options config, Collection<ConfigItemDescriptor> items)
@@ -62,7 +63,7 @@ class FightOptionsPanel extends JPanel
 	/** Match the encounter rules used by the calculation, without changing saved assumptions. */
 	void setTarget(Summary summary)
 	{
-		plan = Scaling.Raid.NONE;
+		plan = Raid.NONE;
 		target = summary == null ? new Monster() : targetOf(summary);
 		refresh();
 	}
@@ -70,19 +71,19 @@ class FightOptionsPanel extends JPanel
 	/** Fights offers whole raids by name, without a selected monster. */
 	void setRaid(String name)
 	{
-		plan = RAIDS.getOrDefault(name.toLowerCase(Locale.ROOT), Scaling.Raid.NONE);
+		plan = RAIDS.getOrDefault(name.toLowerCase(Locale.ROOT), Raid.NONE);
 		updateVisibility();
 	}
 
 	/** The id, name and tags the encounter rules read, without loading the variant's full stats. */
 	static Monster targetOf(Summary summary)
 	{
-		Monster target = new Monster();
+		var target = new Monster();
 		target.setId(summary.getId());
 		target.setName(summary.getName());
 		target.setAttributes(summary.getAttributes().stream().map(name ->
 		{
-			Monster.Attribute attribute = new Monster.Attribute();
+			var attribute = new Monster.Attribute();
 			attribute.setName(name);
 			return attribute;
 		}).collect(Collectors.toList()));
@@ -92,21 +93,21 @@ class FightOptionsPanel extends JPanel
 	/** Dims the options this target or the options above them leave unused; every option stays in view. */
 	private void updateVisibility()
 	{
-		Scaling.Raid raid = plan == Scaling.Raid.NONE ? Scaling.raid(target) : plan;
-		boolean raids = raid != Scaling.Raid.NONE;
-		String toa = raid == Scaling.Raid.TOA ? null : "Only for Tombs of Amascut";
+		Raid raid = plan == Raid.NONE ? Scaling.raid(target) : plan;
+		boolean raids = raid != Raid.NONE;
+		String toa = raid == Raid.TOA ? null : "Only for Tombs of Amascut";
 		String raidOnly = raids ? null : "Only for raids";
-		dim("autoRaid", plan == Scaling.Raid.NONE ? raidOnly : "Only for individual raid targets");
+		dim("autoRaid", plan == Raid.NONE ? raidOnly : "Only for individual raid targets");
 		dim("raidPartySize", raidOnly);
 		dim("toaRaidLevel", toa);
-		dim("toaPathLevel", toa != null ? toa : plan == Scaling.Raid.TOA || Scaling.toaPath(target) ? null : "Only for the Tombs of Amascut path bosses");
-		dim("coxChallengeMode", raid == Scaling.Raid.COX ? null : "Only for Chambers of Xeric");
-		dim("miningLevel", raid == Scaling.Raid.COX && target.getName().contains("guardian") ? null
+		dim("toaPathLevel", toa != null ? toa : plan == Raid.TOA || Scaling.toaPath(target) ? null : "Only for the Tombs of Amascut path bosses");
+		dim("coxChallengeMode", raid == Raid.COX ? null : "Only for Chambers of Xeric");
+		dim("miningLevel", raid == Raid.COX && target.getName().contains("guardian") ? null
 			: "Only for the Chambers of Xeric guardians");
 		dim("killsPerTrip", raids ? "Not for raids: the raid hands out supplies"
 			: Supplies.oneRun(target) ? "Not for this fight: it is one run" : null);
 		dim("aoeTargets", settingRows.selected("aoe") ? null : "Turn on Enable AoE first");
-		dim("godItems", GodWarsProtection.gods(target).isEmpty() ? "Only for God Wars Dungeon bosses" : null);
+		dim("godItems", GodWarsTrip.gods(target).isEmpty() ? "Only for God Wars Dungeon bosses" : null);
 		boolean wilderness = settingRows.selected("wilderness");
 		dim("limitWildernessRisk", wilderness ? null : "Turn on In Wilderness first");
 		String risk = !wilderness ? "Turn on In Wilderness and Limit expensive items first"

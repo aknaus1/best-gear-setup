@@ -15,6 +15,7 @@ import net.runelite.api.gameval.ItemID;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.ItemVariationMapping;
+import static java.util.Collections.*;
 
 /**
  * Tracks which items the player owns across bank, inventory, worn equipment, looting bag, POH costume room and,
@@ -47,21 +48,21 @@ public class OwnedItems
 	private final ItemManager itemManager;
 
 	/** Quantity held per canonical item id, per container. */
-	volatile Map<Integer, Long> bank = Collections.emptyMap();
-	volatile Map<Integer, Long> inventory = Collections.emptyMap();
-	volatile Map<Integer, Long> worn = Collections.emptyMap();
+	volatile Map<Integer, Long> bank = emptyMap();
+	volatile Map<Integer, Long> inventory = emptyMap();
+	volatile Map<Integer, Long> worn = emptyMap();
 	/**
 	 * The looting bag and the POH costume room (every costume room storage shares one container), by container id.
 	 * One not seen yet on this profile is absent rather than empty, so DWMS's copy of it still counts.
 	 */
-	volatile Map<Integer, Map<Integer, Long>> storage = Collections.emptyMap();
+	volatile Map<Integer, Map<Integer, Long>> storage = emptyMap();
 	/**
 	 * Canonical ids equipped right now: set from the live worn container and cleared on logout. Unlike
 	 * {@link #worn} it is never persisted, so remembered equipment doesn't show as equipped while logged out.
 	 */
-	volatile Set<Integer> equipped = Collections.emptySet();
+	volatile Set<Integer> equipped = emptySet();
 	/** Items the player marked as owned by hand (e.g. an untracked storage); no quantity is known. */
-	private volatile Set<Integer> manual = Collections.emptySet();
+	private volatile Set<Integer> manual = emptySet();
 
 	/**
 	 * One published ownership category: owned ids with their reviewed equivalent charge states, and the total
@@ -75,7 +76,7 @@ public class OwnedItems
 		Map<Integer, Long> quantities;
 	}
 
-	private static final Snapshot EMPTY = new Snapshot(Collections.emptySet(), Collections.emptyMap());
+	private static final Snapshot EMPTY = new Snapshot(emptySet(), emptyMap());
 	/** Everything owned, and the inventory and worn equipment alone. */
 	private volatile Snapshot owned = EMPTY;
 	private volatile Snapshot carried = EMPTY;
@@ -145,7 +146,7 @@ public class OwnedItems
 
 		if (containerId == InventoryID.WORN)
 		{
-			equipped = Collections.unmodifiableSet(new HashSet<>(ids.keySet()));
+			equipped = unmodifiableSet(new HashSet<>(ids.keySet()));
 		}
 
 		Map<Integer, Long> previous = containerId == InventoryID.BANK ? bank : containerId == InventoryID.INV ? inventory
@@ -194,7 +195,7 @@ public class OwnedItems
 
 	public Set<Integer> getManual()
 	{
-		return Collections.unmodifiableSet(manual);
+		return unmodifiableSet(manual);
 	}
 
 	public boolean isManual(int itemId)
@@ -230,7 +231,7 @@ public class OwnedItems
 	/** Logged out: nothing is equipped until the worn container is seen again. */
 	public void clearEquipped()
 	{
-		equipped = Collections.emptySet();
+		equipped = emptySet();
 	}
 
 	/** Immutable view of the owned ids at this moment, unaffected by later container changes. */
@@ -298,7 +299,7 @@ public class OwnedItems
 		{
 			return statusChanged;
 		}
-		storedLocations = Collections.unmodifiableList(new ArrayList<>(locations));
+		storedLocations = unmodifiableList(new ArrayList<>(locations));
 		moved = true;
 		return true;
 	}
@@ -319,7 +320,7 @@ public class OwnedItems
 		{
 			all.add(new StoredLocation("poh", "Costume room", seen.get(InventoryID.POH_COSTUMES)));
 		}
-		for (StoredLocation location : storedLocations)
+		for (var location : storedLocations)
 		{
 			boolean costumes = "poh".equals(location.getCategory()) && !"Spice Rack".equals(location.getName());
 			if (!seen.containsKey(costumes ? InventoryID.POH_COSTUMES
@@ -337,26 +338,26 @@ public class OwnedItems
 		Set<Integer> ids = new HashSet<>(variants);
 		ids.add(itemId);
 		Set<String> names = new LinkedHashSet<>();
-		if (!Collections.disjoint(ids, worn.keySet()))
+		if (!disjoint(ids, worn.keySet()))
 		{
 			names.add("Equipment");
 		}
-		if (!Collections.disjoint(ids, inventory.keySet()))
+		if (!disjoint(ids, inventory.keySet()))
 		{
 			names.add("Inventory");
 		}
-		if (!Collections.disjoint(ids, bank.keySet()))
+		if (!disjoint(ids, bank.keySet()))
 		{
 			names.add("Bank");
 		}
-		for (StoredLocation location : getStoredLocations())
+		for (var location : getStoredLocations())
 		{
-			if (!Collections.disjoint(ids, location.getItems().keySet()))
+			if (!disjoint(ids, location.getItems().keySet()))
 			{
 				names.add(location.displayName());
 			}
 		}
-		if (!Collections.disjoint(ids, manual))
+		if (!disjoint(ids, manual))
 		{
 			names.add("Marked by hand");
 		}
@@ -366,7 +367,7 @@ public class OwnedItems
 	private List<Map<Integer, Long>> containers()
 	{
 		List<Map<Integer, Long>> containers = new ArrayList<>(Arrays.asList(bank, inventory, worn));
-		for (StoredLocation location : getStoredLocations())
+		for (var location : getStoredLocations())
 		{
 			containers.add(location.getItems());
 		}
@@ -432,14 +433,14 @@ public class OwnedItems
 		}
 		Set<Integer> ids = previous.getQuantities().keySet().equals(quantities.keySet())
 			? previous.getIds() : expand(quantities.keySet());
-		return new Snapshot(ids, Collections.unmodifiableMap(quantities));
+		return new Snapshot(ids, unmodifiableMap(quantities));
 	}
 
 	/** Sum stacks across containers; a manual entry has no known quantity, so it covers any stack. */
 	static Map<Integer, Long> combine(Collection<Map<Integer, Long>> containers, Set<Integer> manual)
 	{
 		Map<Integer, Long> total = new HashMap<>();
-		for (Map<Integer, Long> container : containers)
+		for (var container : containers)
 		{
 			container.forEach((id, qty) -> total.merge(id, qty, OwnedItems::saturatedAdd));
 		}
@@ -470,7 +471,7 @@ public class OwnedItems
 				}
 			}
 		}
-		return Collections.unmodifiableSet(all);
+		return unmodifiableSet(all);
 	}
 
 	static String serialize(Map<Integer, Long> quantities)
@@ -483,7 +484,7 @@ public class OwnedItems
 	{
 		if (value == null || value.isEmpty())
 		{
-			return Collections.emptyMap();
+			return emptyMap();
 		}
 		Map<Integer, Long> out = new HashMap<>();
 		for (String part : value.split(","))
@@ -518,6 +519,6 @@ public class OwnedItems
 	private Set<Integer> read(String key)
 	{
 		String value = saved(key);
-		return value == null || value.isEmpty() ? Collections.emptySet() : Names.ids(Arrays.asList(value.split(",")), new HashSet<>());
+		return value == null || value.isEmpty() ? emptySet() : Names.ids(Arrays.asList(value.split(",")), new HashSet<>());
 	}
 }

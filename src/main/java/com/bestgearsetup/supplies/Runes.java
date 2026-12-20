@@ -15,12 +15,12 @@ import net.runelite.api.gameval.ItemID;
  */
 public final class Runes
 {
-	private static final int AIR = ItemID.AIRRUNE;
-	private static final int WATER = ItemID.WATERRUNE;
-	private static final int EARTH = ItemID.EARTHRUNE;
-	private static final int FIRE = ItemID.FIRERUNE;
-	private static final int SOUL = ItemID.SOULRUNE;
-	private static final int COSMIC = ItemID.COSMICRUNE;
+	private static final int AIR = ItemID.AIRRUNE,
+		WATER = ItemID.WATERRUNE,
+		EARTH = ItemID.EARTHRUNE,
+		FIRE = ItemID.FIRERUNE,
+		SOUL = ItemID.SOULRUNE,
+		COSMIC = ItemID.COSMICRUNE;
 	/** The base runes, in the order results list them, and their short names. */
 	static final List<Integer> RUNES = List.of(AIR, WATER, EARTH, FIRE, ItemID.MINDRUNE, ItemID.CHAOSRUNE, ItemID.DEATHRUNE,
 		ItemID.BLOODRUNE, SOUL, ItemID.WRATHRUNE, COSMIC);

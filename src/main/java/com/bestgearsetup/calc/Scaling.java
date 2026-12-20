@@ -324,47 +324,12 @@ public final class Scaling
 
 	// ------------------------------------------------------------------ helpers
 
-	/** One-line summary of the applied scaling, or null for non-raid targets. */
-	public static String describe(Monster base, Monster scaled, Settings s)
-	{
-		switch (raid(base))
-		{
-			case COX:
-				return String.format("CoX scaling: party %d, highest combat %d, highest HP %d%s; HP %d -> %d, Defence %d -> %d.",
-					clamp(s.getPartySize(), 1, 100), clamp(s.getPartyMaxCombat(), 3, 126), s.getPartyMaxHitpoints(),
-					s.isCoxChallengeMode() ? ", Challenge Mode" : "", base.getHitpoints(), scaled.getHitpoints(),
-					base.getDefenceLevel(), scaled.getDefenceLevel());
-			case TOB:
-			case TOB_ENTRY:
-				if (base.getHitpoints() <= 0)
-					return null;
-				return String.format("ToB %sHP scaling: party %d (%s); HP %d -> %d.",
-					raid(base) == Raid.TOB_ENTRY ? "entry-mode " : "", s.getPartySize(),
-					raid(base) == Raid.TOB_ENTRY ? "1-5" : "below 3 counts as 3",
-					base.getHitpoints(), scaled.getHitpoints());
-			case TOA:
-				return String.format("ToA scaling: raid level %d, path level %d, party %d; HP %d -> %d%s.",
-					clamp(s.getToaRaidLevel(), 0, 600), clamp(s.getToaPathLevel(), 0, 6), clamp(s.getPartySize(), 1, 8),
-					base.getHitpoints(), scaled.getHitpoints(),
-					scaled.getToaRaidLevel() > 0 ? ", defence roll x" + (250 + scaled.getToaRaidLevel()) + "/250" : "");
-			case TFA:
-				return String.format("TFA HP scaling: party %d%s; HP %d -> %d.", clamp(s.getPartySize(), 1, 8),
-					s.getPartySize() < 2 ? " (a solo counts as 2)" : "", base.getHitpoints(), scaled.getHitpoints());
-			default:
-				if (Rules.toa(base))
-				{
-					return "ToA: this puzzle-room target uses its unscaled stats.";
-				}
-				return null;
-		}
-	}
-
 	private static int addPercent(int value, int percent)
 	{
 		return value + value * percent / 100;
 	}
 
-	private static int clamp(int value, int min, int max)
+	static int clamp(int value, int min, int max)
 	{
 		return Math.max(min, Math.min(max, value));
 	}

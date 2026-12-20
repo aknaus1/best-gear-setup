@@ -12,10 +12,10 @@ import lombok.Value;
 public final class Immunities
 {
 	/** Burn severities a target can resist: a burn is blocked when its severity is at most the immunity. */
-	public static final int BURN_NONE = 0;
-	public static final int BURN_WEAK = 1;
-	public static final int BURN_NORMAL = 2;
-	public static final int BURN_STRONG = 3;
+	public static final int BURN_NONE = 0,
+		BURN_WEAK = 1,
+		BURN_NORMAL = 2,
+		BURN_STRONG = 3;
 
 	private static final String RESOURCE = "/com/bestgearsetup/status-immunities.json";
 	private static volatile Map<String, int[]> byId;

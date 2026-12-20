@@ -70,7 +70,7 @@ public class GodWarsProtectionTest
 	/** Every god's items the catalogue holds, nothing owned and every item priced the same. */
 	private static List<GodWarsProtection.Need> needs(Monster monster)
 	{
-		return GodWarsProtection.needs(data, monster, item -> null, id -> false, item -> 1000);
+		return GodWarsTrip.needs(data, monster, item -> null, id -> false, item -> 1000);
 	}
 
 	private static Setup setup(Outfit loadout, SpecialPlan special)
@@ -92,7 +92,7 @@ public class GodWarsProtectionTest
 			for (JsonElement target : row.getAsJsonObject().getAsJsonArray("targets"))
 			{
 				assertTrue("Unknown monster " + target, names.contains(target.getAsString()));
-				assertFalse(GodWarsProtection.gods(named(target.getAsString())).isEmpty());
+				assertFalse(GodWarsTrip.gods(named(target.getAsString())).isEmpty());
 			}
 			for (JsonElement god : row.getAsJsonObject().getAsJsonArray("gods"))
 				assertTrue("Unknown god " + god, gods.contains(god.getAsString()));
@@ -111,15 +111,15 @@ public class GodWarsProtectionTest
 	@Test
 	public void routesFollowTheStrategyPages()
 	{
-		assertEquals(Arrays.asList("bandos", "zamorak"), GodWarsProtection.gods(named("sergeant steelwill")));
-		assertEquals(Arrays.asList("saradomin", "zamorak"), GodWarsProtection.gods(named("bree")));
-		assertEquals(Arrays.asList("armadyl", "zamorak"), GodWarsProtection.gods(named("kree'arra (normal)")));
-		assertEquals(Collections.singletonList("zamorak"), GodWarsProtection.gods(named("k'ril tsutsaroth")));
-		assertEquals(Collections.singletonList("zaros"), GodWarsProtection.gods(named("glacies")));
+		assertEquals(Arrays.asList("bandos", "zamorak"), GodWarsTrip.gods(named("sergeant steelwill")));
+		assertEquals(Arrays.asList("saradomin", "zamorak"), GodWarsTrip.gods(named("bree")));
+		assertEquals(Arrays.asList("armadyl", "zamorak"), GodWarsTrip.gods(named("kree'arra (normal)")));
+		assertEquals(Collections.singletonList("zamorak"), GodWarsTrip.gods(named("k'ril tsutsaroth")));
+		assertEquals(Collections.singletonList("zaros"), GodWarsTrip.gods(named("glacies")));
 		// Game-mode versions and other bosses have no walk through the dungeon.
-		assertTrue(GodWarsProtection.gods(named("general graardor (pvm arena)")).isEmpty());
-		assertTrue(GodWarsProtection.gods(named("vorkath")).isEmpty());
-		assertTrue(GodWarsProtection.gods(new Monster()).isEmpty());
+		assertTrue(GodWarsTrip.gods(named("general graardor (pvm arena)")).isEmpty());
+		assertTrue(GodWarsTrip.gods(named("vorkath")).isEmpty());
+		assertTrue(GodWarsTrip.gods(new Monster()).isEmpty());
 	}
 
 	@Test
@@ -148,17 +148,17 @@ public class GodWarsProtectionTest
 		Gear cloak = item("zamorak cloak");
 		Gear hasta = item("zamorakian hasta");
 		ToLongFunction<Gear> price = item -> item == cloak ? 500 : item.isTradeable() ? 100_000 : ItemCosts.UNKNOWN;
-		List<GodWarsProtection.Need> needs = GodWarsProtection.needs(data, named("k'ril tsutsaroth"), item -> null,
+		List<GodWarsProtection.Need> needs = GodWarsTrip.needs(data, named("k'ril tsutsaroth"), item -> null,
 			id -> id == hasta.getId(), price);
 		List<Gear> zamorak = needs.get(0).getItems();
 		assertEquals(hasta, zamorak.get(0));
 		assertEquals(cloak, zamorak.get(1));
 		// Unusable items (not wearable, excluded, not owned in an owned-only search) are left out; none leaves a note.
-		List<GodWarsProtection.Need> none = GodWarsProtection.needs(data, named("k'ril tsutsaroth"), item -> "no", id -> false, price);
+		List<GodWarsProtection.Need> none = GodWarsTrip.needs(data, named("k'ril tsutsaroth"), item -> "no", id -> false, price);
 		assertTrue(none.get(0).getItems().isEmpty());
-		assertTrue(GodWarsProtection.note(none).contains("No usable Zamorak item"));
-		assertTrue(GodWarsProtection.note(needs).startsWith("God Wars Dungeon: followers attack unless you wear an item of their god"));
-		assertNull(GodWarsProtection.note(Collections.emptyList()));
+		assertTrue(GodWarsTrip.note(none).contains("No usable Zamorak item"));
+		assertTrue(GodWarsTrip.note(needs).startsWith("God Wars Dungeon: followers attack unless you wear an item of their god"));
+		assertNull(GodWarsTrip.note(Collections.emptyList()));
 	}
 
 	@Test
@@ -197,7 +197,7 @@ public class GodWarsProtectionTest
 	public void oneCarriedItemCoversEveryGodItBelongsTo()
 	{
 		Gear staff = item("staff of light");
-		List<GodWarsProtection.Need> needs = GodWarsProtection.needs(data, named("commander zilyana"), item -> null,
+		List<GodWarsProtection.Need> needs = GodWarsTrip.needs(data, named("commander zilyana"), item -> null,
 			id -> id == staff.getId(), item -> 0);
 		Setup setup = setup(new Outfit(), null);
 		List<Gear> carried = new ArrayList<>();

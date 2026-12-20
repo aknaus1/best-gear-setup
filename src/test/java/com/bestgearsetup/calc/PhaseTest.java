@@ -70,7 +70,7 @@ public class PhaseTest
 		assertEquals(13, Mitigation.rule(head, slash).mean(10), EPS);
 		Monster body = target(14017, "the hueycoatl", Phase.HUEYCOATL_PILLAR, "dragon");
 		assertEquals(10, Mitigation.rule(body, slash).mean(10), EPS);
-		assertTrue(EncounterPhases.describe(body).contains("ignored"));
+		assertTrue(SearchNotes.phase(body).contains("ignored"));
 	}
 
 	@Test
@@ -130,7 +130,7 @@ public class PhaseTest
 		assertEquals(1.0, calculate(whip, doom).getAccuracy(), EPS);
 		doom.setPhase(Phase.STANDARD);
 		assertTrue(calculate(whip, doom).getAccuracy() < 1.0);
-		assertNull(EncounterPhases.describe(doom));
+		assertNull(SearchNotes.phase(doom));
 	}
 
 	@Test

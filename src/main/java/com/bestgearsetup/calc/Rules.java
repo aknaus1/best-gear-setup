@@ -6,15 +6,15 @@ import static com.bestgearsetup.calc.Mitigation.*;
 /** Static encounter identity rules from the OSRS Wiki calculator; phases remain separate targets. */
 final class Rules
 {
-	private static final int[] TOA = ids("toa");
-	private static final int[] DUSK_AND_CYCLOPES = ids("dusk and cyclopes");
-	private static final int[] DEFENCE_MAGIC = ids("defence-based magic");
-	private static final int[] WARDEN_CORE = ids("warden core");
-	private static final int[] WARDEN_P2 = ids("warden p2");
-	private static final int[] ONE_HIT = ids("one hit");
-	private static final int[] MAX_MELEE = ids("always max melee");
-	private static final int[] MAX_RANGED = ids("always max ranged");
-	private static final int[] MAX_MAGIC = ids("always max magic");
+	private static final int[] TOA = ids("toa"),
+		DUSK_AND_CYCLOPES = ids("dusk and cyclopes"),
+		DEFENCE_MAGIC = ids("defence-based magic"),
+		WARDEN_CORE = ids("warden core"),
+		WARDEN_P2 = ids("warden p2"),
+		ONE_HIT = ids("one hit"),
+		MAX_MELEE = ids("always max melee"),
+		MAX_RANGED = ids("always max ranged"),
+		MAX_MAGIC = ids("always max magic");
 	/** Defence drain floors of named bosses, tried after the name rules in {@link #defenceFloor}. */
 	private static final Names.NameTable DEFENCE_FLOORS = Names.table("defence floors");
 	private static final Names.NameList TFA_DRAIN_CAPPED = Names.list("tfa drain-capped bosses");

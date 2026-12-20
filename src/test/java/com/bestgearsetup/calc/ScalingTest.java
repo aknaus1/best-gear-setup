@@ -178,7 +178,7 @@ public class ScalingTest
 		Monster copy = Scaling.apply(ordinary, party(5).toaRaidLevel(500).build());
 		assertEquals(250, copy.getHitpoints());
 		assertEquals(Scaling.Raid.NONE, Scaling.raid(ordinary));
-		assertNull(Scaling.describe(ordinary, copy, Scaling.Settings.builder().build()));
+		assertNull(SearchNotes.scaling(ordinary, copy, Scaling.Settings.builder().build()));
 		assertSame(ordinary.getAttributes(), copy.getAttributes());
 	}
 
@@ -239,15 +239,15 @@ public class ScalingTest
 		Monster jelly = tfa("jelly (dreadnoth)", 61);
 		assertEquals(Scaling.Raid.NONE, Scaling.raid(jelly));
 		assertEquals(61, Scaling.apply(jelly, party(5).build()).getHitpoints());
-		assertNull(Scaling.describe(jelly, jelly, party(5).build()));
+		assertNull(SearchNotes.scaling(jelly, jelly, party(5).build()));
 		// 95 x 1.45 = 137.75: adds round to the nearest hitpoint, not 10.
 		assertEquals(138, Scaling.apply(tfa("undead binder", 95), party(3).build()).getHitpoints());
 		Monster blade = tfa("ocellus (phase 2)", 1000, "boss");
 		assertEquals(1000, Scaling.apply(blade, party(4).build()).getHitpoints());
 		Monster bork = tfa("bork", 1650, "boss");
 		assertEquals("TFA HP scaling: party 1 (a solo counts as 2); HP 1650 -> 1650.",
-			Scaling.describe(bork, Scaling.apply(bork, party(1).build()), party(1).build()));
+			SearchNotes.scaling(bork, Scaling.apply(bork, party(1).build()), party(1).build()));
 		assertEquals("TFA HP scaling: party 3; HP 1650 -> 2390.",
-			Scaling.describe(bork, Scaling.apply(bork, party(3).build()), party(3).build()));
+			SearchNotes.scaling(bork, Scaling.apply(bork, party(3).build()), party(3).build()));
 	}
 }

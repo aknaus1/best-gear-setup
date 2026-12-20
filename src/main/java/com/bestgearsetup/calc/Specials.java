@@ -2,6 +2,7 @@ package com.bestgearsetup.calc;
 
 import com.bestgearsetup.data.Monster;
 import lombok.*;
+import static java.lang.Math.*;
 
 /**
  * Stat-draining special attacks landed before the fight, applied in the following order
@@ -60,8 +61,8 @@ public class Specials
 	/** Emberlight and arclight hits: each drains its share of the base level plus one. */
 	private int lights(int level, boolean demon)
 	{
-		return Math.max(0, emberlight) * (level * (demon ? 15 : 5) / 100 + 1)
-			+ Math.max(0, arclight) * (level * (demon ? 10 : 5) / 100 + 1);
+		return max(0, emberlight) * (level * (demon ? 15 : 5) / 100 + 1)
+			+ max(0, arclight) * (level * (demon ? 10 : 5) / 100 + 1);
 	}
 
 	public boolean isAny()
@@ -85,48 +86,48 @@ public class Specials
 			return m;
 		}
 		boolean demon = base.hasAttribute("demon");
-		int floor = Math.max(0, Rules.defenceFloor(base));
+		int floor = max(0, Rules.defenceFloor(base));
 		int def = base.getDefenceLevel();
 
 		if (vulnerability)
 		{
-			def = Math.max(floor, def * (tomeOfWater ? 85 : 90) / 100);
+			def = max(floor, def * (tomeOfWater ? 85 : 90) / 100);
 		}
 		for (int i = 0; i < elderMaul; i++)
 		{
-			def = Math.max(floor, def - def * 35 / 100);
+			def = max(floor, def - def * 35 / 100);
 		}
 		for (int i = 0; i < dragonWarhammer; i++)
 		{
-			def = Math.max(floor, def - def * 30 / 100);
+			def = max(floor, def - def * 30 / 100);
 		}
-		def -= lights(base.getDefenceLevel(), demon) + Math.max(0, tonalztics) * (base.getMagicLevel() / 8);
+		def -= lights(base.getDefenceLevel(), demon) + max(0, tonalztics) * (base.getMagicLevel() / 8);
 		int att = base.getAttackLevel() - lights(base.getAttackLevel(), demon);
 		int str = base.getStrengthLevel() - lights(base.getStrengthLevel(), demon);
-		def = Math.max(floor, def);
+		def = max(floor, def);
 
-		int magic = Math.max(0, base.getMagicLevel() - seercullDamage);
-		int magicDef = base.getDefMagic() > 0 ? Math.max(0, base.getDefMagic() - ayakDamage) : base.getDefMagic();
+		int magic = max(0, base.getMagicLevel() - seercullDamage);
+		int magicDef = base.getDefMagic() > 0 ? max(0, base.getDefMagic() - ayakDamage) : base.getDefMagic();
 
 		// Bandos godsword: Defence first, then Strength, (Prayer, not tracked), Attack, Magic.
 		int bgs = bandosGodswordDamage;
-		int d = Math.min(bgs, Math.max(0, def - floor));
+		int d = min(bgs, max(0, def - floor));
 		def -= d;
 		bgs = def > 0 ? 0 : bgs - d;
-		int s = Math.min(bgs, Math.max(0, str));
+		int s = min(bgs, max(0, str));
 		str -= s;
 		bgs -= s;
-		int a = Math.min(bgs, Math.max(0, att));
+		int a = min(bgs, max(0, att));
 		att -= a;
 		bgs -= a;
-		magic = Math.max(0, magic - bgs);
+		magic = max(0, magic - bgs);
 
 		m.setDefenceLevel(def);
 		m.setDefenceFloor(floor);
-		m.setAttackLevel(Math.max(0, att));
-		m.setStrengthLevel(Math.max(0, str));
+		m.setAttackLevel(max(0, att));
+		m.setStrengthLevel(max(0, str));
 		m.setMagicLevel(magic);
-		m.setDefMagic(Math.max(-64, magicDef));
+		m.setDefMagic(max(-64, magicDef));
 		return m;
 	}
 }

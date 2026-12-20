@@ -7,6 +7,10 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Group related constants and shorten repeated types in the setup and sidebar code.
+- Keep monster search, search explanations, God Wars trip choices and theme transfer out of the shared engine.
+- Share setup costs, stats and cards with Fights while keeping best-in-slot comparison and sidebar controls here.
+
 ## 1.1.7 (in progress)
 
 - Send the account snapshot to extensions from the Swing thread only, in order, so none keeps an older one, and to the hosted extension just before "hosted"; it now says whether Tradeable only applies, and is sent again when it changes (docs/mechanics.md).

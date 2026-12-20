@@ -17,6 +17,7 @@ import net.runelite.client.game.ItemManager;
 import net.runelite.client.ui.*;
 import net.runelite.client.ui.components.IconTextField;
 import net.runelite.client.util.ImageUtil;
+import static com.bestgearsetup.ui.Sidebar.*;
 
 /**
  * Editor for gear rules: locks, excluded items, excluded prayers and spells, and items marked as owned by hand. Each
@@ -59,8 +60,8 @@ class ConstraintsPanel extends JPanel
 		this.plugin = plugin;
 		this.itemManager = itemManager;
 		this.sprites = sprites;
-		Sidebar.column(this);
-		add(Sidebar.left(accordion.expandCollapseAll("gear")));
+		column(this);
+		add(left(accordion.expandCollapseAll("gear")));
 
 		locks = new RuleCard("locks");
 		lockSlot.setName("lockSlot");
@@ -79,20 +80,20 @@ class ConstraintsPanel extends JPanel
 		exclusions.addSearch(this::suggestExclusions);
 
 		prayers = accordion.create("excludedPrayers", "Excluded prayers");
-		add(Sidebar.left(prayers));
+		add(left(prayers));
 		prayers.getContent().add(hint("Click a prayer to exclude or allow it."));
 		prayerGrid.setOpaque(false);
 		prayers.getContent().add(transparent(prayerGrid));
-		JPanel all = Sidebar.clearPanel(new GridLayout(1, 2, 4, 0));
+		JPanel all = clearPanel(new GridLayout(1, 2, 4, 0));
 		all.setBorder(new EmptyBorder(4, 0, 4, 0));
 		all.add(allButton("excludeAllPrayers", "Exclude all", String.join(",", PrayerBook.SPRITES.keySet())));
 		all.add(allButton("allowAllPrayers", "Allow all", ""));
 		prayers.getContent().add(transparent(all));
-		Sidebar.clearColumn(otherPrayers);
+		clearColumn(otherPrayers);
 		prayers.getContent().add(transparent(otherPrayers));
 
 		spellbooks = accordion.create(Options.EXCLUDED_SPELLBOOKS_KEY, "Excluded spellbooks");
-		add(Sidebar.left(spellbooks));
+		add(left(spellbooks));
 		allBooks.setName("excludeAllSpellbooks");
 		allBooks.setOpaque(false);
 		allBooks.setToolTipText("Toggle all spellbooks without changing individual spell rules");
@@ -101,7 +102,7 @@ class ConstraintsPanel extends JPanel
 		spellbooks.getContent().add(transparent(allBooks));
 		for (String book : Options.SPELLBOOKS)
 		{
-			JCheckBox toggle = new JCheckBox(Game.titleCase(book));
+			var toggle = new JCheckBox(Game.titleCase(book));
 			toggle.setOpaque(false);
 			toggle.setToolTipText("Exclude " + Game.titleCase(book) + " spells");
 			toggle.addActionListener(e -> plugin.setSpellbookExcluded(book, toggle.isSelected()));
@@ -118,10 +119,10 @@ class ConstraintsPanel extends JPanel
 		owned = new RuleCard("extraOwnedItems");
 		owned.addSearch(this::suggestOwned);
 
-		JLabel more = Sidebar.small(Sidebar.html("Persistent preferences (equipment, styles, experience and fill slots) are in "
+		JLabel more = small(html("Persistent preferences (equipment, styles, experience and fill slots) are in "
 			+ "<b>Settings</b>."), ColorScheme.LIGHT_GRAY_COLOR);
 		more.setBorder(new EmptyBorder(2, 2, 0, 0));
-		add(Sidebar.left(more));
+		add(left(more));
 	}
 
 	/** Limit the lock search to a slot (null for any) and put the cursor in it. */
@@ -236,7 +237,7 @@ class ConstraintsPanel extends JPanel
 
 	private JButton allButton(String name, String text, String value)
 	{
-		JButton button = new JButton(text);
+		var button = new JButton(text);
 		button.setName(name);
 		Controls.ghost(button);
 		button.addActionListener(e -> plugin.setConfig(Options.EXCLUDED_PRAYERS_KEY, value));
@@ -250,13 +251,13 @@ class ConstraintsPanel extends JPanel
 	private JLabel prayerToggle(String name, int sprite, boolean excludedNow)
 	{
 		String title = Game.titleCase(name);
-		JLabel toggle = new JLabel();
+		var toggle = new JLabel();
 		toggle.setName("prayer:" + name);
 		toggle.setHorizontalAlignment(SwingConstants.CENTER);
 		toggle.setPreferredSize(new Dimension(34, 34));
 		toggle.setOpaque(true);
 		toggle.setBackground(Controls.WELL);
-		Sidebar.hand(toggle);
+		hand(toggle);
 		boolean[] excluded = {excludedNow};
 		Runnable show = () ->
 		{
@@ -281,7 +282,7 @@ class ConstraintsPanel extends JPanel
 				plugin.setPrayerExcluded(name, excluded[0]);
 			}
 		});
-		Sidebar.hover(toggle, () -> Theme.color("rowHover"), () -> Theme.color("well"));
+		hover(toggle, () -> Theme.color("rowHover"), () -> Theme.color("well"));
 		return toggle;
 	}
 
@@ -434,13 +435,13 @@ class ConstraintsPanel extends JPanel
 	/** A row in the card's suggestions that adds a rule, then refreshes the suggestions and returns to the search. */
 	private static JButton suggestion(RuleCard card, String text, Color color, String tooltip, Runnable add)
 	{
-		JButton row = new JButton(text);
-		Controls.listRow(row);
+		var row = new JButton(text);
+		SidebarControls.listRow(row);
 		row.setFont(Controls.plain(FontManager.getRunescapeSmallFont()));
 		row.setForeground(color);
 		row.setBorder(new EmptyBorder(1, 4, 1, 6));
 		row.setIconTextGap(6);
-		Sidebar.hand(row);
+		hand(row);
 		row.setToolTipText(tooltip);
 		row.addActionListener(e ->
 		{
@@ -448,7 +449,7 @@ class ConstraintsPanel extends JPanel
 			card.suggest();
 			card.search.requestFocusInWindow();
 		});
-		card.suggestions.add(Sidebar.left(row));
+		card.suggestions.add(left(row));
 		return row;
 	}
 
@@ -465,28 +466,28 @@ class ConstraintsPanel extends JPanel
 	/** One rule: its icon, name and slot in a recessed tile, with a button that removes it. */
 	private static JPanel ruleRow(JLabel icon, String name, String detail, String removeTip, Runnable onRemove)
 	{
-		JPanel row = new JPanel(new BorderLayout(6, 0));
+		var row = new JPanel(new BorderLayout(6, 0));
 		row.setBackground(Controls.WELL);
 		row.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Controls.OUTLINE),
 			new EmptyBorder(1, 2, 1, 2)));
 		row.add(icon, BorderLayout.WEST);
 
-		JPanel text = Sidebar.clearPanel(new GridLayout(0, 1));
-		text.add(Sidebar.small(name, Color.WHITE));
+		JPanel text = clearPanel(new GridLayout(0, 1));
+		text.add(small(name, Color.WHITE));
 		if (detail != null)
 		{
-			text.add(Sidebar.small(detail, ColorScheme.LIGHT_GRAY_COLOR));
+			text.add(small(detail, ColorScheme.LIGHT_GRAY_COLOR));
 		}
 		text.setToolTipText(detail == null ? name : name + " (" + detail + ")");
 		row.add(text, BorderLayout.CENTER);
 
-		JButton remove = new JButton("×");
+		var remove = new JButton("×");
 		Controls.ghost(remove);
 		remove.setForeground(REMOVE_COLOR);
 		remove.setHorizontalAlignment(SwingConstants.CENTER);
 		remove.setMargin(new Insets(0, 6, 0, 6));
 		remove.getAccessibleContext().setAccessibleName(removeTip);
-		Sidebar.hand(remove);
+		hand(remove);
 		remove.setToolTipText(removeTip);
 		remove.addActionListener(e -> onRemove.run());
 		row.add(remove, BorderLayout.EAST);
@@ -527,7 +528,7 @@ class ConstraintsPanel extends JPanel
 
 	private static JLabel iconLabel()
 	{
-		JLabel label = new JLabel();
+		var label = new JLabel();
 		label.setHorizontalAlignment(SwingConstants.CENTER);
 		label.setPreferredSize(ICON_SIZE);
 		return label;
@@ -535,7 +536,7 @@ class ConstraintsPanel extends JPanel
 
 	private static JLabel hint(String text)
 	{
-		JLabel label = Sidebar.small(Sidebar.html(text, CARD_HTML_WIDTH), ColorScheme.LIGHT_GRAY_COLOR);
+		JLabel label = small(html(text, CARD_HTML_WIDTH), ColorScheme.LIGHT_GRAY_COLOR);
 		label.setBorder(new EmptyBorder(0, 0, 6, 0));
 		return label;
 	}
@@ -558,7 +559,7 @@ class ConstraintsPanel extends JPanel
 	/** Lay a component out full width without painting over the card behind it. */
 	private static JPanel transparent(Component c)
 	{
-		JPanel p = Sidebar.left(c);
+		JPanel p = left(c);
 		p.setOpaque(false);
 		return p;
 	}
@@ -583,8 +584,8 @@ class ConstraintsPanel extends JPanel
 			{
 				section.setToolTip(word("tip"));
 			}
-			add(Sidebar.left(section));
-			Sidebar.clearColumn(list);
+			add(left(section));
+			clearColumn(list);
 			JPanel body = section.getContent();
 			body.add(hint(word("hint")));
 			body.add(transparent(list));
@@ -628,7 +629,7 @@ class ConstraintsPanel extends JPanel
 		{
 			suggestions.removeAll();
 			suggester.run();
-			Controls.outlineList(suggestions);
+			SidebarControls.outlineList(suggestions);
 			Controls.restyle(suggestions);
 			suggestions.revalidate();
 			suggestions.repaint();
@@ -643,13 +644,13 @@ class ConstraintsPanel extends JPanel
 			int count = rules.size();
 			if (count == 0)
 			{
-				JLabel none = Sidebar.small(word("empty"), Controls.DISABLED_TEXT);
+				JLabel none = small(word("empty"), Controls.DISABLED_TEXT);
 				none.setBorder(new EmptyBorder(0, 0, 4, 0));
 				list.add(transparent(none));
 			}
 			else if (clear != null && count > 1)
 			{
-				JButton button = new JButton(word("clear"));
+				var button = new JButton(word("clear"));
 				Controls.ghost(button);
 				button.setHorizontalAlignment(SwingConstants.RIGHT);
 				button.addActionListener(e -> clear.run());

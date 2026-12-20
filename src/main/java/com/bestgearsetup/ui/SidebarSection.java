@@ -1,72 +1,23 @@
 package com.bestgearsetup.ui;
 
-import java.awt.*;
+import java.awt.GridLayout;
 import java.util.*;
-import java.util.List;
 import javax.swing.*;
-import javax.swing.border.*;
-import net.runelite.client.ui.FontManager;
+import javax.swing.border.EmptyBorder;
 
-/** Related controls, drawn as a raised card with a collapsible header that shows a chevron. */
-class SidebarSection extends JPanel
+/** An editor card that tracks which changes have been seen with the other cards in its group. */
+final class SidebarSection extends SidebarCard
 {
-	/** Space below each card, outside its outline. */
-	private static final int GAP = 4;
-
 	private final Accordion accordion;
 	private final String key;
-	private final String title;
-	private final JButton toggle = new JButton()
-	{
-		@Override
-		protected void paintComponent(Graphics g)
-		{
-			super.paintComponent(g);
-			if (unseen())
-			{
-				Controls.dot(g, this);
-			}
-		}
-	};
-	private final JPanel content = new JPanel();
-	private String summary = "";
-	private int count;
 	/** What the card's changes are; while it differs from what was last seen, the card shows a dot. */
 	private String state = "";
-	/** What the section covers, shown under the expand / collapse hint. */
-	private String description;
 
 	private SidebarSection(Accordion accordion, String key, String title)
 	{
+		super(key, title);
 		this.accordion = accordion;
 		this.key = key;
-		this.title = title;
-		setName(key + "Section");
-		setLayout(new BorderLayout());
-		// The card is painted inside the border, leaving the gap below it in the panel's colour.
-		setOpaque(false);
-		setBorder(new CardBorder());
-		toggle.setName(key + "Toggle");
-		Controls.cardHeader(toggle);
-		toggle.addActionListener(e -> setExpanded(!content.isVisible()));
-		add(toggle, BorderLayout.NORTH);
-		content.setName(key + "Content");
-		Sidebar.clearColumn(content);
-		content.setBorder(new EmptyBorder(2, 6, 8, 6));
-		add(content);
-		setExpanded(false);
-	}
-
-	@Override
-	protected void paintComponent(Graphics g)
-	{
-		super.paintComponent(g);
-		Controls.paintFrame(g, getWidth(), getHeight() - GAP, Theme.color("card"), Theme.color("cardRim"));
-	}
-
-	JPanel getContent()
-	{
-		return content;
 	}
 
 	/** Show how many rules this card lists; the card is marked until these rules, not just their count, are seen. */
@@ -81,44 +32,31 @@ class SidebarSection extends JPanel
 	/** Show the count, and mark the card until {@code state} has been seen. */
 	void setSummary(int count, String state)
 	{
-		this.count = count;
 		this.state = state;
-		summary = count > 0 ? " (" + count + ")" : "";
-		updateToggle();
+		setCount(count);
 		view();
 		accordion.onChange.run();
 	}
 
-	/** Whether this card shows on the screen for this target. */
-	private boolean inView()
-	{
-		return getParent() != null && getParent().isVisible();
-	}
-
-	/** Whether this card holds changes that haven't been seen since they were made. */
+	@Override
 	boolean unseen()
 	{
-		return count > 0 && inView() && !state.equals(accordion.seen.get(key));
+		return super.unseen() && !state.equals(accordion.seen.get(key));
 	}
 
 	/** Note the changes as seen while the card is open in the editor in view. */
 	private void view()
 	{
 		// Search opens matching cards automatically and can hide the rows that changed.
-		if (accordion.open && !accordion.filtering && content.isVisible() && unseen())
+		if (accordion.open && !accordion.filtering && getContent().isVisible() && unseen())
 		{
 			accordion.seen.put(key, state);
-			toggle.repaint();
+			repaint();
 			accordion.onSeen.run();
 		}
 	}
 
-	void setToolTip(String description)
-	{
-		this.description = description;
-		updateToggle();
-	}
-
+	@Override
 	void setExpanded(boolean expanded)
 	{
 		if (expanded && !accordion.independent && !accordion.filtering)
@@ -126,45 +64,8 @@ class SidebarSection extends JPanel
 			accordion.sections.stream().filter(section -> section != this)
 				.forEach(section -> section.setExpanded(false));
 		}
-		content.setVisible(expanded);
-		updateToggle();
+		super.setExpanded(expanded);
 		view();
-		revalidate();
-		repaint();
-	}
-
-	private void updateToggle()
-	{
-		boolean open = content.isVisible();
-		toggle.setText(title + summary);
-		toggle.setIcon(new Controls.Chevron(open ? Controls.Chevron.DOWN : Controls.Chevron.RIGHT,
-			open ? "cardEdge" : "chevron"));
-		toggle.setFont(Controls.plain(open ? FontManager.getRunescapeBoldFont() : FontManager.getRunescapeFont()));
-		String hint = (open ? "Collapse " : "Expand ") + title;
-		toggle.setToolTipText(description == null ? hint : description);
-		toggle.getAccessibleContext().setAccessibleDescription(open ? "Expanded" : "Collapsed");
-	}
-
-	/** An orange strip down the left of the open card (the outline is part of the frame), and the gap below it. */
-	private final class CardBorder extends AbstractBorder
-	{
-		@Override
-		public void paintBorder(Component c, Graphics g, int x, int y, int width, int height)
-		{
-			if (content.isVisible())
-			{
-				// Inside the chamfer's cut corners when there are any
-				int inset = Theme.style("frame").equals("chamfer") ? Controls.corner() : 0;
-				g.setColor(Theme.color("cardEdge"));
-				g.fillRect(x + inset / 3, y + inset, 2, height - GAP - 2 * inset);
-			}
-		}
-
-		@Override
-		public Insets getBorderInsets(Component c)
-		{
-			return new Insets(1, 2, 1 + GAP, 1);
-		}
 	}
 
 	/** A group of sections: only one open at a time, or each opened and collapsed on its own. */
@@ -205,7 +106,7 @@ class SidebarSection extends JPanel
 			row.setBorder(new EmptyBorder(0, 0, GAP, 0));
 			for (boolean expand : new boolean[]{true, false})
 			{
-				JButton button = new JButton(expand ? "Expand all" : "Collapse all");
+				var button = new JButton(expand ? "Expand all" : "Collapse all");
 				button.setName(key + (expand ? "ExpandAll" : "CollapseAll"));
 				Controls.secondary(button);
 				button.setFocusable(false);
@@ -242,7 +143,7 @@ class SidebarSection extends JPanel
 
 		SidebarSection create(String key, String title)
 		{
-			SidebarSection section = new SidebarSection(this, key, title);
+			var section = new SidebarSection(this, key, title);
 			sections.add(section);
 			return section;
 		}

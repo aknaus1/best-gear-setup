@@ -21,6 +21,7 @@ import net.runelite.client.ui.components.IconTextField;
 import net.runelite.client.util.*;
 import okhttp3.HttpUrl;
 import static com.bestgearsetup.ui.Controls.*;
+import static com.bestgearsetup.ui.SidebarControls.*;
 
 public class Sidebar extends PluginPanel
 {
@@ -147,7 +148,7 @@ public class Sidebar extends PluginPanel
 		this.sprites = new SpriteCache(spriteManager);
 		this.skillIcons = skillIconManager;
 		this.constraints = new ConstraintsPanel(plugin, itemManager, spriteManager == null ? null : sprites);
-		for (SidebarSection.Accordion editor : editors())
+		for (var editor : editors())
 		{
 			editor.seen = seen;
 			editor.onChange = this::markEditors;
@@ -163,7 +164,7 @@ public class Sidebar extends PluginPanel
 		setBorder(new EmptyBorder(8, 8, 8, 8));
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
-		JPanel content = new JPanel();
+		var content = new JPanel();
 		column(content);
 
 		JPanel titleRow = darkPanel(new BorderLayout());
@@ -173,7 +174,7 @@ public class Sidebar extends PluginPanel
 		filterBadge.addActionListener(e -> allButton.doClick());
 		tour = new Tour(cards, this::openEditor, () -> plugin.setConfig(Options.GUIDE_KEY, true),
 			progressRow::isVisible, plugin::pluginOn);
-		JButton help = new JButton("?");
+		var help = new JButton("?");
 		help.setName("guideButton");
 		ghost(help);
 		help.setToolTipText("Getting started guide");
@@ -203,8 +204,8 @@ public class Sidebar extends PluginPanel
 		layer.setGlassPane(tour);
 		add(layer);
 
-		ButtonGroup filterGroup = new ButtonGroup();
-		for (JToggleButton button : new JToggleButton[]{bossesButton, allButton})
+		var filterGroup = new ButtonGroup();
+		for (var button : new JToggleButton[]{bossesButton, allButton})
 		{
 			button.addActionListener(e ->
 			{
@@ -236,7 +237,7 @@ public class Sidebar extends PluginPanel
 		content.add(searchRow);
 
 		// The matches float over what is below the search, so typing doesn't move the panel.
-		JPanel matches = new JPanel();
+		var matches = new JPanel();
 		column(matches);
 		suggestions.setName("suggestions");
 		suggestions.setLayout(new BoxLayout(suggestions, BoxLayout.Y_AXIS));
@@ -338,7 +339,7 @@ public class Sidebar extends PluginPanel
 		targetRow.setVisible(false);
 		content.add(targetRow);
 
-		JPanel settings = new JPanel();
+		var settings = new JPanel();
 		column(settings);
 		modeBox.setFocusable(false);
 		modeBox.setName("mode");
@@ -431,7 +432,7 @@ public class Sidebar extends PluginPanel
 		content.add(spacer(4));
 		// Spare width is shared equally on top of each label's own width, so Assumptions fits at 225px.
 		JPanel actions = darkPanel(new GridBagLayout());
-		GridBagConstraints cell = new GridBagConstraints();
+		var cell = new GridBagConstraints();
 		cell.weightx = 1;
 		cell.fill = GridBagConstraints.HORIZONTAL;
 		JButton[] buttons = {fightButton, gearButton, settingsButton};
@@ -578,7 +579,7 @@ public class Sidebar extends PluginPanel
 	/** A title in the bold white font. */
 	private static JLabel heading(String text)
 	{
-		JLabel label = new JLabel(text);
+		var label = new JLabel(text);
 		label.setFont(FontManager.getRunescapeBoldFont());
 		label.setForeground(Color.WHITE);
 		return label;
@@ -603,7 +604,7 @@ public class Sidebar extends PluginPanel
 	{
 		JPanel editor = darkPanel(new BorderLayout(0, 6));
 		editor.setName(key + "Editor");
-		JButton back = new JButton();
+		var back = new JButton();
 		back.setName(key + "Back");
 		secondary(back);
 		label(back, "backLabel");
@@ -715,8 +716,8 @@ public class Sidebar extends PluginPanel
 		JPanel view = new SidebarContent();
 		view.setBackground(ColorScheme.DARK_GRAY_COLOR);
 		view.add(body, BorderLayout.NORTH);
-		JScrollPane scroll = new JScrollPane(view);
-		themed(scroll, "scroll");
+		var scroll = new JScrollPane(view);
+		scrollBar(scroll);
 		scroll.setBorder(null);
 		scroll.getVerticalScrollBar().setUnitIncrement(16);
 		scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
@@ -767,7 +768,7 @@ public class Sidebar extends PluginPanel
 	static String labelled(String text)
 	{
 		Matcher bold = Pattern.compile("<b>([^<]*)</b>").matcher(text);
-		StringBuffer out = new StringBuffer();
+		var out = new StringBuffer();
 		while (bold.find())
 		{
 			String usual = bold.group(1);
@@ -814,7 +815,7 @@ public class Sidebar extends PluginPanel
 	/** A panel in the theme's card frame, quieter than a box: the card's fill and rim. */
 	private static JPanel framed(LayoutManager layout)
 	{
-		JPanel panel = new JPanel(layout)
+		var panel = new JPanel(layout)
 		{
 			@Override
 			protected void paintComponent(Graphics g)
@@ -832,8 +833,8 @@ public class Sidebar extends PluginPanel
 		JPanel card = framed(null);
 		card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
 		card.setBorder(new EmptyBorder(12, 10, 12, 10));
-		JLabel icon = new JLabel(new ImageIcon(createNavIcon().getScaledInstance(32, 32, Image.SCALE_REPLICATE)));
-		JLabel title = new JLabel("Find your best setup");
+		var icon = new JLabel(new ImageIcon(createNavIcon().getScaledInstance(32, 32, Image.SCALE_REPLICATE)));
+		var title = new JLabel("Find your best setup");
 		title.setFont(FontManager.getRunescapeBoldFont());
 		title.setForeground(Color.WHITE);
 		JLabel about = small(html("<center>Gear, prayers and supplies for any monster, from what you own or can afford."
@@ -853,7 +854,7 @@ public class Sidebar extends PluginPanel
 		for (int i = 0; i < steps.length; i++)
 		{
 			JLabel step = small(html(steps[i], HTML_WIDTH - 44), Color.WHITE);
-			step.setIcon(new Controls.Step(i + 1));
+			step.setIcon(new Step(i + 1));
 			step.setIconTextGap(7);
 			step.setVerticalTextPosition(SwingConstants.TOP);
 			JPanel row = clearPanel(new BorderLayout());
@@ -919,7 +920,7 @@ public class Sidebar extends PluginPanel
 		showError(message);
 		if (data == null)
 		{
-			JButton retry = new JButton("Retry");
+			var retry = new JButton("Retry");
 			secondary(retry);
 			retry.addActionListener(e ->
 			{
@@ -1243,7 +1244,7 @@ public class Sidebar extends PluginPanel
 		resultView = null;
 		if (!found.isEmpty())
 		{
-			SetupPicks picks = new SetupPicks(plugin, found.getMonster());
+			var picks = new SetupPicks(plugin, found.getMonster());
 			resultView = new ResultView(found, plugin, itemManager, sprites, skillIcons, config.ammoCount(),
 				pickedStyle != null ? pickedStyle : picks.latest, picks.weapons, (style, id) ->
 				{
@@ -1267,7 +1268,7 @@ public class Sidebar extends PluginPanel
 		if (!detailLines.isEmpty())
 		{
 			JPanel details = darkPanel(new BorderLayout());
-			JButton toggle = new JButton("Search details");
+			var toggle = new JButton("Search details");
 			toggle.setFocusable(false);
 			ghost(toggle);
 			toggle.setIcon(Chevron.fold(false));
@@ -1488,7 +1489,7 @@ public class Sidebar extends PluginPanel
 	/** A monster's picture for the start of a row, empty until it is drawn or for good if it has none. */
 	private JLabel picture(Summary monster)
 	{
-		JLabel label = new JLabel(NO_PICTURE);
+		var label = new JLabel(NO_PICTURE);
 		label.setName("picture");
 		picture(monster, drawn -> label.setIcon(new ImageIcon(drawn)));
 		return label;
@@ -1497,7 +1498,7 @@ public class Sidebar extends PluginPanel
 	/** A search match: the pictured monster's picture, then the name in this colour; clicking it picks it. */
 	private JPanel matchRow(Summary pictured, String name, Color color, Runnable pick)
 	{
-		JPanel row = new JPanel(new BorderLayout(6, 0));
+		var row = new JPanel(new BorderLayout(6, 0));
 		row.setBackground(ColorScheme.DARKER_GRAY_COLOR);
 		row.setBorder(new EmptyBorder(3, 6, 3, 6));
 		row.add(picture(pictured), BorderLayout.WEST);
@@ -1656,7 +1657,7 @@ public class Sidebar extends PluginPanel
 	/** A panel in the sidebar's colour. */
 	static JPanel darkPanel(LayoutManager layout)
 	{
-		JPanel p = new JPanel(layout);
+		var p = new JPanel(layout);
 		p.setBackground(ColorScheme.DARK_GRAY_COLOR);
 		return p;
 	}
@@ -1664,7 +1665,7 @@ public class Sidebar extends PluginPanel
 	/** A panel that paints nothing, so what holds it shows through. */
 	static JPanel clearPanel(LayoutManager layout)
 	{
-		JPanel p = new JPanel(layout);
+		var p = new JPanel(layout);
 		p.setOpaque(false);
 		return p;
 	}
@@ -1672,7 +1673,7 @@ public class Sidebar extends PluginPanel
 	/** A small label in this colour. */
 	static JLabel small(String text, Color color)
 	{
-		JLabel label = new JLabel(text);
+		var label = new JLabel(text);
 		setSmall(label, color);
 		return label;
 	}

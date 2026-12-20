@@ -13,6 +13,30 @@ public class SidebarSectionTest
 	@org.junit.After public void tipsAreShort() throws Exception { HoverTextLengthTest.assertTrackedTipsShort(); }
 
 	@Test
+	public void standaloneCardKeepsItsMarkUntilDefaultsAreRestored() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() ->
+		{
+			SidebarCard card = new SidebarCard("fightSettings", "Fight settings");
+			javax.swing.JPanel panel = new javax.swing.JPanel();
+			panel.add(card);
+			JButton toggle = (JButton) card.getComponent(0);
+			card.setCount(2);
+			assertEquals("Fight settings (2)", toggle.getText());
+			toggle.doClick();
+			assertTrue(card.getContent().isVisible());
+			assertTrue(card.unseen());
+			panel.setVisible(false);
+			assertFalse(card.unseen());
+			panel.setVisible(true);
+			assertTrue(card.unseen());
+			card.setCount(0);
+			assertFalse(card.unseen());
+			assertEquals("Fight settings", toggle.getText());
+		});
+	}
+
+	@Test
 	public void openingAnotherSectionClosesThePreviousOneWithoutLosingItsSummary() throws Exception
 	{
 		SwingUtilities.invokeAndWait(() ->
