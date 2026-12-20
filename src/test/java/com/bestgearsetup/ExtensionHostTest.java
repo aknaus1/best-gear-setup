@@ -184,6 +184,55 @@ public class ExtensionHostTest
 		assertEquals(Set.of(4151), p.getBankHighlightIds());
 	}
 
+	/**
+	 * The host's own result (a followed form's, or a version picked by hand) outlines its gear: the previous form's
+	 * stay while the next is searched, its result replaces them, and a failure clears them.
+	 */
+	@Test
+	public void inventoryOutlinesFollowTheShownResult() throws Exception
+	{
+		BestGearSetupPlugin p = plugin();
+		Summary crawling = new Summary();
+		crawling.setName("Kalphite Queen (Crawling)");
+		p.gameData = new Game(Collections.singletonList(crawling), Collections.emptyMap(), Arrays.asList(gear(4151, Slot.WEAPON),
+			gear(12926, Slot.WEAPON)), Collections.emptyList(), Collections.emptyMap(), Collections.emptyMap());
+		net.runelite.client.game.ItemManager images = mock(net.runelite.client.game.ItemManager.class);
+		org.mockito.Mockito.when(images.getImage(org.mockito.ArgumentMatchers.anyInt())).thenAnswer(i ->
+			new net.runelite.client.util.AsyncBufferedImage(null, 32, 32, java.awt.image.BufferedImage.TYPE_INT_ARGB));
+		SwingUtilities.invokeAndWait(() ->
+		{
+			p.panel = new Sidebar(p, p.config, images, mock(net.runelite.client.game.SpriteManager.class),
+				mock(net.runelite.client.game.SkillIconManager.class));
+			p.panel.onDataLoaded(p.gameData);
+			p.panel.showResults(result(4151));
+			assertEquals(Set.of(4151), gearOutlined(p));
+			p.panel.showSearching(crawling);
+			assertEquals(Set.of(4151), gearOutlined(p));
+			p.panel.showResults(result(12926));
+			assertEquals(Set.of(12926), gearOutlined(p));
+			p.panel.clearResults("");
+			assertTrue(p.getHighlights().isEmpty());
+		});
+	}
+
+	/** The items outlined as gear; the result's trip supplies are outlined too. */
+	private static Set<Integer> gearOutlined(BestGearSetupPlugin p)
+	{
+		Set<Integer> gear = new java.util.HashSet<>();
+		p.getHighlights().forEach((id, kind) -> { if (kind == Highlight.GEAR) gear.add(id); });
+		return gear;
+	}
+
+	private static SearchResults result(int weapon)
+	{
+		Outfit worn = new Outfit();
+		worn.set(Slot.WEAPON, gear(weapon, Slot.WEAPON));
+		Setup setup = new Setup(Combat.MELEE, worn, new com.bestgearsetup.calc.Dps(3, 0, 1, 4, 12, null), 0, 0,
+			Collections.emptySet(), Collections.emptySet(), null, null);
+		return TestResults.of(new com.bestgearsetup.data.Monster(), 100, Map.of(com.bestgearsetup.calc.Style.Type.SLASH,
+			List.of(setup)), List.of(), Map.of(), Map.of(), false);
+	}
+
 	/** The extension leaving takes its phase outlines with it. */
 	@Test
 	public void withdrawingTheExtensionClearsItsPhaseOutlines() throws Exception
@@ -347,10 +396,11 @@ public class ExtensionHostTest
 		assertEquals(cards.indexOf(PanelInternals.named(plugin.panel, "raidScalingSection").getParent()) - 1, cards.indexOf(slot));
 		assertNull(PanelInternals.named(plugin.panel, "extensionEditor"));
 		assertNull(PanelInternals.named(plugin.panel, "extensionButton"));
-		assertEquals(1, posted.size());
-		assertEquals("bestgearsetupfights", posted.get(0).getNamespace());
-		assertEquals("hosted", posted.get(0).getName());
-		assertEquals(Map.of("version", 1, "bankSections", true), posted.get(0).getData());
+		assertEquals(2, posted.size());
+		assertEquals("the account snapshot comes first", "account", posted.get(0).getName());
+		assertEquals("bestgearsetupfights", posted.get(1).getNamespace());
+		assertEquals("hosted", posted.get(1).getName());
+		assertEquals(Map.of("version", 1, "bankSections", true), posted.get(1).getData());
 
 		// Offered again (after "ready"): the new components replace the old ones.
 		JPanel again = new JPanel();
@@ -363,7 +413,7 @@ public class ExtensionHostTest
 		assertTrue(cardTitle(plugin), cardTitle(plugin).contains("Fights"));
 		assertSame(card(plugin, optionsAgain), PanelInternals.named(plugin.panel, "extensionSection"));
 		assertEquals(1, ((Container) PanelInternals.named(plugin.panel, "extensionCard")).getComponentCount());
-		assertEquals(2, posted.size());
+		assertEquals(4, posted.size());
 
 		// Withdrawn: both are handed back, detached, and nothing of them is left.
 		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights");
@@ -371,7 +421,7 @@ public class ExtensionHostTest
 		assertFalse(SwingUtilities.isDescendingFrom(optionsAgain, plugin.panel));
 		assertEquals(0, ((Container) PanelInternals.named(plugin.panel, "extension")).getComponentCount());
 		assertEquals(0, ((Container) PanelInternals.named(plugin.panel, "extensionCard")).getComponentCount());
-		assertEquals(2, posted.size());
+		assertEquals(4, posted.size());
 	}
 
 	/** The section's entry leads the Version picker, picked; while it is, the section stands in for the result. */

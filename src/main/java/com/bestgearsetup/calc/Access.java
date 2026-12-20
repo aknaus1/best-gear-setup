@@ -205,7 +205,8 @@ public class Access
 		String unpriced = "it has no current Grand Exchange price";
 		if (settings.getMode() == SearchMode.UNLIMITED)
 		{
-			return upgradable(item) ? unpriced : "you don't own it and it can't be bought (Tradeable only)";
+			return upgradable(item) && !ItemCosts.isKnown(price(item)) ? unpriced
+				: "you don't own it and it can't be bought (Tradeable only)";
 		}
 		if (DiaryRewards.isReward(item.getId()))
 		{

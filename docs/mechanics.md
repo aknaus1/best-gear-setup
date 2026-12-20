@@ -81,8 +81,11 @@ This page covers what the plugin assumes and what it enforces. For installation 
   totals, those settings change, a search starts (each one, so the extension can follow it), its search finds
   another task state or the search is cleared. The optional `shops` field is an empty map when No GE is inactive.
   With No GE active it carries Field Guide's version 1 `coins` and `other` maps, even when both are empty.
-  Changes to active stock also trigger an update. A subscription works independently of a hosted panel.
-  Withdrawing an extension, replacing it with another or stopping the plugin ends its subscription.
+  Changes to active stock also trigger an update. `tradeableOnly` is true only when the search applies
+  *Tradeable only*: in Best in slot, and not while No GE has Field Guide's stock; it is sent again when that
+  changes. Every snapshot is posted on the Swing thread, in order, each read as it is posted; the hosted
+  extension gets one just before `hosted`. A subscription works independently of a hosted panel. The hosted
+  extension withdrawing, its replacement by another or stopping the plugin ends its subscription.
 - **Moving items**: a deposit, withdrawal or equip arrives as one container update per side, sometimes on
   different game ticks, so in between the item looks lost or doubled. The bank, inventory, worn equipment,
   looting bag and costume room (and DWMS's reply, when it was asked) are added up every tick, and a new total

@@ -360,6 +360,7 @@ public class BestGearSetupPlugin extends Plugin
 			extensionId = null;
 		}
 		accountReplies.clear();
+		accountQueue.clear();
 		// Running work stops itself on the lifecycle and search generations bumped above.
 		executor.shutdown();
 		executor = null;
@@ -1038,7 +1039,8 @@ public class BestGearSetupPlugin extends Plugin
 	 * ({@link BankView#setSelection(Setup, java.util.function.Function, List, List)}) and its item ids; "set" {id, key,
 	 * value} stores a rule setting its result changed, "owned" {id, item, owned} a mark and "chooseLock" {id, slot}
 	 * opens the lock search; "restyle" {id} themes new components; "account" {reply} subscribes
-	 * to the account snapshot, which names the searched target and whether the Slayer task setting puts it on task.
+	 * to the account snapshot, which names the searched target, whether the Slayer task setting puts it on task and
+	 * whether Tradeable only applies.
 	 * One extension at a time.
 	 */
 	private void onExtensionMessage(PluginMessage message)
@@ -1098,7 +1100,7 @@ public class BestGearSetupPlugin extends Plugin
 			{
 				setConfig((String) key, value);
 			}
-			if ("owned".equals(name) && item instanceof Integer && (Integer) item > 0)
+			if ("owned".equals(name) && item instanceof Integer)
 			{
 				setManualOwned((Integer) item, Boolean.TRUE.equals(data.get("owned")));
 			}
@@ -1198,6 +1200,8 @@ public class BestGearSetupPlugin extends Plugin
 			// Before hosting, so the extension rebuilds for its new place before the theme is applied.
 			if (body != null)
 			{
+				// The snapshot first, as when a reply left inside the request: the extension's offer asks for it next.
+				sendAccount(List.of((String) id));
 				eventBus.post(new PluginMessage((String) id, "hosted", Map.of("version", 1, "bankSections", true)));
 			}
 			p.host((String) title, (JComponent) body, body == null ? null : (JComponent) settings, targets, pictures);
