@@ -50,6 +50,8 @@ public class BankHighlightTest
 		melee.set(Slot.WEAPON, item(4151));
 		plugin.setBankHighlightedSetup(new Setup(Combat.MELEE, melee, null, 0, 0, java.util.Collections.emptySet(), java.util.Collections.emptySet(), null, null));
 		assertEquals(new HashSet<>(Arrays.asList(4151)), plugin.getBankHighlightIds());
+		// The shown result (the followed form's, or the version picked) outlines all its gear in the inventory too.
+		assertEquals(java.util.Map.of(4151, BestGearSetupPlugin.Highlight.GEAR), plugin.getHighlights());
 		// Rendering can still hold an older snapshot while the sidebar changes its selection.
 		assertEquals(4, first.size());
 		plugin.setBankHighlightedSetup(null);

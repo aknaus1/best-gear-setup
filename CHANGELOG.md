@@ -7,6 +7,10 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Send the account snapshot to extensions from the Swing thread only, in order, so none keeps an older one; it now says whether Tradeable only applies, and is sent again when it changes.
+- Only the hosted extension's own withdrawal drops its account subscription, kept in order with a restart's new one.
+- Ignore extension settings over 65,536 characters and owned marks for item ids of 0 or below.
+- A hosted layout whose worn slots aren't keyed by slot name keeps the rest of its layout.
 - A failed search without a message names the error instead of "null".
 - A Grand Exchange refresh that changes only a No GE search's risk prices searches again instead of reusing cached tabs.
 - An earned upgrade you could buy onto your base, left out only for a missing price, says it has no current Grand Exchange price.

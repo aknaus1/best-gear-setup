@@ -205,7 +205,8 @@ public class OwnedItems
 	public void setManual(int itemId, boolean owned)
 	{
 		Set<Integer> next = new HashSet<>(manual);
-		if (owned ? !next.add(itemId) : !next.remove(itemId))
+		// No item has a negative or zero id.
+		if (owned ? itemId <= 0 || !next.add(itemId) : !next.remove(itemId))
 		{
 			return;
 		}

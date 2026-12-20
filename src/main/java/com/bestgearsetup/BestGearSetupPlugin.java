@@ -55,6 +55,8 @@ public class BestGearSetupPlugin extends Plugin
 	/** Ticks without combat before an encounter ends, about ten seconds: longer than any attack or phase gap. */
 	private static final int ENGAGEMENT_TICKS = 16;
 	private static final long PRICES_MILLIS = 300_000;
+	/** The longest setting value an extension may store: far above any real list of locks, items or spells. */
+	private static final int MAX_SETTING_LENGTH = 65_536;
 	/** Settings that change neither a search nor the sidebar. */
 	private static final List<String> NO_SEARCH_KEYS = Arrays.asList("showMenuOption", "activeEncounter", Options.GUIDE_KEY,
 		Options.HIGHLIGHT_BANK_GEAR_KEY, Options.BANK_HIGHLIGHT_COLOR_KEY,
@@ -171,6 +173,9 @@ public class BestGearSetupPlugin extends Plugin
 	private volatile boolean extensionShown;
 	private volatile Runnable resultBank = () -> { };
 	private final Set<String> accountReplies = ConcurrentHashMap.newKeySet();
+	/** Plugins due an account snapshot, and whether the Swing thread is asked to post them ({@link #sendAccount}). */
+	private final Set<String> accountQueue = ConcurrentHashMap.newKeySet();
+	private final AtomicBoolean accountQueued = new AtomicBoolean();
 	volatile Summary lastSearched;
 	/** The hosted extension's own search item that is searched in place of a monster, or null. */
 	private volatile String extensionTarget;
@@ -928,7 +933,9 @@ public class BestGearSetupPlugin extends Plugin
 		{
 			return;
 		}
-		if (Arrays.asList(Options.MODE_KEY, Options.BUDGET_KEY, Options.LOCKS_KEY, Options.EXCLUDED_KEY, Options.NO_GE_KEY).contains(key))
+		// The account's settings, and what decides whether Tradeable only applies (mode and No GE are among them).
+		if (Arrays.asList(Options.MODE_KEY, Options.BUDGET_KEY, Options.LOCKS_KEY, Options.EXCLUDED_KEY, Options.NO_GE_KEY,
+			Options.TRADEABLE_ONLY_KEY).contains(key))
 		{
 			sendAccount(accountReplies);
 		}
@@ -1049,8 +1056,12 @@ public class BestGearSetupPlugin extends Plugin
 		Object reply = data.get("reply");
 		if ("account".equals(name) && reply instanceof String)
 		{
-			accountReplies.add((String) reply);
-			sendAccount(List.of((String) reply));
+			// In order with the withdrawals below, so a restarted extension's new subscription outlasts its old withdrawal.
+			onPanel(p ->
+			{
+				accountReplies.add((String) reply);
+				sendAccount(List.of((String) reply));
+			});
 		}
 		Object entry = data.get("entry");
 		Object key = data.get("key");
@@ -1080,14 +1091,14 @@ public class BestGearSetupPlugin extends Plugin
 				Consumer<Image> to = (Consumer<Image>) data.get("to");
 				p.picture((String) data.get("monster"), to);
 			}
-			if ("set".equals(name) && value instanceof String
+			if ("set".equals(name) && value instanceof String && ((String) value).length() <= MAX_SETTING_LENGTH
 				&& (Arrays.asList("locks", "excluded", "excludedPrayers", "blockedSpells", "forcedSpells", Options.EXCLUDED_SPELLBOOKS_KEY).contains(key)
 				// Stored as the Assumptions checkbox stores it; its config change re-syncs the box and searches again.
 				|| ("coxChallengeMode".equals(key) || "thrall".equals(key)) && List.of("true", "false").contains(value)))
 			{
 				setConfig((String) key, value);
 			}
-			if ("owned".equals(name) && item instanceof Integer)
+			if ("owned".equals(name) && item instanceof Integer && (Integer) item > 0)
 			{
 				setManualOwned((Integer) item, Boolean.TRUE.equals(data.get("owned")));
 			}
@@ -1103,15 +1114,17 @@ public class BestGearSetupPlugin extends Plugin
 				Outfit outfit = new Outfit();
 				if (data.get("wornSlots") instanceof Map)
 				{
-					Map<?, ?> slots = (Map<?, ?>) data.get("wornSlots");
-					for (Slot slot : Slot.values())
+					// Walked rather than looked up: a sorted map of other keys would throw on a String key.
+					((Map<?, ?>) data.get("wornSlots")).forEach((slotName, idInSlot) ->
 					{
-						Object idInSlot = slots.get(slot.name());
-						if (idInSlot instanceof Integer)
+						for (Slot slot : Slot.values())
 						{
-							outfit.set(slot, gameData.getItem(slot, (Integer) idInSlot));
+							if (slot.name().equals(slotName) && idInSlot instanceof Integer)
+							{
+								outfit.set(slot, gameData.getItem(slot, (Integer) idInSlot));
+							}
 						}
-					}
+					});
 				}
 				else
 				{
@@ -1153,10 +1166,6 @@ public class BestGearSetupPlugin extends Plugin
 		{
 			return;
 		}
-		if (body == null)
-		{
-			accountReplies.remove(id);
-		}
 		List<String> targets = only(body == null ? null : data.get("targets"), t -> t instanceof String);
 		Map<String, String> pictures = new HashMap<>();
 		if (body != null && data.get("icons") instanceof Map)
@@ -1171,9 +1180,14 @@ public class BestGearSetupPlugin extends Plugin
 		}
 		onPanel(p ->
 		{
+			// Only the hosted extension's withdrawal drops it, and its subscription with it: no other plugin can by naming it.
 			if (body == null && !id.equals(extensionId))
 			{
 				return;
+			}
+			if (body == null)
+			{
+				accountReplies.remove(id);
 			}
 			if (extensionId != null && !extensionId.equals(id))
 			{
@@ -1240,18 +1254,43 @@ public class BestGearSetupPlugin extends Plugin
 		}
 	}
 
-	/** Send the owned items a search in the current mode reads, and the search settings, to the plugins subscribed to them. */
+	/**
+	 * Send the owned items a search in the current mode reads, and the search settings, to the plugins subscribed to
+	 * them. Every snapshot leaves from the Swing thread, in order and read as it leaves, so none is older than the one
+	 * before; there it leaves at once, as a searched target must reach the extension before its selection does.
+	 */
 	private void sendAccount(Collection<String> to)
 	{
-		Summary searched = lastSearched;
-		String target = searched != null ? searched.getName() : extensionTarget;
-		for (String id : to)
+		accountQueue.addAll(to);
+		if (SwingUtilities.isEventDispatchThread())
 		{
-			eventBus.post(new PluginMessage(id, "account", Map.of("version", 1,
-				"owned", new HashMap<>(ownedItems.capture(config.mode()).getQuantities()), "mode", config.mode().name(),
-				"budget", Math.max(0, Budget.parse(config.budget())), "locks", config.locks(),
-				"excluded", new ArrayList<>(getExcluded()), "target", target == null ? "" : target,
-				"onTask", searchedOnTask, "shops", shopStock(config) == null ? Map.of() : shopMessage)));
+			postAccounts();
+		}
+		else if (accountQueued.compareAndSet(false, true))
+		{
+			SwingUtilities.invokeLater(this::postAccounts);
+		}
+	}
+
+	/** Swing thread: post the queued account snapshots; dropped once the plugin has stopped. */
+	private void postAccounts()
+	{
+		accountQueued.set(false);
+		for (Iterator<String> queued = accountQueue.iterator(); queued.hasNext(); )
+		{
+			String id = queued.next();
+			queued.remove();
+			Summary searched = lastSearched;
+			String target = searched != null ? searched.getName() : extensionTarget;
+			ShopStock shops = shopStock(config);
+			if (panel != null)
+			{
+				eventBus.post(new PluginMessage(id, "account", Map.of("version", 1,
+					"owned", new HashMap<>(ownedItems.capture(config.mode()).getQuantities()), "mode", config.mode().name(),
+					"budget", Math.max(0, Budget.parse(config.budget())), "locks", config.locks(),
+					"excluded", new ArrayList<>(getExcluded()), "target", target == null ? "" : target, "onTask", searchedOnTask,
+					"shops", shops == null ? Map.of() : shopMessage, "tradeableOnly", SearchRunner.tradeableOnly(config, shops))));
+			}
 		}
 	}
 
@@ -1465,7 +1504,7 @@ public class BestGearSetupPlugin extends Plugin
 				onPanel(generation, p ->
 				{
 					p.clearResults("");
-					p.showError("Search failed: " + e.getMessage());
+					p.showError(SearchRunner.failure(e));
 				});
 			}
 		};
