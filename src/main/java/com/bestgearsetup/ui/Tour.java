@@ -44,8 +44,8 @@ public final class Tour extends JPanel
 		}
 	};
 	private final JLabel title = new JLabel();
-	private final JLabel text = Sidebar.small("", Color.WHITE);
-	private final JLabel count = Sidebar.small("", ColorScheme.LIGHT_GRAY_COLOR);
+	private final JLabel text = PanelParts.small("", Color.WHITE);
+	private final JLabel count = PanelParts.small("", ColorScheme.LIGHT_GRAY_COLOR);
 	final JButton back = new JButton("Back");
 	final JButton next = new JButton();
 	/** Opens the recommended plugin's Plugin Hub page, on steps that have one. */
@@ -85,11 +85,11 @@ public final class Tour extends JPanel
 		close.setName("guideClose");
 		Controls.ghost(close);
 		close.setMargin(new Insets(4, 5, 4, 5));
-		Sidebar.hand(close);
+		PanelParts.hand(close);
 		close.setToolTipText("End the tour");
 		close.getAccessibleContext().setAccessibleName("End the tour");
 		close.addActionListener(e -> setShown(false));
-		JPanel head = Sidebar.clearPanel(new BorderLayout());
+		JPanel head = PanelParts.clearPanel(new BorderLayout());
 		head.add(title, BorderLayout.CENTER);
 		head.add(close, BorderLayout.EAST);
 		callout.add(head, BorderLayout.NORTH);
@@ -97,7 +97,7 @@ public final class Tour extends JPanel
 		Controls.ghost(link);
 		link.setHorizontalAlignment(SwingConstants.LEFT);
 		link.addActionListener(e -> LinkBrowser.browse(field(page, "link")));
-		JPanel body = Sidebar.clearPanel(new BorderLayout(0, 2));
+		JPanel body = PanelParts.clearPanel(new BorderLayout(0, 2));
 		body.add(text, BorderLayout.CENTER);
 		body.add(link, BorderLayout.SOUTH);
 		callout.add(body, BorderLayout.CENTER);
@@ -105,7 +105,7 @@ public final class Tour extends JPanel
 		next.addActionListener(e -> move(1));
 		Controls.secondary(back);
 		Controls.primary(next);
-		JPanel nav = Sidebar.clearPanel(new BorderLayout(4, 0));
+		JPanel nav = PanelParts.clearPanel(new BorderLayout(4, 0));
 		nav.add(back, BorderLayout.WEST);
 		count.setHorizontalAlignment(SwingConstants.CENTER);
 		nav.add(count, BorderLayout.CENTER);
@@ -149,7 +149,7 @@ public final class Tour extends JPanel
 	void relabel()
 	{
 		title.setText(field(page, "title"));
-		text.setText(Sidebar.html(Sidebar.labelled(field(page, "text")), Sidebar.HTML_WIDTH - 14));
+		text.setText(PanelParts.html(Sidebar.labelled(field(page, "text")), Sidebar.HTML_WIDTH - 14));
 		String linkText = field(page, "linkText");
 		link.setText(linkText);
 		link.setVisible(linkText != null);

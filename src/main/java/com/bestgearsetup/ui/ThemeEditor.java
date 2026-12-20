@@ -14,6 +14,7 @@ import net.runelite.client.ui.*;
 import net.runelite.client.ui.components.ColorJButton;
 import static com.bestgearsetup.ui.Sidebar.*;
 import static com.bestgearsetup.ui.Controls.*;
+import static com.bestgearsetup.ui.PanelParts.*;
 
 /**
  * The Custom theme's editor in Settings: start from any theme, choose painters and colours, and export or import

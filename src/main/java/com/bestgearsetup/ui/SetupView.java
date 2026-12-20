@@ -1,6 +1,7 @@
 package com.bestgearsetup.ui;
 
-import com.bestgearsetup.*;
+import com.bestgearsetup.SearchResults;
+import com.bestgearsetup.SetupActions;
 import com.bestgearsetup.calc.*;
 import com.bestgearsetup.calc.Style.Type;
 import com.bestgearsetup.data.*;
@@ -22,7 +23,7 @@ import net.runelite.client.ui.*;
 import net.runelite.client.ui.components.IconTextField;
 import net.runelite.client.util.AsyncBufferedImage;
 import static com.bestgearsetup.ui.Theme.color;
-import static com.bestgearsetup.ui.Sidebar.*;
+import static com.bestgearsetup.ui.PanelParts.*;
 import static com.bestgearsetup.ui.Controls.*;
 
 /**
@@ -60,7 +61,7 @@ abstract class SetupView extends JPanel
 	/** The overhead icon's hover text floats over the game, so it can be wider than the panel. */
 	private static final int TIP_WRAP_WIDTH = 220;
 
-	final BestGearSetupPlugin plugin;
+	final SetupActions plugin;
 	private final ItemManager itemManager;
 	final SpriteCache sprites;
 	private final SkillIconManager skillIcons;
@@ -97,7 +98,7 @@ abstract class SetupView extends JPanel
 	private final JPanel swapList = new JPanel();
 	EquipmentGrid grid;
 
-	SetupView(SearchResults results, BestGearSetupPlugin plugin, ItemManager itemManager, SpriteCache sprites,
+	SetupView(SearchResults results, SetupActions plugin, ItemManager itemManager, SpriteCache sprites,
 		SkillIconManager skillIcons, int ammoCount, Map<Type, Integer> weapons, BiConsumer<Type, Integer> onPick,
 		Collection<Gear> planGear, boolean goingIn)
 	{
@@ -849,7 +850,7 @@ abstract class SetupView extends JPanel
 			styleBox.setComponentPopupMenu(menu);
 			styleLabel.setComponentPopupMenu(menu);
 		}
-		int spellSprite = l.getSpell() == null ? -1 : BestGearSetupPlugin.spellSprite(l.getSpell().getName());
+		int spellSprite = l.getSpell() == null ? -1 : Runes.sprite(l.getSpell().getName());
 		if (sprites != null && spellSprite >= 0)
 		{
 			// The spell's spellbook icon on the left, balanced by an empty slot so the text stays centred

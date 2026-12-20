@@ -492,7 +492,7 @@ final class Controls
 	/** A caption above a control. */
 	static JLabel caption(String text)
 	{
-		return Sidebar.small(text, ColorScheme.LIGHT_GRAY_COLOR);
+		return PanelParts.small(text, ColorScheme.LIGHT_GRAY_COLOR);
 	}
 
 	static String hex(Color color)

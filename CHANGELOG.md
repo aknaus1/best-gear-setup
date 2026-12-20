@@ -7,6 +7,9 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Share per-style searches, prayer ranking and potion selection with Fights while keeping each plugin's eligibility rules.
+- Give the shared setup display its own actions and sidebar helpers.
+
 ## 1.1.7 (in progress)
 
 - Group related constants and shorten repeated types in the setup and sidebar code.

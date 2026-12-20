@@ -42,7 +42,7 @@ class SidebarCard extends JPanel
 		toggle.addActionListener(e -> setExpanded(!content.isVisible()));
 		add(toggle, BorderLayout.NORTH);
 		content.setName(key + "Content");
-		Sidebar.clearColumn(content);
+		PanelParts.clearColumn(content);
 		content.setBorder(new EmptyBorder(2, 6, 8, 6));
 		add(content);
 		content.setVisible(false);

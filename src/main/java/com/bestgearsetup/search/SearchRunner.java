@@ -39,10 +39,6 @@ public class SearchRunner
 	/** Marks the current search failed. */
 	private final Runnable searchFailed;
 
-	/** The skills a potion can boost, each with the combat class whose potion setting applies to it. */
-	private static final String[] BOOST_SKILLS = {"attack", "strength", "ranged", "magic"};
-	private static final Combat[] BOOST_CLASSES = {Combat.MELEE, Combat.MELEE, Combat.RANGED, Combat.MAGIC};
-
 	/**
 	 * Each style tab's setups by {@link SearchInputs}: repeating a search, toggling a style or rerunning after a
 	 * presentation change reuses the tabs whose inputs are unchanged. An entry is its key's small parts and at most
@@ -86,23 +82,11 @@ public class SearchRunner
 			// No GE already limits Best in slot to what shops sell, so Tradeable only doesn't apply with it.
 			Limits settings = base.toBuilder().kourendEliteDiary(eliteDiary).karuulmDungeon(karuulmDungeon)
 				.shopStock(stock).tradeableOnly(tradeableOnly(config, shops)).build();
-			Map<Combat, OffensivePrayer> prayers = new EnumMap<>(Combat.class);
-			Predicate<String> available = Unlocks.available(prayerUnlocks, config.excludedPrayers());
-			for (Combat cls : Combat.values())
-			{
-				OffensivePrayer p = Unlocks.best(data.getPrayers(cls), levels, available);
-				if (p != null)
-				{
-					prayers.put(cls, p);
-				}
-			}
+			Map<Combat, OffensivePrayer> prayers = TargetSearch.prayers(data, levels,
+				Unlocks.available(prayerUnlocks, config.excludedPrayers()));
 			Predicate<Potion> boosts = BoostAccess.allowed(settings.getMode(), owned)
 				.and(p -> !settings.getExcluded().contains(p.getId()));
-			int[] boosted = boostBases(levels);
-			for (int i = 0; i < boosted.length; i++)
-			{
-				boosted[i] = PotionChoice.boostedLevel(data, BOOST_SKILLS[i], boosted[i], boosts, monster);
-			}
+			int[] boosted = BoostAccess.boostedLevels(data, levels, monster, boosts);
 			var ctx = new Context(monster, levels, config.onSlayerTask(),
 				boosted[0], boosted[1], boosted[2], boosted[3], prayers,
 				config.thrall() && settings.getSpellbooks().contains("arceuus"))
@@ -130,12 +114,12 @@ public class SearchRunner
 			Map<Type, List<Setup>> byType = new LinkedHashMap<>();
 			Function<Limits, Optimizer> optimizerFor = s -> new Optimizer(data, ctx, s, owned::contains,
 				id -> quantities.getOrDefault(id, 0L), item -> price(quotes, item));
-			Function<Type, Optimizer> optimizer = type ->
+			TargetSearch target = new TargetSearch(settings, limits ->
 			{
-				Optimizer o = optimizerFor.apply(settings.toBuilder().styles(EnumSet.of(type)).build());
+				Optimizer o = optimizerFor.apply(limits);
 				o.getAccess().setRiskPriceFn(item -> price(geQuotes, item));
 				return o;
-			};
+			});
 			for (int i = 0; i < types.size() && !cancelled.getAsBoolean(); i++)
 			{
 				if (comparison)
@@ -144,7 +128,7 @@ public class SearchRunner
 				Type type = types.get(i);
 				DoubleConsumer done = fraction -> progress.update(tab, fraction);
 				List<Setup> found = searchTab(inputs.tab(type), epoch, cancelled, done,
-					() -> optimizer.apply(type).optimize(classOf(type), cancelled, done));
+					() -> target.search(type, cancelled, done));
 				if (!found.isEmpty())
 				{
 					byType.put(type, found);
@@ -163,7 +147,7 @@ public class SearchRunner
 			{
 				// Its own calculators: the peek wears your items where they tie, in its fight.
 				Map<Type, Optimizer> calculators = new EnumMap<>(Type.class);
-				onPanel.accept(generation, p -> p.showBestInSlot(byType, type -> calculators.computeIfAbsent(type, optimizer)));
+				onPanel.accept(generation, p -> p.showBestInSlot(byType, type -> calculators.computeIfAbsent(type, target::optimizer)));
 				return;
 			}
 			// Also asked whether fire protection could be met, so the note, warning and antifire agree with the search.
@@ -205,13 +189,13 @@ public class SearchRunner
 			}
 			Map<Type, Optimizer> recalculators = new EnumMap<>(Type.class);
 			var found = new SearchResults(monster, ctx.getTargetHitpoints(), byType, notes, ctx.getPrayers(),
-				potionsUsed(data, levels, monster, boosts), assumedLevels, locks, markOfDarkness(settings),
+				BoostAccess.potionsUsed(data, levels, monster, boosts), assumedLevels, locks, markOfDarkness(settings),
 				rememberedLevels, warnings,
 				Thrall.eligibleType(monster) == null ? null : ctx.getThrall(), raidScaling(baseMonster, raid, liveRaid.raidDetected),
 				scaled.getDefenceLevel(), levels.getMagic(), ctx.getMagic(), levels, Unlocks.excluded(config.excludedPrayers()),
 				fireProtected && Dragonfire.takesPotion(monster) ? settings.getAntifire() : Antifire.NONE, godItems,
 				// One per tab, built on first use by the search thread; the what-if swaps of each tab share it.
-				type -> recalculators.computeIfAbsent(type, optimizer),
+				type -> recalculators.computeIfAbsent(type, target::optimizer),
 				// At Grand Exchange value, as the Wilderness limits count it; the kept items are "Expensive items allowed".
 				!ctx.getModifiers().isWilderness() ? null
 					: setup -> Access.lostOnDeath(setup, settings.getMaxExpensiveItems(), item -> price(geQuotes, item)));
@@ -286,84 +270,6 @@ public class SearchRunner
 			tabCache.put(key, found, epoch);
 		}
 		return found;
-	}
-
-	private static Combat classOf(Type type)
-	{
-		switch (type)
-		{
-			case RANGED:
-			case ATLATL:
-				return Combat.RANGED;
-			case MAGIC:
-				return Combat.MAGIC;
-			default:
-				return Combat.MELEE;
-		}
-	}
-
-	public static Map<Combat, List<Potion>> potionsUsed(Game data, Levels levels, Monster target, Predicate<Potion> boosts)
-	{
-		Map<Combat, List<Potion>> out = new EnumMap<>(Combat.class);
-		int[] base = boostBases(levels);
-		Potion[] picks = new Potion[base.length];
-		for (int i = 0; i < base.length; i++)
-		{
-			picks[i] = PotionChoice.resolve(data, BOOST_SKILLS[i], base[i], boosts, target);
-		}
-		preferCombined(data, base, boosts, picks);
-		for (int i = 0; i < base.length; i++)
-		{
-			Potion p = picks[i];
-			if (p == null)
-			{
-				continue;
-			}
-			List<Potion> list = out.computeIfAbsent(BOOST_CLASSES[i], k -> new ArrayList<>());
-			int same = list.stream().map(Potion::getId).collect(Collectors.toList()).indexOf(p.getId());
-			if (same < 0)
-			{
-				list.add(p);
-			}
-			else if (BOOST_SKILLS[i].equals("strength"))
-			{
-				// Keep a combat potion or overload as its Strength boost, the one the atlatl uses.
-				list.set(same, p);
-			}
-		}
-		return out;
-	}
-
-	/**
-	 * A (super) combat potion in place of the attack and strength potions it matches, when allowed and as strong in
-	 * both: one bottle and one inventory slot instead of two.
-	 */
-	private static void preferCombined(Game data, int[] base, Predicate<Potion> boosts, Potion[] picks)
-	{
-		if (picks[0] == null || picks[1] == null)
-			return;
-		Integer combo = BoostAccess.combined(picks[0].getId(), picks[1].getId());
-		if (combo == null)
-			return;
-		Potion attack = potion(data, BOOST_SKILLS[0], combo);
-		Potion strength = potion(data, BOOST_SKILLS[1], combo);
-		if (attack != null && strength != null && boosts.test(attack) && boosts.test(strength)
-			&& attack.boost(base[0]) >= picks[0].boost(base[0]) && strength.boost(base[1]) >= picks[1].boost(base[1]))
-		{
-			picks[0] = attack;
-			picks[1] = strength;
-		}
-	}
-
-	private static Potion potion(Game data, String skill, int id)
-	{
-		return data.getPotions(skill).stream().filter(p -> p.getId() == id).findFirst().orElse(null);
-	}
-
-	/** Base levels of the boosted skills, in the order of {@link #BOOST_SKILLS}. */
-	private static int[] boostBases(Levels levels)
-	{
-		return new int[]{levels.getAttack(), levels.getStrength(), levels.getRanged(), levels.getMagic()};
 	}
 
 	static Limits buildSettings(Options config)

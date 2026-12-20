@@ -18,6 +18,7 @@ import net.runelite.client.ui.*;
 import net.runelite.client.ui.components.IconTextField;
 import net.runelite.client.util.ImageUtil;
 import static com.bestgearsetup.ui.Sidebar.*;
+import static com.bestgearsetup.ui.PanelParts.*;
 
 /**
  * Editor for gear rules: locks, excluded items, excluded prayers and spells, and items marked as owned by hand. Each

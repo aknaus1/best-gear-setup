@@ -1,7 +1,6 @@
 package com.bestgearsetup.ui;
 
-import com.bestgearsetup.*;
-import com.bestgearsetup.account.OwnedItems;
+import com.bestgearsetup.SetupActions;
 import com.bestgearsetup.calc.*;
 import com.bestgearsetup.data.*;
 import java.awt.*;
@@ -15,7 +14,7 @@ import net.runelite.api.gameval.SpriteID;
 import net.runelite.api.gameval.SpriteID.Wornicons;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.util.AsyncBufferedImage;
-import static com.bestgearsetup.ui.Sidebar.*;
+import static com.bestgearsetup.ui.PanelParts.*;
 
 /**
  * The worn-equipment layout from the game:
@@ -46,7 +45,7 @@ class EquipmentGrid extends JPanel
 		UNTRADEABLE = new Color(0xFF9F40),
 		WORN = new Color(0x7CF07C);
 	private static final String TIP_FOOTER = "<i>Click: swaps; right-click: options</i>";
-	private final BestGearSetupPlugin plugin;
+	private final SetupActions plugin;
 	private final SpriteCache sprites;
 	private Slot open;
 	private final JPanel corner = clearPanel(new GridBagLayout());
@@ -67,7 +66,7 @@ class EquipmentGrid extends JPanel
 	 * @param locks  how each locked slot affected the search that found this setup
 	 * @param onPick told the slot the player left-clicks
 	 */
-	EquipmentGrid(Setup result, Map<Slot, LockStatus> locks, BestGearSetupPlugin plugin, ItemManager itemManager,
+	EquipmentGrid(Setup result, Map<Slot, LockStatus> locks, SetupActions plugin, ItemManager itemManager,
 		SpriteCache sprites, int ammoCount, Consumer<Slot> onPick)
 	{
 		super(new GridLayout(5, 3, 6, 4));
@@ -183,7 +182,7 @@ class EquipmentGrid extends JPanel
 			}
 			else if (owned)
 			{
-				tip.add(countedAmmo && held != OwnedItems.UNLIMITED ? "Owned: " + held : "Owned");
+				tip.add(countedAmmo && held != Long.MAX_VALUE ? "Owned: " + held : "Owned");
 			}
 			else if (plugin.shopPriced(item))
 			{
