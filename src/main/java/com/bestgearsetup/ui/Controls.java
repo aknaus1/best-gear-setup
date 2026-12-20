@@ -16,7 +16,6 @@ import lombok.RequiredArgsConstructor;
 import net.runelite.client.ui.*;
 import net.runelite.client.ui.components.*;
 import net.runelite.client.util.ImageUtil;
-import static com.bestgearsetup.ui.Theme.color;
 import static java.lang.Math.*;
 
 /**
@@ -167,11 +166,11 @@ final class Controls
 		}
 		if (role[0] == 0 || role[0] == 1)
 		{
-			c.setBackground(color(ROLES[role[0]]));
+			c.setBackground(Theme.color(ROLES[role[0]]));
 		}
 		if (role[1] == 2 || role[1] == 3)
 		{
-			c.setForeground(color(ROLES[role[1]]));
+			c.setForeground(Theme.color(ROLES[role[1]]));
 		}
 	}
 
@@ -188,7 +187,7 @@ final class Controls
 			button.putClientProperty(STYLE, "buttonType: borderless; " + SQUARE
 				+ "; hoverBackground: " + hex("headerHover")
 				+ "; pressedBackground: " + hex("headerPressed"));
-			button.setForeground(color("headerText"));
+			button.setForeground(Theme.color("headerText"));
 			return;
 		}
 		String painter = Theme.style(kind);
@@ -238,11 +237,11 @@ final class Controls
 			+ "; pressedBackground: " + hex(keys + "Pressed")
 			+ "; disabledBackground: " + (primary ? "#2C2C2C" : hex(ColorScheme.DARK_GRAY_COLOR))
 			+ "; disabledText: " + hex(DISABLED_TEXT));
-		button.setBackground(color(keys + "Fill"));
-		button.setForeground(color(keys + "Text"));
+		button.setBackground(Theme.color(keys + "Fill"));
+		button.setForeground(Theme.color(keys + "Text"));
 		if (edge)
 		{
-			button.setBorder(primary ? Edge.PRIMARY : new Edge(color(accent)));
+			button.setBorder(primary ? Edge.PRIMARY : new Edge(Theme.color(accent)));
 		}
 	}
 
@@ -270,7 +269,7 @@ final class Controls
 	static void dot(Graphics g, JComponent c)
 	{
 		Graphics2D dot = smooth(g);
-		dot.setColor(color("accent"));
+		dot.setColor(Theme.color("accent"));
 		dot.fillOval(c.getWidth() - 8, c.getHeight() / 2 - 2, 5, 5);
 		dot.dispose();
 	}
@@ -360,8 +359,8 @@ final class Controls
 					+ "; pressedBackground: #2C2C2C");
 				break;
 			case "progress":
-				c.setForeground(color("progress"));
-				c.setBackground(color("well"));
+				c.setForeground(Theme.color("progress"));
+				c.setBackground(Theme.color("well"));
 				break;
 			default:
 				skin((AbstractButton) c, kind);
@@ -390,10 +389,10 @@ final class Controls
 				+ "; icon.hoverBackground: #2C2C2C");
 			return;
 		}
-		c.setBackground(color("well"));
+		c.setBackground(Theme.color("well"));
 		if (kind.equals("search"))
 		{
-			c.setBorder(BorderFactory.createLineBorder(color("wellOutline")));
+			c.setBorder(BorderFactory.createLineBorder(Theme.color("wellOutline")));
 			return;
 		}
 		JTextField text = c instanceof JTextField ? (JTextField) c
@@ -401,9 +400,9 @@ final class Controls
 			? ((JSpinner.DefaultEditor) ((JSpinner) c).getEditor()).getTextField() : null;
 		if (text != null)
 		{
-			text.setCaretColor(color("accent"));
-			text.setSelectionColor(color("accent"));
-			text.setSelectedTextColor(color("well"));
+			text.setCaretColor(Theme.color("accent"));
+			text.setSelectionColor(Theme.color("accent"));
+			text.setSelectedTextColor(Theme.color("well"));
 		}
 		c.putClientProperty(STYLE, "focusWidth: 0; arc: 8"
 			+ "; borderColor: " + (c.getClientProperty(HOVERED) == null ? outline : HOVER_OUTLINE)
@@ -459,13 +458,13 @@ final class Controls
 			@Override
 			public void focusGained(FocusEvent e)
 			{
-				search.setBorder(BorderFactory.createLineBorder(color("focus")));
+				search.setBorder(BorderFactory.createLineBorder(Theme.color("focus")));
 			}
 
 			@Override
 			public void focusLost(FocusEvent e)
 			{
-				search.setBorder(BorderFactory.createLineBorder(color("wellOutline")));
+				search.setBorder(BorderFactory.createLineBorder(Theme.color("wellOutline")));
 			}
 		});
 	}
@@ -530,7 +529,7 @@ final class Controls
 		}
 		else
 		{
-			Color dark = color("cardRim");
+			Color dark = Theme.color("cardRim");
 			g.setColor(dark);
 			int k = corner();
 			g.fill(Forged.chamfer(0, 0, w, h, k));
@@ -598,7 +597,7 @@ final class Controls
 			@Override
 			protected void paintComponent(Graphics g)
 			{
-				paintFrame(g, getWidth(), getHeight(), color("boxFill"), rim);
+				paintFrame(g, getWidth(), getHeight(), Theme.color("boxFill"), rim);
 			}
 		};
 		box.setOpaque(false);
@@ -627,13 +626,13 @@ final class Controls
 			{
 				if (c.isEnabled() && !model.isPressed())
 				{
-					g.setColor(color("primaryLip"));
+					g.setColor(Theme.color("primaryLip"));
 					g.fillRect(x, y + h - 2, w, 2);
 				}
 				return;
 			}
 			boolean lit = model.isRollover() || model.isPressed();
-			g.setColor(color(c.isEnabled() && lit ? "buttonHoverBorder" : "cardRim"));
+			g.setColor(Theme.color(c.isEnabled() && lit ? "buttonHoverBorder" : "cardRim"));
 			g.drawRect(x, y, w - 1, h - 1);
 			g.setColor(!c.isEnabled() ? OUTLINE : lit ? accent : dim);
 			g.fillRect(x, y, 2, h);
@@ -804,9 +803,9 @@ final class Controls
 		void paintBody(Graphics2D g, AbstractButton b, int w, int h, boolean on, float hv, float pr)
 		{
 			// The theme gives each material's resting shades; hover brightens them and a press turns them over.
-			Color top = color(shade + "Top");
-			Color bottom = color(shade + "Bottom");
-			Color rim = color(material + "Rim");
+			Color top = Theme.color(shade + "Top");
+			Color bottom = Theme.color(shade + "Bottom");
+			Color rim = Theme.color(material + "Rim");
 			g.setColor(scale(rim, .8f));
 			int k = corner();
 			g.fill(chamfer(0, 0, w, h, k));
@@ -829,7 +828,7 @@ final class Controls
 			}
 			else if (gold)
 			{
-				Color mid = color("metal");
+				Color mid = Theme.color("metal");
 				fill(g, w, h, new LinearGradientPaint(0, 0, 0, h, new float[]{0, .55f, 1}, new Color[]{
 					mix(lit(top, hv), bottom, pr),
 					mix(lit(mid, hv), scale(bottom, .91f), pr),
@@ -857,7 +856,7 @@ final class Controls
 				}
 				if (hv > 0)
 				{
-					Color ember = color("ember");
+					Color ember = Theme.color("ember");
 					var centre = new Point2D.Float(w / 2f, h + 4);
 					fill(g, w, h, new RadialGradientPaint(centre, max(w * .55f, 1), new float[]{0, .45f, 1},
 						new Color[]{alpha(ember, .55f * hv), alpha(ember, .16f * hv), alpha(ember, 0)}));
@@ -867,12 +866,12 @@ final class Controls
 					fill(g, w, 5, new GradientPaint(0, 0, alpha(0, .55f * pr), 0, 5, alpha(0, 0)));
 				}
 				shine(g, w, white(.1f * (1 - pr)));
-				g.setColor(alpha(mix(color("ember"), Color.WHITE, .3f), .9f * hv));
+				g.setColor(alpha(mix(Theme.color("ember"), Color.WHITE, .3f), .9f * hv));
 				g.drawLine(2, h - 2, w - 3, h - 2);
 			}
 			g.setClip(clip);
 			g.setColor(!on ? scale(mix(bottom, new Color(0x202020), .8f), .75f)
-				: b.isFocusPainted() && b.hasFocus() ? color("focus") : mix(rim, color(material + "HoverRim"), hv));
+				: b.isFocusPainted() && b.hasFocus() ? Theme.color("focus") : mix(rim, Theme.color(material + "HoverRim"), hv));
 			g.draw(chamfer(0, 0, w - 1, h - 1, k));
 		}
 
@@ -882,11 +881,11 @@ final class Controls
 			int shift = b.isEnabled() && press > .5f ? 1 : 0;
 			int x = r.x + shift;
 			int y = r.y + g.getFontMetrics().getAscent() + shift;
-			Color ink = color(shade + "Text");
+			Color ink = Theme.color(shade + "Text");
 			boolean dark = ink.getRed() + ink.getGreen() + ink.getBlue() < 384;
 			if (b.isEnabled() && dark)
 			{
-				g.setColor(alpha(mix(color(shade + "Top"), Color.WHITE, .75f), .55f));
+				g.setColor(alpha(mix(Theme.color(shade + "Top"), Color.WHITE, .75f), .55f));
 				g.drawString(text, x, y + 1);
 				g.setColor(ink);
 			}
@@ -895,7 +894,7 @@ final class Controls
 				g.setColor(Color.BLACK);
 				g.drawString(text, x + 1, y + 1);
 				g.setColor(b.isEnabled() ? mix(ink, Color.WHITE, ease(hover))
-					: dark ? mix(color(shade + "Top"), new Color(0x606060), .6f)
+					: dark ? mix(Theme.color(shade + "Top"), new Color(0x606060), .6f)
 					: mix(ink, new Color(0x303030), .55f));
 			}
 			g.drawString(text, x, y);
@@ -939,7 +938,7 @@ final class Controls
 				shine(g, w, white(.12f * (1 - pr)));
 				if (h >= 18)
 				{
-					Color stud = color("woodStud");
+					Color stud = Theme.color("woodStud");
 					Color shadow = scale(stud, .55f);
 					Color highlight = mix(stud, Color.WHITE, .35f * hv);
 					for (int i = 0; i < 4; i++)
@@ -955,7 +954,7 @@ final class Controls
 			}
 			else if (painter.equals("molten"))
 			{
-				Color glow = color("moltenGlow");
+				Color glow = Theme.color("moltenGlow");
 				if (gold)
 				{
 					// Lava: bright bands flowing across, with dark crust along the cracks
@@ -986,7 +985,7 @@ final class Controls
 				{
 					float t = ((phase / 22 + i * 53) % (h + 8)) / (h + 8);
 					int x = (int) ((i * 73 % 97) / 97f * (w - 4)) + 2 + (int) (2 * sin(phase / 300 + i));
-					g.setColor(alpha(color("moltenEmber"), hv * (1 - t)));
+					g.setColor(alpha(Theme.color("moltenEmber"), hv * (1 - t)));
 					int size = i % 3 == 0 ? 2 : 1;
 					g.fillRect(x, (int) (h - t * (h + 4)), size, size);
 				}
@@ -1002,7 +1001,7 @@ final class Controls
 				shine(g, w, white(.12f * (1 - pr)));
 				if (hv > 0)
 				{
-					Color glow = color("arcaneGlow");
+					Color glow = Theme.color("arcaneGlow");
 					g.setColor(alpha(glow, hv * (.45f + .25f * (float) sin(phase / 180))));
 					g.draw(chamfer(1, 1, w - 3, h - 3, 2));
 					float around = (phase / 1400 % 1) * 2 * (w + h);
@@ -1170,7 +1169,7 @@ final class Controls
 		{
 			Graphics2D g2 = smooth(g);
 			g2.setStroke(new BasicStroke(direction == CLOSE ? 2f : 1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-			g2.setColor(themeKey != null ? color(themeKey) : c.getForeground());
+			g2.setColor(themeKey != null ? Theme.color(themeKey) : c.getForeground());
 			g2.translate(x, y);
 			switch (direction)
 			{
