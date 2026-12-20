@@ -7,6 +7,8 @@ the Plugin Hub.
 
 ## Unreleased
 
+- An earned upgrade you could buy onto your base, left out only for a missing price, says it has no current Grand Exchange price.
+
 ## 1.1.7 (in progress)
 
 - Tradeable only keeps untradeables you own. Owning an earned base lets a search buy its upgrade: an Avernic defender's hilt for your dragon defender, the other parts for your bonecrusher, the kit for your dragon defender (t). Owning a trimmed or locked dragon defender counts.
