@@ -1,7 +1,5 @@
 package com.bestgearsetup.account;
 
-import com.bestgearsetup.calc.Levels;
-import com.bestgearsetup.data.OffensivePrayer;
 import java.util.*;
 import java.util.function.Predicate;
 import net.runelite.api.Client;
@@ -104,27 +102,5 @@ public final class Unlocks
 				return false;
 			return !GATED.contains(lower) || unlocked == null || unlocked.contains(lower);
 		};
-	}
-
-	/** The strongest prayer the levels and unlocks allow, or null if none applies. */
-	public static OffensivePrayer best(List<OffensivePrayer> prayers, Levels levels, Predicate<String> available)
-	{
-		OffensivePrayer best = null;
-		double bestScore = 1;
-		for (OffensivePrayer p : prayers)
-		{
-			if (p.getPrayerLevel() > levels.getPrayer() || p.getDefenceLevel() > levels.getDefence()
-				|| !available.test(p.getName()))
-			{
-				continue;
-			}
-			double score = (1 + p.getAccuracyPercent() / 100) * (1 + p.getDamagePercent() / 100);
-			if (score > bestScore)
-			{
-				bestScore = score;
-				best = p;
-			}
-		}
-		return best;
 	}
 }

@@ -30,10 +30,10 @@ class SettingsPanel extends JPanel
 
 	SettingsPanel(BestGearSetupPlugin plugin, Options config, ConfigDescriptor descriptor)
 	{
-		Sidebar.column(this);
+		PanelParts.column(this);
 		search.setName("settingsSearch");
 		search.getAccessibleContext().setAccessibleName("Search settings");
-		add(Sidebar.left(search));
+		add(PanelParts.left(search));
 		settingRows = new SettingRows(plugin, config, descriptor.getItems(), SPINNER_COLUMNS, this::summarise);
 		List<ConfigItemDescriptor> shown = descriptor.getItems().stream()
 			.filter(item -> !item.getItem().hidden())
@@ -65,7 +65,7 @@ class SettingsPanel extends JPanel
 			}
 			if (group.getContent().getComponentCount() > 0)
 			{
-				add(Sidebar.left(group));
+				add(PanelParts.left(group));
 				expandedBeforeSearch.put(group, false);
 				first = first == null ? group : first;
 			}
@@ -76,7 +76,7 @@ class SettingsPanel extends JPanel
 		custom.getContent().add(themeEditor);
 		searchableRows.put(themeEditor, "custom theme make export import your own theme");
 		expandedBeforeSearch.put(custom, false);
-		add(Sidebar.left(custom));
+		add(PanelParts.left(custom));
 		noMatches.setName("settingsNoMatches");
 		noMatches.setVisible(false);
 		add(noMatches);
@@ -91,10 +91,10 @@ class SettingsPanel extends JPanel
 		Controls.ghost(runeLite);
 		runeLite.setFont(runeLite.getFont().deriveFont(Map.of(TextAttribute.UNDERLINE,
 			TextAttribute.UNDERLINE_ON)));
-		Sidebar.hand(runeLite);
+		PanelParts.hand(runeLite);
 		runeLite.setToolTipText("Same settings on RuneLite's config page, with reset");
 		runeLite.addActionListener(e -> plugin.openConfiguration());
-		JPanel link = Sidebar.left(runeLite);
+		JPanel link = PanelParts.left(runeLite);
 		link.setBorder(new EmptyBorder(6, 0, 0, 0));
 		add(link);
 		Controls.search(search, 0, "Search settings", this::filter);

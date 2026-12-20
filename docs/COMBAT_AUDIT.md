@@ -4,6 +4,12 @@ This page explains how the calculator handles each sustained-attack mechanic, wh
 and how they're tested. It **doesn't claim that every OSRS mechanic, phase, item state or encounter
 rotation is implemented**. The gaps, and what it would take to close them, are listed at the end.
 
+## Target evaluation
+
+Both plugins use the same style-to-class mapping, per-tab optimizer construction, prayer ranking and boost
+selection. These operations come from the previous single-target search and Fights' engine adapter. Their
+combat formulas and ordering are unchanged. Fights supplies its own raid, inventory and unlock predicates.
+
 ## Search notes
 
 `SearchNotes` collects the existing descriptions from `Scaling`, `Dragonfire` and `EncounterPhases`.

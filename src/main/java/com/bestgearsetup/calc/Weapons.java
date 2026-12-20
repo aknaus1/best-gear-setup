@@ -233,7 +233,13 @@ public final class Weapons
 
 	public static Combat classOf(Style style)
 	{
-		switch (style.getType())
+		return classOf(style.getType());
+	}
+
+	/** The combat class searched by a result tab, including the atlatl's ranged accuracy. */
+	public static Combat classOf(Style.Type type)
+	{
+		switch (type)
 		{
 			case RANGED:
 			case ATLATL:

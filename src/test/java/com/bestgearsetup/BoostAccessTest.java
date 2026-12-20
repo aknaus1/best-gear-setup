@@ -15,7 +15,6 @@ import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Monster;
 import com.bestgearsetup.data.Potion;
 import com.bestgearsetup.data.WikiData;
-import com.bestgearsetup.search.SearchRunner;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -47,11 +46,20 @@ public class BoostAccessTest
 	}
 
 	@Test
+	public void noEligibleBoostKeepsBaseLevelsAndOmitsEmptyClasses()
+	{
+		Levels levels = Levels.builder().attack(52).strength(79).ranged(70).magic(94).build();
+		org.junit.Assert.assertArrayEquals(new int[]{52, 79, 70, 94},
+			BoostAccess.boostedLevels(data, levels, null, potion -> false));
+		assertTrue(BoostAccess.potionsUsed(data, levels, null, potion -> false).isEmpty());
+	}
+
+	@Test
 	public void aCombatPotionIsKeptAsItsStrengthBoost()
 	{
 		Predicate<Potion> boosts = BoostAccess.allowed(SearchMode.OWNED_ONLY,
 			OwnedItems.expand(new HashSet<>(Collections.singletonList(ItemID._4DOSECOMBAT))));
-		List<Potion> melee = SearchRunner.potionsUsed(data, Levels.builder().attack(99).strength(99).build(),
+		List<Potion> melee = BoostAccess.potionsUsed(data, Levels.builder().attack(99).strength(99).build(),
 			null, boosts).get(Combat.MELEE);
 		// One bottle boosts both, listed as the Strength boost the atlatl takes.
 		assertEquals(1, melee.size());
@@ -63,12 +71,12 @@ public class BoostAccessTest
 	{
 		Levels levels = Levels.builder().attack(99).strength(99).build();
 		// Every boost is allowed: the super combat gives both from one bottle, so it replaces the pair.
-		List<Potion> any = SearchRunner.potionsUsed(data, levels, null, BoostAccess.allowed(SearchMode.UNLIMITED,
+		List<Potion> any = BoostAccess.potionsUsed(data, levels, null, BoostAccess.allowed(SearchMode.UNLIMITED,
 			Collections.emptySet())).get(Combat.MELEE);
 		assertEquals(1, any.size());
 		assertEquals(ItemID._4DOSE2COMBAT, any.get(0).getId());
 		// Excluded, the pair is kept.
-		List<Potion> excluded = SearchRunner.potionsUsed(data, levels, null,
+		List<Potion> excluded = BoostAccess.potionsUsed(data, levels, null,
 			BoostAccess.allowed(SearchMode.UNLIMITED, Collections.emptySet()).and(p -> p.getId() != ItemID._4DOSE2COMBAT))
 			.get(Combat.MELEE);
 		assertEquals(Arrays.asList(ItemID._4DOSE2ATTACK, ItemID._4DOSE2STRENGTH),

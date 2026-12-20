@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.calc.Levels;
+import com.bestgearsetup.calc.TargetSearch;
 import com.bestgearsetup.data.OffensivePrayer;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -31,7 +32,7 @@ public class UnlocksTest
 
 	private static String best(List<OffensivePrayer> prayers, Set<String> unlocked, String excluded)
 	{
-		OffensivePrayer p = Unlocks.best(prayers, Levels.maxed(), Unlocks.available(unlocked, excluded));
+		OffensivePrayer p = TargetSearch.best(prayers, Levels.maxed(), Unlocks.available(unlocked, excluded));
 		return p == null ? null : p.getName();
 	}
 

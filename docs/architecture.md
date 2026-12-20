@@ -42,6 +42,11 @@ plans. The single-target search also owns `SearchNotes`, `GodWarsTrip` and the t
 `ThemeTransfer`. The shared `SetupView` renders the setup, while `ResultView` adds the hold-to-compare
 interaction. `SidebarCard` provides the card used by the settings accordion and the Fights panel.
 
+The renderer depends on the local client through `SetupActions`. `PanelParts` owns the layout and tooltip
+helpers used by both sidebars. The shared views can compile without either plugin entry point or the sidebar.
+`TargetSearch` evaluates one style from a fresh optimizer. Each client owns its eligibility rules, cache,
+progress reporting and ranking across tabs. `BoostAccess` applies those rules to levels and displayed potions.
+
 ## Dependency directions
 
 Each package may depend only on the packages and root classes named in its row:

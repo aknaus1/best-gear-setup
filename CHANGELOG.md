@@ -9,6 +9,8 @@ the Plugin Hub.
 
 ## 1.1.7 (in progress)
 
+- Share per-style searches, prayer ranking and potion selection with Fights while keeping each plugin's eligibility rules.
+- Give the shared setup display its own actions and sidebar helpers.
 - Group related constants and shorten repeated types in the setup and sidebar code.
 - Keep monster search, search explanations, God Wars trip choices and theme transfer out of the shared engine.
 - Share setup costs, stats and cards with Fights while keeping best-in-slot comparison and sidebar controls here.

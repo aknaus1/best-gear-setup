@@ -1,8 +1,7 @@
 package com.bestgearsetup.account;
 
-import com.bestgearsetup.calc.Antifire;
-import com.bestgearsetup.calc.SearchMode;
-import com.bestgearsetup.data.Potion;
+import com.bestgearsetup.calc.*;
+import com.bestgearsetup.data.*;
 import java.util.*;
 import java.util.function.Predicate;
 import net.runelite.api.gameval.ItemID;
@@ -17,6 +16,10 @@ import net.runelite.client.game.ItemVariationMapping;
  */
 public final class BoostAccess
 {
+	/** The skills a potion can boost, each with the combat class whose potion setting applies to it. */
+	private static final String[] BOOST_SKILLS = {"attack", "strength", "ranged", "magic"};
+	private static final Combat[] BOOST_CLASSES = {Combat.MELEE, Combat.MELEE, Combat.RANGED, Combat.MAGIC};
+
 	/** Divine variants, keyed by the ordinary potion's 4-dose id in the bundled potion table. */
 	private static final Map<Integer, Integer> DIVINE = Map.of(ItemID._4DOSE2COMBAT, ItemID._4DOSEDIVINECOMBAT,
 		ItemID._4DOSE2ATTACK, ItemID._4DOSEDIVINEATTACK,
@@ -128,5 +131,76 @@ public final class BoostAccess
 	{
 		Integer divine = DIVINE.get(potion.getId());
 		return owned.contains(potion.getId()) || divine != null && owned.contains(divine);
+	}
+
+	/** Boosted Attack, Strength, Ranged and Magic in the order used by the combat context. */
+	public static int[] boostedLevels(Game data, Levels levels, Monster monster, Predicate<Potion> boosts)
+	{
+		int[] boosted = boostBases(levels);
+		for (int i = 0; i < boosted.length; i++)
+		{
+			boosted[i] = PotionChoice.boostedLevel(data, BOOST_SKILLS[i], boosted[i], boosts, monster);
+		}
+		return boosted;
+	}
+
+	/** Potions to show by combat class. Omit classes for which no potion was available. */
+	public static Map<Combat, List<Potion>> potionsUsed(Game data, Levels levels, Monster target, Predicate<Potion> boosts)
+	{
+		Map<Combat, List<Potion>> out = new EnumMap<>(Combat.class);
+		int[] base = boostBases(levels);
+		Potion[] picks = new Potion[base.length];
+		for (int i = 0; i < base.length; i++)
+		{
+			picks[i] = PotionChoice.resolve(data, BOOST_SKILLS[i], base[i], boosts, target);
+		}
+		preferCombined(data, base, boosts, picks);
+		for (int i = 0; i < base.length; i++)
+		{
+			Potion p = picks[i];
+			if (p == null)
+			{
+				continue;
+			}
+			List<Potion> list = out.computeIfAbsent(BOOST_CLASSES[i], k -> new ArrayList<>());
+			// Only Attack and Strength share a class. For one combat potion keep the Strength boost the atlatl uses.
+			if (!list.isEmpty() && list.get(0).getId() == p.getId())
+				list.set(0, p);
+			else
+				list.add(p);
+		}
+		return out;
+	}
+
+	/**
+	 * A (super) combat potion in place of the attack and strength potions it matches, when allowed and as strong in
+	 * both: one bottle and one inventory slot instead of two.
+	 */
+	private static void preferCombined(Game data, int[] base, Predicate<Potion> boosts, Potion[] picks)
+	{
+		if (picks[0] == null || picks[1] == null)
+			return;
+		Integer combo = combined(picks[0].getId(), picks[1].getId());
+		if (combo == null)
+			return;
+		Potion attack = potion(data, BOOST_SKILLS[0], combo);
+		Potion strength = potion(data, BOOST_SKILLS[1], combo);
+		if (attack != null && strength != null && boosts.test(attack) && boosts.test(strength)
+			&& attack.boost(base[0]) >= picks[0].boost(base[0]) && strength.boost(base[1]) >= picks[1].boost(base[1]))
+		{
+			picks[0] = attack;
+			picks[1] = strength;
+		}
+	}
+
+	private static Potion potion(Game data, String skill, int id)
+	{
+		return data.getPotions(skill).stream().filter(p -> p.getId() == id).findFirst().orElse(null);
+	}
+
+	/** Base levels of the boosted skills, in the order of {@link #BOOST_SKILLS}. */
+	private static int[] boostBases(Levels levels)
+	{
+		return new int[]{levels.getAttack(), levels.getStrength(), levels.getRanged(), levels.getMagic()};
 	}
 }

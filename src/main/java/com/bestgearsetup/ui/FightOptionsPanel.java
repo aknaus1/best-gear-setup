@@ -34,8 +34,8 @@ class FightOptionsPanel extends JPanel
 	/** @param items the config's item descriptors, from {@link net.runelite.client.config.ConfigManager#getConfigDescriptor} */
 	FightOptionsPanel(BestGearSetupPlugin plugin, Options config, Collection<ConfigItemDescriptor> items)
 	{
-		Sidebar.column(this);
-		add(Sidebar.left(accordion.expandCollapseAll("fight")));
+		PanelParts.column(this);
+		add(PanelParts.left(accordion.expandCollapseAll("fight")));
 		// Each row's control is built as its one-level section is filled.
 		settingRows = new SettingRows(plugin, config, items, SPINNER_COLUMNS, this::updateVisibility);
 		for (JsonElement entry : SECTIONS)
@@ -54,7 +54,7 @@ class FightOptionsPanel extends JPanel
 			{
 				section.setExpanded(true);
 			}
-			add(Sidebar.left(section));
+			add(PanelParts.left(section));
 		}
 		wildernessTip = settingRows.control("wilderness").getToolTipText();
 		refresh();

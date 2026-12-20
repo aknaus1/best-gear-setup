@@ -51,7 +51,7 @@ import static com.bestgearsetup.Options.*;
 	description = "Find the best gear setup for any monster, using your owned items or a budget",
 	tags = {"gear", "setup", "dps", "bis", "best", "calculator", "bank", "budget", "boss", "slayer", "optimizer"}
 )
-public class BestGearSetupPlugin extends Plugin
+public class BestGearSetupPlugin extends Plugin implements SetupActions
 {
 	/** Ticks without combat before an encounter ends, about ten seconds: longer than any attack or phase gap. */
 	private static final int ENGAGEMENT_TICKS = 16;
@@ -1994,6 +1994,12 @@ public class BestGearSetupPlugin extends Plugin
 	public void clearExclusions()
 	{
 		setConfig(EXCLUDED_KEY, "");
+	}
+
+	@Override
+	public boolean isManual(int id)
+	{
+		return getOwnedItems().isManual(id);
 	}
 
 	public void setManualOwned(int itemId, boolean owned)

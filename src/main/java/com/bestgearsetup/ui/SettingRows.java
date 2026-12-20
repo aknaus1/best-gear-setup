@@ -71,7 +71,7 @@ final class SettingRows
 			read = box::isSelected;
 			show = value -> box.setSelected((boolean) value);
 			control = box;
-			row = Sidebar.left(box);
+			row = PanelParts.left(box);
 			row.setOpaque(false);
 		}
 		else if (type instanceof Class && ((Class<?>) type).isEnum())
@@ -236,7 +236,7 @@ final class SettingRows
 	/** A caption above a full-width control. */
 	private static JPanel captioned(ConfigItem item, JComponent control)
 	{
-		JPanel row = Sidebar.clearPanel(new BorderLayout(4, 2));
+		JPanel row = PanelParts.clearPanel(new BorderLayout(4, 2));
 		JLabel label = Controls.caption(item.name());
 		label.setLabelFor(control);
 		row.add(label, BorderLayout.NORTH);
@@ -247,9 +247,9 @@ final class SettingRows
 	/** A label beside a compact control such as a spinner or color swatch. */
 	private static JPanel inline(ConfigItem item, ConfigItemDescriptor descriptor, JComponent control)
 	{
-		JPanel row = Sidebar.clearPanel(new BorderLayout(2, 0));
+		JPanel row = PanelParts.clearPanel(new BorderLayout(2, 0));
 		Units units = descriptor.getUnits();
-		JLabel label = Sidebar.small(units == null ? item.name() : item.name() + " (" + units.value().trim() + ")", Color.WHITE);
+		JLabel label = PanelParts.small(units == null ? item.name() : item.name() + " (" + units.value().trim() + ")", Color.WHITE);
 		label.setLabelFor(control);
 		label.setToolTipText(item.description());
 		row.add(label);
@@ -260,7 +260,7 @@ final class SettingRows
 	/** Check boxes carry their own padding; other rows get a matching gap above. */
 	private static JPanel spaced(JPanel row)
 	{
-		JPanel wrap = Sidebar.left(row);
+		JPanel wrap = PanelParts.left(row);
 		wrap.setOpaque(false);
 		wrap.setBorder(new EmptyBorder(3, 0, 1, 0));
 		return wrap;

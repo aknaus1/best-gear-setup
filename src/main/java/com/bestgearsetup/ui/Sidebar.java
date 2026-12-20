@@ -22,6 +22,7 @@ import net.runelite.client.util.*;
 import okhttp3.HttpUrl;
 import static com.bestgearsetup.ui.Controls.*;
 import static com.bestgearsetup.ui.SidebarControls.*;
+import static com.bestgearsetup.ui.PanelParts.*;
 
 public class Sidebar extends PluginPanel
 {
@@ -837,7 +838,7 @@ public class Sidebar extends PluginPanel
 		var title = new JLabel("Find your best setup");
 		title.setFont(FontManager.getRunescapeBoldFont());
 		title.setForeground(Color.WHITE);
-		JLabel about = small(html("<center>Gear, prayers and supplies for any monster, from what you own or can afford."
+		JLabel about = small(PanelParts.html("<center>Gear, prayers and supplies for any monster, from what you own or can afford."
 			+ "</center>", HTML_WIDTH - 26), ColorScheme.LIGHT_GRAY_COLOR);
 		for (JLabel label : new JLabel[]{icon, title, about})
 		{
@@ -853,7 +854,7 @@ public class Sidebar extends PluginPanel
 		String[] steps = {"Search for a monster above", "Or right-click one in game and pick <b>Best setup</b>"};
 		for (int i = 0; i < steps.length; i++)
 		{
-			JLabel step = small(html(steps[i], HTML_WIDTH - 44), Color.WHITE);
+			JLabel step = small(PanelParts.html(steps[i], HTML_WIDTH - 44), Color.WHITE);
 			step.setIcon(new Step(i + 1));
 			step.setIconTextGap(7);
 			step.setVerticalTextPosition(SwingConstants.TOP);
@@ -1294,7 +1295,7 @@ public class Sidebar extends PluginPanel
 	/** Wrapped text, one escaped line each. */
 	private static String lines(List<String> lines)
 	{
-		return html(lines.stream().map(Sidebar::escape).collect(Collectors.joining("<br>")));
+		return html(lines.stream().map(PanelParts::escape).collect(Collectors.joining("<br>")));
 	}
 
 	/** Raid party scaling, when the target has any, and the Defence the setups were ranked against. */
@@ -1608,15 +1609,6 @@ public class Sidebar extends PluginPanel
 		}
 	}
 
-	static JPanel left(Component c)
-	{
-		JPanel p = darkPanel(new BorderLayout());
-		p.add(c);
-		p.setMinimumSize(new Dimension(0, 0));
-		p.setAlignmentX(LEFT_ALIGNMENT);
-		return p;
-	}
-
 	/** Runs {@code commit} when Enter is pressed in the field or it loses the keyboard. */
 	static void onCommit(JTextField field, Runnable commit)
 	{
@@ -1640,154 +1632,19 @@ public class Sidebar extends PluginPanel
 		box.setFont(FontManager.getRunescapeSmallFont());
 	}
 
-	/** Stacks the panel's children top to bottom, in the sidebar's colour. */
-	static void column(JPanel panel)
-	{
-		panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-		panel.setBackground(ColorScheme.DARK_GRAY_COLOR);
-	}
-
-	/** Stacks the panel's children top to bottom, painting nothing so what holds it shows through. */
-	static void clearColumn(JPanel panel)
-	{
-		panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-		panel.setOpaque(false);
-	}
-
-	/** A panel in the sidebar's colour. */
-	static JPanel darkPanel(LayoutManager layout)
-	{
-		var p = new JPanel(layout);
-		p.setBackground(ColorScheme.DARK_GRAY_COLOR);
-		return p;
-	}
-
-	/** A panel that paints nothing, so what holds it shows through. */
-	static JPanel clearPanel(LayoutManager layout)
-	{
-		var p = new JPanel(layout);
-		p.setOpaque(false);
-		return p;
-	}
-
-	/** A small label in this colour. */
-	static JLabel small(String text, Color color)
-	{
-		var label = new JLabel(text);
-		setSmall(label, color);
-		return label;
-	}
-
-	/** The hand cursor, over something that can be clicked. */
-	static void hand(Component c)
-	{
-		c.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-	}
-
-	/** Shows the hand cursor over {@code c} and runs {@code action} when it is clicked. */
-	static void onClick(Component c, Runnable action)
-	{
-		hand(c);
-		c.addMouseListener(new MouseAdapter()
-		{
-			@Override
-			public void mouseClicked(MouseEvent e)
-			{
-				action.run();
-			}
-		});
-	}
-
-	/** Gives {@code c} the background {@code over} supplies while the mouse is over it, and {@code out}'s once it leaves. */
-	static void hover(Component c, Supplier<Color> over, Supplier<Color> out)
-	{
-		c.addMouseListener(new MouseAdapter()
-		{
-			@Override
-			public void mouseEntered(MouseEvent e)
-			{
-				c.setBackground(over.get());
-			}
-
-			@Override
-			public void mouseExited(MouseEvent e)
-			{
-				c.setBackground(out.get());
-			}
-		});
-	}
-
 	private static JPanel spacer(int height)
 	{
 		return strut(darkPanel(new FlowLayout()), height);
 	}
 
-	/** Makes {@code p} a full-width gap {@code height} tall in a column. */
-	static JPanel strut(JPanel p, int height)
-	{
-		p.setPreferredSize(new Dimension(1, height));
-		p.setMaximumSize(new Dimension(Integer.MAX_VALUE, height));
-		p.setAlignmentX(LEFT_ALIGNMENT);
-		return p;
-	}
-
 	static String html(String body)
 	{
-		return html(body, HTML_WIDTH);
-	}
-
-	static String html(String body, int width)
-	{
-		return "<html><body style='width:" + width + "px'>" + body + "</body></html>";
-	}
-
-	static String escape(String s)
-	{
-		return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
-	}
-
-	/** Hover text stays under 10 words in total. */
-	static final int TIP_WORDS = 9;
-
-	/**
-	 * A tooltip of HTML lines, most important first: the first always shows and later lines are left out once the
-	 * total would pass {@link #TIP_WORDS}. Null or empty lines are skipped; null when nothing is left.
-	 */
-	static String tip(String... lines)
-	{
-		List<String> kept = new ArrayList<>();
-		int words = 0;
-		for (String line : lines)
-		{
-			if (line == null || line.isEmpty()) continue;
-			int count = words(line);
-			if (!kept.isEmpty() && words + count > TIP_WORDS) continue;
-			kept.add(line);
-			words += count;
-		}
-		if (kept.isEmpty()) return null;
-		return kept.size() == 1 && !kept.get(0).contains("<") ? kept.get(0) : "<html>" + String.join("<br>", kept) + "</html>";
-	}
-
-	/** Words in hover text: tags are spaces; a word has a letter or digit. */
-	static int words(String text)
-	{
-		int count = 0;
-		for (String word : text.replaceAll("<[^>]*>|&[a-z]+;", " ").trim().split("\\s+"))
-			if (word.chars().anyMatch(Character::isLetterOrDigit)) count++;
-		return count;
+		return PanelParts.html(body, HTML_WIDTH);
 	}
 
 	/** A small crossed-swords icon for the sidebar. */
 	public static BufferedImage createNavIcon()
 	{
 		return ImageUtil.loadImageResource(Sidebar.class, "/com/bestgearsetup/nav-icon.png");
-	}
-
-	static void setSmall(JLabel label, Color color)
-	{
-		label.setFont(FontManager.getRunescapeSmallFont());
-		label.setForeground(color);
-		label.setBorder(BorderFactory.createEmptyBorder());
 	}
 }

@@ -120,7 +120,7 @@ public class SidebarLayoutTest
 					java.util.Collections.emptyMap(), plugin, null, null, 0, slot -> { });
 				JPanel gridRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
 				gridRow.add(grid);
-				panel.resultsPanel.add(Sidebar.left(gridRow));
+				panel.resultsPanel.add(PanelParts.left(gridRow));
 				panel.setSize(width, 420);
 				layout(panel);
 				layout(panel);
