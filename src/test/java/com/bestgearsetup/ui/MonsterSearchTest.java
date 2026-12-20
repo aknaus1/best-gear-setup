@@ -122,6 +122,66 @@ public class MonsterSearchTest
 		});
 	}
 
+	/** A raid matches from the start of its words, and loses first place (and Enter) to a monster matching more closely. */
+	@Test
+	public void raidsMatchAtWordStartsAndLoseEnterToACloserMonster() throws Exception
+	{
+		Summary moon = summary("blood moon", 255, true);
+		Summary sire = summary("abyssal sire", 350, true);
+		Game data = new Game(List.of(moon, sire), Map.of(), List.of(), List.of(), Map.of(), Map.of());
+		List<String> raids = List.of("Tombs of Amascut", "Chambers of Xeric", "Theatre of Blood");
+		List<String> opened = new ArrayList<>();
+		BestGearSetupPlugin host = new BestGearSetupPlugin()
+		{
+			@Override public void clearGearSearch() {}
+			@Override public void searchExtension(String target) { opened.add(target); }
+			@Override public void extensionSelected(boolean on) {}
+			@Override public net.runelite.client.config.ConfigDescriptor getConfigDescriptor() { return com.bestgearsetup.ConfigItemsForTests.descriptor(); }
+			@Override public OwnedItems getOwnedItems() { return com.bestgearsetup.ConfigItemsForTests.emptyOwnedItems(); }
+			@Override public Map<Slot, Lock> getLocks() { return Collections.emptyMap(); }
+			@Override public Set<Integer> getExcluded() { return Collections.emptySet(); }
+			@Override public void findBestSetup(Summary summary) { searched.add(summary); }
+			@Override public void setConfig(String key, Object value) {}
+		};
+		SwingUtilities.invokeAndWait(() ->
+		{
+			Sidebar panel = new Sidebar(host, new Options() {}, null, null, null);
+			panel.onDataLoaded(data);
+			panel.host("Fights", new JPanel(), new JPanel(), raids, Map.of());
+			for (String typed : List.of("theatre", "tob", "tombs", "chambers", "cox", "theatre of b", "of blood", "Blood Th"))
+			{
+				panel.searchField.setText(typed);
+				assertTrue(typed, panel.matches(10).get(0) instanceof String);
+			}
+			panel.searchField.setText("lood");
+			assertFalse("not from inside a word", panel.matches(10).contains("Theatre of Blood"));
+			panel.searchField.setText("a");
+			List<Object> matches = panel.matches(10);
+			assertFalse(matches.get(0) instanceof String);
+			assertEquals("Tombs of Amascut", matches.get(matches.size() - 1));
+			assertFalse(matches.contains("Chambers of Xeric"));
+			panel.searchField.setText("blood");
+			assertEquals(2, panel.suggestions.getComponentCount());
+			text(panel.searchField).postActionEvent();
+			assertEquals(List.of(moon), searched);
+			assertTrue(opened.isEmpty());
+		});
+	}
+
+	private static javax.swing.JTextField text(java.awt.Container in)
+	{
+		for (java.awt.Component c : in.getComponents())
+		{
+			javax.swing.JTextField found = c instanceof javax.swing.JTextField ? (javax.swing.JTextField) c
+				: c instanceof java.awt.Container ? text((java.awt.Container) c) : null;
+			if (found != null)
+			{
+				return found;
+			}
+		}
+		return null;
+	}
+
 	@Test
 	public void clearingSearchResetsTargetResultsAndAllowsANewSearch() throws Exception
 	{

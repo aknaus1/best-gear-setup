@@ -5,9 +5,9 @@ import java.awt.*;
 import java.awt.geom.Path2D;
 import java.awt.image.BufferedImage;
 import java.util.*;
-import java.util.List;
-import java.util.concurrent.ConcurrentLinkedDeque;
+import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 import javax.swing.SwingUtilities;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
@@ -15,7 +15,8 @@ import net.runelite.client.callback.ClientThread;
 
 /**
  * Monster pictures drawn from the game's own models, as {@code ItemManager} gives items theirs: the client has no
- * NPC image API, so the lit model is projected and its faces painted back to front, a few monsters per client frame.
+ * NPC image API, so the lit model is read a few monsters per client frame, then projected and its faces painted back
+ * to front on a pool thread, away from the game's frames.
  */
 @Slf4j
 public final class MonsterIcons
@@ -29,14 +30,17 @@ public final class MonsterIcons
 	private static final double PITCH = Math.toRadians(12);
 	private static final double BRIGHTNESS = 0.8;
 	private static final int PER_FRAME = 2;
-	/** Frames a model may take to load before this lookup gives up (the next one asks again). */
+	/** Frames a model may take to load before it counts as having none. */
 	private static final int TRIES = 100;
 	private static final int KEPT = 400;
 	/** A monster without a model: it has no picture. */
 	private static final BufferedImage NONE = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
+	private static final Supplier<BufferedImage> MISSING = () -> NONE;
 
 	private final Client client;
 	private final ClientThread clientThread;
+	/** Where read models are painted: the shared pool, which starts and owns no thread of ours. */
+	private final Executor painter;
 	/** EDT: drawn pictures by NPC id, least recent first. */
 	private final Map<Integer, BufferedImage> drawn = new LinkedHashMap<>(64, 0.75f, true);
 	/** EDT: what to run once an id's picture is drawn. */
@@ -48,8 +52,14 @@ public final class MonsterIcons
 
 	public MonsterIcons(Client client, ClientThread clientThread)
 	{
+		this(client, clientThread, ForkJoinPool.commonPool());
+	}
+
+	MonsterIcons(Client client, ClientThread clientThread, Executor painter)
+	{
 		this.client = client;
 		this.clientThread = clientThread;
+		this.painter = painter;
 	}
 
 	/**
@@ -87,9 +97,10 @@ public final class MonsterIcons
 	{
 		stopped = true;
 		queue.clear();
+		SwingUtilities.invokeLater(waiting::clear);
 	}
 
-	/** Client thread, once a frame while requests wait: draws a few; true (done) once none are left. */
+	/** Client thread, once a frame while requests wait: reads a few models; true (done) once none are left. */
 	private boolean step()
 	{
 		// Before the login screen the game's cache has no models to give.
@@ -104,24 +115,38 @@ public final class MonsterIcons
 			{
 				break;
 			}
-			BufferedImage image;
+			Supplier<BufferedImage> picture;
 			try
 			{
-				image = draw(request[0]);
+				picture = draw(request[0]);
 			}
 			catch (RuntimeException e)
 			{
 				log.debug("Monster picture for {} failed", request[0], e);
-				image = NONE;
+				picture = MISSING;
 			}
-			if (image == null && --request[1] > 0)
+			if (picture == null && --request[1] > 0)
 			{
 				queue.add(request);
+				continue;
 			}
-			else
+			// One that never loaded is kept as having none, so painting its row doesn't ask again.
+			Supplier<BufferedImage> paint = picture == null ? MISSING : picture;
+			int id = request[0];
+			painter.execute(() ->
 			{
-				finish(request[0], image);
-			}
+				BufferedImage image;
+				try
+				{
+					image = paint.get();
+				}
+				catch (RuntimeException e)
+				{
+					log.debug("Monster picture for {} failed", id, e);
+					image = null;
+				}
+				finish(id, image == null ? NONE : image);
+			});
 		}
 		if (!queue.isEmpty() && !stopped)
 		{
@@ -137,28 +162,33 @@ public final class MonsterIcons
 		SwingUtilities.invokeLater(() ->
 		{
 			Set<Runnable> ready = waiting.remove(id);
-			if (image != null)
+			drawn.put(id, image);
+			if (drawn.size() > KEPT)
 			{
-				drawn.put(id, image);
-				if (drawn.size() > KEPT)
-				{
-					drawn.remove(drawn.keySet().iterator().next());
-				}
+				drawn.remove(drawn.keySet().iterator().next());
 			}
-			if (image != null && image != NONE && ready != null)
+			for (Runnable run : image == NONE || ready == null ? Set.<Runnable>of() : ready)
 			{
-				ready.forEach(Runnable::run);
+				// One failing (another plugin's, through the icon message) still leaves the others their picture.
+				try
+				{
+					run.run();
+				}
+				catch (RuntimeException e)
+				{
+					log.warn("Monster picture callback for {} failed", id, e);
+				}
 			}
 		});
 	}
 
-	/** Client thread: the NPC's picture, NONE if it has no model, or null while a model is still loading. */
-	private BufferedImage draw(int id)
+	/** Client thread: what paints the NPC's picture, MISSING if it has no model, or null while a model is still loading. */
+	private Supplier<BufferedImage> draw(int id)
 	{
 		NPCComposition npc = withModel(client.getNpcDefinition(id));
 		if (npc == null)
 		{
-			return NONE;
+			return MISSING;
 		}
 		int[] models = npc.getModels();
 		ModelData[] parts = new ModelData[models.length];
@@ -183,8 +213,7 @@ public final class MonsterIcons
 		}
 		// The light the game gives NPCs.
 		Model model = data.light(64, 850, -30, -50, -30);
-		BufferedImage image = render(model, npc.getWidthScale(), npc.getHeightScale(), YAW, PITCH);
-		return image == null ? NONE : image;
+		return read(model, npc.getWidthScale(), npc.getHeightScale(), YAW, PITCH);
 	}
 
 	/** The composition itself, or for an NPC that changes form, its current form or else the first with a model. */
@@ -229,101 +258,131 @@ public final class MonsterIcons
 	 */
 	static BufferedImage render(Model model, int widthScale, int heightScale, double yaw, double pitch)
 	{
+		return read(model, widthScale, heightScale, yaw, pitch).get();
+	}
+
+	/** Client thread: copies what {@link #render} needs from the model, to paint it on any thread. */
+	private static Supplier<BufferedImage> read(Model model, int widthScale, int heightScale, double yaw, double pitch)
+	{
 		int count = model.getVerticesCount();
-		float[] vx = model.getVerticesX();
-		float[] vy = model.getVerticesY();
-		float[] vz = model.getVerticesZ();
-		double wide = widthScale > 0 ? widthScale / 128.0 : 1;
-		double tall = heightScale > 0 ? heightScale / 128.0 : 1;
-		double cy = Math.cos(yaw);
-		double sy = Math.sin(yaw);
-		double cp = Math.cos(pitch);
-		double sp = Math.sin(pitch);
-		// Scene axes: x east, y down, z north; a model faces south, so the viewer stands south looking north.
-		double[] x = new double[count];
-		double[] y = new double[count];
-		double[] z = new double[count];
-		for (int i = 0; i < count; i++)
-		{
-			double ex = vx[i] * wide;
-			double ey = vy[i] * tall;
-			double ez = vz[i] * wide;
-			double tz = -ex * sy + ez * cy;
-			x[i] = ex * cy + ez * sy;
-			y[i] = ey * cp - tz * sp;
-			z[i] = ey * sp + tz * cp;
-		}
-
 		int faces = model.getFaceCount();
-		int[] a = model.getFaceIndices1();
-		int[] b = model.getFaceIndices2();
-		int[] c = model.getFaceIndices3();
-		int[] c1 = model.getFaceColors1();
-		int[] c2 = model.getFaceColors2();
-		int[] c3 = model.getFaceColors3();
-		byte[] alpha = model.getFaceTransparencies();
-		short[] textures = model.getFaceTextures();
-		List<Integer> shown = new ArrayList<>();
-		double minX = Double.MAX_VALUE;
-		double maxX = -Double.MAX_VALUE;
-		double minY = Double.MAX_VALUE;
-		double maxY = -Double.MAX_VALUE;
-		for (int f = 0; f < faces; f++)
+		float[] vx = Arrays.copyOf(model.getVerticesX(), count);
+		float[] vy = Arrays.copyOf(model.getVerticesY(), count);
+		float[] vz = Arrays.copyOf(model.getVerticesZ(), count);
+		int[] a = Arrays.copyOf(model.getFaceIndices1(), faces);
+		int[] b = Arrays.copyOf(model.getFaceIndices2(), faces);
+		int[] c = Arrays.copyOf(model.getFaceIndices3(), faces);
+		int[] c1 = Arrays.copyOf(model.getFaceColors1(), faces);
+		int[] c2 = Arrays.copyOf(model.getFaceColors2(), faces);
+		int[] c3 = Arrays.copyOf(model.getFaceColors3(), faces);
+		byte[] alpha = model.getFaceTransparencies() == null ? null : Arrays.copyOf(model.getFaceTransparencies(), faces);
+		short[] textures = model.getFaceTextures() == null ? null : Arrays.copyOf(model.getFaceTextures(), faces);
+		return () ->
 		{
-			if (c3[f] == -2 || alpha != null && (alpha[f] & 0xFF) >= 250)
+			double wide = widthScale > 0 ? widthScale / 128.0 : 1;
+			double tall = heightScale > 0 ? heightScale / 128.0 : 1;
+			double cy = Math.cos(yaw);
+			double sy = Math.sin(yaw);
+			double cp = Math.cos(pitch);
+			double sp = Math.sin(pitch);
+			// Scene axes: x east, y down, z north; a model faces south, so the viewer stands south looking north.
+			double[] x = new double[count];
+			double[] y = new double[count];
+			double[] z = new double[count];
+			for (int i = 0; i < count; i++)
 			{
-				continue;
+				double ex = vx[i] * wide;
+				double ey = vy[i] * tall;
+				double ez = vz[i] * wide;
+				double tz = -ex * sy + ez * cy;
+				x[i] = ex * cy + ez * sy;
+				y[i] = ey * cp - tz * sp;
+				z[i] = ey * sp + tz * cp;
 			}
-			shown.add(f);
-			for (int v : new int[]{a[f], b[f], c[f]})
+
+			// Each shown face as its nearness (sortable float bits) over its index: sorted, far faces come first.
+			long[] order = new long[faces];
+			int shown = 0;
+			double minX = Double.MAX_VALUE;
+			double maxX = -Double.MAX_VALUE;
+			double minY = Double.MAX_VALUE;
+			double maxY = -Double.MAX_VALUE;
+			for (int f = 0; f < faces; f++)
 			{
-				minX = Math.min(minX, x[v]);
-				maxX = Math.max(maxX, x[v]);
-				minY = Math.min(minY, y[v]);
-				maxY = Math.max(maxY, y[v]);
+				if (c3[f] == -2 || alpha != null && (alpha[f] & 0xFF) >= 250)
+				{
+					continue;
+				}
+				int bits = Float.floatToIntBits((float) -(z[a[f]] + z[b[f]] + z[c[f]]));
+				order[shown++] = (long) (bits ^ bits >> 31 & 0x7FFFFFFF) << 32 | f;
+				for (int v : new int[]{a[f], b[f], c[f]})
+				{
+					minX = Math.min(minX, x[v]);
+					maxX = Math.max(maxX, x[v]);
+					minY = Math.min(minY, y[v]);
+					maxY = Math.max(maxY, y[v]);
+				}
 			}
-		}
-		if (shown.isEmpty())
-		{
-			return null;
-		}
+			if (shown == 0)
+			{
+				return null;
+			}
+			Arrays.sort(order, 0, shown);
 
-		int width = WIDTH * SUPER;
-		int height = HEIGHT * SUPER;
-		double scale = Math.min((width - 2 * MARGIN) / Math.max(1, maxX - minX),
-			(height - 2 * MARGIN) / Math.max(1, maxY - minY));
-		double left = (width - (maxX - minX) * scale) / 2 - minX * scale;
-		double top = (height - (maxY - minY) * scale) / 2 - minY * scale;
+			int width = WIDTH * SUPER;
+			int height = HEIGHT * SUPER;
+			double scale = Math.min((width - 2 * MARGIN) / Math.max(1, maxX - minX),
+				(height - 2 * MARGIN) / Math.max(1, maxY - minY));
+			double left = (width - (maxX - minX) * scale) / 2 - minX * scale;
+			double top = (height - (maxY - minY) * scale) / 2 - minY * scale;
 
-		// Far faces first, so nearer ones cover them.
-		shown.sort(Comparator.comparingDouble((Integer f) -> z[a[f]] + z[b[f]] + z[c[f]]).reversed());
+			BufferedImage big = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+			Graphics2D g = big.createGraphics();
+			g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+			Path2D.Double triangle = new Path2D.Double();
+			for (int i = 0; i < shown; i++)
+			{
+				int f = (int) order[i];
+				boolean textured = textures != null && textures[f] != -1;
+				// A textured face's lit colour is its lightness alone: drawn as a grey of that lightness.
+				int rgb = textured ? rgb(Math.max(0, Math.min(127, c1[f])))
+					: c3[f] == -1 ? rgb(c1[f]) : average(rgb(c1[f]), rgb(c2[f]), rgb(c3[f]));
+				int opacity = alpha == null ? 255 : 255 - (alpha[f] & 0xFF);
+				g.setColor(new Color(opacity << 24 | rgb, true));
+				triangle.reset();
+				triangle.moveTo(left + x[a[f]] * scale, top + y[a[f]] * scale);
+				triangle.lineTo(left + x[b[f]] * scale, top + y[b[f]] * scale);
+				triangle.lineTo(left + x[c[f]] * scale, top + y[c[f]] * scale);
+				triangle.closePath();
+				g.fill(triangle);
+			}
+			g.dispose();
 
-		BufferedImage big = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-		Graphics2D g = big.createGraphics();
-		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-		Path2D.Double triangle = new Path2D.Double();
-		for (int f : shown)
-		{
-			boolean textured = textures != null && textures[f] != -1;
-			// A textured face's lit colour is its lightness alone: drawn as a grey of that lightness.
-			int rgb = textured ? rgb(Math.max(0, Math.min(127, c1[f])))
-				: c3[f] == -1 ? rgb(c1[f]) : average(rgb(c1[f]), rgb(c2[f]), rgb(c3[f]));
-			int opacity = alpha == null ? 255 : 255 - (alpha[f] & 0xFF);
-			g.setColor(new Color(opacity << 24 | rgb, true));
-			triangle.reset();
-			triangle.moveTo(left + x[a[f]] * scale, top + y[a[f]] * scale);
-			triangle.lineTo(left + x[b[f]] * scale, top + y[b[f]] * scale);
-			triangle.lineTo(left + x[c[f]] * scale, top + y[c[f]] * scale);
-			triangle.closePath();
-			g.fill(triangle);
-		}
-		g.dispose();
-
-		BufferedImage icon = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_ARGB);
-		Graphics2D small = icon.createGraphics();
-		small.drawImage(big.getScaledInstance(WIDTH, HEIGHT, Image.SCALE_AREA_AVERAGING), 0, 0, null);
-		small.dispose();
-		return icon;
+			// Each icon pixel the alpha-weighted mean of its SUPER x SUPER block, so edges don't darken.
+			int[] px = big.getRGB(0, 0, width, height, null, 0, width);
+			BufferedImage icon = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_ARGB);
+			for (int iy = 0; iy < HEIGHT; iy++)
+			{
+				for (int ix = 0; ix < WIDTH; ix++)
+				{
+					int sa = 0;
+					int sr = 0;
+					int sg = 0;
+					int sb = 0;
+					for (int d = 0; d < SUPER * SUPER; d++)
+					{
+						int p = px[(iy * SUPER + d / SUPER) * width + ix * SUPER + d % SUPER];
+						int o = p >>> 24;
+						sa += o;
+						sr += (p >> 16 & 0xFF) * o;
+						sg += (p >> 8 & 0xFF) * o;
+						sb += (p & 0xFF) * o;
+					}
+					icon.setRGB(ix, iy, sa == 0 ? 0 : sa / (SUPER * SUPER) << 24 | sr / sa << 16 | sg / sa << 8 | sb / sa);
+				}
+			}
+			return icon;
+		};
 	}
 
 	/** The game's 16-bit colour (6 bits hue, 3 saturation, 7 lightness) as RGB, as its palette builds it. */
