@@ -6,9 +6,9 @@ import static com.bestgearsetup.calc.Mitigation.*;
 /** Combat-class and equipment requirements shared by search filtering and direct DPS scoring. */
 final class EncounterImmunities
 {
-	private static final Names.NameList BROAD_AMMUNITION = Names.list("broad ammunition");
-	private static final Names.NameList VAMPYREBANE_MELEE = Names.list("vampyrebane melee weapons");
-	private static final Names.NameList SILVER_MELEE = Names.list("silver melee weapons");
+	private static final Names.NameList BROAD_AMMUNITION = Names.list("broad ammunition"),
+		VAMPYREBANE_MELEE = Names.list("vampyrebane melee weapons"),
+		SILVER_MELEE = Names.list("silver melee weapons");
 
 	/** Slot.values() copies the array on every call, and every scored setup is checked. */
 	private static final Slot[] SLOTS = Slot.values();

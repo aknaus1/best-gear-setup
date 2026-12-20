@@ -65,12 +65,6 @@ public class SearchResults
 		return advice == null ? null : advice.without(excludedPrayers);
 	}
 
-	/** Whether a lock could not be honoured. */
-	public boolean hasBlockingLock()
-	{
-		return locks.stream().anyMatch(LockStatus::isBlocking);
-	}
-
 	public boolean isEmpty()
 	{
 		return byType.isEmpty();

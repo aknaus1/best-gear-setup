@@ -5,15 +5,15 @@ import com.bestgearsetup.data.*;
 /** Equipment requirements for dragonfire, independent of ordinary defence bonuses. */
 public final class Dragonfire
 {
-	private static final Names.NameList METAL_DRAGON = Names.list("metal dragons");
-	private static final Names.NameList CHROMATIC_DRAGON = Names.list("chromatic dragons");
-	private static final Names.NameList PROTECTIVE_SHIELDS = Names.list("protective shields");
+	private static final Names.NameList METAL_DRAGON = Names.list("metal dragons"),
+		CHROMATIC_DRAGON = Names.list("chromatic dragons"),
+		PROTECTIVE_SHIELDS = Names.list("protective shields");
 
 	private Dragonfire()
 	{
 	}
 
-	private static String name(Monster monster)
+	static String name(Monster monster)
 	{
 		return monster.getLowerName();
 	}
@@ -23,12 +23,12 @@ public final class Dragonfire
 		return item != null && PROTECTIVE_SHIELDS.matches(item.getLowerCombatName());
 	}
 
-	private static boolean wyvern(Monster monster)
+	static boolean wyvern(Monster monster)
 	{
 		return name(monster).contains("wyvern");
 	}
 
-	private static boolean metal(Monster monster)
+	static boolean metal(Monster monster)
 	{
 		return METAL_DRAGON.matches(name(monster)) || name(monster).startsWith("drake");
 	}
@@ -120,27 +120,5 @@ public final class Dragonfire
 			return potion && shield;
 		}
 		return superPotion || potion && (shield || magic && !metal(monster));
-	}
-
-	/** Summary of the active protection assumptions for the lookup. */
-	public static String note(Monster monster, Limits settings)
-	{
-		if (!applies(monster))
-		{
-			return null;
-		}
-		String base = "Fire protection required: " + (settings.getAntifire() == Antifire.NONE
-			? "no antifire (excluded in Rules)" : settings.getAntifire().toString())
-			+ (settings.isProtectMagic() ? " + Protect from Magic (requires 37 Prayer). " : ". ");
-		String n = name(monster);
-		String key = wyvern(monster) ? "wyvern" : n.startsWith("vorkath") ? "vorkath"
-			: n.startsWith("king black dragon") ? "king black dragon"
-			: n.startsWith("galvek") || n.startsWith("elvarg") ? "quest dragon" : null;
-		if (key != null)
-		{
-			return base + Mitigation.note(key);
-		}
-		return (base + (metal(monster) ? "Metal dragons and drakes ignore Protect from Magic. " : "")
-			+ (n.contains("brutal") ? "Brutal dragons also have a separate magic attack." : "")).trim();
 	}
 }

@@ -18,10 +18,10 @@ public final class StatusEffects
 {
 	private static final Names.NameList VENOM_HELMS = Names.list("venom helms");
 
-	static final int POISON_INTERVAL = 30;
-	static final int BURN_INTERVAL = 4;
-	static final int BURN_HITS = 10;
-	static final int BURN_STACKS = 5;
+	static final int POISON_INTERVAL = 30,
+		BURN_INTERVAL = 4,
+		BURN_HITS = 10,
+		BURN_STACKS = 5;
 	private static final double SECONDS_PER_TICK = 0.6;
 	private static final int VENOM_AS_POISON = 26;
 	private static final Names.NameList POISONABLE_MELEE = Names.list("poisonable melee weapons");

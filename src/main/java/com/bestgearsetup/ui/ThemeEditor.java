@@ -12,6 +12,8 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import net.runelite.client.ui.*;
 import net.runelite.client.ui.components.ColorJButton;
+import static com.bestgearsetup.ui.Sidebar.*;
+import static com.bestgearsetup.ui.Controls.*;
 
 /**
  * The Custom theme's editor in Settings: start from any theme, choose painters and colours, and export or import
@@ -57,8 +59,8 @@ class ThemeEditor extends JPanel
 	{
 		this.plugin = plugin;
 		this.config = config;
-		Sidebar.clearColumn(this);
-		add(spaced(Controls.caption(Sidebar.html("Edits the Custom theme. Export copies it as text to share; Import reads one "
+		clearColumn(this);
+		add(spaced(caption(html("Edits the Custom theme. Export copies it as text to share; Import reads one "
 			+ "from the clipboard.", 170))));
 
 		for (Theme theme : Theme.values())
@@ -68,17 +70,17 @@ class ThemeEditor extends JPanel
 				base.addItem(theme);
 			}
 		}
-		Controls.field(base);
+		field(base);
 		JButton start = button("Start from", "Replace Custom with a copy of this theme",
-			() -> save(keepLabels(Theme.export((Theme) base.getSelectedItem())), "Started from " + base.getSelectedItem()));
-		Controls.secondary(start);
+			() -> save(keepLabels(ThemeTransfer.export((Theme) base.getSelectedItem())), "Started from " + base.getSelectedItem()));
+		secondary(start);
 		add(spaced(beside(base, start)));
 
-		for (Map.Entry<String, JsonElement> option : Theme.CHOICES.entrySet())
+		for (var option : Theme.CHOICES.entrySet())
 		{
 			String key = option.getKey();
 			JComboBox<String> choice = new JComboBox<>(Theme.strings(option.getValue().getAsJsonArray()).toArray(new String[0]));
-			Controls.field(choice);
+			field(choice);
 			choice.setRenderer(new DefaultListCellRenderer()
 			{
 				@Override
@@ -99,30 +101,30 @@ class ThemeEditor extends JPanel
 			add(captioned(GROUPS.getAsJsonObject("names").get(key).getAsString(), choice));
 		}
 
-		add(spaced(Controls.caption("Preview")));
+		add(spaced(caption("Preview")));
 		add(spaced(samples()));
-		Sidebar.smallCheckBox(everyUse);
+		smallCheckBox(everyUse);
 		everyUse.setFocusable(false);
 		everyUse.setToolTipText("Also recolour every part that has the picked colour");
 		add(spaced(everyUse));
-		Sidebar.clearColumn(colours);
+		clearColumn(colours);
 		add(spaced(colours));
 		add(spaced(contrast));
 		addLabels();
 
-		JPanel actions = Sidebar.clearPanel(new GridLayout(2, 2, 4, 4));
+		JPanel actions = clearPanel(new GridLayout(2, 2, 4, 4));
 		for (JButton action : new JButton[]{button("Export", "Copy the Custom theme to the clipboard", this::exportTheme),
 			button("Import", "Use a theme copied to the clipboard", this::importTheme),
 			button("Surprise me", "A random theme in new colours", this::surprise),
 			button("Reset", "Make Custom the same as Classic", () -> save("", "Custom is Classic again"))})
 		{
-			Controls.secondary(action);
+			secondary(action);
 			action.setMargin(new Insets(3, 0, 3, 0));
 			actions.add(action);
 		}
 		add(spaced(actions));
-		Sidebar.setSmall(status, ColorScheme.LIGHT_GRAY_COLOR);
-		Controls.ghost(undo);
+		setSmall(status, ColorScheme.LIGHT_GRAY_COLOR);
+		ghost(undo);
 		add(spaced(beside(status, undo)));
 		refresh();
 	}
@@ -176,8 +178,8 @@ class ThemeEditor extends JPanel
 				}
 			});
 			String hard = hardToRead(from, keys.keySet());
-			Sidebar.setSmall(contrast, Theme.color("warning"));
-			contrast.setText(Sidebar.html("Hard to read: " + hard, 170));
+			setSmall(contrast, Theme.color("warning"));
+			contrast.setText(html("Hard to read: " + hard, 170));
 			contrast.setVisible(hard != null);
 			if (written != null && !written.equals(state()))
 			{
@@ -226,14 +228,14 @@ class ThemeEditor extends JPanel
 				keys.forEach(this::addColour);
 			}
 		});
-		Controls.restyle(colours);
+		restyle(colours);
 		colours.revalidate();
 	}
 
 	private void addColour(String key)
 	{
 		String label = label(key);
-		ColorJButton swatch = new ColorJButton("", Color.BLACK);
+		var swatch = new ColorJButton("", Color.BLACK);
 		swatch.setFocusable(false);
 		swatch.setFont(FontManager.getRunescapeSmallFont());
 		swatch.setPreferredSize(new Dimension(84, 18));
@@ -242,11 +244,11 @@ class ThemeEditor extends JPanel
 		{
 			List<String> keys = everyUse.isSelected() ? uses(key) : Collections.singletonList(key);
 			plugin.pickColor(swatch, swatch.getColor(), label, color -> preview(swatch, keys, color),
-				color -> picked(keys, Controls.hex(color)));
+				color -> picked(keys, hex(color)));
 		});
 		swatches.put(key, swatch);
-		JLabel name = new JLabel(label);
-		Sidebar.setSmall(name, Color.WHITE);
+		var name = new JLabel(label);
+		setSmall(name, Color.WHITE);
 		colours.add(spaced(beside(name, swatch)));
 	}
 
@@ -269,7 +271,7 @@ class ThemeEditor extends JPanel
 	private void preview(ColorJButton swatch, List<String> keys, Color color)
 	{
 		swatch.setColor(color);
-		Theme.setCustom(with(keys, Controls.hex(color)).toString());
+		Theme.setCustom(with(keys, hex(color)).toString());
 		Theme.use(Theme.CUSTOM);
 		repaintPanel();
 	}
@@ -293,7 +295,7 @@ class ThemeEditor extends JPanel
 	{
 		Container sidebar = SwingUtilities.getAncestorOfClass(Sidebar.class, this);
 		Container root = sidebar == null ? this : sidebar;
-		Controls.restyle(root);
+		restyle(root);
 		root.repaint();
 	}
 
@@ -312,8 +314,8 @@ class ThemeEditor extends JPanel
 	/** A Custom theme giving each key the value {@code value} names, listing only those that differ from Classic. */
 	private static JsonObject custom(UnaryOperator<String> value)
 	{
-		JsonObject next = new JsonObject();
-		for (Map.Entry<String, JsonElement> entry : Theme.CLASSIC.data().entrySet())
+		var next = new JsonObject();
+		for (var entry : Theme.CLASSIC.data().entrySet())
 		{
 			String key = entry.getKey();
 			String current = value.apply(key);
@@ -361,7 +363,7 @@ class ThemeEditor extends JPanel
 	/** What Export copies: the theme the editor shows. */
 	String exported()
 	{
-		return Theme.export(source());
+		return ThemeTransfer.export(source());
 	}
 
 	private void exportTheme()
@@ -391,14 +393,14 @@ class ThemeEditor extends JPanel
 			say("The clipboard has no text to import");
 			return;
 		}
-		String problem = Theme.check(text);
+		String problem = ThemeTransfer.check(text);
 		if (problem != null)
 		{
 			say(problem);
 			return;
 		}
 		Theme.setCustom(text);
-		save(Theme.export(Theme.CUSTOM), "Imported into Custom");
+		save(ThemeTransfer.export(Theme.CUSTOM), "Imported into Custom");
 	}
 
 	/**
@@ -422,7 +424,7 @@ class ThemeEditor extends JPanel
 			{
 				Color color = Color.decode(value);
 				float[] hsb = Color.RGBtoHSB(color.getRed(), color.getGreen(), color.getBlue(), null);
-				value = Controls.hex(Color.getHSBColor((hsb[0] + turn) % 1, hsb[1], hsb[2]));
+				value = hex(Color.getHSBColor((hsb[0] + turn) % 1, hsb[1], hsb[2]));
 			}
 			return value;
 		});
@@ -481,20 +483,20 @@ class ThemeEditor extends JPanel
 	/** The main, ordinary and Wiki buttons and the result boxes, which Settings hides, in the panel's theme. */
 	private static JPanel samples()
 	{
-		JPanel samples = Sidebar.clearPanel(new BorderLayout(0, 4));
-		JButton main = new JButton("Main button");
-		Controls.primary(main);
+		JPanel samples = clearPanel(new BorderLayout(0, 4));
+		var main = new JButton("Main button");
+		primary(main);
 		samples.add(main, BorderLayout.NORTH);
-		JPanel boxes = Sidebar.clearPanel(new GridLayout(1, 0, 3, 0));
+		JPanel boxes = clearPanel(new GridLayout(1, 0, 3, 0));
 		boxes.add(box("DPS", "dpsEdge", "text"));
 		boxes.add(box("Spec", "specEdge", "text"));
 		boxes.add(box("Owned", "costEdge", "owned"));
 		boxes.add(box("Style", "styleEdge", "text"));
 		samples.add(boxes, BorderLayout.CENTER);
-		JButton button = new JButton("Button");
-		Controls.secondary(button);
-		JButton wiki = new JButton("Wiki");
-		Controls.wiki(wiki);
+		var button = new JButton("Button");
+		secondary(button);
+		var wiki = new JButton("Wiki");
+		SidebarControls.wiki(wiki);
 		samples.add(beside(button, wiki), BorderLayout.SOUTH);
 		return samples;
 	}
@@ -502,12 +504,12 @@ class ThemeEditor extends JPanel
 	/** A result box in the theme's frame and box fill, with its edge and text colours read at each paint. */
 	private static JLabel box(String text, String edge, String colour)
 	{
-		JLabel box = new JLabel(text, SwingConstants.CENTER)
+		var box = new JLabel(text, SwingConstants.CENTER)
 		{
 			@Override
 			protected void paintComponent(Graphics g)
 			{
-				Controls.paintFrame(g, getWidth(), getHeight(), Theme.color("boxFill"), Theme.color(edge));
+				paintFrame(g, getWidth(), getHeight(), Theme.color("boxFill"), Theme.color(edge));
 				super.paintComponent(g);
 			}
 
@@ -525,21 +527,21 @@ class ThemeEditor extends JPanel
 	/** The Button labels heading and, opened, a field for each label under the usual words it replaces. */
 	private void addLabels()
 	{
-		Sidebar.clearColumn(labelRows);
+		clearColumn(labelRows);
 		labelRows.setVisible(false);
 		add(spaced(heading("Button labels", false, "Change the words on the panel's buttons", e ->
 		{
 			labelRows.setVisible(!labelRows.isVisible());
-			((JButton) e.getSource()).setIcon(Controls.Chevron.fold(labelRows.isVisible()));
+			((JButton) e.getSource()).setIcon(Chevron.fold(labelRows.isVisible()));
 			revalidate();
 		})));
 		for (String key : Theme.LABELS)
 		{
 			String usual = Theme.CLASSIC.get(key);
-			JTextField field = new JTextField();
-			Controls.field(field);
+			var field = new JTextField();
+			field(field);
 			field.setToolTipText("Leave empty for " + usual);
-			Sidebar.onCommit(field, () -> relabel(key, field));
+			onCommit(field, () -> relabel(key, field));
 			labels.put(key, field);
 			labelRows.add(captioned(usual, field));
 		}
@@ -584,7 +586,7 @@ class ThemeEditor extends JPanel
 	/** Shows a message under the buttons, wrapped beside Undo. */
 	private void say(String message)
 	{
-		status.setText(message == null ? " " : Sidebar.html(message, 130));
+		status.setText(message == null ? " " : html(message, 130));
 	}
 
 	private static void show(ColorJButton swatch, String hex)
@@ -595,7 +597,7 @@ class ThemeEditor extends JPanel
 
 	private static JButton button(String text, String tip, Runnable action)
 	{
-		JButton button = new JButton(text);
+		var button = new JButton(text);
 		button.setToolTipText(tip);
 		button.addActionListener(e -> action.run());
 		return button;
@@ -604,9 +606,9 @@ class ThemeEditor extends JPanel
 	/** A heading with a chevron, open while {@code shown}, that shows or hides what it heads. */
 	private static JButton heading(String text, boolean shown, String tip, ActionListener toggle)
 	{
-		JButton heading = new JButton(text);
-		Controls.ghost(heading);
-		heading.setIcon(Controls.Chevron.fold(shown));
+		var heading = new JButton(text);
+		ghost(heading);
+		heading.setIcon(Chevron.fold(shown));
 		heading.setIconTextGap(6);
 		heading.setToolTipText(tip);
 		heading.addActionListener(toggle);
@@ -616,7 +618,7 @@ class ThemeEditor extends JPanel
 	/** {@code main} filling a row with {@code side} at its right. */
 	private static JPanel beside(JComponent main, JComponent side)
 	{
-		JPanel row = Sidebar.clearPanel(new BorderLayout(4, 0));
+		JPanel row = clearPanel(new BorderLayout(4, 0));
 		row.add(main, BorderLayout.CENTER);
 		row.add(side, BorderLayout.EAST);
 		return row;
@@ -625,15 +627,15 @@ class ThemeEditor extends JPanel
 	/** A spaced row of {@code control} under its caption. */
 	private static JPanel captioned(String caption, JComponent control)
 	{
-		JPanel row = Sidebar.clearPanel(new BorderLayout(4, 2));
-		row.add(Controls.caption(caption), BorderLayout.NORTH);
+		JPanel row = clearPanel(new BorderLayout(4, 2));
+		row.add(caption(caption), BorderLayout.NORTH);
 		row.add(control, BorderLayout.CENTER);
 		return spaced(row);
 	}
 
 	private static JPanel spaced(JComponent row)
 	{
-		JPanel spaced = Sidebar.left(row);
+		JPanel spaced = left(row);
 		spaced.setOpaque(false);
 		spaced.setBorder(new EmptyBorder(0, 0, 6, 0));
 		return spaced;

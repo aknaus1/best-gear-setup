@@ -15,6 +15,7 @@ import net.runelite.api.gameval.SpriteID;
 import net.runelite.api.gameval.SpriteID.Wornicons;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.util.AsyncBufferedImage;
+import static com.bestgearsetup.ui.Sidebar.*;
 
 /**
  * The worn-equipment layout from the game:
@@ -37,18 +38,18 @@ class EquipmentGrid extends JPanel
 	private static final Color TILE = new Color(0x3E3529);
 	private static final Color TILE_EDGE = new Color(0x5A4D3B);
 	/** #3D6FC4 at alpha 150. */
-	private static final Color FILLED = new Color(0x963D6FC4, true);
-	private static final Color LOCKED = new Color(0xFF981F);
-	private static final Color BLOCKED = new Color(0xFF4D4D);
-	private static final Color OWNED = new Color(0x6BD56B);
-	private static final Color BUY = new Color(0xFFD24D);
-	private static final Color UNTRADEABLE = new Color(0xFF9F40);
-	private static final Color WORN = new Color(0x7CF07C);
+	private static final Color FILLED = new Color(0x963D6FC4, true),
+		LOCKED = new Color(0xFF981F),
+		BLOCKED = new Color(0xFF4D4D),
+		OWNED = new Color(0x6BD56B),
+		BUY = new Color(0xFFD24D),
+		UNTRADEABLE = new Color(0xFF9F40),
+		WORN = new Color(0x7CF07C);
 	private static final String TIP_FOOTER = "<i>Click: swaps; right-click: options</i>";
 	private final BestGearSetupPlugin plugin;
 	private final SpriteCache sprites;
 	private Slot open;
-	private final JPanel corner = Sidebar.clearPanel(new GridBagLayout());
+	private final JPanel corner = clearPanel(new GridBagLayout());
 
 	/** The empty-slot icon of each slot, in {@link Slot} order. */
 	private static final int[] PLACEHOLDERS = {Wornicons.HEAD, Wornicons.CAPE, Wornicons.NECK, Wornicons.AMMUNITION,
@@ -80,12 +81,12 @@ class EquipmentGrid extends JPanel
 			Slot slot = LAYOUT[cell];
 			if (slot == null)
 			{
-				add(cell == 2 ? corner : Sidebar.clearPanel(null));
+				add(cell == 2 ? corner : clearPanel(null));
 				continue;
 			}
 			Gear item = l.get(slot);
 			boolean darts = slot == Slot.AMMO && item == null && l.getLoadedAmmo() != null;
-			SlotBox box = new SlotBox(slot, darts ? l.getLoadedAmmo() : item, darts, filled.contains(slot),
+			var box = new SlotBox(slot, darts ? l.getLoadedAmmo() : item, darts, filled.contains(slot),
 				locks.get(slot), itemManager, ammoCount);
 			box.addMouseListener(new MouseAdapter()
 			{
@@ -147,7 +148,7 @@ class EquipmentGrid extends JPanel
 			this.lock = lock;
 			wearable = item != null && !darts;
 			setPreferredSize(new Dimension(SLOT_SIZE, SLOT_SIZE));
-			Sidebar.hand(this);
+			hand(this);
 			boolean locked = lock != null;
 			boolean blocked = locked && lock.isBlocking();
 			// A blocked item is shown faded in its empty slot and still offers Unlock.
@@ -159,17 +160,17 @@ class EquipmentGrid extends JPanel
 			if (item == null)
 			{
 				marker = null;
-				String reason = blocked ? "Can't use: " + Sidebar.escape(lock.getProblem()) : null;
+				String reason = blocked ? "Can't use: " + escape(lock.getProblem()) : null;
 				setToolTipText(shown == null
-					? Sidebar.tip(reason, Sidebar.escape(slot.getDisplayName() + (locked ? ": " + lockDescription() : " (empty)")), TIP_FOOTER)
-					: Sidebar.tip(reason, "<b>Locked to " + Sidebar.escape(Game.titleCase(shown.getName())) + "</b>",
-						Sidebar.escape(lock.getEffect()), "<i>Right-click to unlock</i>"));
+					? tip(reason, escape(slot.getDisplayName() + (locked ? ": " + lockDescription() : " (empty)")), TIP_FOOTER)
+					: tip(reason, "<b>Locked to " + escape(Game.titleCase(shown.getName())) + "</b>",
+						escape(lock.getEffect()), "<i>Right-click to unlock</i>"));
 				return;
 			}
 			boolean owned = plugin.owns(item);
 			marker = owned ? OWNED : !item.isTradeable() && !plugin.shopPriced(item) ? UNTRADEABLE : BUY;
 			List<String> tip = new ArrayList<>();
-			tip.add("<b>" + Sidebar.escape(Game.titleCase(item.getName())) + "</b>");
+			tip.add("<b>" + escape(Game.titleCase(item.getName())) + "</b>");
 			boolean ammo = Weapons.consumedPerAttack(item);
 			boolean countedAmmo = ammo && ammoCount > 0;
 			long held = countedAmmo && owned ? plugin.heldQuantity(item) : 0;
@@ -188,7 +189,7 @@ class EquipmentGrid extends JPanel
 			{
 				// No GE: the cheapest shop that stocks it, in coins or its own currency.
 				String currency = plugin.shopCurrency(item);
-				tip.add("Shop: " + Sidebar.escape(currency != null ? currency : Budget.format(cost) + " gp" + each));
+				tip.add("Shop: " + escape(currency != null ? currency : Budget.format(cost) + " gp" + each));
 			}
 			else if (!item.isTradeable())
 			{
@@ -200,7 +201,7 @@ class EquipmentGrid extends JPanel
 			}
 			if (darts) { tip.add("Loaded in blowpipe"); }
 			if (filled) { tip.add("Filled for defence or prayer"); }
-			if (locked) { tip.add(Sidebar.escape(lockDescription())); }
+			if (locked) { tip.add(escape(lockDescription())); }
 			if (variantOfExcluded()) { tip.add("Variant of an excluded item"); }
 			tip.add(sameStatsVariants());
 			itemTip = tip;
@@ -233,18 +234,18 @@ class EquipmentGrid extends JPanel
 			if (worn()) { lines.add(1, "Equipped"); }
 			if (locations != null && !locations.isEmpty())
 			{
-				String where = "Location: " + Sidebar.escape(String.join(", ", locations));
-				int room = Sidebar.TIP_WORDS - Sidebar.words(lines.get(0));
-				if (Sidebar.words(where) > room)
+				String where = "Location: " + escape(String.join(", ", locations));
+				int room = TIP_WORDS - words(lines.get(0));
+				if (words(where) > room)
 				{
-					where = "Location: " + Sidebar.escape(locations.iterator().next()) + (locations.size() > 1 ? " +" + (locations.size() - 1) : "");
+					where = "Location: " + escape(locations.iterator().next()) + (locations.size() > 1 ? " +" + (locations.size() - 1) : "");
 				}
 				// The only place the panel says where an item is stored: never left out, even past the limit.
-				if (Sidebar.words(where) > room) { lines.set(0, lines.get(0) + "<br>" + where); }
+				if (words(where) > room) { lines.set(0, lines.get(0) + "<br>" + where); }
 				else { lines.add(1, where); }
 			}
 			lines.add(TIP_FOOTER);
-			return Sidebar.tip(lines.toArray(new String[0]));
+			return tip(lines.toArray(new String[0]));
 		}
 
 		/** Ornamented, kitted or recoloured copies that fight the same; owned ones first, as any can be worn instead. */
@@ -255,7 +256,7 @@ class EquipmentGrid extends JPanel
 				return "";
 			Gear owned = others.stream().filter(plugin::owns).findFirst().orElse(null);
 			Gear first = owned == null ? others.get(0) : owned;
-			return "Same stats: " + Sidebar.escape(Game.titleCase(first.getName())) + (owned == null ? "" : " (owned)")
+			return "Same stats: " + escape(Game.titleCase(first.getName())) + (owned == null ? "" : " (owned)")
 				+ (others.size() == 1 ? "" : " and " + (others.size() - 1) + " more");
 		}
 

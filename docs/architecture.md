@@ -34,6 +34,14 @@ All code is under `src/main/java/com/bestgearsetup`.
 - **ui**: the Swing side panel: the sidebar and its sections, the result view, the settings and gear rule editors,
   themes and the getting-started tour.
 
+## Shared views and engine
+
+Best Gear Setup and Fights each supply a `MonsterCatalog` for `Game`. The single-target picker needs
+variant grouping, ranked searches and NPC fallback matching. Fights selects its targets from its own
+plans. The single-target search also owns `SearchNotes`, `GodWarsTrip` and the theme editor's
+`ThemeTransfer`. The shared `SetupView` renders the setup, while `ResultView` adds the hold-to-compare
+interaction. `SidebarCard` provides the card used by the settings accordion and the Fights panel.
+
 ## Dependency directions
 
 Each package may depend only on the packages and root classes named in its row:

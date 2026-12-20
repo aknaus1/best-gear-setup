@@ -9,6 +9,10 @@ the Plugin Hub.
 
 ## 1.1.7 (in progress)
 
+- Group related constants and shorten repeated types in the setup and sidebar code.
+- Keep monster search, search explanations, God Wars trip choices and theme transfer out of the shared engine.
+- Share setup costs, stats and cards with Fights while keeping best-in-slot comparison and sidebar controls here.
+
 - Send the account snapshot to extensions from the Swing thread only, in order, so none keeps an older one, and to the hosted extension just before "hosted"; it now says whether Tradeable only applies, and is sent again when it changes (docs/mechanics.md).
 - Only the hosted extension's own withdrawal drops its account subscription, kept in order with a restart's new one; a snapshot still queued for it is dropped too.
 - Ignore extension settings over 65,536 characters and owned marks for item ids of 0 or below.

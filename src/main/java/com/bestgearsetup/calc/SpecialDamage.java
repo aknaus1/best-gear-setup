@@ -5,6 +5,7 @@ import java.util.function.LongFunction;
 import lombok.RequiredArgsConstructor;
 import static com.bestgearsetup.calc.Effects.*;
 import static com.bestgearsetup.calc.Mitigation.*;
+import static java.lang.Math.*;
 
 /**
  * Expected damage of one special attack, from its accuracy and min/max roll. Hit structures follow each
@@ -42,7 +43,7 @@ final class SpecialDamage
 				double[] claws = claws(rule, acc, max, dragon);
 				average = claws[0];
 				shown = (int) claws[1];
-				shownAccuracy = 1 - Math.pow(1 - acc, dragon ? 4 : 3);
+				shownAccuracy = 1 - pow(1 - acc, dragon ? 4 : 3);
 				if (!dragon)
 				{
 					average += burningClawDot(acc) * StatusEffects.burnFactor(l, ctx, Immunities.BURN_NORMAL);
@@ -58,7 +59,7 @@ final class SpecialDamage
 						max * (70 + 20 * i) / 100, max * (110 + 20 * i) / 100);
 				}
 				shown = maximum(rule, l, ctx, max * 170 / 100);
-				shownAccuracy = 1 - Math.pow(1 - acc, 4);
+				shownAccuracy = 1 - pow(1 - acc, 4);
 				break;
 			case HALBERD:
 				if (m.getSize() > 1)
@@ -89,7 +90,7 @@ final class SpecialDamage
 				shown = rule.maximum(damage(l, ctx, max) + 5);
 				break;
 			case SUNSPEAR:
-				average = acc * rule.mean(Math.max(1, damage(l, ctx, max)));
+				average = acc * rule.mean(max(1, damage(l, ctx, max)));
 				break;
 			case VOIDWAKER:
 			{
@@ -104,8 +105,8 @@ final class SpecialDamage
 				// Dual macuahuitl: the second half lands only after the first; the set shortens the attack.
 				long first = max / 2;
 				long second = max - first;
-				average = single(rule, l, ctx, acc, min, Math.max(min, first))
-					+ acc * single(rule, l, ctx, acc, min, Math.max(min, second));
+				average = single(rule, l, ctx, acc, min, max(min, first))
+					+ acc * single(rule, l, ctx, acc, min, max(min, second));
 				shown = maximum(rule, l, ctx, first) + maximum(rule, l, ctx, second);
 				interval = speed - (1 - (1 - acc) * (1 - acc));
 				break;
@@ -135,10 +136,10 @@ final class SpecialDamage
 				// Each arrow deals at least the minimum even on a miss, and at most 48.
 				long low = min;
 				double hit = acc * HitDamage.averageTransformed(rule, min, max,
-					h -> Math.max(low, Math.min(48, damage(l, ctx, h))))
+					h -> max(low, min(48, damage(l, ctx, h))))
 					+ (1 - acc) * rule.meanInaccurate(min);
 				average = 2 * hit;
-				shown = 2 * rule.maximum(Math.max(min, Math.min(48, max)));
+				shown = 2 * rule.maximum(max(min, min(48, max)));
 				break;
 			}
 			case TONALZTICS:
@@ -248,11 +249,11 @@ final class SpecialDamage
 				long top = 0;
 				for (long splat : roll.split.apply(t))
 				{
-					mean += rule.mean(Math.max(0, splat));
-					top += rule.maximum(Math.max(0, splat));
+					mean += rule.mean(max(0, splat));
+					top += rule.maximum(max(0, splat));
 				}
 				total += perTotal * mean;
-				best = Math.max(best, top);
+				best = max(best, top);
 			}
 		}
 		// Every roll missed. Dragon claws: about 2/3 of the time two 1-damage splats. Burning claws: 40% one
@@ -287,7 +288,7 @@ final class SpecialDamage
 		{
 			ways = ways * (n - i + 1) / i;
 		}
-		return ways * Math.pow(p, k) * Math.pow(1 - p, n - k);
+		return ways * pow(p, k) * pow(1 - p, n - k);
 	}
 
 	/** Staves whose specials cast a built-in spell even when the staff normally autocasts. */
@@ -304,6 +305,6 @@ final class SpecialDamage
 		String n = lower(weapon);
 		int cap = n.startsWith("volatile nightmare staff") ? 58 : n.startsWith("eldritch nightmare staff") ? 44 : 0;
 		return cap == 0 ? Weapons.poweredStaffMaxHit(weapon, magic)
-			: Math.max(1, Math.min(cap, (99 + cap * magic) / 99));
+			: max(1, min(cap, (99 + cap * magic) / 99));
 	}
 }

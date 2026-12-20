@@ -4,6 +4,12 @@ This page explains how the calculator handles each sustained-attack mechanic, wh
 and how they're tested. It **doesn't claim that every OSRS mechanic, phase, item state or encounter
 rotation is implemented**. The gaps, and what it would take to close them, are listed at the end.
 
+## Search notes
+
+`SearchNotes` collects the existing descriptions from `Scaling`, `Dragonfire` and `EncounterPhases`.
+The calculations and their sources are unchanged. The single-target search adds the descriptions
+after applying the same scaling, protection and phase rules as before.
+
 ## Search efficiency
 
 The exact search builds optimistic equipment only for a bounded search. Only the lead totals from

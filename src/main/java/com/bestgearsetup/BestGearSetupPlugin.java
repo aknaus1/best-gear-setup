@@ -43,6 +43,7 @@ import net.runelite.client.ui.*;
 import net.runelite.client.ui.components.colorpicker.*;
 import net.runelite.client.ui.overlay.*;
 import net.runelite.client.util.Text;
+import static com.bestgearsetup.Options.*;
 
 @Slf4j
 @PluginDescriptor(
@@ -58,9 +59,9 @@ public class BestGearSetupPlugin extends Plugin
 	/** The longest setting value an extension may store: far above any real list of locks, items or spells. */
 	private static final int MAX_SETTING_LENGTH = 65_536;
 	/** Settings that change neither a search nor the sidebar. */
-	private static final List<String> NO_SEARCH_KEYS = Arrays.asList("showMenuOption", "activeEncounter", Options.GUIDE_KEY,
-		Options.HIGHLIGHT_BANK_GEAR_KEY, Options.BANK_HIGHLIGHT_COLOR_KEY,
-		Options.HIGHLIGHT_INVENTORY_GEAR_KEY, Options.HIGHLIGHT_INVENTORY_SPEC_KEY, Options.HIGHLIGHT_INVENTORY_OTHER_KEY, Options.INVENTORY_HIGHLIGHT_COLOR_KEY);
+	private static final List<String> NO_SEARCH_KEYS = Arrays.asList("showMenuOption", "activeEncounter", GUIDE_KEY,
+		HIGHLIGHT_BANK_GEAR_KEY, BANK_HIGHLIGHT_COLOR_KEY,
+		HIGHLIGHT_INVENTORY_GEAR_KEY, HIGHLIGHT_INVENTORY_SPEC_KEY, HIGHLIGHT_INVENTORY_OTHER_KEY, INVENTORY_HIGHLIGHT_COLOR_KEY);
 
 	@Inject
 	Client client;
@@ -238,14 +239,13 @@ public class BestGearSetupPlugin extends Plugin
 		OwnershipRules.init(gson);
 		lifecycle.incrementAndGet();
 		// "Yama tank on Magic" (+60 Magic defence) became the default phase; drop the retired value.
-		if ("YAMA_MAGIC_TANK".equals(configManager.getConfiguration(Options.GROUP,
-			Options.PHASE_KEY)))
+		if ("YAMA_MAGIC_TANK".equals(configManager.getConfiguration(GROUP, PHASE_KEY)))
 		{
-			configManager.unsetConfiguration(Options.GROUP, Options.PHASE_KEY);
+			configManager.unsetConfiguration(GROUP, PHASE_KEY);
 		}
 		executor = Executors.newSingleThreadExecutor(r ->
 		{
-			Thread t = new Thread(r, "best-gear-setup");
+			var t = new Thread(r, "best-gear-setup");
 			t.setDaemon(true);
 			// On machines with few cores the game's own threads must win: searching takes longer instead of
 			// the client stuttering.
@@ -258,7 +258,7 @@ public class BestGearSetupPlugin extends Plugin
 		panel = new Sidebar(this, config, itemManager, spriteManager, skillIconManager);
 		monsterIcons = new MonsterIcons(client, clientThread);
 		panel.setIcons(monsterIcons::get);
-		panel.showGuide(!"true".equals(configManager.getConfiguration(Options.GROUP, Options.GUIDE_KEY)));
+		panel.showGuide(!"true".equals(configManager.getConfiguration(GROUP, GUIDE_KEY)));
 		panel.reloadSeenChanges();
 		navButton = NavigationButton.builder()
 			.tooltip("Best Gear Setup")
@@ -697,7 +697,7 @@ public class BestGearSetupPlugin extends Plugin
 				monsters.add(variant.getName());
 			}
 		}
-		AtomicBoolean handled = new AtomicBoolean();
+		var handled = new AtomicBoolean();
 		eventBus.post(new PluginMessage(extensionId, "encounter",
 			Map.of("version", 1, "npcId", npcId, "monsters", monsters, "handled", handled)));
 		return handled.get();
@@ -930,30 +930,30 @@ public class BestGearSetupPlugin extends Plugin
 	public void onConfigChanged(ConfigChanged event)
 	{
 		String key = event.getKey();
-		if (!Options.GROUP.equals(event.getGroup()) || panel == null)
+		if (!GROUP.equals(event.getGroup()) || panel == null)
 		{
 			return;
 		}
 		// The account's settings, and what decides whether Tradeable only applies (mode and No GE are among them).
-		if (Arrays.asList(Options.MODE_KEY, Options.BUDGET_KEY, Options.LOCKS_KEY, Options.EXCLUDED_KEY, Options.NO_GE_KEY,
-			Options.TRADEABLE_ONLY_KEY).contains(key))
+		if (Arrays.asList(MODE_KEY, BUDGET_KEY, LOCKS_KEY, EXCLUDED_KEY, NO_GE_KEY,
+			TRADEABLE_ONLY_KEY).contains(key))
 		{
 			sendAccount(accountReplies);
 		}
-		if (Options.THEME_KEY.equals(key) || Options.CUSTOM_THEME_KEY.equals(key))
+		if (THEME_KEY.equals(key) || CUSTOM_THEME_KEY.equals(key))
 		{
 			applyTheme();
 			return;
 		}
 		// The boss filter only changes search suggestions.
-		if (Options.BOSSES_ONLY_KEY.equals(key))
+		if (BOSSES_ONLY_KEY.equals(key))
 		{
 			onPanel(Sidebar::refreshSearchFilter);
 			return;
 		}
 		// Per-account keys (owned items) change with every bank update; they must not trigger a search. Nor does
 		// noting which changes the panel's cards have shown.
-		if (event.getProfile() != null || key.startsWith("setupPick_") || Options.SEEN_KEY.equals(key) || Options.OLD_HIGHLIGHT_INVENTORY_KEY.equals(key))
+		if (event.getProfile() != null || key.startsWith("setupPick_") || SEEN_KEY.equals(key) || OLD_HIGHLIGHT_INVENTORY_KEY.equals(key))
 		{
 			return;
 		}
@@ -1094,7 +1094,7 @@ public class BestGearSetupPlugin extends Plugin
 				p.picture((String) data.get("monster"), to);
 			}
 			if ("set".equals(name) && value instanceof String && ((String) value).length() <= MAX_SETTING_LENGTH
-				&& (Arrays.asList("locks", "excluded", "excludedPrayers", "blockedSpells", "forcedSpells", Options.EXCLUDED_SPELLBOOKS_KEY).contains(key)
+				&& (Arrays.asList("locks", "excluded", "excludedPrayers", "blockedSpells", "forcedSpells", EXCLUDED_SPELLBOOKS_KEY).contains(key)
 				// Stored as the Assumptions checkbox stores it; its config change re-syncs the box and searches again.
 				|| ("coxChallengeMode".equals(key) || "thrall".equals(key)) && List.of("true", "false").contains(value)))
 			{
@@ -1113,7 +1113,7 @@ public class BestGearSetupPlugin extends Plugin
 			}
 			if ("layout".equals(name) && extensionShown && gameData != null && data.get("worn") instanceof List && inventory instanceof List)
 			{
-				Outfit outfit = new Outfit();
+				var outfit = new Outfit();
 				if (data.get("wornSlots") instanceof Map)
 				{
 					// Walked rather than looked up: a sorted map of other keys would throw on a String key.
@@ -1396,7 +1396,7 @@ public class BestGearSetupPlugin extends Plugin
 			// Logged out, use the levels last seen on this profile so results match the logged-in ones.
 			Remembered live = readLevels();
 			Remembered known = live != null ? live : Remembered.parse(
-				configManager.getRSProfileConfiguration(Options.GROUP, Remembered.CONFIG_KEY));
+				configManager.getRSProfileConfiguration(GROUP, Remembered.CONFIG_KEY));
 			rememberLevels(live);
 			boolean rememberedLevels = live == null && known != null;
 			Levels levels = known == null ? null : known.getLevels();
@@ -1544,7 +1544,7 @@ public class BestGearSetupPlugin extends Plugin
 		if (!value.equals(lastRememberedLevels))
 		{
 			lastRememberedLevels = value;
-			configManager.setRSProfileConfiguration(Options.GROUP, Remembered.CONFIG_KEY, value);
+			configManager.setRSProfileConfiguration(GROUP, Remembered.CONFIG_KEY, value);
 		}
 	}
 
@@ -1588,10 +1588,10 @@ public class BestGearSetupPlugin extends Plugin
 		if (client.getGameState() == GameState.LOGGED_IN)
 		{
 			boolean complete = live.getAsBoolean();
-			configManager.setRSProfileConfiguration(Options.GROUP, key, complete);
+			configManager.setRSProfileConfiguration(GROUP, key, complete);
 			return complete;
 		}
-		String remembered = configManager.getRSProfileConfiguration(Options.GROUP, key);
+		String remembered = configManager.getRSProfileConfiguration(GROUP, key);
 		return remembered == null ? null : Boolean.valueOf(remembered);
 	}
 
@@ -1610,11 +1610,11 @@ public class BestGearSetupPlugin extends Plugin
 		if (client.getGameState() == GameState.LOGGED_IN)
 		{
 			Set<String> unlocked = Unlocks.read(client);
-			configManager.setRSProfileConfiguration(Options.GROUP, Unlocks.CONFIG_KEY,
+			configManager.setRSProfileConfiguration(GROUP, Unlocks.CONFIG_KEY,
 				Unlocks.serialize(unlocked));
 			return unlocked;
 		}
-		return Unlocks.parse(configManager.getRSProfileConfiguration(Options.GROUP,
+		return Unlocks.parse(configManager.getRSProfileConfiguration(GROUP,
 			Unlocks.CONFIG_KEY));
 	}
 
@@ -1697,9 +1697,9 @@ public class BestGearSetupPlugin extends Plugin
 			supplies.forEach(supply -> other.addAll(supply.getIds()));
 			if (inventory != null)
 			{
-				for (List<Integer> cell : preparation)
+				for (var cell : preparation)
 					other.addAll(cell.subList(1, cell.size()));
-				for (List<Integer> cell : inventory)
+				for (var cell : inventory)
 				{
 					if (cell.size() > 1)
 					{
@@ -1816,7 +1816,7 @@ public class BestGearSetupPlugin extends Plugin
 	public Set<String> getExcludedSpellbooks()
 	{
 		Set<String> excluded = Unlocks.excluded(config == null ? "" : config.excludedSpellbooks());
-		excluded.retainAll(Options.SPELLBOOKS);
+		excluded.retainAll(SPELLBOOKS);
 		return excluded;
 	}
 
@@ -1832,7 +1832,7 @@ public class BestGearSetupPlugin extends Plugin
 		{
 			books.remove(book);
 		}
-		setConfig(Options.EXCLUDED_SPELLBOOKS_KEY, String.join(",", books));
+		setConfig(EXCLUDED_SPELLBOOKS_KEY, String.join(",", books));
 	}
 
 	/** Returns the current blocked and forced spell rules. */
@@ -1867,24 +1867,24 @@ public class BestGearSetupPlugin extends Plugin
 		String forced = SpellFilter.format(changed.getForced());
 		if (!blocked.equals(SpellFilter.format(SpellFilter.parse(config.blockedSpells(), "").getBlocked())))
 		{
-			setConfig(Options.BLOCKED_SPELLS_KEY, blocked);
+			setConfig(BLOCKED_SPELLS_KEY, blocked);
 		}
 		if (!forced.equals(SpellFilter.format(SpellFilter.parse("", config.forcedSpells()).getForced())))
 		{
-			setConfig(Options.FORCED_SPELLS_KEY, forced);
+			setConfig(FORCED_SPELLS_KEY, forced);
 		}
 	}
 
 	/** Clears all blocked spell rules. */
 	public void clearBlockedSpells()
 	{
-		setConfig(Options.BLOCKED_SPELLS_KEY, "");
+		setConfig(BLOCKED_SPELLS_KEY, "");
 	}
 
 	/** Clears all forced spell rules. */
 	public void clearForcedSpells()
 	{
-		setConfig(Options.FORCED_SPELLS_KEY, "");
+		setConfig(FORCED_SPELLS_KEY, "");
 	}
 
 	/** Returns combat spells ordered by spellbook, level, and name. */
@@ -1911,7 +1911,7 @@ public class BestGearSetupPlugin extends Plugin
 	private static int spellbookOrder(String spellbook)
 	{
 		int order = 0;
-		while (order < Options.SPELLBOOKS.size() && !Options.SPELLBOOKS.get(order).equalsIgnoreCase(spellbook))
+		while (order < SPELLBOOKS.size() && !SPELLBOOKS.get(order).equalsIgnoreCase(spellbook))
 		{
 			order++;
 		}
@@ -1934,7 +1934,7 @@ public class BestGearSetupPlugin extends Plugin
 		{
 			locks.put(slot, lock);
 		}
-		setConfig(Options.LOCKS_KEY, Lock.format(locks));
+		setConfig(LOCKS_KEY, Lock.format(locks));
 	}
 
 	/** Lock an item's own slot to it; an excluded item is restored first so the lock can be used. */
@@ -1969,7 +1969,7 @@ public class BestGearSetupPlugin extends Plugin
 		Set<Integer> ids = getExcluded();
 		if (excluded ? ids.addAll(itemIds) : ids.removeAll(itemIds))
 		{
-			setConfig(Options.EXCLUDED_KEY, ids.stream().map(String::valueOf).collect(Collectors.joining(",")));
+			setConfig(EXCLUDED_KEY, ids.stream().map(String::valueOf).collect(Collectors.joining(",")));
 		}
 	}
 
@@ -1983,17 +1983,17 @@ public class BestGearSetupPlugin extends Plugin
 	{
 		Set<String> names = getExcludedPrayers();
 		if (excluded ? names.add(name.toLowerCase(Locale.ROOT)) : names.remove(name.toLowerCase(Locale.ROOT)))
-			setConfig(Options.EXCLUDED_PRAYERS_KEY, String.join(",", names));
+			setConfig(EXCLUDED_PRAYERS_KEY, String.join(",", names));
 	}
 
 	public void clearLocks()
 	{
-		setConfig(Options.LOCKS_KEY, "");
+		setConfig(LOCKS_KEY, "");
 	}
 
 	public void clearExclusions()
 	{
-		setConfig(Options.EXCLUDED_KEY, "");
+		setConfig(EXCLUDED_KEY, "");
 	}
 
 	public void setManualOwned(int itemId, boolean owned)
@@ -2189,10 +2189,10 @@ public class BestGearSetupPlugin extends Plugin
 	private void migratePreferences()
 	{
 		Map<String, String> stored = new HashMap<>();
-		for (String key : new String[]{PreferenceMigration.MARKER, Options.GUIDE_KEY, Options.ON_TASK_KEY, "taskMode",
+		for (String key : new String[]{PreferenceMigration.MARKER, GUIDE_KEY, ON_TASK_KEY, "taskMode",
 			"raidPartySize", "toaRaidLevel", "toaPathLevel", "coxChallengeMode"})
-		{ stored.put(key, configManager.getConfiguration(Options.GROUP, key)); }
-		PreferenceMigration.plan(stored).forEach((key, value) -> configManager.setConfiguration(Options.GROUP, key, value));
+		{ stored.put(key, configManager.getConfiguration(GROUP, key)); }
+		PreferenceMigration.plan(stored).forEach((key, value) -> configManager.setConfiguration(GROUP, key, value));
 		PreferenceMigration.inventoryHighlights(configManager);
 	}
 
@@ -2232,7 +2232,7 @@ public class BestGearSetupPlugin extends Plugin
 	{
 		// The configuration plugin opens an overlay owner's settings for this menu action; it is the
 		// supported way for a plugin to show its own configuration page.
-		Overlay owner = new Overlay(this)
+		var owner = new Overlay(this)
 		{
 			@Override
 			public Dimension render(Graphics2D graphics)
@@ -2254,17 +2254,17 @@ public class BestGearSetupPlugin extends Plugin
 	/** Saved setup choices for one monster variant in the current RuneLite profile. */
 	public String setupPicks(String key)
 	{
-		return configManager == null ? null : configManager.getConfiguration(Options.GROUP, key);
+		return configManager == null ? null : configManager.getConfiguration(GROUP, key);
 	}
 
 	public void setConfig(String key, Object value)
 	{
-		configManager.setConfiguration(Options.GROUP, key, value);
+		configManager.setConfiguration(GROUP, key, value);
 	}
 
 	/** The editor card changes last seen in this RuneLite profile, as saved under {@link Options#SEEN_KEY}. */
 	public String seenChanges()
 	{
-		return configManager == null ? null : configManager.getConfiguration(Options.GROUP, Options.SEEN_KEY);
+		return configManager == null ? null : configManager.getConfiguration(GROUP, SEEN_KEY);
 	}
 }

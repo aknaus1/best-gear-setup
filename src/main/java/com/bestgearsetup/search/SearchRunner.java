@@ -5,9 +5,11 @@ import com.bestgearsetup.Options;
 import com.bestgearsetup.SearchResults;
 import com.bestgearsetup.account.*;
 import com.bestgearsetup.calc.*;
+import com.bestgearsetup.calc.Style.Type;
 import com.bestgearsetup.data.*;
 import com.bestgearsetup.live.*;
 import com.bestgearsetup.supplies.GodWarsProtection;
+import com.bestgearsetup.supplies.GodWarsTrip;
 import com.bestgearsetup.ui.Sidebar;
 import java.io.IOException;
 import java.util.*;
@@ -101,7 +103,7 @@ public class SearchRunner
 			{
 				boosted[i] = PotionChoice.boostedLevel(data, BOOST_SKILLS[i], boosted[i], boosts, monster);
 			}
-			Context ctx = new Context(monster, levels, config.onSlayerTask(),
+			var ctx = new Context(monster, levels, config.onSlayerTask(),
 				boosted[0], boosted[1], boosted[2], boosted[3], prayers,
 				config.thrall() && settings.getSpellbooks().contains("arceuus"))
 				.withFightOptions(config.aoe() ? config.aoeTargets() : 1, 0)
@@ -117,18 +119,18 @@ public class SearchRunner
 				.withHealthStates(hp -> specials.apply(MonsterStates.atHealth(scaled, hp)));
 			// One tab per attack type: melee is optimised separately for stab, slash and crush.
 			// An EnumSet, so already in declaration order.
-			List<Style.Type> types = new ArrayList<>(settings.getStyles());
+			List<Type> types = new ArrayList<>(settings.getStyles());
 			// A newer search, a cleared search or shutdown bumps the generation.
 			BooleanSupplier cancelled = () -> generation != searchGeneration.get();
-			SearchProgress progress = new SearchProgress(types.size(),
+			var progress = new SearchProgress(types.size(),
 				percent -> onPanel.accept(generation, p -> p.showProgress(percent)));
 			// Built here, off the client thread; everything after the tabs (notes, locks, warnings) runs every time.
 			SearchInputs inputs = SearchInputs.of(data, summary.getName(), levels, boosted, prayerUnlocks, eliteDiary,
 				karuulmDungeon, mining, liveRaid.maxCombat, quotes, geQuotes, owned, quantities, config);
-			Map<Style.Type, List<Setup>> byType = new LinkedHashMap<>();
+			Map<Type, List<Setup>> byType = new LinkedHashMap<>();
 			Function<Limits, Optimizer> optimizerFor = s -> new Optimizer(data, ctx, s, owned::contains,
 				id -> quantities.getOrDefault(id, 0L), item -> price(quotes, item));
-			Function<Style.Type, Optimizer> optimizer = type ->
+			Function<Type, Optimizer> optimizer = type ->
 			{
 				Optimizer o = optimizerFor.apply(settings.toBuilder().styles(EnumSet.of(type)).build());
 				o.getAccess().setRiskPriceFn(item -> price(geQuotes, item));
@@ -139,7 +141,7 @@ public class SearchRunner
 				if (comparison)
 					recalculate.run();
 				int tab = i;
-				Style.Type type = types.get(i);
+				Type type = types.get(i);
 				DoubleConsumer done = fraction -> progress.update(tab, fraction);
 				List<Setup> found = searchTab(inputs.tab(type), epoch, cancelled, done,
 					() -> optimizer.apply(type).optimize(classOf(type), cancelled, done));
@@ -160,7 +162,7 @@ public class SearchRunner
 			if (comparison)
 			{
 				// Its own calculators: the peek wears your items where they tie, in its fight.
-				Map<Style.Type, Optimizer> calculators = new EnumMap<>(Style.Type.class);
+				Map<Type, Optimizer> calculators = new EnumMap<>(Type.class);
 				onPanel.accept(generation, p -> p.showBestInSlot(byType, type -> calculators.computeIfAbsent(type, optimizer)));
 				return;
 			}
@@ -171,9 +173,9 @@ public class SearchRunner
 			List<String> notes = describeSearch(baseMonster, scaled, monster, ctx, settings, raid, config,
 				fireProtected);
 			// The god items a God Wars trip wears or carries, from the items this search could wear.
-			List<GodWarsProtection.Need> godItems = config.godItems() ? GodWarsProtection.needs(data, monster,
+			List<GodWarsProtection.Need> godItems = config.godItems() ? GodWarsTrip.needs(data, monster,
 				checker.getAccess()::unusableReason, owned::contains, item -> price(quotes, item)) : Collections.emptyList();
-			addNote(notes, GodWarsProtection.note(godItems));
+			addNote(notes, GodWarsTrip.note(godItems));
 			notes.addAll(detectedNotes);
 			if (prayerUnlocks == null)
 			{
@@ -194,15 +196,15 @@ public class SearchRunner
 			{
 				warnings.add("No usable fire protection (excluded or not owned), so its breath isn't blocked.");
 			}
-			if (settings.getStyles().contains(Style.Type.MAGIC))
+			if (settings.getStyles().contains(Type.MAGIC))
 			{
 				List<Spell> castable = SpellRules.autocastSpells(data, ctx.getMagic(), monster, settings);
 				String spellNote = spellFilterNote(settings.getSpellFilter(), castable);
 				addNote(warnings, spellNote != null ? spellNote : staffBoundNote(settings.getSpellFilter(), castable,
-					byType.getOrDefault(Style.Type.MAGIC, Collections.emptyList())));
+					byType.getOrDefault(Type.MAGIC, Collections.emptyList())));
 			}
-			Map<Style.Type, Optimizer> recalculators = new EnumMap<>(Style.Type.class);
-			SearchResults found = new SearchResults(monster, ctx.getTargetHitpoints(), byType, notes, ctx.getPrayers(),
+			Map<Type, Optimizer> recalculators = new EnumMap<>(Type.class);
+			var found = new SearchResults(monster, ctx.getTargetHitpoints(), byType, notes, ctx.getPrayers(),
 				potionsUsed(data, levels, monster, boosts), assumedLevels, locks, markOfDarkness(settings),
 				rememberedLevels, warnings,
 				Thrall.eligibleType(monster) == null ? null : ctx.getThrall(), raidScaling(baseMonster, raid, liveRaid.raidDetected),
@@ -286,7 +288,7 @@ public class SearchRunner
 		return found;
 	}
 
-	private static Combat classOf(Style.Type type)
+	private static Combat classOf(Type type)
 	{
 		switch (type)
 		{
@@ -366,11 +368,11 @@ public class SearchRunner
 
 	static Limits buildSettings(Options config)
 	{
-		// In Style.Type order.
+		// In Type order.
 		boolean[] allowed = {config.styleStab(), config.styleSlash(), config.styleCrush(), config.styleRanged(),
 			config.styleMagic(), config.styleAtlatl()};
-		Set<Style.Type> styles = EnumSet.noneOf(Style.Type.class);
-		for (Style.Type type : Style.Type.values())
+		Set<Type> styles = EnumSet.noneOf(Type.class);
+		for (Type type : Type.values())
 		{
 			if (allowed[type.ordinal()])
 			{
@@ -517,8 +519,8 @@ public class SearchRunner
 			}
 		}
 		addNote(notes, statusNote(base));
-		addNote(notes, Scaling.describe(unscaled, base, raid));
-		addNote(notes, EncounterPhases.describe(base));
+		addNote(notes, SearchNotes.scaling(unscaled, base, raid));
+		addNote(notes, SearchNotes.phase(base));
 		if (base.getName().toLowerCase(Locale.ROOT).startsWith("vardorvis"))
 		{
 			notes.add("Vardorvis: Defence and Strength follow his HP; DPS is averaged over the fight.");
@@ -538,7 +540,7 @@ public class SearchRunner
 		}
 		if (fireProtected)
 		{
-			addNote(notes, Dragonfire.note(base, settings));
+			addNote(notes, SearchNotes.dragonfire(base, settings));
 		}
 		notes.addAll(SlayerEquipment.notes(base, settings));
 		int distance = AttackReach.distance(base, settings.getTargetDistance());

@@ -6,11 +6,11 @@ import static com.bestgearsetup.calc.Mitigation.*;
 /** Equipment predicates shared by calculation and optimizer set seeds. */
 final class Effects
 {
-	private static final Names.NameList TWO_HIT = Names.list("two-hit weapons");
-	private static final Names.NameList RAT_WEAPONS = Names.list("rat weapons");
-	private static final Names.NameList WILDERNESS_MELEE = Names.list("wilderness melee weapons");
-	private static final Names.NameList WILDERNESS_RANGED = Names.list("wilderness ranged weapons");
-	private static final Names.NameList WILDERNESS_MAGIC = Names.list("wilderness magic weapons");
+	private static final Names.NameList TWO_HIT = Names.list("two-hit weapons"),
+		RAT_WEAPONS = Names.list("rat weapons"),
+		WILDERNESS_MELEE = Names.list("wilderness melee weapons"),
+		WILDERNESS_RANGED = Names.list("wilderness ranged weapons"),
+		WILDERNESS_MAGIC = Names.list("wilderness magic weapons");
 	private static final Names.NameTable PICKAXE_BONUS = Names.table("guardian pickaxe bonus");
 	private static final Names.NameTable VAMPYREBANE_DAMAGE = Names.table("vampyrebane damage percent");
 

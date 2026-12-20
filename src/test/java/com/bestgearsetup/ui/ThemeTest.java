@@ -65,7 +65,7 @@ public class ThemeTest
 				assertTrue(theme + " has a key Classic lacks, so it has no fallback: " + key, keys.contains(key));
 			}
 			Theme.use(theme);
-			assertEquals(theme + " is valid as an import", null, Theme.check(Theme.export(theme)));
+			assertEquals(theme + " is valid as an import", null, ThemeTransfer.check(ThemeTransfer.export(theme)));
 			for (String key : keys)
 			{
 				if (Theme.CLASSIC.data().get(key).getAsString().startsWith("#"))
@@ -105,7 +105,7 @@ public class ThemeTest
 				}
 				Theme.use(theme);
 				BufferedImage builtIn = render(sidebar());
-				Theme.setCustom(Theme.export(theme));
+				Theme.setCustom(ThemeTransfer.export(theme));
 				Theme.use(Theme.CUSTOM);
 				assertSamePixels("Custom from " + theme, builtIn, render(sidebar()));
 			}
@@ -115,17 +115,17 @@ public class ThemeTest
 	@Test
 	public void importsAreCheckedButKeysFromOtherVersionsAreIgnored()
 	{
-		assertTrue(Theme.check("{").contains("isn't a theme"));
-		assertTrue(Theme.check("[1, 2]").contains("isn't a theme"));
-		assertTrue(Theme.check("{\"accent\": \"orange\"}").contains("accent must be a colour"));
-		assertTrue(Theme.check("{\"primary\": \"laser\"}").contains("primary must be one of"));
-		assertTrue(Theme.check("{\"secondary\": \"ribbon\"}").contains("secondary must be one of"));
-		assertEquals(null, Theme.check("{\"wiki\": \"ribbon\", \"sparkles\": \"lots\", \"card\": \"#123456\"}"));
-		assertTrue("JSON with no theme keys isn't a theme", Theme.check("{}").contains("isn't a theme"));
-		assertTrue(Theme.check("{\"sparkles\": \"lots\"}").contains("isn't a theme"));
-		assertTrue("a note alone isn't a theme", Theme.check("{\"_comment\": \"hello\"}").contains("isn't a theme"));
+		assertTrue(ThemeTransfer.check("{").contains("isn't a theme"));
+		assertTrue(ThemeTransfer.check("[1, 2]").contains("isn't a theme"));
+		assertTrue(ThemeTransfer.check("{\"accent\": \"orange\"}").contains("accent must be a colour"));
+		assertTrue(ThemeTransfer.check("{\"primary\": \"laser\"}").contains("primary must be one of"));
+		assertTrue(ThemeTransfer.check("{\"secondary\": \"ribbon\"}").contains("secondary must be one of"));
+		assertEquals(null, ThemeTransfer.check("{\"wiki\": \"ribbon\", \"sparkles\": \"lots\", \"card\": \"#123456\"}"));
+		assertTrue("JSON with no theme keys isn't a theme", ThemeTransfer.check("{}").contains("isn't a theme"));
+		assertTrue(ThemeTransfer.check("{\"sparkles\": \"lots\"}").contains("isn't a theme"));
+		assertTrue("a note alone isn't a theme", ThemeTransfer.check("{\"_comment\": \"hello\"}").contains("isn't a theme"));
 		assertEquals("an export of a Custom that is all Classic has only its comment", null,
-			Theme.check(Theme.export(Theme.CUSTOM)));
+			ThemeTransfer.check(ThemeTransfer.export(Theme.CUSTOM)));
 	}
 
 	@Test
@@ -283,13 +283,13 @@ public class ThemeTest
 	@Test
 	public void labelsAreCheckedAndExportedWithTheirQuotesEscaped()
 	{
-		assertTrue(Theme.check("{\"searchLabel\": \" \"}").contains("Search again label must be"));
-		assertTrue(Theme.check("{\"searchLabel\": \"<html>Hi\"}").contains("without <"));
-		assertTrue("Each label has its own room", Theme.check("{\"wikiLabel\": \"Wiki pages\"}").contains("1 to 8"));
-		assertNull(Theme.check("{\"backLabel\": \"Back to the results\"}"));
+		assertTrue(ThemeTransfer.check("{\"searchLabel\": \" \"}").contains("Search again label must be"));
+		assertTrue(ThemeTransfer.check("{\"searchLabel\": \"<html>Hi\"}").contains("without <"));
+		assertTrue("Each label has its own room", ThemeTransfer.check("{\"wikiLabel\": \"Wiki pages\"}").contains("1 to 8"));
+		assertNull(ThemeTransfer.check("{\"backLabel\": \"Back to the results\"}"));
 		Theme.setCustom("{\"searchLabel\": \"Go \\\"now\\\" \\\\ ok\"}");
-		String exported = Theme.export(Theme.CUSTOM);
-		assertNull(exported, Theme.check(exported));
+		String exported = ThemeTransfer.export(Theme.CUSTOM);
+		assertNull(exported, ThemeTransfer.check(exported));
 		Theme.setCustom(exported);
 		assertEquals("Go \"now\" \\ ok", Theme.CUSTOM.get("searchLabel"));
 		assertEquals("Built-in themes keep the usual words", "Search again", Theme.FORGED.get("searchLabel"));

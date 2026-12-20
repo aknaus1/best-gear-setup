@@ -1028,11 +1028,11 @@ public final class Calc
 		return (int) floor(level * (1 + percent / 100)) + add;
 	}
 
-	private static final int BONUS_NONE = 0;
-	private static final int BONUS_AVARICE = 1;
-	private static final int BONUS_SALVE = 2;
-	private static final int BONUS_SALVE_E = 3;
-	private static final int BONUS_TASK = 4;
+	private static final int BONUS_NONE = 0,
+		BONUS_AVARICE = 1,
+		BONUS_SALVE = 2,
+		BONUS_SALVE_E = 3,
+		BONUS_TASK = 4;
 
 	/**
 	 * Which target bonus applies: the amulet of avarice against revenants, a salve amulet against the undead or the
