@@ -7,6 +7,8 @@ the Plugin Hub.
 
 ## Unreleased
 
+- A failed search without a message names the error instead of "null".
+- A Grand Exchange refresh that changes only a No GE search's risk prices searches again instead of reusing cached tabs.
 - An earned upgrade you could buy onto your base, left out only for a missing price, says it has no current Grand Exchange price.
 
 ## 1.1.7 (in progress)

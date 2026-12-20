@@ -90,7 +90,7 @@ public class SearchInputsTest
 	private static SearchInputs key(Options config, Set<Integer> owned, Map<Integer, Long> quantities)
 	{
 		return SearchInputs.of(data, "vorkath", Levels.maxed(), new int[]{118, 118, 112, 112}, null, false, false,
-			99, 0, new HashMap<>(prices), new HashSet<>(owned), new HashMap<>(quantities), config);
+			99, 0, new HashMap<>(prices), prices, new HashSet<>(owned), new HashMap<>(quantities), config);
 	}
 
 	private static SearchInputs key(Options config)
@@ -118,9 +118,9 @@ public class SearchInputsTest
 	{
 		Options config = config("budget", "10m");
 		SearchInputs unknown = SearchInputs.of(data, "vorkath", Levels.maxed(), new int[4], null, false, false, 99,
-			0, prices, Collections.emptySet(), Collections.emptyMap(), config);
+			0, prices, prices, Collections.emptySet(), Collections.emptyMap(), config);
 		SearchInputs none = SearchInputs.of(data, "vorkath", Levels.maxed(), new int[4], Collections.emptySet(),
-			false, false, 99, 0, prices, Collections.emptySet(), Collections.emptyMap(), config);
+			false, false, 99, 0, prices, prices, Collections.emptySet(), Collections.emptyMap(), config);
 		assertNotEquals(unknown, none);
 	}
 
@@ -134,19 +134,19 @@ public class SearchInputsTest
 			.hitpoints(99).prayer(99).slayer(99).build();
 		int[] boosted = {118, 118, 112, 112};
 		Set<Integer> owned = Collections.singleton(WHIP);
-		SearchInputs base = SearchInputs.of(data, "vorkath", maxed, boosted, null, false, false, 99, 0, prices, owned,
+		SearchInputs base = SearchInputs.of(data, "vorkath", maxed, boosted, null, false, false, 99, 0, prices, prices, owned,
 			Collections.emptyMap(), config);
 		List<SearchInputs> changed = Arrays.asList(
-			SearchInputs.of(data, "zulrah", maxed, boosted, null, false, false, 99, 0, prices, owned, Collections.emptyMap(), config),
-			SearchInputs.of(data, "vorkath", lower, boosted, null, false, false, 99, 0, prices, owned, Collections.emptyMap(), config),
-			SearchInputs.of(data, "vorkath", maxed, new int[]{118, 118, 112, 113}, null, false, false, 99, 0, prices, owned,
+			SearchInputs.of(data, "zulrah", maxed, boosted, null, false, false, 99, 0, prices, prices, owned, Collections.emptyMap(), config),
+			SearchInputs.of(data, "vorkath", lower, boosted, null, false, false, 99, 0, prices, prices, owned, Collections.emptyMap(), config),
+			SearchInputs.of(data, "vorkath", maxed, new int[]{118, 118, 112, 113}, null, false, false, 99, 0, prices, prices, owned,
 				Collections.emptyMap(), config),
-			SearchInputs.of(data, "vorkath", maxed, boosted, Collections.singleton("piety"), false, false, 99, 0, prices,
+			SearchInputs.of(data, "vorkath", maxed, boosted, Collections.singleton("piety"), false, false, 99, 0, prices, prices,
 				owned, Collections.emptyMap(), config),
-			SearchInputs.of(data, "vorkath", maxed, boosted, null, true, false, 99, 0, prices, owned, Collections.emptyMap(), config),
-			SearchInputs.of(data, "vorkath", maxed, boosted, null, false, true, 99, 0, prices, owned, Collections.emptyMap(), config),
-			SearchInputs.of(data, "vorkath", maxed, boosted, null, false, false, 98, 0, prices, owned, Collections.emptyMap(), config),
-			SearchInputs.of(data, "vorkath", maxed, boosted, null, false, false, 99, 100, prices, owned, Collections.emptyMap(), config));
+			SearchInputs.of(data, "vorkath", maxed, boosted, null, true, false, 99, 0, prices, prices, owned, Collections.emptyMap(), config),
+			SearchInputs.of(data, "vorkath", maxed, boosted, null, false, true, 99, 0, prices, prices, owned, Collections.emptyMap(), config),
+			SearchInputs.of(data, "vorkath", maxed, boosted, null, false, false, 98, 0, prices, prices, owned, Collections.emptyMap(), config),
+			SearchInputs.of(data, "vorkath", maxed, boosted, null, false, false, 99, 100, prices, prices, owned, Collections.emptyMap(), config));
 		for (int i = 0; i < changed.size(); i++)
 		{
 			assertNotEquals("input " + i, base, changed.get(i));
@@ -235,7 +235,33 @@ public class SearchInputsTest
 		Map<Integer, Long> repriced = new HashMap<>(prices);
 		repriced.put(WHIP, 1L);
 		assertNotEquals(base, SearchInputs.of(data, "vorkath", Levels.maxed(), new int[]{118, 118, 112, 112}, null,
-			false, false, 99, 0, repriced, new HashSet<>(Arrays.asList(WHIP, SHARK, ARROW)), stacks, config));
+			false, false, 99, 0, repriced, repriced, new HashSet<>(Arrays.asList(WHIP, SHARK, ARROW)), stacks, config));
+	}
+
+	@Test
+	public void aFailureWithoutAMessageNamesItsKind()
+	{
+		assertEquals("Search failed: NullPointerException", SearchRunner.failure(new NullPointerException()));
+		assertEquals("Search failed: IllegalStateException", SearchRunner.failure(new IllegalStateException(" ")));
+		assertEquals("Search failed: no data", SearchRunner.failure(new RuntimeException("no data")));
+	}
+
+	/** No GE prices a stocked item at its shop price, but its Wilderness risk at the Grand Exchange's. */
+	@Test
+	public void grandExchangeRiskPricesChangeTheKey()
+	{
+		Options config = config("noGe", true);
+		Map<Integer, Long> shop = new HashMap<>(prices);
+		shop.put(WHIP, 5_000L);
+		Map<Integer, Long> refreshed = new HashMap<>(prices);
+		refreshed.put(WHIP, 3_000_000L);
+		Set<Integer> owned = Collections.singleton(WHIP);
+		SearchInputs before = SearchInputs.of(data, "vorkath", Levels.maxed(), new int[4], null, false, false, 99, 0, shop,
+			prices, owned, Collections.emptyMap(), config);
+		assertEquals(before, SearchInputs.of(data, "vorkath", Levels.maxed(), new int[4], null, false, false, 99, 0,
+			new HashMap<>(shop), new HashMap<>(prices), owned, Collections.emptyMap(), config));
+		assertNotEquals("same shop prices, new GE price", before, SearchInputs.of(data, "vorkath", Levels.maxed(), new int[4],
+			null, false, false, 99, 0, shop, refreshed, owned, Collections.emptyMap(), config));
 	}
 
 	@Test

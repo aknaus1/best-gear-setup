@@ -50,11 +50,12 @@ public final class SearchInputs
 	/**
 	 * The shared key of one search; {@link #tab} adds the style. {@code boosted} holds the potion-boosted levels
 	 * the combat context uses, {@code unlocks} stays null when unknown (the context then assumes every gated
-	 * prayer, which an empty set would not).
+	 * prayer, which an empty set would not). {@code riskQuotes} value Wilderness risk and expensive items; No GE's
+	 * {@code quotes} hold shop prices instead, so a Grand Exchange refresh can change only them.
 	 */
 	public static SearchInputs of(Game data, String target, Levels levels, int[] boosted, Set<String> unlocks,
-		boolean eliteDiary, boolean karuulm, int mining, int maxCombat, Map<Integer, Long> quotes, Set<Integer> owned,
-		Map<Integer, Long> quantities, Options config)
+		boolean eliteDiary, boolean karuulm, int mining, int maxCombat, Map<Integer, Long> quotes,
+		Map<Integer, Long> riskQuotes, Set<Integer> owned, Map<Integer, Long> quantities, Options config)
 	{
 		Set<Integer> gear = gearIds(data);
 		Set<Integer> consumables = consumableIds(data);
@@ -80,6 +81,7 @@ public final class SearchInputs
 		return new SearchInputs(target, levels, Arrays.stream(boosted).boxed().collect(Collectors.toList()),
 			unlocks == null ? null : new HashSet<>(unlocks), eliteDiary, karuulm, mining, maxCombat,
 			shared(Collections.unmodifiableMap(quotes)),
+			riskQuotes == quotes ? null : shared(Collections.unmodifiableMap(riskQuotes)),
 			shared(Collections.unmodifiableSet(owned.stream().filter(gear::contains).collect(Collectors.toSet()))),
 			shared(Collections.unmodifiableMap(ammo)), Arrays.asList(settings));
 	}
