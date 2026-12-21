@@ -28,9 +28,10 @@ This page covers what the plugin assumes and what it enforces. For installation 
   `{version, id, title, component, settings, targets, icons}` hosts the component in the results view and puts the settings
   in the Assumptions editor as one more card titled `title`; there is no page or button for it. Both replace
   any already hosted (whose plugin is sent `<id>`/`unhosted` `{version}`). It answers `<id>`/`hosted`
-  `{version}` on the Swing thread just before hosting and theming them, so the extension can rebuild for its
-  new place first; the same message without a component removes both and ends that plugin's `account`
-  subscription. `targets` (optional, a list of names) are the extension's own search items: the monster
+  `{version, bankSections}` (`bankSections` true: the bank has rows of its own for `preparation`, below) on the Swing thread just before hosting and theming them, so the extension can rebuild for its
+  new place first; the same message without a component (it still needs `title`) removes both and ends that
+  plugin's `account` subscription. The id is whatever the posting plugin gives: this is a cooperative protocol
+  between plugins in the same client, not a security boundary, and any plugin may host itself in place of another. `targets` (optional, a list of names) are the extension's own search items: the monster
   search lists the ones that match what is typed (in the name, or its words' initials) above the monsters, and one picked takes the place of a
   searched monster, with the component in place of a result, no search run, `<id>`/`selected` sent as for
   an entry and its name as the snapshot's `target`, until a monster is searched or the search is cleared.
@@ -44,11 +45,14 @@ This page covers what the plugin assumes and what it enforces. For installation 
   `{version, selected}` each time it is picked or left. The entry lasts until another monster is searched
   or the search is cleared, and a repeated offer leaves the user's pick alone, so the extension offers it
   for each target it has something to show for.
-  With **Active encounter** enabled, the visible extension receives `<id>`/`encounter`
-  `{version, monsters, handled}` on the Swing thread. The list starts with the matched monster's catalog
-  name and includes other names sharing its NPC id. To keep the plan, the extension must set the
-  `handled` AtomicBoolean to true before returning. Otherwise the normal search rules apply.
-  `bestgearsetup`/`layout` `{version, id, worn, wornSlots, inventory}`
+  When **Active encounter** follows a new target, or the player right-clicks **Best setup** on an NPC (with
+  Active encounter on or off), the visible extension receives `<id>`/`encounter`
+  `{version, monsters, npcId, handled}` on the Swing thread. The list starts with the matched monster's catalog
+  name and includes other names sharing its NPC id; it is empty for a target without a catalog entry.
+  `npcId` is the targeted NPC's id, which tells forms apart even when their names coincide. To keep the plan,
+  the extension must set the `handled` AtomicBoolean to true before returning. Otherwise the normal search
+  rules apply.
+  `bestgearsetup`/`layout` `{version, id, worn, wornSlots, inventory, specItems, preparation, phaseGear}`
   gives the bank what the picked entry needs, in place of the result's setup: `worn` (a list of equipment
   item ids) fills the equipment cells and `inventory` the inventory, all highlighted like a selected setup; it
   is ignored while the entry isn't picked, and the result's own setup returns to the bank when it is left.
@@ -58,7 +62,13 @@ This page covers what the plugin assumes and what it enforces. For installation 
   what the slot holds (0 gear, 1 a spell item, 2 a boost, 3 a prayer restore, 4 a cure or antifire, 5 food),
   then its item ids, its own first and after it the ones that may stand in. The extension decides which slot
   each item takes; an item carried more than once is listed in each of its slots. A piece of gear brings its
-  own variants, and what a slot holds decides the block its alternatives join under the layout. While the entry is picked the
+  own variants, and what a slot holds decides the block its alternatives join under the layout.
+  The optional `specItems` (item ids) names carried gear used only for special attacks; it still sits in its
+  gear cells in `inventory`. The optional `preparation` is a list of cells like `inventory`'s, shown in rows
+  below the worn gear: group 1 for up to three pouch runes, 2 for pre-pots drunk before going in. The optional
+  `phaseGear` (item ids) is the outfit of the page shown: only that gear gets inventory outlines, an empty
+  list gives none, and without the field the whole layout is outlined. The bank always shows the full kit.
+  While the entry is picked the
   status line and the Boss phase picker are hidden, as the section covers them. So a result shown in the
   section can change the same rules a result here does, the hosted extension may post
   `bestgearsetup`/`set` `{version, id, key, value}` (`key` one of `locks`, `excluded`, `excludedPrayers`,
@@ -66,7 +76,8 @@ This page covers what the plugin assumes and what it enforces. For installation 
   `"true"` or `"false"`). Each is stored as this
   plugin's own setting, as its editors store it, so the panel follows and the target is searched again.
   The extension can also send `bestgearsetup`/`owned`
-  `{version, id, item, owned}` (a mark as owned, or taking it back) and `bestgearsetup`/`chooseLock`
+  `{version, id, item, owned}` (a mark as owned, or with `owned` false taking it back; ignored unless `owned`
+  is a Boolean) and `bestgearsetup`/`chooseLock`
   `{version, id, slot}` (opens the lock search of that slot).
   The theme reaches only the components there when it is applied, so after a rebuild the hosted extension
   posts `bestgearsetup`/`restyle` `{version, id}` and its section and card are themed again (from any other
@@ -102,20 +113,28 @@ This page covers what the plugin assumes and what it enforces. For installation 
     fight. It works without opening your bank, and withdrawing or dropping gear runs the search again.
   - *Owned + budget*: your gear plus anything you can buy within the budget (e.g. `50m`).
     Untradeable items are only used if you own them, unless they can be bought as tradeable components.
-  - *Best in slot*: no limits, including untradeables you don't own and every diary tier.
+  - *Best in slot*: no limits, including untradeables you don't own and every diary tier. Its **Tradeable
+    only** box leaves out gear you can't buy: it keeps what you own plus what *Owned + budget* could buy. The
+    box is hidden and ignored while **No GE** is on, which limits the search to shop stock instead.
 - The **Equipment** settings switch Members, DMM, Beta and BH equipment on or off independently.
   Members is on by default; DMM, Beta and BH are off. These filters also apply to owned items and slot
   locks, and changing one reruns the search.
 - Untradeable equipment built from tradeable parts counts toward the budget: crystal armour seeds, the
-  inactive Bow of faerdhinen and Blade of saeldor, imbued rings and slayer helmets, charged weapons, and
-  every Avernic treads upgrade. The Blood fury includes the fury and the blood shard, and the Avernic
-  defender includes its hilt. Owning the base treads or an Elidinis' ward doesn't give you their paid
-  upgrades. Current prices come from RuneLite's component mappings.
+  inactive Bow of faerdhinen and Blade of saeldor, charged weapons, and every Avernic treads upgrade. The
+  Blood fury includes the fury and the blood shard. Owning the base treads or an Elidinis' ward doesn't give
+  you their paid upgrades. Current prices come from RuneLite's component mappings.
+  Earned gear isn't bought through its tradeable base, so it needs owning: imbued rings, capes and black
+  masks, Slayer helmets, salve amulets, (bh) gear, emberlight, mutagen helms, coloured dragon hunter
+  crossbows, Gauntlet crystal armour and raid and Bounty Hunter ornaments. The exception is an earned upgrade
+  onto an earned base you own, which is bought for its other parts when they all have a price: the Avernic
+  defender's hilt for a dragon defender (trimmed or locked counts), the bonecrusher necklace's parts for a
+  bonecrusher, and the kit for a dragon defender (t).
   Costs cover the equipment and any upgrade components it uses up. Crystal shards, corruption fees,
   weapon charges and ongoing upkeep aren't included. Because this gear can be bought, budget searches may
-  buy it (including Tumeken's shadow, the Sanguinesti staff, tridents and the tormented-synapse weapons).
+  buy it (including Tumeken's shadow, the Sanguinesti staff, tridents and the tormented-synapse weapons
+  other than emberlight).
   Reward-only gear such as void and fire capes can't be bought on the GE, so budget searches only use it
-  if you own it, while Best in slot always can.
+  if you own it. Best in slot can, unless *Tradeable only* is ticked.
   Culinaromancer's Chest gloves cost their full chest price in coins (barrows and dragon gloves 130,000),
   but like other quest rewards they're only used if you own them.
 - Tradeable items (or tradeable components) without a current GE price are never treated as free. Budget
@@ -139,7 +158,7 @@ This page covers what the plugin assumes and what it enforces. For installation 
 - Potion boosts follow the search mode. *Owned items only* uses only
   potions and hearts you own (any dose; a divine potion counts as the regular one), and *Inventory +
   equipped only* only those you're carrying. *Owned + budget* can buy
-  potions (they don't count against the budget) but still needs you to own an imbued or saturated heart.
+  potions and both hearts, which trade on the Grand Exchange (boosts don't count against the budget).
   *Best in slot* assumes everything. Against Chambers of Xeric and Tombs of Amascut targets, every mode
   also considers that raid's own supplies (overloads, smelling salts) without needing you to own them, and
   leaves them out of the bank layout. Exclude a raid potion to plan for the start of a raid, before you
