@@ -27,8 +27,6 @@ static final JsonObject CHOICES=EDITOR.getAsJsonObject("choices");
 private static final JsonObject ROOM=EDITOR.getAsJsonObject("labels");
 /** Their keys; Classic's values are the usual words. */
 static final List<String> LABELS=new ArrayList<>(ROOM.keySet());
-/** Longer than any real theme, short enough that a pasted mistake can't fill the config. */
-private static final int MAX_JSON=20_000;
 
 /** Volatile, as is each theme's state: the bank overlay reads colours on the client thread. */
 private static volatile Theme current=CLASSIC;
@@ -125,7 +123,8 @@ static List<String> strings(JsonArray array){
 }
 
 static JsonObject parse(String json){
-	if(json==null || json.length()>MAX_JSON) return null;
+	// Longer than any real theme, short enough that a pasted mistake can't fill the config.
+	if(json==null || json.length()>20_000) return null;
 	try {
 		var parsed=new JsonParser().parse(json);
 		return parsed.isJsonObject() ? parsed.getAsJsonObject() : null;

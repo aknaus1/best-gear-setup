@@ -23,8 +23,6 @@ private static final Map<Integer,String> FLAGS=Map.of(PRAYER_RIGOUR_UNLOCKED,"ri
 	TFA_MOTE_EARTH_UNLOCKED,"earth",TFA_MOTE_FIRE_UNLOCKED,"fire");
 /** Every unlock, which an account seen before its first login is assumed to have. */
 public static final Set<String> GATED=gated();
-/** Knight Waves training ground state once all eight knights are defeated. */
-private static final int KNIGHT_WAVES_COMPLETE=8;
 
 private Unlocks(){}
 
@@ -42,7 +40,8 @@ private static Set<String> gated(){
 /** The unlocks the logged-in account has. Client thread only. */
 public static Set<String> read(Client client){
 	Set<String> unlocked=new TreeSet<>();
-	if(client.getVarbitValue(KR_KNIGHTWAVES_STATE)>=KNIGHT_WAVES_COMPLETE){
+	// The Knight Waves training ground state once all eight knights are defeated.
+	if(client.getVarbitValue(KR_KNIGHTWAVES_STATE)>=8){
 		unlocked.add("chivalry");
 		unlocked.add("piety");
 	}

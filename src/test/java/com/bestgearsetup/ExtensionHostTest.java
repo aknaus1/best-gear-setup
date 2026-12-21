@@ -951,6 +951,40 @@ public class ExtensionHostTest
 		assertTrue(plugin.ownedItems.isManual(4151));
 	}
 
+	/** Anyone may subscribe to the account, but the list of subscribers is bounded. */
+	@Test
+	public void accountSubscribersAreBounded() throws Exception
+	{
+		BestGearSetupPlugin plugin = plugin();
+		plugin.ownedItems = new OwnedItems(mock(net.runelite.client.config.ConfigManager.class), null);
+		for (int i = 0; i < 40; i++)
+		{
+			send(plugin, "account", "version", 1, "reply", "subscriber" + i);
+		}
+		// Each asker got its own snapshot, the ones past the limit included.
+		assertEquals(40, posted.size());
+		assertEquals("subscriber39", posted.get(39).getNamespace());
+		posted.clear();
+		plugin.setManualOwned(4151, true);
+		SwingUtilities.invokeAndWait(() -> {});
+		assertEquals(32, posted.size());
+	}
+
+	/** A layout's cells past the last inventory slot, or of no known group, are outlined no more than they are laid out. */
+	@Test
+	public void cellsTheBankLeavesOutAreNotOutlined() throws Exception
+	{
+		BestGearSetupPlugin p = hostedRaid();
+		selectRaid(p);
+		List<Object> cells = new java.util.ArrayList<>(Collections.nCopies(28, List.of()));
+		cells.add(Arrays.asList(0, 4151));
+		send(p, "layout", "version", 1, "id", "bestgearsetupfights", "worn", List.of(10828), "inventory", cells);
+		assertEquals(Set.of(10828), p.getBankHighlightIds());
+		send(p, "layout", "version", 1, "id", "bestgearsetupfights", "worn", List.of(10828),
+			"inventory", Arrays.asList(Arrays.asList(9, 4151), Arrays.asList(-1, 4151), Arrays.asList(5, 385)));
+		assertEquals(Set.of(10828, 385), p.getBankHighlightIds());
+	}
+
 	/** Hosting again reuses the settings card, and a withdrawn panel's settings are let go. */
 	@Test
 	public void theSettingsCardIsReusedAndEmptiedWhenWithdrawn() throws Exception

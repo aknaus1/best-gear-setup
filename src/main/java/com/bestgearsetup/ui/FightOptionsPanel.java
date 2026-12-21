@@ -14,8 +14,6 @@ import net.runelite.client.config.ConfigItemDescriptor;
 /** Boss lookup assumptions, edited here while configuration stores their existing keys. */
 class FightOptionsPanel extends JPanel {
 
-/** Wide enough for the largest maximum shown here (2000 damage). */
-private static final int SPINNER_COLUMNS=4;
 /** The cards and their rows, top to bottom. */
 private static final JsonArray SECTIONS=Names.load("/com/bestgearsetup/fight-options.json").getAsJsonArray("sections");
 private final SettingRows rows;
@@ -33,7 +31,8 @@ FightOptionsPanel(BestGearSetupPlugin plugin,Options config,Collection<ConfigIte
 	PanelParts.column(this);
 	add(PanelParts.left(accordion.expandCollapseAll("fight")));
 	// Each row's control is built as its one-level section is filled.
-	rows=new SettingRows(plugin,config,items,SPINNER_COLUMNS,this::updateVisibility);
+	// Four spinner columns: wide enough for the largest maximum shown here (2000 damage).
+	rows=new SettingRows(plugin,config,items,4,this::updateVisibility);
 	for(var entry : SECTIONS){
 		var card=entry.getAsJsonObject();
 		var section=accordion.create(card.get("key").getAsString(),card.get("title").getAsString());

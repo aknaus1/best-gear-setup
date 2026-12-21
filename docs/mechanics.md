@@ -58,7 +58,8 @@ This page covers what the plugin assumes and what it enforces. For installation 
   is ignored while the entry isn't picked, and the result's own setup returns to the bank when it is left.
   When present, `wornSlots` maps equipment slot names such as `WEAPON` to item ids and takes precedence over
   `worn`. Older senders can omit it. The bank treats a dart in a flat worn list as a weapon.
-  `inventory` is a list by inventory slot, up to 28, each an empty list for a free slot or a list of integers:
+  `inventory` is a list by inventory slot, up to 28 (later cells, and cells of any other group, are ignored by
+  the layout and the outlines alike), each an empty list for a free slot or a list of integers:
   what the slot holds (0 gear, 1 a spell item, 2 a boost, 3 a prayer restore, 4 a cure or antifire, 5 food),
   then its item ids, its own first and after it the ones that may stand in. The extension decides which slot
   each item takes; an item carried more than once is listed in each of its slots. A piece of gear brings its
@@ -84,6 +85,7 @@ This page covers what the plugin assumes and what it enforces. For installation 
   posts `bestgearsetup`/`restyle` `{version, id}` and its section and card are themed again (from any other
   id it does nothing). Starting posts `bestgearsetup`/`ready`, so a running extension offers its components
   again; stopping removes them and posts `<id>`/`unhosted` `{version}`.
+  At most 32 ids stay subscribed; one past that still gets the single answer to its request.
   `bestgearsetup`/`account` `{version, reply}` answers `<reply>`/`account` with what a search in the current
   mode reads: `owned` (item id to quantity, `Long.MAX_VALUE` for items marked owned by hand; the inventory and
   worn equipment alone in *Inventory + equipped only*, else every storage *Owned items only* counts), `mode`,
@@ -611,7 +613,7 @@ Offensive prayers are checked against RuneLite's actual prayer list. Piety keeps
 ### Bundled data
 
 The plugin has its own DPS calculator (using OSRS Wiki formulas) and optimiser. By default it reads two
-bundled snapshots: 3,197 monster variants (`tools/wiki_monsters.py`) and about 1,900 pieces of equipment
+bundled snapshots: 3,194 monster variants (`tools/wiki_monsters.py`) and about 1,900 pieces of equipment
 along with the spell, prayer and potion tables (`tools/wiki_equipment.py`). Copies with identical stats
 (charges, ornament kits, locked, poisoned, degraded and NMZ versions, recolours) are merged into one entry,
 and owning any of them counts. Separate items that are still equal in everything the search scores (the

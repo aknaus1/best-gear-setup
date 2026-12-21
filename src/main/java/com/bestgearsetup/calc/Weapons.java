@@ -8,8 +8,6 @@ import static com.bestgearsetup.calc.Mitigation.*;
  */
 public final class Weapons {
 
-/** Bolt racks, Karil's crossbow's only ammunition, which Ava's devices cannot retrieve (OSRS Wiki). */
-private static final int BOLT_RACK=4740;
 private static final Names.NameTable SALAMANDER_BONUS=Names.table("salamander magic bonus");
 private static final Names.NameTable STAFF_PENALTY=Names.table("powered staff magic penalty");
 private static final Names.NameList RECOVERY_CAPES=Names.list("ammo recovery capes");
@@ -112,7 +110,8 @@ public static boolean firesRecoverableAmmo(Gear weapon,Combat combatClass){
 	if(firesAmmoSlot(weapon) || loadsAmmo(weapon)){
 		// Only weapons whose every compatible ammunition is unrecoverable are exempt.
 		for(int ammo : weapon.getAmmunition())
-			if(ammo!=BOLT_RACK) return true;
+			// 4740 is bolt racks, Karil's crossbow's only ammunition, which Ava's devices cannot retrieve (OSRS Wiki).
+			if(ammo!=4740) return true;
 		return false;
 	}
 	if(!consumedPerAttack(weapon) || !weapon.getSubcategory().equals("thrown")) return false;

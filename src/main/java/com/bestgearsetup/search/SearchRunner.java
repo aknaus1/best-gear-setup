@@ -322,9 +322,9 @@ private List<String> describeSearch(Monster unscaled,Monster base,Monster draine
 			+ Budget.format(settings.getExpensiveItemThreshold())+" GP or more each"+(settings.getMaxTotalRisk()>0
 			? ", and at most "+Budget.format(settings.getMaxTotalRisk())+" GP lost on death with the rest." : "."));
 		if(Budget.parse(config.maxTotalRisk())<0)
-			notes.add(0,"Invalid max total risk: no total limit applies. Enter an amount such as 5m, or 0 for none, in Fight.");
+			notes.add(0,"Invalid max total risk: no total limit applies. Enter an amount such as 5m, or 0 for none, in Assumptions.");
 		if(Budget.parse(config.expensiveItemThreshold())<0)
-			notes.add(0,"Invalid expensive-item threshold: using 0 GP, so every equipped item counts as expensive. Enter an amount such as 500k or 1m in Fight.");
+			notes.add(0,"Invalid expensive-item threshold: using 0 GP, so every equipped item counts as expensive. Enter an amount such as 500k or 1m in Assumptions.");
 	}
 	addNote(notes,statusNote(base));
 	addNote(notes,SearchNotes.scaling(unscaled,base,raid));

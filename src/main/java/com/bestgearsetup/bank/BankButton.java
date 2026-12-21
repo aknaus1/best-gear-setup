@@ -17,8 +17,6 @@ public class BankButton {
 
 // Quest Helper's button geometry: a 25px square at x=408, with its icon inset by 3px.
 private static final int QUEST_HELPER_X=408, Y=5, SIZE=25, ICON_INSET=3;
-// Keep the gap tight: the bank's Close button sits just right of Quest Helper's.
-private static final int GAP=1;
 private final Client client;
 private final ClientThread clientThread;
 private final BankView view;
@@ -74,7 +72,8 @@ private void update(){
 		icon=graphic(SIZE-2*ICON_INSET,SpriteID.ICON_SWORDS);
 	}
 	// Take Quest Helper's slot by the Close button, or sit just right of its button while it's shown.
-	place(questHelperShown(bank) ? QUEST_HELPER_X+SIZE+GAP : QUEST_HELPER_X);
+	// A one-pixel gap: the bank's Close button sits just right of Quest Helper's.
+	place(questHelperShown(bank) ? QUEST_HELPER_X+SIZE+1 : QUEST_HELPER_X);
 	if(created || selected!=lastSelected || available!=lastAvailable){
 		background.setSpriteId(selected ? SpriteID.Miscgraphics3.UNKNOWN_BUTTON_SQUARE_SMALL_SELECTED
 			: SpriteID.Miscgraphics3.UNKNOWN_BUTTON_SQUARE_SMALL);

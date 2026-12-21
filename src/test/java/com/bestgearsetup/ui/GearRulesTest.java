@@ -148,6 +148,14 @@ public class GearRulesTest
 			panel.refresh();
 			javax.swing.JCheckBox all = (javax.swing.JCheckBox) named(panel, "excludeAllSpellbooks");
 			assertFalse(all.isSelected());
+			// Styled like every other check box in the panel: the small font in white, on the card.
+			for (java.awt.Component box : all.getParent().getParent().getComponents())
+			{
+				javax.swing.JCheckBox tick = (javax.swing.JCheckBox) ((java.awt.Container) box).getComponent(0);
+				assertEquals(tick.getText(), net.runelite.client.ui.FontManager.getRunescapeSmallFont(), tick.getFont());
+				assertEquals(java.awt.Color.WHITE, tick.getForeground());
+				assertFalse(tick.isOpaque());
+			}
 			all.doClick(0);
 			assertEquals("standard,ancient,arceuus", saved.get("excludedSpellbooks"));
 			plugin.setSpellbookExcluded("ancient", false);

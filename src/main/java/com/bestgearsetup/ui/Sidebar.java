@@ -37,11 +37,10 @@ private JLabel warnings;
 /** The style tab picked for the current target, kept across recalculations; null opens on the best style. */
 Style.Type pickedStyle;
 private static final Pattern BOLD=Pattern.compile("<b>([^<]*)</b>");
-private static final int MAX_SUGGESTIONS=10;
 /** CSS width for wrapped labels; the RuneScape font renders wider than Swing's CSS px estimate. */
 static final int HTML_WIDTH=160;
 private static final String WIKI_URL="https://oldschool.runescape.wiki/";
-private static final Color ERROR_COLOR=new Color(0xFF6B6B);
+static final Color ERROR_COLOR=new Color(0xFF6B6B);
 private final BestGearSetupPlugin plugin;
 private final Options config;
 private final ItemManager itemManager;
@@ -1220,7 +1219,8 @@ private void commitBudget(){
 private void updateSuggestions(){
 	suggestions.removeAll();
 	var query=searchField.getText();
-	var matches=matches(MAX_SUGGESTIONS);
+	// At most ten matches.
+	var matches=matches(10);
 	for(Object match : matches){
 		// One of the extension's own search items, or a monster group.
 		var target=match instanceof String ? (String) match : null;

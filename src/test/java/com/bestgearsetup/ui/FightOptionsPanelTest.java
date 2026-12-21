@@ -67,6 +67,56 @@ public class FightOptionsPanelTest
 			threshold.postActionEvent();
 			assertEquals(0, writes.get("maxExpensiveItems"));
 			assertEquals("500k", writes.get("expensiveItemThreshold"));
+			// Text that isn't an amount is not saved: it stays as typed, with the reason shown under it.
+			javax.swing.JLabel reason = (javax.swing.JLabel) Arrays.stream(
+				((Container) control(panel, "expensiveItemThresholdRow")).getComponents())
+				.filter(c -> c instanceof javax.swing.JLabel && ((javax.swing.JLabel) c).getText().startsWith("Not an amount"))
+				.findFirst().get();
+			assertFalse(reason.isVisible());
+			threshold.setText("abc");
+			threshold.postActionEvent();
+			assertEquals("500k", writes.get("expensiveItemThreshold"));
+			assertEquals("abc", threshold.getText());
+			assertTrue(reason.isVisible());
+			threshold.setText(" 750k ");
+			threshold.postActionEvent();
+			assertEquals("750k", writes.get("expensiveItemThreshold"));
+			assertEquals("750k", threshold.getText());
+			assertFalse(reason.isVisible());
+			// A cleared box goes back to the setting's default.
+			threshold.setText(" ");
+			threshold.postActionEvent();
+			assertEquals("1m", threshold.getText());
+			assertFalse(reason.isVisible());
+			threshold.setText("500k");
+			threshold.postActionEvent();
+			// A number box reads its text to the end or not at all, where "2k" used to save 2.
+			JSpinner kept = (JSpinner) control(panel, "maxExpensiveItems");
+			javax.swing.JFormattedTextField typed = ((JSpinner.DefaultEditor) kept.getEditor()).getTextField();
+			for (String junk : new String[]{"2k", "1,000", "2abc", ""})
+			{
+				typed.setText(junk);
+				try
+				{
+					typed.commitEdit();
+					org.junit.Assert.fail(junk);
+				}
+				catch (java.text.ParseException expected)
+				{
+					assertEquals(0, kept.getValue());
+				}
+			}
+			typed.setText("2");
+			try
+			{
+				typed.commitEdit();
+			}
+			catch (java.text.ParseException e)
+			{
+				throw new AssertionError(e);
+			}
+			assertEquals(2, kept.getValue());
+			kept.setValue(0);
 			((JCheckBox) control(panel, "wilderness")).doClick();
 			assertFalse(control(panel, "limitWildernessRiskRow").isEnabled());
 			assertFalse(control(panel, "maxExpensiveItemsRow").isEnabled());

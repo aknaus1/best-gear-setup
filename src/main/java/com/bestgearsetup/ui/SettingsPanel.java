@@ -16,8 +16,6 @@ import static com.bestgearsetup.ui.PanelParts.*;
  */
 class SettingsPanel extends JPanel {
 
-/** Wide enough for the largest maximum shown here (100,000 ammo). */
-private static final int SPINNER_COLUMNS=6;
 
 private final SettingRows rows;
 private final ThemeEditor themeEditor;
@@ -34,7 +32,8 @@ SettingsPanel(BestGearSetupPlugin plugin,Options config,ConfigDescriptor descrip
 	search.setName("settingsSearch");
 	search.getAccessibleContext().setAccessibleName("Search settings");
 	add(left(search));
-	rows=new SettingRows(plugin,config,descriptor.getItems(),SPINNER_COLUMNS,this::summarise);
+	// Six spinner columns: wide enough for the largest maximum shown here (100,000 ammo).
+	rows=new SettingRows(plugin,config,descriptor.getItems(),6,this::summarise);
 	var shown=descriptor.getItems().stream().filter(item -> !item.getItem().hidden())
 		.sorted(Comparator.comparingInt(ConfigItemDescriptor::position))
 		.collect(Collectors.groupingBy(item -> item.getItem().section()));

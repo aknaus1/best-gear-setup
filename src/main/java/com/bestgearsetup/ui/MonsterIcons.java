@@ -26,7 +26,6 @@ public static final int WIDTH=22, HEIGHT=20;
 /** Drawn this many times larger, then scaled down, for smooth edges. */
 private static final int SUPER=3, MARGIN=SUPER;
 private static final double YAW=toRadians(25), PITCH=toRadians(12), BRIGHTNESS=0.8;
-private static final int PER_FRAME=2;
 /** Frames a model may take to load before it counts as having none. */
 private static final int TRIES=100, KEPT=400;
 /** A monster without a model: it has no picture. */
@@ -85,7 +84,8 @@ public void stop(){
 private boolean step(){
 	// Before the login screen the game's cache has no models to give.
 	if(!stopped && client.getGameState().getState()<GameState.LOGIN_SCREEN.getState()) return false;
-	for(int i=0; i<PER_FRAME && !stopped; i++){
+	// Two pictures a frame.
+	for(int i=0; i<2 && !stopped; i++){
 		var request=queue.poll();
 		if(request==null) break;
 		Supplier<BufferedImage> picture;

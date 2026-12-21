@@ -20,7 +20,6 @@ private static final Names.NameList VENOM_HELMS=Names.list("venom helms");
 
 static final int POISON_INTERVAL=30, BURN_INTERVAL=4, BURN_HITS=10, BURN_STACKS=5;
 private static final double SECONDS_PER_TICK=0.6;
-private static final int VENOM_AS_POISON=26;
 private static final Names.NameList POISONABLE_MELEE=Names.list("poisonable melee weapons");
 private static final Names.NameList POISONABLE_AMMO=Names.list("poisonable ammunition");
 
@@ -132,7 +131,8 @@ static Sources sources(Outfit l,Context ctx,double accuracy){
 			notes.add("venom");
 		} else if(immunity.isVenomBecomesPoison()){
 			poison=1-(1-poison)*(1-venom);
-			severity=max(severity,VENOM_AS_POISON);
+			// Venom that lands as poison has this severity.
+			severity=max(severity,26);
 			venom=0;
 			notes.add("venom becomes poison");
 		} else {

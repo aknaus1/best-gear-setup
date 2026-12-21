@@ -25,8 +25,6 @@ public final class Supplies {
 static final String SUPER_RESTORE="Super restore", SANFEW="Sanfew serum";
 /** Drain effect of a protection prayer, kept on beside the offensive prayer (Wiki: Prayer). */
 static final int PROTECTION_DRAIN=12;
-/** Ticks a prayer point lasts per unit of drain effect before any prayer bonus. */
-private static final int BASE_RESISTANCE=60;
 private static final Map<String,Integer> DRAIN_EFFECTS=Names.exact("prayer drain");
 /** Doses per item of boosts that aren't four-dose bottles. */
 private static final Map<String,Integer> BOOST_DOSES=Names.exact("boost doses");
@@ -87,7 +85,8 @@ public static double prayerPerKill(Setup setup,SearchResults results){
 		if(item!=null) bonus+=item.getPrayerBonus();
 	}
 	double seconds=killSeconds(setup,results);
-	return Double.isFinite(seconds) ? seconds*drain/((2.0*bonus+BASE_RESISTANCE)*0.6) : 0;
+	// A prayer point lasts 60 ticks per unit of drain effect before any prayer bonus.
+	return Double.isFinite(seconds) ? seconds*drain/((2.0*bonus+60)*0.6) : 0;
 }
 
 /**
