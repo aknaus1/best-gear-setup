@@ -73,6 +73,35 @@ class AttackOverridesTest(unittest.TestCase):
         styles = wiki_monsters.records(row(attack_style="Crush", max_hit="25"), set())[0]["attackStyles"]
         self.assertEqual({"crush": {"max_hit": 25, "weighting": 1, "typeless": False}}, styles)
 
+    def test_markup_is_not_part_of_a_style(self):
+        def styles(attack_style, max_hit="25"):
+            return wiki_monsters.records(row(attack_style=attack_style, max_hit=max_hit), set())[0]["attackStyles"]
+        marker = "\x7f'\"`UNIQ--ref-00000055-QINU`\"'\x7f"
+        self.assertEqual({"crush", "magic", "ranged"}, set(styles(["Crush", marker + " Magic", "Ranged"])))
+        self.assertEqual({"slash"}, set(styles("Slash " + marker)))
+        vespula = styles("Ranged <br/> Typeless")
+        self.assertEqual({"ranged", "typeless"}, set(vespula))
+        self.assertTrue(vespula["typeless"]["typeless"])
+        self.assertFalse(vespula["ranged"]["typeless"])
+        self.assertEqual({"typeless stab"}, set(styles("Typeless|Typeless Stab")))
+        self.assertEqual({"magic", "ranged", "slash"}, set(styles(["Magic", "Ranged", "Melee (Slash)"])))
+        # Other bracketed notes are the Wiki's own wording and stay.
+        self.assertEqual({"melee (crush?)", "magic (special)"}, set(styles(["Melee (Crush?)", "Magic (special)"])))
+        self.assertEqual({}, styles(["N/a", "None", ""]))
+        # A labelled max hit still finds its style after the clean-up.
+        self.assertEqual(40, styles(["Crush", marker + " Magic"], ["25", "40 (Magic)"])["magic"]["max_hit"])
+
+
+class OneNpcPagesTest(unittest.TestCase):
+    def test_looks_of_one_npc_are_one_record(self):
+        sword = row(page_name="Animated Sword", id=["16653"])
+        kept = wiki_monsters.records(dict(sword, version_anchor="Guthixian", default_version=True), set())
+        self.assertEqual(["animated sword"], [record["name"] for record in kept])
+        self.assertEqual([], wiki_monsters.records(dict(sword, version_anchor="Bandosian"), set()))
+        # Versions of other pages are different monsters.
+        other = wiki_monsters.records(row(version_anchor="Bandosian"), set())
+        self.assertEqual(["test monster (bandosian)"], [record["name"] for record in other])
+
 
 if __name__ == "__main__":
     unittest.main()
