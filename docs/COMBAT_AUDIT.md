@@ -10,7 +10,7 @@ and constant pool order.
 
 ## Search and damage calculation cleanup
 
-The optimizer keeps each weapon?s contenders and the branches that produced them together. The leading
+For each weapon, the optimizer groups contenders with the branches that produced them. The leading
 weapons still refine alternatives, with the same score threshold and cost tie-break. The calculator
 reuses intermediate results and computes claw splits directly. The source for these changes is the
 previous implementation in this repository. No game rules or multiplier order changed.
