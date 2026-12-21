@@ -12,15 +12,16 @@ import lombok.RequiredArgsConstructor;
 @Singleton
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 public class GameDataLoader {
-    private final Gson gson;
 
-    /** Monsters, equipment, spells, prayers and potions. */
-    public Game loadGameData() throws IOException { return WikiData.get(gson).gameData(gson); }
+private final Gson gson;
 
-    /** Full stats for the selected variant, as a copy the caller may adjust. */
-    public Monster getMonster(Summary summary) throws IOException {
-        Monster monster = Monsters.get(gson).monster(summary.getName());
-        if(monster == null) throw new IOException("No bundled Wiki data for " + summary.getName());
-        return monster;
-    }
+/** Monsters, equipment, spells, prayers and potions. */
+public Game loadGameData() throws IOException { return WikiData.get(gson).gameData(gson); }
+
+/** Full stats for the selected variant, as a copy the caller may adjust. */
+public Monster getMonster(Summary summary) throws IOException {
+    Monster monster = Monsters.get(gson).monster(summary.getName());
+    if(monster == null) throw new IOException("No bundled Wiki data for " + summary.getName());
+    return monster;
+}
 }

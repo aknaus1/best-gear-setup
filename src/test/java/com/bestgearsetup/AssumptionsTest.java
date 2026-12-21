@@ -251,6 +251,18 @@ public class AssumptionsTest
 		}
 	}
 
+	@Test public void reusingASnapshotForCacheKeysAndComparisonsCannotMutateIt()
+	{
+		Options original = Assumptions.capture(new Options() { }, Map.of("ammoCount", 73, "thrall", false));
+		Object[] cacheKey = ConfigSettings.capture(original);
+		cacheKey[ConfigSettings.index("ammoCount")] = null;
+		Options comparison = Assumptions.capture(original, Map.of("thrall", true));
+		assertEquals(73, original.ammoCount());
+		assertEquals(73, comparison.ammoCount());
+		assertFalse(original.thrall());
+		assertTrue(comparison.thrall());
+	}
+
 	@Test(expected = IllegalArgumentException.class) public void unknownOverrideIsRejected()
 	{
 		Assumptions.capture(new Options() { }, Collections.singletonMap("noSuchSetting", true));

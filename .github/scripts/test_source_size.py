@@ -39,12 +39,12 @@ class SourceSizeTest(unittest.TestCase):
             return output.getvalue()
 
     def test_per_file_counts_below_limit(self):
-        output = self.measure(189_999, 189_998)
-        self.assertIn("o200k_base: 189,999", output)
-        self.assertIn("cl100k_base: 189,998", output)
+        output = self.measure(179_999, 179_998)
+        self.assertIn("o200k_base: 179,999", output)
+        self.assertIn("cl100k_base: 179,998", output)
         self.assertIn("::warning::0 tokens available", output)
 
     def test_either_encoding_can_exceed_the_budget(self):
-        for counts in [(190_000, 189_999), (189_999, 190_001)]:
-            with self.subTest(counts=counts), self.assertRaisesRegex(SystemExit, "below 190,000"):
+        for counts in [(180_000, 179_999), (179_999, 180_001)]:
+            with self.subTest(counts=counts), self.assertRaisesRegex(SystemExit, "below 180,000"):
                 self.measure(*counts)

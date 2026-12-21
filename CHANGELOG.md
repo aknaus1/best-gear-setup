@@ -9,7 +9,9 @@ the Plugin Hub.
 
 ## 1.1.7 (in progress)
 
-- Count production Java with indentation and keep both tokenizer estimates below 190,000 in CI.
+- Group alternatives by weapon and reuse the winning search branch.
+- Share settings and spell-rule controls, theme styles, ownership checks and search snapshots.
+- Count production Java with indentation and keep both tokenizer estimates below 180,000 in CI.
 - Compact Java formatting and imports without changing calculated results or settings.
 - Share per-style searches, prayer ranking and potion selection with Fights while keeping each plugin's eligibility rules.
 - Give the shared setup display its own actions and sidebar helpers.

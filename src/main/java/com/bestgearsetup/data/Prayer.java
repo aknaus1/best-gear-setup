@@ -8,9 +8,10 @@ import lombok.Data;
  */
 @Data
 public class Prayer {
-    private String name, prayerbook;
-    private double boost, strengthBoost;
-    private int prayerLevel = 1, defenceLevel = 1;
 
-    @Override public String toString(){ return Game.titleCase(name == null ? "" : name); }
+private String name, prayerbook;
+private double boost, strengthBoost;
+private int prayerLevel=1, defenceLevel=1;
+
+@Override public String toString(){ return Game.titleCase(name == null ? "" : name); }
 }

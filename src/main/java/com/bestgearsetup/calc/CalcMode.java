@@ -7,11 +7,12 @@ import lombok.RequiredArgsConstructor;
  */
 @RequiredArgsConstructor
 public enum CalcMode {
-    DPS("DPS"),
-    ACCURACY("Accuracy"),
-    MAX_HIT("Max hit"), AVERAGE_HIT("Average hit");
 
-    private final String displayName;
+DPS("DPS"),
+ACCURACY("Accuracy"),
+MAX_HIT("Max hit"), AVERAGE_HIT("Average hit");
 
-    @Override public String toString(){ return displayName; }
+private final String displayName;
+
+@Override public String toString(){ return displayName; }
 }

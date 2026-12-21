@@ -50,7 +50,8 @@ plugin whenever RuneLite updates.
 - Please don't add dependencies. The plugin uses the Plugin Hub's `build=standard`, which replaces
   `build.gradle` and only provides the RuneLite client, Lombok and JetBrains annotations. Anything else
   needs a `build=gradle` submission with hash verification and a slower review.
-- Use four spaces for production Java. Put opening braces on the same line, as in
+- In production Java, align outer class members at the left margin and indent their bodies
+  by four spaces. Keep numeric tuples and arithmetic compact. Put opening braces on the same line, as in
   `if(ready){` or `void refresh(){`. Keep short guards and simple getters on one line.
   When several types come from one package, use a wildcard import unless the explicit
   names resolve an ambiguity or enforce a dependency boundary.
@@ -61,12 +62,10 @@ plugin whenever RuneLite updates.
 
 ## Source size
 
-CI requires fewer than **190,000 tokens** to leave room under the Plugin Hub's 200,000-token
+CI requires fewer than **180,000 tokens** to leave room under the Plugin Hub's 200,000-token
 automatic review threshold. The Hub does not publish its exact counting method. We estimate the size with
 `tiktoken` and check both `o200k_base` and `cl100k_base`. Each total counts files under
 `src/main/java` separately, preserving indentation and excluding comments and blank lines.
-The first run downloads the encoding tables. Later runs can reuse the local cache.
-The Python dependency is only for this check.
 
 Run these commands with Python 3.12. The dependency is only for development and CI. The first
 size check downloads the encoding tables and caches them locally.

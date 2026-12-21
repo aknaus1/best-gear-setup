@@ -8,6 +8,13 @@ The Java formatting and import cleanup preserves the existing formulas and evalu
 The compiled calculator classes matched the previous implementation after ignoring debug information
 and constant pool order.
 
+## Search and damage calculation cleanup
+
+For each weapon, the optimizer groups contenders with the branches that produced them. The leading
+weapons still refine alternatives, with the same score threshold and cost tie-break. The calculator
+reuses intermediate results and computes claw splits directly. The source for these changes is the
+previous implementation in this repository. No game rules or multiplier order changed.
+
 ## Target evaluation
 
 Both plugins use the same style-to-class mapping, per-tab optimizer construction, prayer ranking and boost

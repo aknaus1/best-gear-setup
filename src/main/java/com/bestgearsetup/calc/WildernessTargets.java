@@ -8,10 +8,11 @@ import java.util.Locale;
  * PvM Arena copies of the Wilderness bosses are separate records and stay outside the list in name-lists.json.
  */
 public final class WildernessTargets {
-    private static final Names.NameList NAMES = Names.list("wilderness-only monsters");
 
-    private WildernessTargets(){}
+private static final Names.NameList NAMES=Names.list("wilderness-only monsters");
 
-    /** Whether every version of this monster is found only in the Wilderness. */
-    public static boolean only(String name){ return name != null && NAMES.matches(name.toLowerCase(Locale.ROOT)); }
+private WildernessTargets(){}
+
+/** Whether every version of this monster is found only in the Wilderness. */
+public static boolean only(String name){ return name != null && NAMES.matches(name.toLowerCase(Locale.ROOT)); }
 }

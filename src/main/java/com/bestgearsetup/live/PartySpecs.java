@@ -17,26 +17,27 @@ import net.runelite.client.plugins.specialcounter.SpecialCounterUpdate;
 @Slf4j
 @RequiredArgsConstructor
 public final class PartySpecs {
-    private final Client client;
-    private final ClientThread clientThread;
-    private final PartyService party;
-    private final LiveSpecs specs;
-    private boolean broken;
 
-    @Subscribe public void onSpecialCounterUpdate(SpecialCounterUpdate event){
-        if(broken) return;
-        try {
-            var local = party.getLocalMember();
-            // Own specials are tracked directly.
-            if(local == null || local.getMemberId() == event.getMemberId() || event.getWorld() != client.getWorld())
-                return;
-            int npcIndex = event.getNpcIndex();
-            String weapon = event.getWeapon().name();
-            int hit = event.getHit();
-            clientThread.invoke(() -> specs.partySpec(npcIndex, weapon, hit));
-        } catch(LinkageError e){
-            broken = true;
-            log.warn("Special Attack Counter updates changed; party specs are off, own specs are still tracked", e);
-        }
+private final Client client;
+private final ClientThread clientThread;
+private final PartyService party;
+private final LiveSpecs specs;
+private boolean broken;
+
+@Subscribe public void onSpecialCounterUpdate(SpecialCounterUpdate event){
+    if(broken) return;
+    try {
+        var local = party.getLocalMember();
+        // Own specials are tracked directly.
+        if(local == null || local.getMemberId() == event.getMemberId() || event.getWorld() != client.getWorld())
+            return;
+        int npcIndex = event.getNpcIndex();
+        String weapon = event.getWeapon().name();
+        int hit = event.getHit();
+        clientThread.invoke(() -> specs.partySpec(npcIndex, weapon, hit));
+    } catch(LinkageError e){
+        broken = true;
+        log.warn("Special Attack Counter updates changed; party specs are off, own specs are still tracked", e);
     }
+}
 }

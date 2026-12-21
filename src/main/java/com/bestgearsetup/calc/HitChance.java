@@ -15,59 +15,60 @@ import static java.lang.Math.*;
  * needs only sums of consecutive integers or squares.
  */
 public final class HitChance {
-    private HitChance(){}
 
-    /** One attack roll against one defence roll (Wiki: "Damage per second/Melee", hit chance). */
-    public static double single(long maxAttackRoll, long maxDefenceRoll){
-        return hitWithAttackRolls(maxAttackRoll, maxDefenceRoll, 1);
-    }
+private HitChance(){}
 
-    /**
-     * Two independent attack rolls against one defence roll; either may beat it. Used by Osmumten's fang outside
-     * the Tombs of Amascut and the confliction gauntlets' second roll (Wiki: their item pages).
-     */
-    public static double twoAttackRolls(long maxAttackRoll, long maxDefenceRoll){
-        return hitWithAttackRolls(maxAttackRoll, maxDefenceRoll, 2);
-    }
+/** One attack roll against one defence roll (Wiki: "Damage per second/Melee", hit chance). */
+public static double single(long maxAttackRoll, long maxDefenceRoll){
+    return hitWithAttackRolls(maxAttackRoll,maxDefenceRoll,1);
+}
 
-    /**
-     * Long-run hit rate when every attack after a miss gets {@code retry} instead of {@code normal} (confliction
-     * gauntlets). Attacks alternate between a normal state and a retry state: a hit returns to the normal state
-     * and a miss moves to the retry state. In the steady state, entering the retry state (a normal miss) is as
-     * likely as leaving it (a retry hit): {@code pNormal * (1 - normal) = pRetry * retry}.
-     */
-    public static double withRetryAfterMiss(double normal, double retry){
-        double total = (1 - normal) + retry;
-        if(total <= 0) return normal;
-        double pNormal = retry / total, pRetry = (1 - normal) / total;
-        return pNormal * normal + pRetry * retry;
-    }
+/**
+ * Two independent attack rolls against one defence roll; either may beat it. Used by Osmumten's fang outside
+ * the Tombs of Amascut and the confliction gauntlets' second roll (Wiki: their item pages).
+ */
+public static double twoAttackRolls(long maxAttackRoll, long maxDefenceRoll){
+    return hitWithAttackRolls(maxAttackRoll,maxDefenceRoll,2);
+}
 
-    /** Chance that the best of {@code attackRolls} (1 or 2) attack rolls beats one defence roll. */
-    private static double hitWithAttackRolls(long maxAttackRoll, long maxDefenceRoll, int attackRolls){
-        long attackLow = lowest(maxAttackRoll), attackCount = max(0, maxAttackRoll) - attackLow + 1;
-        long defenceLow = lowest(maxDefenceRoll), defenceCount = max(0, maxDefenceRoll) - defenceLow + 1;
-        // For defence roll y, the number of attack rolls at most y is clamp(y - attackLow + 1, 0, attackCount).
-        long from = defenceLow - attackLow + 1, to = from + defenceCount - 1;
-        double missWeight = sumClampedPowers(from, to, attackCount, attackRolls);
-        return 1 - missWeight / (defenceCount * pow(attackCount, attackRolls));
-    }
+/**
+ * Long-run hit rate when every attack after a miss gets {@code retry} instead of {@code normal} (confliction
+ * gauntlets). Attacks alternate between a normal state and a retry state: a hit returns to the normal state
+ * and a miss moves to the retry state. In the steady state, entering the retry state (a normal miss) is as
+ * likely as leaving it (a retry hit): {@code pNormal * (1 - normal) = pRetry * retry}.
+ */
+public static double withRetryAfterMiss(double normal, double retry){
+    double total = (1-normal) + retry;
+    if(total <= 0) return normal;
+    double pNormal=retry/total, pRetry=(1-normal)/total;
+    return pNormal*normal + pRetry*retry;
+}
 
-    private static long lowest(long maxRoll){ return maxRoll >= 0 ? 0 : min(0, maxRoll + 2); }
+/** Chance that the best of {@code attackRolls} (1 or 2) attack rolls beats one defence roll. */
+private static double hitWithAttackRolls(long maxAttackRoll, long maxDefenceRoll, int attackRolls){
+    long attackLow=lowest(maxAttackRoll), attackCount=max(0,maxAttackRoll)-attackLow + 1;
+    long defenceLow=lowest(maxDefenceRoll), defenceCount=max(0,maxDefenceRoll)-defenceLow + 1;
+    // For defence roll y, the number of attack rolls at most y is clamp(y - attackLow + 1, 0, attackCount).
+    long from=defenceLow-attackLow + 1, to=from+defenceCount - 1;
+    double missWeight = sumClampedPowers(from, to, attackCount, attackRolls);
+    return 1 - missWeight/(defenceCount*pow(attackCount, attackRolls));
+}
 
-    /** The sum of {@code clamp(s, 0, cap)^power} for {@code s} from {@code from} to {@code to}; power is 1 or 2. */
-    private static double sumClampedPowers(long from, long to, long cap, int power){
-        double total = 0;
-        long rising = max(from, 1), top = min(to, cap);
-        if(rising <= top) total += powerSum(top, power) - powerSum(rising - 1, power);
-        long saturated = to - max(from, cap + 1) + 1;
-        if(saturated > 0) total += saturated * pow(cap, power);
-        return total;
-    }
+private static long lowest(long maxRoll){ return maxRoll >= 0 ? 0 : min(0, maxRoll+2); }
 
-    /** 1 + 2 + ... + n, or 1 + 4 + ... + n^2. */
-    private static double powerSum(long n, int power){
-        double x = n;
-        return power == 1 ? x * (x + 1) / 2 : x * (x + 1) * (2 * x + 1) / 6;
-    }
+/** The sum of {@code clamp(s, 0, cap)^power} for {@code s} from {@code from} to {@code to}; power is 1 or 2. */
+private static double sumClampedPowers(long from, long to, long cap, int power){
+    double total = 0;
+    long rising=max(from,1), top=min(to, cap);
+    if(rising <= top) total += powerSum(top, power) - powerSum(rising-1, power);
+    long saturated = to-max(from, cap+1) + 1;
+    if(saturated > 0) total += saturated*pow(cap, power);
+    return total;
+}
+
+/** 1 + 2 + ... + n, or 1 + 4 + ... + n^2. */
+private static double powerSum(long n, int power){
+    double x = n;
+    return power == 1 ? x*(x+1)/2 : x*(x+1)*(2*x+1)/6;
+}
 }
