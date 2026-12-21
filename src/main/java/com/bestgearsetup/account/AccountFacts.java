@@ -9,22 +9,22 @@ import lombok.AllArgsConstructor;
 import net.runelite.api.*;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.*;
+import net.runelite.api.gameval.DBTableID.*;
 import net.runelite.client.config.ConfigManager;
 
 /** Account facts are read on the client thread and remembered only in the RuneScape profile. */
 public final class AccountFacts {
-    private static final Map<String, List<String>> TARGETS = loadTargets();
+    private static final Map<String, List<Pattern>> TARGETS = new HashMap<>();
     private AccountFacts(){}
 
-    /** Parsed without Gson: this runs at class load, before the client's Gson can be passed in. */
-    private static Map<String, List<String>> loadTargets(){
-        Map<String, List<String>> targets = new HashMap<>();
+    static {
+        // Compile each literal alias once, with the same word and variant boundaries as the task list.
         Names.load("/com/bestgearsetup/slayer-targets.json").entrySet().forEach(entry -> {
-            List<String> aliases = new ArrayList<>();
-            entry.getValue().getAsJsonArray().forEach(alias -> aliases.add(alias.getAsString()));
-            targets.put(entry.getKey(), aliases);
+            var aliases = new ArrayList<Pattern>();
+            for(var alias : entry.getValue().getAsJsonArray())
+                aliases.add(Pattern.compile("(?:^|\\s)" + Pattern.quote(normalize(alias.getAsString())) + "(?:$|\\s|\\(|-)"));
+            TARGETS.put(entry.getKey(), aliases);
         });
-        return targets;
     }
 
     public static Boolean diary(Client client, ConfigManager manager){
@@ -67,17 +67,17 @@ public final class AccountFacts {
         if(remaining != 0){
             try {
                 int task = client.getVarpValue(VarPlayerID.SLAYER_TARGET);
-                Integer row = task == 98 ? row(client, DBTableID.SlayerTaskSublist.ID,
-                    DBTableID.SlayerTaskSublist.COL_TASK_SUBTABLE_ID,
+                Integer row = task == 98 ? row(client, SlayerTaskSublist.ID,
+                    SlayerTaskSublist.COL_TASK_SUBTABLE_ID,
                     client.getVarbitValue(VarbitID.SLAYER_TARGET_BOSSID)) : row(client,
-                        DBTableID.SlayerTask.ID, DBTableID.SlayerTask.COL_ID, task);
+                        SlayerTask.ID, SlayerTask.COL_ID, task);
                 if(row == null) return null;
-                if(task == 98){ row = (Integer) client.getDBTableField(row, DBTableID.SlayerTaskSublist.COL_TASK, 0)[0]; }
-                String name = (String) client.getDBTableField(row, DBTableID.SlayerTask.COL_NAME_UPPERCASE, 0)[0];
+                if(task == 98){ row = (Integer) client.getDBTableField(row, SlayerTaskSublist.COL_TASK, 0)[0]; }
+                String name = (String) client.getDBTableField(row, SlayerTask.COL_NAME_UPPERCASE, 0)[0];
                 int area = client.getVarpValue(VarPlayerID.SLAYER_AREA);
-                Integer areaRow = area > 0 ? row(client, DBTableID.SlayerArea.ID, DBTableID.SlayerArea.COL_AREA_ID, area) : null;
+                Integer areaRow = area > 0 ? row(client, SlayerArea.ID, SlayerArea.COL_AREA_ID, area) : null;
                 record = new TaskRecord(name, remaining, area > 0, areaRow == null ? null
-                    : (String) client.getDBTableField(areaRow, DBTableID.SlayerArea.COL_AREA_NAME_IN_HELPER, 0)[0]);
+                    : (String) client.getDBTableField(areaRow, SlayerArea.COL_AREA_NAME_IN_HELPER, 0)[0]);
             } catch(RuntimeException e){ return null; }
         }
         remember(manager, key, gson.toJson(record));
@@ -90,25 +90,23 @@ public final class AccountFacts {
     }
 
     public static Boolean matches(TaskRecord record, String target, WorldPoint location){
+        var matched = matchesAssignment(record, target);
+        return Boolean.TRUE.equals(matched) && record.locationRestricted
+            ? atAssignedLocation(record.location, location) : matched;
+    }
+
+    /** Without a live target, plan the assigned fight at the assigned location. */
+    public static Boolean matchesAssignment(TaskRecord record, String target){
         if(record == null || record.name == null || record.remaining < 0) return null;
         if(record.remaining == 0) return false;
         String name = normalize(record.name);
         var aliases = TARGETS.get(name);
-        if(aliases == null && name.endsWith("s")){ aliases = TARGETS.get(name.substring(0, name.length() - 1)); }
+        if(aliases == null && name.endsWith("s")) aliases = TARGETS.get(name.substring(0, name.length() - 1));
         if(aliases == null) return null;
         String npc = normalize(target);
-        boolean matches = aliases.stream().anyMatch(alias -> Pattern.compile("(?:^|\\s)" + Pattern.quote(normalize(alias))
-            + "(?:$|\\s|\\(|-)").matcher(npc).find());
-        if(!matches || !record.locationRestricted) return matches;
-        return atAssignedLocation(record.location, location);
-    }
-
-    /**
-     * A search without a live target plans the assigned fight, so a location-restricted assignment counts as
-     * being at its location; only the assigned name has to match.
-     */
-    public static Boolean matchesAssignment(TaskRecord record, String target){
-        return record == null ? null : matches(new TaskRecord(record.name, record.remaining, false, null), target, null);
+        for(var alias : aliases)
+            if(alias.matcher(npc).find()) return true;
+        return false;
     }
 
     /** Unknown areas remain unknown rather than granting a location-restricted task bonus. */

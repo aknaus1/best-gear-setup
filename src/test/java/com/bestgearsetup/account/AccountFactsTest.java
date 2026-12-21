@@ -20,6 +20,21 @@ public class AccountFactsTest
 		assertEquals(true, AccountFacts.diary(client, manager));
 	}
 
+	@Test public void plannedAndLiveTargetsUseTheSameAliasBoundaries()
+	{
+		var task = new AccountFacts.TaskRecord("Blue dragons", 4, true, "Unmapped dungeon");
+		for (String name : new String[]{"Vorkath", "Vorkath (Quest)", "The Vorkath-test"})
+		{
+			assertEquals(true, AccountFacts.matchesAssignment(task, name));
+			assertNull(AccountFacts.matches(task, name, null));
+		}
+		for (String name : new String[]{"NotVorkath", "Vorkaths"})
+		{
+			assertEquals(false, AccountFacts.matchesAssignment(task, name));
+			assertEquals(false, AccountFacts.matches(task, name, null));
+		}
+	}
+
 	@Test public void taskMatchesAliasesAndVariantsInsteadOfAllTargets()
 	{
 		assertEquals(true, match("Blue dragons", "Vorkath"));

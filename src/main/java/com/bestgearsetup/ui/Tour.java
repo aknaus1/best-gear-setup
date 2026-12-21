@@ -1,5 +1,6 @@
 package com.bestgearsetup.ui;
 
+import com.bestgearsetup.*;
 import com.bestgearsetup.data.Names;
 import com.google.gson.*;
 import java.awt.*;
@@ -7,12 +8,11 @@ import java.awt.event.MouseAdapter;
 import java.awt.geom.*;
 import java.util.Arrays;
 import java.util.Objects;
-import java.util.function.*;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import net.runelite.client.ui.*;
 import net.runelite.client.util.LinkBrowser;
 import static java.awt.BorderLayout.*;
+import static com.bestgearsetup.ui.PanelParts.*;
 
 /**
  * The Getting started tour, on the glass pane over the sidebar's views. It dims the panel around the step's controls,
@@ -30,18 +30,15 @@ public final class Tour extends JPanel {
     private static final int GAP = 9;
     private static final Color DIM = new Color(0, 0, 0, 120);
 
-    private final Container views;
-    private final Consumer<String> open;
-    private final Runnable seen;
-    private final BooleanSupplier searching;
-    private final Predicate<String> pluginOn;
+    private final Sidebar sidebar;
+    private final BestGearSetupPlugin plugin;
     private final JPanel callout = new JPanel(new BorderLayout(0, 4)){
         @Override protected void paintComponent(Graphics g){
             Controls.paintFrame(g, getWidth(), getHeight(), Theme.color("boxFill"), Theme.color("accent"));
         }
     };
-    private final JLabel title = new JLabel(), text = PanelParts.small("", Color.WHITE);
-    private final JLabel count = PanelParts.small("", ColorScheme.LIGHT_GRAY_COLOR);
+    private final JLabel title = Sidebar.heading(""), text = small("", Color.WHITE);
+    private final JLabel count = Controls.caption("");
     final JButton back = new JButton("Back"), next = new JButton();
     /** Opens the recommended plugin's Plugin Hub page, on steps that have one. */
     final JButton link = new JButton();
@@ -56,53 +53,44 @@ public final class Tour extends JPanel {
     /** While the tour opens a view itself, which mustn't count as the player doing a step. */
     private boolean moving;
 
-    /**
-     * Over {@code views}, whose cards {@code open} shows by key; {@code seen} runs when the tour is closed, result
-     * steps wait while {@code searching}, and a plugin's step is passed over while {@code pluginOn}.
-     */
-    Tour(Container views, Consumer<String> open, Runnable seen, BooleanSupplier searching, Predicate<String> pluginOn){
+    Tour(Sidebar sidebar, BestGearSetupPlugin plugin){
         super(null);
-        this.views = views;
-        this.open = open;
-        this.seen = seen;
-        this.searching = searching;
-        this.pluginOn = pluginOn;
+        this.sidebar = sidebar;
+        this.plugin = plugin;
         setOpaque(false);
         setVisible(false);
         callout.setOpaque(false);
         callout.setBorder(new EmptyBorder(5, 8, 6, 8));
         // Clicks on the callout stop here instead of reaching the control under it.
         callout.addMouseListener(new MouseAdapter(){});
-        title.setFont(FontManager.getRunescapeBoldFont());
-        title.setForeground(Color.WHITE);
-        JButton close = new JButton(new Controls.Chevron(Controls.Chevron.CLOSE, null));
+        var close = new JButton(new Controls.Chevron(Controls.Chevron.CLOSE, null));
         close.setName("guideClose");
         Controls.ghost(close);
         close.setMargin(new Insets(4, 5, 4, 5));
-        PanelParts.hand(close);
+        hand(close);
         close.setToolTipText("End the tour");
         close.getAccessibleContext().setAccessibleName("End the tour");
         close.addActionListener(e -> setShown(false));
-        JPanel head = PanelParts.clearPanel(new BorderLayout());
-        head.add(title, CENTER);
+        JPanel head = clearPanel(new BorderLayout());
+        head.add(title);
         head.add(close, EAST);
         callout.add(head, NORTH);
         link.setName("guideLink");
         Controls.ghost(link);
         link.setHorizontalAlignment(SwingConstants.LEFT);
         link.addActionListener(e -> LinkBrowser.browse(field(page, "link")));
-        JPanel body = PanelParts.clearPanel(new BorderLayout(0, 2));
-        body.add(text, CENTER);
+        JPanel body = clearPanel(new BorderLayout(0, 2));
+        body.add(text);
         body.add(link, SOUTH);
-        callout.add(body, CENTER);
+        callout.add(body);
         back.addActionListener(e -> move(-1));
         next.addActionListener(e -> move(1));
         Controls.secondary(back);
         Controls.primary(next);
-        JPanel nav = PanelParts.clearPanel(new BorderLayout(4, 0));
+        JPanel nav = clearPanel(new BorderLayout(4, 0));
         nav.add(back, WEST);
         count.setHorizontalAlignment(SwingConstants.CENTER);
-        nav.add(count, CENTER);
+        nav.add(count);
         nav.add(next, EAST);
         for(JButton button : new JButton[]{back, next, close, link}){ button.setFocusable(false); }
         callout.add(nav, SOUTH);
@@ -112,7 +100,7 @@ public final class Tour extends JPanel {
 
     /** Start the tour at its first step, or end it; ending it marks it seen. */
     void setShown(boolean on){
-        if(!on && isVisible()){ seen.run(); }
+        if(!on && isVisible()) plugin.setConfig(Options.GUIDE_KEY, true);
         setVisible(on);
         if(on) timer.start();
         else timer.stop();
@@ -136,7 +124,7 @@ public final class Tour extends JPanel {
     /** Shows the step's words with the panel's buttons named as the theme labels them. */
     void relabel(){
         title.setText(field(page, "title"));
-        text.setText(PanelParts.html(Sidebar.labelled(field(page, "text")), Sidebar.HTML_WIDTH - 14));
+        text.setText(html(Sidebar.labelled(field(page, "text")), Sidebar.HTML_WIDTH - 14));
         String linkText = field(page, "linkText");
         link.setText(linkText);
         link.setVisible(linkText != null);
@@ -149,7 +137,7 @@ public final class Tour extends JPanel {
      */
     private void go(int to, int step){
         while(to > 0 && to < STEPS.size() - 1
-            && (!available(field(to, "target")) || field(to, "unless") != null && pluginOn.test(field(to, "unless"))))
+            && (!available(field(to, "target")) || field(to, "unless") != null && plugin.pluginOn(field(to, "unless"))))
             to += step;
         page = to;
         count.setText((page + 1) + " / " + STEPS.size());
@@ -157,11 +145,11 @@ public final class Tour extends JPanel {
         back.setText(page > 0 ? "Back" : "Skip tour");
         next.setText(page + 1 < STEPS.size() ? "Next" : "Done");
         target = isVisible() ? field(page, "target") : null;
-        Component first = target == null ? null : Sidebar.named(views, target.split(" ")[0]);
+        Component first = target == null ? null : Sidebar.named(sidebar.cards, target.split(" ")[0]);
         if(first instanceof JComponent){
             // The control may be in another view or a closed section: open them so the step can always be done.
             Component card = first;
-            while(card.getParent() != views){ card = card.getParent(); }
+            while(card.getParent() != sidebar.cards){ card = card.getParent(); }
             if(!card.isVisible()){ openView(card.getName().replace("Editor", "").replace("Scroll", "")); }
             if(first instanceof SidebarSection){ ((SidebarSection) first).setExpanded(true); }
             var shown = (JComponent) first;
@@ -178,17 +166,17 @@ public final class Tour extends JPanel {
 
     private void openView(String key){
         moving = true;
-        open.accept(key);
+        sidebar.openEditor(key);
         moving = false;
     }
 
     /** Whether this target has the step's controls (a version list, results, the style tabs) or a search will bring them. */
     private boolean available(String names){
         if(names == null || names.equals("bankButton")) return true;
-        Component c = Sidebar.named(views, names.split(" ")[0]);
-        for(Component up = c; up != null && up.getParent() != views; up = up.getParent())
+        Component c = Sidebar.named(sidebar.cards, names.split(" ")[0]);
+        for(Component up = c; up != null && up.getParent() != sidebar.cards; up = up.getParent())
             if(!up.isVisible()) return false;
-        return c != null && c.getPreferredSize().height > 0 || searching.getAsBoolean();
+        return c != null && c.getPreferredSize().height > 0 || sidebar.progressRow.isVisible();
     }
 
     private static String field(int page, String name){
@@ -200,7 +188,7 @@ public final class Tour extends JPanel {
     private Rectangle spot(){
         if(Arrays.stream(parts).anyMatch(c -> c == null || !c.isShowing()))
             parts = target == null ? new Component[0]
-                : Arrays.stream(target.split(" ")).map(name -> Sidebar.named(views, name)).toArray(Component[]::new);
+                : Arrays.stream(target.split(" ")).map(name -> Sidebar.named(sidebar.cards, name)).toArray(Component[]::new);
         Rectangle all = null;
         for(Component c : parts){
             if(c instanceof JComponent && c.isShowing()){
@@ -249,8 +237,7 @@ public final class Tour extends JPanel {
     }
 
     @Override protected void paintComponent(Graphics graphics){
-        var g = (Graphics2D) graphics.create();
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        var g = Controls.smooth(graphics);
         Area dim = new Area(new Rectangle(getSize()));
         if(spot != null)
             dim.subtract(new Area(new RoundRectangle2D.Float(spot.x, spot.y, spot.width, spot.height, 8, 8)));
@@ -272,8 +259,7 @@ public final class Tour extends JPanel {
 
     /** Flashes a control: a bright edge in the theme's accent, a glow that beats and a ring that ripples outward. */
     public static void flash(Graphics2D graphics, Rectangle r){
-        var g = (Graphics2D) graphics.create();
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        var g = Controls.smooth(graphics);
         Color accent = Theme.color("accent");
         long now = System.currentTimeMillis();
         int beat = (int) (50 + 50 * Math.sin(now / 160.0)), ripple = (int) (now % 1200 / 100);

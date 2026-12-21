@@ -7,6 +7,10 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Keep each weapon?s alternatives with its winning setup and reuse the selected search branch.
+- Share settings and spell-rule controls, theme styles, ownership checks and search snapshots.
+- Use a more compact Java layout and keep both production source estimates under 180,000 tokens.
+
 ## 1.1.7 (in progress)
 
 - Count production Java with indentation and keep both tokenizer estimates below 190,000 in CI.

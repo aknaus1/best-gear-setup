@@ -5,6 +5,7 @@ import java.util.*;
 import java.util.function.*;
 import lombok.*;
 import static com.bestgearsetup.calc.Weapons.*;
+import static com.bestgearsetup.data.ItemCosts.*;
 import static java.lang.Math.*;
 
 /**
@@ -93,7 +94,7 @@ public class Access {
         // used up per attack (ammo-slot ammunition, blowpipe darts, thrown weapons) are ammunition here: armour and
         // reusable weapons with ranged bonuses are still bought once and need a price.
         long price = price(item);
-        return ItemCosts.isKnown(price) ? price <= settings.getBudget() : settings.getAmmoCount() <= 0 && consumedPerAttack(item);
+        return isKnown(price) ? price <= settings.getBudget() : settings.getAmmoCount() <= 0 && consumedPerAttack(item);
     }
 
     /** The item the slot is locked to, or null. */
@@ -115,9 +116,9 @@ public class Access {
         if(OwnershipRules.requiresOwnership(item.getId()) || item.isEarnedCosmetic()){
             // Earned gear is bought only as a reviewed upgrade of an earned item the player owns (an Avernic defender's
             // hilt for a dragon defender), whose price counts just the parts to buy. Shops don't sell those parts.
-            return upgradable(item) && ItemCosts.isKnown(price(item));
+            return upgradable(item) && isKnown(price(item));
         }
-        return shops != null ? shops.stocks(item) : item.isTradeable() || ItemCosts.hasTradableComponents(item.getId());
+        return shops != null ? shops.stocks(item) : item.isTradeable() || hasTradableComponents(item.getId());
     }
 
     /** Earned gear whose reviewed upgrade the player could buy onto an owned base, priced or not. */
@@ -144,7 +145,7 @@ public class Access {
         // Only a missing price stops an upgrade of an owned earned base.
         String unpriced = "it has no current Grand Exchange price";
         if(settings.getMode() == SearchMode.UNLIMITED)
-            return upgradable(item) && !ItemCosts.isKnown(price(item)) ? unpriced
+            return upgradable(item) && !isKnown(price(item)) ? unpriced
                 : "you don't own it and it can't be bought (Tradeable only)";
         if(DiaryRewards.isReward(item.getId()))
             return settings.getMode() == SearchMode.INVENTORY_ONLY ? "this diary tier isn't in your inventory or equipment"
@@ -160,7 +161,7 @@ public class Access {
             return upgradable(item) ? unpriced : settings.getShopStock() != null ? "it must be earned and you don't own it"
                 : "it's untradeable and you don't own it";
         long price = price(item);
-        return !ItemCosts.isKnown(price) ? unpriced
+        return !isKnown(price) ? unpriced
             : "it costs " + Budget.format(price) + ", over your " + Budget.format(settings.getBudget()) + " budget";
     }
 
@@ -177,11 +178,11 @@ public class Access {
     /** Acquisition price, or {@link ItemCosts#UNKNOWN} if a tradable component has no current quote. */
     private long price(Gear item){
         long price = priceFn.applyAsLong(item);
-        return ItemCosts.isKnown(price) ? price : ItemCosts.UNKNOWN;
+        return isKnown(price) ? price : UNKNOWN;
     }
 
     boolean unpriced(Gear item){
-        if(item == null || ItemCosts.isKnown(price(item))) return false;
+        if(item == null || isKnown(price(item))) return false;
         if(consumedPerAttack(item)){
             // Only the units still to buy need a price; none are needed when the quantity isn't counted.
             return ammoShortfall(item) > 0;
@@ -191,7 +192,9 @@ public class Access {
 
     /** Items in the setup that must be bought but have no current price, so its cost is incomplete. */
     public int unpricedItems(Outfit l){
-        return (int) Arrays.stream(SLOTS).filter(s -> unpriced(l.get(s))).count() + (unpriced(l.getLoadedAmmo()) ? 1 : 0);
+        int count = 0;
+        for(Slot s : SLOTS) if(unpriced(l.get(s))) count++;
+        return unpriced(l.getLoadedAmmo()) ? count + 1 : count;
     }
 
     /**
@@ -219,12 +222,16 @@ public class Access {
 
     /** Units held of the item and its catalogued variants. */
     private long heldQuantity(Gear item){
-        long held = max(0, ownedQuantity.applyAsLong(item.getId()));
-        for(int variant : ownershipVariants(item)){
-            if(variant != item.getId()){
-                long more = max(0, ownedQuantity.applyAsLong(variant));
-                held = held > Long.MAX_VALUE - more ? Long.MAX_VALUE : held + more;
-            }
+        return heldQuantity(item.getId(), ownershipVariants(item), ownedQuantity);
+    }
+
+    /** Count each reviewed variant as the base item, preserving the unlimited marker on overflow. */
+    public static long heldQuantity(int id, List<Integer> variants, IntToLongFunction quantities){
+        long held = max(0, quantities.applyAsLong(id));
+        for(int variant : variants){
+            if(variant == id) continue;
+            long more = max(0, quantities.applyAsLong(variant));
+            held = held > Long.MAX_VALUE - more ? Long.MAX_VALUE : held + more;
         }
         return held;
     }
@@ -241,7 +248,9 @@ public class Access {
 
     /** Count equipped items by acquisition value plus PvP repair fee, independently of ownership and budget. */
     public int expensiveItemCount(Outfit loadout){
-        return (int) Arrays.stream(SLOTS).filter(slot -> expensive(loadout.get(slot))).count();
+        int count = 0;
+        for(Slot slot : SLOTS) if(expensive(loadout.get(slot))) count++;
+        return count;
     }
 
     boolean expensive(Gear item){ return item != null && riskValue(item) >= max(0, settings.getExpensiveItemThreshold()); }
@@ -254,7 +263,7 @@ public class Access {
 
     /** The item's {@code value} plus repair fee: a broken untradeable costs it to use again, on top of anything it drops. */
     private static long riskValue(Gear item, long value){
-        return ItemCosts.isKnown(value) ? value + ItemCosts.pvpRepairCost(item) : Long.MAX_VALUE;
+        return isKnown(value) ? value + pvpRepairCost(item) : Long.MAX_VALUE;
     }
 
     /** How an item weighs against the Wilderness limits: its risk value under a total cap, else whether it's expensive. */

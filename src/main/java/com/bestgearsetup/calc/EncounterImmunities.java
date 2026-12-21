@@ -34,57 +34,59 @@ final class EncounterImmunities {
             && (!monster.hasAttribute("magic only") || cls == MAGIC);
     }
 
-    static boolean attackAllowed(Monster monster, Outfit loadout){
-        Combat cls = Weapons.classOf(loadout.getStyle());
+    static boolean attackAllowed(Monster monster, Outfit kit){
+        var style = kit.getStyle();
+        var item = kit.getWeapon();
+        Combat cls = Weapons.classOf(style);
         if(!classAllowed(monster, cls)
-            || loadout.getStyle().isMelee() && !AttackReach.meleeAllowed(monster, loadout.getWeapon()))
+            || style.isMelee() && !AttackReach.meleeAllowed(monster, item))
             return false;
-        String weapon = lower(loadout.getWeapon()), ammo = lower(loadout.get(Slot.AMMO));
+        String weapon = lower(item), ammo = lower(kit.get(Slot.AMMO));
         boolean gauntlet = Rules.gauntlet(monster);
         for(Slot slot : SLOTS){
-            if(loadout.get(slot) != null && !Rules.equipmentAllowed(monster, gauntlet, loadout.get(slot)))
+            if(kit.get(slot) != null && !Rules.equipmentAllowed(monster, gauntlet, kit.get(slot)))
                 return false;
         }
         if(cls == RANGED && (weapon.equals("holy water") && !monster.hasAttribute("demon")
             || weapon.contains("(u)") || weapon.contains("uncharged"))) return false;
-        if(Effects.ratWeapon(loadout.getWeapon()) && !monster.hasAttribute("rat")) return false;
-        if(Rules.phase(monster, Phase.MOKHAIOTL_SHIELDED) && !demonbane(loadout)){
+        if(Effects.ratWeapon(item) && !monster.hasAttribute("rat")) return false;
+        if(Rules.phase(monster, Phase.MOKHAIOTL_SHIELDED) && !demonbane(kit)){
             // The shield blocks everything except demonbane attacks.
             return false;
         }
         if(named(monster, "fire warrior of lesarkus")
             && (cls != RANGED || !ammo.equals("ice arrows"))) return false;
         if(named(monster, "fareed") && (cls == MAGIC
-            && !SpellRules.element(loadout.getSpell()).equals("water") || cls == RANGED && !ammo.contains("arrow")))
+            && !SpellRules.element(kit.getSpell()).equals("water") || cls == RANGED && !ammo.contains("arrow")))
             return false;
-        if(guardian(monster) && !loadout.getWeapon().getSubcategory().equals("pickaxe")) return false;
+        if(guardian(monster) && !item.getSubcategory().equals("pickaxe")) return false;
         if(leafy(monster)){
             boolean leaf = cls == MELEE && weapon.startsWith("leaf-bladed ")
-                || cls == MAGIC && spell(loadout).equals("magic dart")
-                || cls == RANGED && Weapons.firesAmmoSlot(loadout.getWeapon())
+                || cls == MAGIC && spell(kit).equals("magic dart")
+                || cls == RANGED && Weapons.firesAmmoSlot(item)
                 && BROAD_AMMUNITION.matches(ammo);
             if(!leaf) return false;
         }
-        if(monster.hasAttribute("vampyre (t3)") && !vampyrebane(loadout, true)) return false;
-        if(monster.hasAttribute("vampyre (t2)") && !vampyrebane(loadout, false)
-            && !lower(loadout.get(Slot.RING)).equals("efaritay's aid") && !silver(loadout)) return false;
+        if(monster.hasAttribute("vampyre (t3)") && !vampyrebane(kit, true)) return false;
+        if(monster.hasAttribute("vampyre (t2)") && !vampyrebane(kit, false)
+            && !lower(kit.get(Slot.RING)).equals("efaritay's aid") && !silver(kit)) return false;
         return true;
     }
 
-    static boolean vampyrebane(Outfit loadout, boolean tierThree){
-        String weapon = lower(loadout.getWeapon());
-        if(loadout.getStyle().getType() == Style.Type.RANGED && weapon.startsWith("blisterwood stake"))
+    static boolean vampyrebane(Outfit kit, boolean tierThree){
+        String weapon = lower(kit.getWeapon());
+        if(kit.getStyle().getType() == Style.Type.RANGED && weapon.startsWith("blisterwood stake"))
             return true;
-        return (!tierThree || loadout.getStyle().isMelee()) && (VAMPYREBANE_MELEE.matches(weapon)
+        return (!tierThree || kit.getStyle().isMelee()) && (VAMPYREBANE_MELEE.matches(weapon)
             || !tierThree && weapon.startsWith("rod of ivandis"));
     }
 
-    static boolean silver(Outfit loadout){
-        if(loadout.getStyle().getType() == Style.Type.RANGED)
-            return lower(loadout.getWeapon()).startsWith("blisterwood stake")
-                || Weapons.firesAmmoSlot(loadout.getWeapon())
-                && lower(loadout.get(Slot.AMMO)).startsWith("silver bolts");
-        String weapon = lower(loadout.getWeapon());
-        return loadout.getStyle().isMelee() && SILVER_MELEE.matches(weapon);
+    static boolean silver(Outfit kit){
+        Gear item = kit.getWeapon();
+        String weapon = lower(item);
+        if(kit.getStyle().getType() == Style.Type.RANGED)
+            return weapon.startsWith("blisterwood stake")
+                || Weapons.firesAmmoSlot(item) && lower(kit.get(Slot.AMMO)).startsWith("silver bolts");
+        return kit.getStyle().isMelee() && SILVER_MELEE.matches(weapon);
     }
 }

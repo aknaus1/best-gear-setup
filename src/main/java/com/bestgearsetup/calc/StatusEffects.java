@@ -65,19 +65,19 @@ public final class StatusEffects {
         Combat cls = Weapons.classOf(l.getStyle());
         boolean serpentine = serpentineHelm(l);
         var option = ctx.getModifiers().getWeaponPoison();
-        double poisonMiss = 1;
+        double miss = 1;
         int severity = 0;
         double venom = 0;
         boolean poisoned = option != WeaponPoison.NONE && poisonable(l);
         switch(cls){
             case MELEE:
                 if(poisoned){
-                    poisonMiss *= 1 - accuracy / 4;
+                    miss *= 1 - accuracy / 4;
                     severity = max(severity, option.getSeverity());
                 }
                 int own = w.startsWith("abyssal tentacle") ? 20 : w.equals("swamp lizard") ? 30 : 0;
                 if(own > 0){
-                    poisonMiss *= 1 - accuracy / 4;
+                    miss *= 1 - accuracy / 4;
                     severity = max(severity, own);
                 }
                 if(w.startsWith("toxic staff of the dead"))
@@ -87,7 +87,7 @@ public final class StatusEffects {
                 break;
             case RANGED:
                 if(poisoned){
-                    poisonMiss *= 1 - accuracy / 8;
+                    miss *= 1 - accuracy / 8;
                     severity = max(severity, option.getSeverity() - 14);
                 }
                 String ammo = lower(l.get(Slot.AMMO));
@@ -95,7 +95,7 @@ public final class StatusEffects {
                     && (ammo.equals("emerald bolts (e)") || ammo.equals("emerald dragon bolts (e)"))){
                     // Magical Poison: 55% of successful hits, not reduced like other ranged poison.
                     double chance = min(1, 0.55 * (ctx.getModifiers().isKandarinDiary() ? 1.1 : 1));
-                    poisonMiss *= 1 - accuracy * chance;
+                    miss *= 1 - accuracy * chance;
                     severity = max(severity, w.startsWith("zaryte crossbow") ? 27 : 25);
                 }
                 if(w.startsWith("toxic blowpipe")) venom = serpentine ? 1 : 0.25;
@@ -105,7 +105,7 @@ public final class StatusEffects {
                 if(spell.startsWith("smoke ")){
                     int base = spell.endsWith("rush") || spell.endsWith("burst") ? 10 : 20;
                     // Every ancient sceptre raises Ancient Magicks effects by 10%.
-                    poisonMiss *= 1 - accuracy / 8;
+                    miss *= 1 - accuracy / 8;
                     severity = max(severity, w.contains("ancient sceptre") ? base * 11 / 10 : base);
                 }
                 if(w.startsWith("trident of the swamp") || w.startsWith("toxic staff of the dead") && l.getSpell() != null)
@@ -118,7 +118,7 @@ public final class StatusEffects {
             venom = poisoned ? 0.5 : cls == Combat.MELEE ? 1 / 6.0 : 0;
         }
         double venomChance = accuracy * venom;
-        double poisonChance = severity > 0 ? 1 - poisonMiss : 0;
+        double poisonChance = severity > 0 ? 1 - miss : 0;
 
         var immunity = Immunities.of(m);
         if(venomChance > 0){
@@ -176,7 +176,7 @@ public final class StatusEffects {
         double speed = max(1, r.getExpectedSpeedTicks()), direct = r.getPrimaryDps() * SECONDS_PER_TICK;
         Fight fight = new Fight(s, speed);
         boolean infinite = gemstoneCrab(m);
-        int hp = ctx.getModifiers().targetHp(m);
+        int hp = ctx.getTargetHitpoints();
         double extra;
         String when;
         if(infinite || hp <= 0){
@@ -189,7 +189,7 @@ public final class StatusEffects {
         }
         if(extra <= 1e-9) return r;
         double extraDps = extra / SECONDS_PER_TICK;
-        String note = String.format(Locale.ROOT, "%s +%.2f DPS %s", String.join(" + ", s.getNotes()), extraDps, when);
+        String note = String.format(Locale.ROOT, "%s +%.2f DPS %s", String.join(" + ", s.notes), extraDps, when);
         return r.withExtraDps(extraDps).withDetail(join(r.getMaxHitDetail(), note));
     }
 
@@ -204,7 +204,7 @@ public final class StatusEffects {
             this.s = s;
             this.speed = speed;
             // Chance that at least one attack between two poison hits lands a fresh application.
-            this.refresh = 1 - pow(1 - s.getPoisonChance(), POISON_INTERVAL / speed);
+            this.refresh = 1 - pow(1 - s.poisonChance, POISON_INTERVAL / speed);
             burnCap = burnCap();
             poisonCumulative.add(0.0);
         }
@@ -233,19 +233,19 @@ public final class StatusEffects {
 
         /** Expected damage-over-time damage dealt by tick t (attacks at 0, speed, 2 speed, ...). */
         double damage(double t){
-            double total = 0, venomWeight = s.getVenomChance();
-            double poisonWeight = s.getPoisonSeverity() > 0 ? s.getPoisonChance() : 0;
-            double burn = s.getBurnChance() * s.getBurnFactor() * burnCap;
-            for(int i = 0; venomWeight > 1e-9 || poisonWeight > 1e-9 || burn > 0; i++){
+            double total = 0, venom = s.venomChance;
+            double poison = s.poisonSeverity > 0 ? s.poisonChance : 0;
+            double burn = s.burnChance * s.burnFactor * burnCap;
+            for(int i = 0; venom > 1e-9 || poison > 1e-9 || burn > 0; i++){
                 double elapsed = t - i * speed;
                 if(elapsed < 0) break;
-                if(venomWeight > 1e-9){
-                    total += venomWeight * phaseAverage(elapsed, POISON_INTERVAL, Fight::venomCumulative);
-                    venomWeight *= 1 - s.getVenomChance();
+                if(venom > 1e-9){
+                    total += venom * phaseAverage(elapsed, POISON_INTERVAL, Fight::venomCumulative);
+                    venom *= 1 - s.venomChance;
                 }
-                if(poisonWeight > 1e-9){
-                    total += poisonWeight * phaseAverage(elapsed, POISON_INTERVAL, this::poisonCumulative);
-                    poisonWeight *= 1 - s.getPoisonChance();
+                if(poison > 1e-9){
+                    total += poison * phaseAverage(elapsed, POISON_INTERVAL, this::poisonCumulative);
+                    poison *= 1 - s.poisonChance;
                 }
                 if(burn > 0)
                     total += burn * phaseAverage(elapsed, BURN_INTERVAL, n -> min(BURN_HITS, n));
@@ -255,21 +255,21 @@ public final class StatusEffects {
 
         /** Long-run damage per tick, for targets whose HP never falls. */
         double steadyPerTick(){
-            double venom = s.getVenomChance() > 0 ? 20.0 / POISON_INTERVAL : 0;
+            double venom = s.venomChance > 0 ? 20.0 / POISON_INTERVAL : 0;
             double poison = 0;
-            if(s.getPoisonChance() > 0){
+            if(s.poisonChance > 0){
                 // Each poison hit's expected damage once refreshes have reached their stationary pattern.
                 double hit = 0;
-                for(int k = 0; k <= s.getPoisonSeverity(); k++)
-                    hit += refresh * pow(1 - refresh, k) * poisonHit(s.getPoisonSeverity() - k);
+                for(int k = 0; k <= s.poisonSeverity; k++)
+                    hit += refresh * pow(1 - refresh, k) * poisonHit(s.poisonSeverity - k);
                 poison = hit / POISON_INTERVAL;
             }
-            return venom + poison + s.getBurnChance() / speed * BURN_HITS * s.getBurnFactor() * burnCap;
+            return venom + poison + s.burnChance / speed * BURN_HITS * s.burnFactor * burnCap;
         }
 
         /** Share of burn damage left after the five-stack limit discards new burns. */
         private double burnCap(){
-            double mean = s.getBurnChance() / speed * BURN_INTERVAL * BURN_HITS;
+            double mean = s.burnChance / speed * BURN_INTERVAL * BURN_HITS;
             if(mean <= 0) return 1;
             double p = exp(-mean), capped = 0, below = 0;
             for(int n = 0; n < BURN_STACKS; n++){
@@ -303,7 +303,7 @@ public final class StatusEffects {
          * landed with chance r in each interval, resetting the severity.
          */
         double poisonCumulative(int n){
-            int s0 = s.getPoisonSeverity();
+            int s0 = s.poisonSeverity;
             while(poisonCumulative.size() <= n){
                 int j = poisonCumulative.size();
                 // Hit j: severity s0 - m when the last reset was m intervals ago.

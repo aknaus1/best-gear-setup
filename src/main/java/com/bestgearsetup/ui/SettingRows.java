@@ -3,11 +3,10 @@ package com.bestgearsetup.ui;
 import com.bestgearsetup.*;
 import java.awt.*;
 import java.util.*;
+import java.util.List;
 import java.util.function.*;
 import javax.swing.*;
-import javax.swing.border.EmptyBorder;
 import net.runelite.client.config.*;
-import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.components.ColorJButton;
 import net.runelite.client.util.ColorUtil;
 
@@ -27,14 +26,24 @@ final class SettingRows {
     private final int spinnerColumns;
     /** Runs after a change is saved, e.g. to show or hide dependent rows. */
     private final Runnable onChange;
-    private final Map<String, Function<Options, Object>> settings = new LinkedHashMap<>();
-    private final Map<String, JComponent> controls = new HashMap<>();
-    /** Each control's shown value, and how it shows a saved one. */
-    private final Map<String, Supplier<Object>> reads = new HashMap<>();
-    private final Map<String, Consumer<Object>> shows = new HashMap<>();
-    /** Each dimmed row's own hover, to put back when it applies again. */
-    private final Map<String, String> tips = new HashMap<>();
-    private final Map<String, JPanel> rows = new HashMap<>();
+    private final Map<String, Row> rows = new LinkedHashMap<>();
+
+    /** Section order is also the order used by the stored hash of seen changes. */
+    private final Map<SidebarSection, List<Row>> groups = new HashMap<>();
+
+    /** A setting and its editor. The declared default is constant for the life of the panel. */
+    @lombok.RequiredArgsConstructor
+    private static class Row {
+        final String key;
+        final Function<Options, Object> getter;
+        final Object initial;
+        final JPanel panel;
+        final JComponent control;
+        final Supplier<Object> read;
+        final Consumer<Object> show;
+        final String tip;
+    }
+
     private boolean syncing;
 
     SettingRows(BestGearSetupPlugin plugin, Options config, Collection<ConfigItemDescriptor> items,
@@ -47,8 +56,8 @@ final class SettingRows {
     }
 
     /** Build the row editing this setting, named {@code key + "Row"}; its control is named after the key. */
-    JPanel add(String key){
-        Function<Options, Object> getter = ConfigSettings.getter(key);
+    JPanel add(String key, SidebarSection section){
+        var getter = ConfigSettings.getter(key);
         var descriptor = descriptors.get(key);
         if(descriptor == null) throw new IllegalStateException("Missing setting " + key);
         var item = descriptor.getItem();
@@ -64,16 +73,15 @@ final class SettingRows {
             read = box::isSelected;
             show = value -> box.setSelected((boolean) value);
             control = box;
-            row = PanelParts.left(box);
-            row.setOpaque(false);
+            row = Sidebar.transparent(box);
         } else if(type instanceof Class && ((Class<?>) type).isEnum()){
-            JComboBox<Object> choice = new JComboBox<>(((Class<?>) type).getEnumConstants());
+            var choice = new JComboBox<>(((Class<?>) type).getEnumConstants());
             Controls.field(choice);
             choice.addActionListener(e -> save(item, choice.getSelectedItem()));
             read = choice::getSelectedItem;
             show = choice::setSelectedItem;
             control = choice;
-            row = captioned(item, choice);
+            row = Sidebar.captioned(item.name(), choice, 3, 1);
         } else if(type == String.class){
             var field = new JTextField();
             Controls.field(field);
@@ -83,11 +91,9 @@ final class SettingRows {
             read = field::getText;
             show = value -> field.setText((String) value);
             control = field;
-            row = captioned(item, field);
+            row = Sidebar.captioned(item.name(), field, 3, 1);
         } else if(type == Color.class){
-            var swatch = new ColorJButton("", Color.BLACK);
-            swatch.setFocusable(false);
-            swatch.setFont(FontManager.getRunescapeSmallFont());
+            var swatch = ThemeEditor.swatch();
             swatch.addActionListener(e -> plugin.pickColor(swatch, swatch.getColor(), item.name(),
                 color -> showColor(swatch, color), color -> save(item, color)));
             read = swatch::getColor;
@@ -114,11 +120,9 @@ final class SettingRows {
         control.setName(item.keyName());
         control.setToolTipText(item.description());
         row.setName(key + "Row");
-        settings.put(key, getter);
-        controls.put(key, control);
-        reads.put(key, read);
-        shows.put(key, show);
-        rows.put(key, row);
+        var setting = new Row(key, getter, getter.apply(DEFAULTS), row, control, read, show, item.description());
+        rows.put(key, setting);
+        if(section != null) groups.computeIfAbsent(section, k -> new ArrayList<>()).add(setting);
         return row;
     }
 
@@ -127,11 +131,10 @@ final class SettingRows {
      * own hover. Dimmed rows stay in view, so options never come and go, and they don't count as changed.
      */
     void dim(String key, String reason){
-        var control = control(key);
-        if(!tips.containsKey(key)) tips.put(key, control.getToolTipText());
-        enable(rows.get(key), reason == null);
-        control.setToolTipText(reason == null ? tips.get(key) : reason);
-        rows.get(key).setToolTipText(reason);
+        Row row = row(key);
+        enable(row.panel, reason == null);
+        row.control.setToolTipText(reason == null ? row.tip : reason);
+        row.panel.setToolTipText(reason);
     }
 
     private static void enable(Component c, boolean on){
@@ -140,40 +143,35 @@ final class SettingRows {
             for(Component child : ((Container) c).getComponents()) enable(child, on);
     }
 
-    JComponent control(String key){
-        var control = controls.get(key);
-        if(control == null) throw new IllegalStateException("Missing setting " + key);
-        return control;
+    private Row row(String key){
+        Row row = rows.get(key);
+        if(row == null) throw new IllegalStateException("Missing setting " + key);
+        return row;
     }
+
+    JComponent control(String key){ return row(key).control; }
 
     boolean selected(String key){ return ((JCheckBox) control(key)).isSelected(); }
 
     /**
-     * Count enabled settings changed from their defaults, including rows hidden by a search or a collapsed card.
-     * The target disables settings it forces or doesn't use.
+     * Count the enabled controls that differ from their defaults, even while hidden by search. The seen marker
+     * uses the saved values instead, including disabled ones. Match List.hashCode without creating a list.
      */
-    int changed(Container within){
-        return (int) settings.keySet().stream().filter(key -> control(key).isEnabled()
-            && SwingUtilities.isDescendingFrom(rows.get(key), within)
-            && !Objects.equals(reads.get(key).get(), settings.get(key).apply(DEFAULTS))).count();
-    }
-
-    /** The saved values under {@code within} that differ from their defaults, whatever the target shows or forces. */
-    String state(Container within){
-        ArrayList<String> changed = new ArrayList<>();
-        settings.forEach((key, getter) -> {
-            Object value = getter.apply(config);
-            if(SwingUtilities.isDescendingFrom(rows.get(key), within) && !Objects.equals(value, getter.apply(DEFAULTS)))
-                changed.add(key + "=" + value);
-        });
-        return Integer.toString(changed.hashCode(), 36);
+    void summarise(SidebarSection section){
+        int count = 0, hash = 1;
+        for(Row row : groups.getOrDefault(section, List.of())){
+            if(row.control.isEnabled() && !Objects.equals(row.read.get(), row.initial)) count++;
+            Object value = row.getter.apply(config);
+            if(!Objects.equals(value, row.initial)) hash = 31 * hash + (row.key + "=" + value).hashCode();
+        }
+        section.setSummary(count, Integer.toString(hash, 36));
     }
 
     /** Show the saved values without saving them again. */
     void refresh(){
         syncing = true;
         try {
-            settings.forEach((key, getter) -> shows.get(key).accept(getter.apply(config)));
+            rows.values().forEach(row -> row.show.accept(row.getter.apply(config)));
         } finally {
             syncing = false;
         }
@@ -191,16 +189,6 @@ final class SettingRows {
         swatch.setText("#" + ColorUtil.colorToHexCode(color).toUpperCase(Locale.ROOT));
     }
 
-    /** A caption above a full-width control. */
-    private static JPanel captioned(ConfigItem item, JComponent control){
-        JPanel row = PanelParts.clearPanel(new BorderLayout(4, 2));
-        JLabel label = Controls.caption(item.name());
-        label.setLabelFor(control);
-        row.add(label, BorderLayout.NORTH);
-        row.add(control);
-        return spaced(row);
-    }
-
     /** A label beside a compact control such as a spinner or color swatch. */
     private static JPanel inline(ConfigItem item, ConfigItemDescriptor descriptor, JComponent control){
         JPanel row = PanelParts.clearPanel(new BorderLayout(2, 0));
@@ -211,14 +199,6 @@ final class SettingRows {
         label.setToolTipText(item.description());
         row.add(label);
         row.add(control, BorderLayout.EAST);
-        return spaced(row);
-    }
-
-    /** Check boxes carry their own padding; other rows get a matching gap above. */
-    private static JPanel spaced(JPanel row){
-        JPanel wrap = PanelParts.left(row);
-        wrap.setOpaque(false);
-        wrap.setBorder(new EmptyBorder(3, 0, 1, 0));
-        return wrap;
+        return Sidebar.padded(row, 3, 1);
     }
 }

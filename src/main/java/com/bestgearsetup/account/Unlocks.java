@@ -75,7 +75,10 @@ public final class Unlocks {
      * @param excluded the Excluded prayers setting
      */
     public static Predicate<String> available(Set<String> unlocked, String excluded){
-        var skipped = excluded(excluded);
+        return allowed(unlocked, excluded(excluded));
+    }
+
+    public static Predicate<String> allowed(Set<String> unlocked, Set<String> skipped){
         return name -> {
             String lower = name.toLowerCase(Locale.ROOT);
             if(skipped.contains(lower)) return false;

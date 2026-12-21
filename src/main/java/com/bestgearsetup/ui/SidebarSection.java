@@ -90,7 +90,7 @@ final class SidebarSection extends SidebarCard {
 
         /** Set each card's count of the options it holds that are not at their default. */
         void summarise(SettingRows rows){
-            sections.forEach(section -> section.setSummary(rows.changed(section), rows.state(section)));
+            sections.forEach(rows::summarise);
         }
 
         /** The counts of the cards in view; a card hidden for this target doesn't count. */

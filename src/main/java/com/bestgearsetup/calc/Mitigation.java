@@ -128,16 +128,16 @@ final class Mitigation {
             || Rules.phase(monster, Phase.TD_UNSHIELDED));
     }
 
-    static boolean demonbane(Outfit loadout){
-        String weapon = lower(loadout.getWeapon());
-        if(loadout.getStyle().getType() == Style.Type.MAGIC) return spell(loadout).contains("demonbane");
-        if(loadout.getStyle().getType() == Style.Type.RANGED) return weapon.startsWith("scorching bow");
+    static boolean demonbane(Outfit kit){
+        var type = kit.getStyle().getType();
+        if(type == Style.Type.MAGIC) return spell(kit).contains("demonbane");
+        String weapon = lower(kit.getWeapon());
+        if(type == Style.Type.RANGED) return weapon.startsWith("scorching bow");
         return DEMONBANE_MELEE.matches(weapon);
     }
 
-    static boolean abyssal(Outfit loadout){
-        String weapon = lower(loadout.getWeapon());
-        return loadout.getStyle().isMelee() && ABYSSAL_WEAPONS.matches(weapon);
+    static boolean abyssal(Outfit kit){
+        return kit.getStyle().isMelee() && ABYSSAL_WEAPONS.matches(lower(kit.getWeapon()));
     }
 
     static String lower(Gear item){
@@ -151,15 +151,15 @@ final class Mitigation {
         return first == null ? second : second == null ? first : first + "; " + second;
     }
 
-    static String spell(Outfit loadout){ return loadout.getSpell() == null ? "" : loadout.getSpell().getLowerName(); }
+    static String spell(Outfit kit){ return kit.getSpell() == null ? "" : kit.getSpell().getLowerName(); }
 
-    static Rule rule(Monster monster, Outfit loadout){
-        return rule(monster, loadout, Weapons.classOf(loadout.getStyle()));
+    static Rule rule(Monster monster, Outfit kit){
+        return rule(monster, kit, Weapons.classOf(kit.getStyle()));
     }
 
     /** Mitigation for a hit of the given class, such as Voidwaker's magical special attack. */
-    static Rule rule(Monster monster, Outfit loadout, Combat cls){
-        Rule base = baseRule(monster, loadout, cls);
+    static Rule rule(Monster monster, Outfit kit, Combat cls){
+        Rule base = baseRule(monster, kit, cls);
         int armour = monster.getFlatArmour() == null ? monster.getId() == 13011 ? -2
             : monster.getId() == 13013 ? -5 : monster.getId() == 13012
             ? monster.getLowerName().contains("clone") ? 4 : 6 : Rules.eclipseClone(monster)
@@ -178,13 +178,13 @@ final class Mitigation {
         });
     }
 
-    private static Rule baseRule(Monster monster, Outfit loadout, Combat cls){
-        String weapon = lower(loadout.getWeapon());
+    private static Rule baseRule(Monster monster, Outfit kit, Combat cls){
+        String weapon = lower(kit.getWeapon());
         if(hueyTail(monster)){
-            var bonuses = Calc.Bonuses.of(loadout);
-            boolean crush = loadout.getStyle().getType() == Style.Type.CRUSH
+            var bonuses = Calc.Bonuses.of(kit);
+            boolean crush = kit.getStyle().getType() == Style.Type.CRUSH
                 && bonuses.crush > bonuses.stab && bonuses.crush > bonuses.slash;
-            return crush ? HUEY_CRUSH : SpellRules.element(loadout.getSpell()).equals("earth") ? HUEY_EARTH : HUEY_OTHER;
+            return crush ? HUEY_CRUSH : SpellRules.element(kit.getSpell()).equals("earth") ? HUEY_EARTH : HUEY_OTHER;
         }
         if(cls == MAGIC && (in(TOTEMS, monster) || named(monster, "nightmare totem")
             || named(monster, "phosani's nightmare totem"))) return TOTEM;
@@ -195,26 +195,26 @@ final class Mitigation {
         if(tekton(monster) && cls == MAGIC) return TEKTON;
         if(crystal(monster) && cls == MAGIC) return THIRD;
         if(iceDemon(monster)
-            && !(cls == MAGIC && spell(loadout).startsWith("fire ")) && !demonbane(loadout))
+            && !(cls == MAGIC && spell(kit).startsWith("fire ")) && !demonbane(kit))
             return THIRD;
-        if(tormented(monster) && !unshielded(monster) && !demonbane(loadout) && !abyssal(loadout))
+        if(tormented(monster) && !unshielded(monster) && !demonbane(kit) && !abyssal(kit))
             return TD_SHIELD;
         if(Rules.phase(monster, Phase.ABYSSAL_SIRE_TRANSITION)) return SIRE_TRANSITION;
         if(corp(monster)){
-            boolean stab = loadout.getStyle().getType() == Style.Type.STAB;
+            boolean stab = kit.getStyle().getType() == Style.Type.STAB;
             boolean suitable = cls == MAGIC || stab && (weapon.startsWith("osmumten's fang")
-                || loadout.getWeapon().getSubcategory().equals("polearm")
+                || kit.getWeapon().getSubcategory().equals("polearm")
                 || weapon.contains("spear") && !weapon.startsWith("blue moon spear"));
             return suitable ? NONE : HALF;
         }
-        if(named(monster, "slagilith") && !loadout.getWeapon().getSubcategory().equals("pickaxe")) return THIRD;
+        if(named(monster, "slagilith") && !kit.getWeapon().getSubcategory().equals("pickaxe")) return THIRD;
         if(named(monster, "zogre") || named(monster, "skogre") || named(monster, "slash bash")){
-            if(spell(loadout).equals("crumble undead")) return HALF;
+            if(spell(kit).equals("crumble undead")) return HALF;
             return cls == RANGED && weapon.equals("comp ogre bow")
-                && lower(loadout.get(Slot.AMMO)).contains(" brutal") ? NONE : QUARTER;
+                && lower(kit.get(Slot.AMMO)).contains(" brutal") ? NONE : QUARTER;
         }
-        if(monster.hasAttribute("vampyre (t2)") && !EncounterImmunities.vampyrebane(loadout, false))
-            return lower(loadout.get(Slot.RING)).equals("efaritay's aid") ? HALF : SILVER_CAP;
+        if(monster.hasAttribute("vampyre (t2)") && !EncounterImmunities.vampyrebane(kit, false))
+            return lower(kit.get(Slot.RING)).equals("efaritay's aid") ? HALF : SILVER_CAP;
         int divisor = divisor(monster, cls);
         return divisor == 7 ? KRAKEN : divisor == 3 ? THIRD : NONE;
     }

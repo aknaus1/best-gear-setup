@@ -3,6 +3,7 @@ package com.bestgearsetup.supplies;
 import com.bestgearsetup.SearchResults;
 import com.bestgearsetup.account.BoostAccess;
 import com.bestgearsetup.calc.*;
+import com.bestgearsetup.calc.Overheads.Overhead;
 import com.bestgearsetup.data.*;
 import com.google.gson.*;
 import java.util.*;
@@ -80,8 +81,10 @@ public final class Supplies {
         int drain = (needsOverhead(setup, results) ? PROTECTION_DRAIN : 0)
             + (offensive == null ? 0 : DRAIN_EFFECTS.getOrDefault(offensive.getName().toLowerCase(Locale.ROOT), 0));
         int bonus = 0;
-        for(Slot slot : Slot.values())
-            bonus += setup.getLoadout().get(slot) == null ? 0 : setup.getLoadout().get(slot).getPrayerBonus();
+        for(Slot slot : Slot.values()){
+            var item = setup.getLoadout().get(slot);
+            if(item != null) bonus += item.getPrayerBonus();
+        }
         double seconds = killSeconds(setup, results);
         return Double.isFinite(seconds) ? seconds * drain / ((2.0 * bonus + BASE_RESISTANCE) * 0.6) : 0;
     }
@@ -115,24 +118,24 @@ public final class Supplies {
     public static List<Supply> plan(Setup setup, SearchResults results, List<Potion> potions, int kills,
         boolean food, IntPredicate owns, Antifire antifire, IntPredicate excluded){
         List<Supply> out = new ArrayList<>();
-        if(setup == null || results.getMonster() == null || Scaling.raid(results.getMonster()) != Scaling.Raid.NONE)
-            return out;
+        Monster target = setup == null ? null : results.getMonster();
+        if(target == null || Scaling.raid(target) != Scaling.Raid.NONE) return out;
         Levels levels = results.getLevels() == null ? Levels.maxed() : results.getLevels();
-        kills = kills(results.getMonster(), kills);
+        kills = kills(target, kills);
         double seconds = killSeconds(setup, results) * kills;
         for(Potion potion : potions)
-            if(takes(potion, results.getMonster()))
+            if(takes(potion, target))
                 out.add(new Supply(Game.titleCase(potion.getName()), new ArrayList<>(BoostAccess.itemIds(potion)),
                     boostBottles(potion, level(levels, potion.getSkill()), seconds)));
         // A dose of antifire lasts 6 minutes, of super antifire 3 (Wiki); the extended potion is its alternative.
-        if(antifire != Antifire.NONE && Dragonfire.takesPotion(results.getMonster())){
+        if(antifire != Antifire.NONE && Dragonfire.takesPotion(target)){
             boolean superPotion = antifire == Antifire.SUPER;
             int doses = Double.isFinite(seconds) ? max(1, (int) ceil(seconds / (superPotion ? 180 : 360))) : 1;
             out.add(new Supply(antifire.toString(), superPotion ? doses(_4DOSE3ANTIDRAGON, _4DOSE4ANTIDRAGON)
                 : doses(_4DOSE1ANTIDRAGON, _4DOSE2ANTIDRAGON), (doses + 3) / 4));
         }
         addRestores(out, prayerPerKill(setup, results) * kills, levels.getPrayer(), owns);
-        Supply cure = cure(setup, results.getMonster(), excluded);
+        Supply cure = cure(setup, target, excluded);
         if(cure != null) out.add(cure);
         List<Gear> godItems = new ArrayList<>();
         for(var need : results.getGodItems()){
@@ -140,8 +143,8 @@ public final class Supplies {
             if(godItem != null) out.add(godItem);
         }
         if(food)
-            addFood(out, foodSlots(results.getMonster(), results.overhead(setup.getCombatClass()), setup, antifire, levels,
-                INVENTORY_SLOTS - usedSlots(setup, out)), owns, maxHit(results.getMonster()) >= COMBO_MAX_HIT);
+            addFood(out, foodSlots(target, results.overhead(setup.getCombatClass()), setup, antifire, levels,
+                INVENTORY_SLOTS - usedSlots(setup, out)), owns, maxHit(target) >= COMBO_MAX_HIT);
         return out;
     }
 
@@ -198,20 +201,22 @@ public final class Supplies {
         if(advice != null && advice.getNote().startsWith("It doesn't attack")) return 0;
         var attacks = monster.getAttackStyles();
         if(monster.isBoss() || attacks == null || attacks.isEmpty()) return free;
-        Overheads.Overhead prayer = advice == null || advice.isSwitching() || advice.getPrayer() == null
+        Overhead prayer = advice == null || advice.isSwitching() || advice.getPrayer() == null
             || advice.getPrayer().getLevel() > levels.getPrayer() ? null : advice.getPrayer();
         boolean distant = setup.getCombatClass() != Combat.MELEE && Dragonfire.keepsDistance(monster), hits = false;
         for(var attack : attacks.entrySet()){
+            var hit = attack.getValue();
+            if(hit.getMaxHit() <= 0) continue;
+            if(hit.isTypeless()) return free;
+            hits = true;
             String style = attack.getKey();
-            Overheads.Overhead blocker = MELEE_STYLES.contains(style) ? Overheads.Overhead.MELEE
-                : style.equals("magic") ? Overheads.Overhead.MAGIC
-                : style.equals("ranged") || style.equals("magical ranged") ? Overheads.Overhead.MISSILES : null;
-            hits |= attack.getValue().getMaxHit() > 0;
-            boolean blocked = attack.getValue().getMaxHit() <= 0 || !attack.getValue().isTypeless()
-                && (style.equals("dragonfire") ? Dragonfire.blocksBreath(monster, setup.getLoadout(), antifire,
-                    prayer == Overheads.Overhead.MAGIC) : blocker == Overheads.Overhead.MELEE
-                        && distant || blocker != null && blocker == prayer);
-            if(!blocked) return free;
+            if(style.equals("dragonfire")){
+                if(!Dragonfire.blocksBreath(monster, setup.getLoadout(), antifire, prayer == Overhead.MAGIC)) return free;
+                continue;
+            }
+            Overhead blocker = MELEE_STYLES.contains(style) ? Overhead.MELEE : style.equals("magic") ? Overhead.MAGIC
+                : style.equals("ranged") || style.equals("magical ranged") ? Overhead.MISSILES : null;
+            if(blocker == null || blocker != prayer && !(blocker == Overhead.MELEE && distant)) return free;
         }
         return hits ? min(free, EMERGENCY_FOOD) : 0;
     }
@@ -273,8 +278,9 @@ public final class Supplies {
         if(spellItems > 0) used += 1 + max(0, spellItems - 3);
         var special = setup.getSpecial();
         if(special == null || !special.isSwitch(setup.getLoadout())) return used;
-        return used + (int) Stream.of(special.getWeapon() == setup.getLoadout().getWeapon() ? null : special.getWeapon(),
-                special.getOffhand(), special.getAmmo()).filter(Objects::nonNull).count();
+        if(special.getWeapon() != null && special.getWeapon() != setup.getLoadout().getWeapon()) used++;
+        if(special.getOffhand() != null) used++;
+        return special.getAmmo() == null ? used : used + 1;
     }
 
     /**
@@ -297,8 +303,9 @@ public final class Supplies {
         if(ids.isEmpty()) ids.add(SHARK);
         boolean mix = free >= MIX_SLOTS;
         int karambwans = mix && combo && owns.test(TBWT_COOKED_KARAMBWAN) ? free / MIX_SHARE : 0;
-        int restores = out.stream().filter(s -> s.getName().equals(SUPER_RESTORE)
-            || s.getName().equals(SANFEW)).mapToInt(Supply::getCount).sum();
+        int restores = 0;
+        for(var s : out)
+            if(s.name.equals(SUPER_RESTORE) || s.name.equals(SANFEW)) restores += s.count;
         var brewIds = BoostAccess.doseIds(_4DOSEPOTIONOFSARADOMIN);
         int brews = mix && brewIds.stream().anyMatch(owns::test) ? min(free / MIX_SHARE, restores) : 0;
         out.add(new Supply(main, ids, free - karambwans - brews));
@@ -316,6 +323,6 @@ public final class Supplies {
 
     /** The supplies by count and name, e.g. "2 Super combat potion, 3 Super restore". */
     public static String summary(List<Supply> supplies){
-        return supplies.stream().map(s -> s.getCount() + " " + s.getName()).collect(Collectors.joining(", "));
+        return supplies.stream().map(s -> s.count + " " + s.name).collect(Collectors.joining(", "));
     }
 }

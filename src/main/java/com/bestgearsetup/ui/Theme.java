@@ -5,6 +5,8 @@ import com.google.gson.*;
 import java.awt.Color;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
+import static net.runelite.client.ui.ColorScheme.*;
 
 /**
  * The panel's look, chosen with the Theme setting. Each theme is a bundled JSON file,
@@ -33,6 +35,8 @@ public enum Theme {
     /** Colours read so far; replaced, not cleared, after its data, so a reader on another thread never caches a stale one. */
     private volatile Map<String, Color> colors = new ConcurrentHashMap<>();
     private volatile JsonObject data;
+    private volatile Map<String, String> styles = new ConcurrentHashMap<>();
+    private static final Pattern TOKEN = Pattern.compile("@(\\w+)");
 
     static Theme current(){ return current; }
 
@@ -46,6 +50,30 @@ public enum Theme {
             parsed.entrySet().removeIf(e -> !CLASSIC.data().has(e.getKey()) || problem(e.getKey(), e.getValue()) != null);
         CUSTOM.data = parsed == null ? new JsonObject() : parsed;
         CUSTOM.colors = new ConcurrentHashMap<>();
+        CUSTOM.styles = new ConcurrentHashMap<>();
+    }
+
+    /**
+     * Expand each bundled style once per theme. Only the template may contain FlatLaf syntax.
+     * The named colours come from the client or from the validated theme palette.
+     */
+    static String flat(String key){
+        Theme theme = current;
+        return theme.styles.computeIfAbsent(key, k -> {
+            String template = EDITOR.getAsJsonObject("flatLaf").get(k).getAsString();
+            return TOKEN.matcher(template).replaceAll(m -> theme.styleColor(m.group(1)));
+        });
+    }
+
+    private String styleColor(String key){
+        switch(key){
+            case "darkGray": return Controls.hex(DARK_GRAY_COLOR);
+            case "darkHover": return Controls.hex(DARK_GRAY_HOVER_COLOR);
+            case "lightGray": return Controls.hex(LIGHT_GRAY_COLOR);
+            case "outline": return Controls.hex(Controls.OUTLINE);
+            case "disabled": return Controls.hex(Controls.DISABLED_TEXT);
+            default: return get(key);
+        }
     }
 
     /** The painter or frame this theme names for {@code key}, e.g. "flat" for "primary". */

@@ -1,8 +1,6 @@
 package com.bestgearsetup.calc;
 
 import com.bestgearsetup.data.*;
-import java.util.function.LongFunction;
-import lombok.RequiredArgsConstructor;
 import static com.bestgearsetup.calc.Effects.*;
 import static com.bestgearsetup.calc.Mitigation.*;
 import static java.lang.Math.*;
@@ -15,11 +13,11 @@ final class SpecialDamage {
     private SpecialDamage(){}
 
     static Dps melee(SpecialAttack s, Outfit l, Context ctx, Rule rule, double acc,
-        long min, long max, long attRoll, long defRoll, int speed){
+        long min, long max, long attack, long defence, int speed){
         Monster m = ctx.getMonster();
         double average = single(rule, l, ctx, acc, min, max);
         int shown = maximum(rule, l, ctx, max);
-        double shownAccuracy = acc, interval = speed;
+        double accuracy = acc, interval = speed;
         switch(s.getKind()){
             case MULTI:
                 average *= s.getHits();
@@ -36,24 +34,25 @@ final class SpecialDamage {
                 var claws = claws(rule, acc, max, dragon);
                 average = claws[0];
                 shown = (int) claws[1];
-                shownAccuracy = 1 - pow(1 - acc, dragon ? 4 : 3);
+                accuracy = 1 - pow(1 - acc, dragon ? 4 : 3);
                 if(!dragon)
                     average += burningClawDot(acc) * StatusEffects.burnFactor(l, ctx, Immunities.BURN_NORMAL);
                 break;
             }
             case CRIMSON_KISTEN:
                 average = 0;
-                for(int passes = 1; passes <= 4; passes++){
-                    int i = passes - 1;
-                    average += binomial(acc, passes, 4) * average(rule, l, ctx,
-                        max * (70 + 20 * i) / 100, max * (110 + 20 * i) / 100);
+                for(int hits = 1; hits <= 4; hits++){
+                    int ways = hits == 4 ? 1 : hits == 2 ? 6 : 4;
+                    double chance = ways * pow(acc, hits) * pow(1 - acc, 4 - hits);
+                    average += chance * average(rule, l, ctx,
+                        max * (50 + 20 * hits) / 100, max * (90 + 20 * hits) / 100);
                 }
                 shown = maximum(rule, l, ctx, max * 170 / 100);
-                shownAccuracy = 1 - pow(1 - acc, 4);
+                accuracy = 1 - pow(1 - acc, 4);
                 break;
             case HALBERD:
                 if(m.getSize() > 1){
-                    double second = Rules.accuracy(m, l, HitChance.single(attRoll * 3 / 4, defRoll));
+                    double second = Rules.accuracy(m, l, HitChance.single(attack * 3 / 4, defence));
                     average += single(rule, l, ctx, second, min, max);
                     shown *= 2;
                 }
@@ -80,7 +79,7 @@ final class SpecialDamage {
                 Rule magic = rule(m, l, Combat.MAGIC);
                 average = average(magic, l, ctx, min, max);
                 shown = maximum(magic, l, ctx, max);
-                shownAccuracy = 1;
+                accuracy = 1;
                 break;
             }
             case BLOOD_MOON: {
@@ -97,15 +96,15 @@ final class SpecialDamage {
         }
         if(s.getName().equals("Arkan blade"))
             average += 10 * acc * StatusEffects.burnFactor(l, ctx, Immunities.BURN_STRONG);
-        return finish(s, average, shown, shownAccuracy, speed, interval, rule, null);
+        return finish(s, average, shown, accuracy, speed, interval, rule, null);
     }
 
     static Dps ranged(SpecialAttack s, Outfit l, Context ctx, Rule rule, double acc,
-        long min, long max, long attRoll, int defBonus, int speed){
+        long min, long max, long attack, int defBonus, int speed){
         Monster m = ctx.getMonster();
         double average;
         int shown;
-        double shownAccuracy = acc;
+        double accuracy = acc;
         String extra = null;
         switch(s.getKind()){
             case DARK_BOW: {
@@ -121,7 +120,7 @@ final class SpecialDamage {
                 // The second throw uses the Defence lowered by a successful first throw.
                 Monster lowered = Specials.builder().tonalztics(1).build().apply(m);
                 long defence = Rules.defenceRoll(lowered, lowered.getDefenceLevel(), defBonus);
-                double afterHit = Rules.accuracy(m, l, HitChance.single(attRoll, defence));
+                double afterHit = Rules.accuracy(m, l, HitChance.single(attack, defence));
                 double first = single(rule, l, ctx, acc, min, max);
                 average = first + acc * single(rule, l, ctx, afterHit, min, max) + (1 - acc) * first;
                 shown = 2 * maximum(rule, l, ctx, max);
@@ -135,7 +134,7 @@ final class SpecialDamage {
                     if(bolts != null){
                         hit = bolts.getAverage();
                         hitMax = bolts.getMaximum();
-                        shownAccuracy = bolts.getAccuracy();
+                        accuracy = bolts.getAccuracy();
                         extra = bolts.getDetail();
                     }
                 }
@@ -148,7 +147,7 @@ final class SpecialDamage {
             // Scorching shackles burn demons for 5 whether or not the arrow lands.
             average += 5 * StatusEffects.burnFactor(l, ctx, Immunities.BURN_NORMAL);
         }
-        return finish(s, average, shown, shownAccuracy, speed, speed, rule, extra);
+        return finish(s, average, shown, accuracy, speed, speed, rule, extra);
     }
 
     private static Dps finish(SpecialAttack s, double average, int shown, double accuracy, int speed,
@@ -164,61 +163,45 @@ final class SpecialDamage {
      * between {@code quarters / 4} of the max hit and that plus the max hit ({@code + extra}), then splits the
      * total into hitsplats. Later rolls start lower, so a late success deals less.
      */
-    @RequiredArgsConstructor
-    private static final class ClawRoll {
-        private final int quarters, extra;
-        private final LongFunction<long[]> split;
-    }
-
-    /**
-     * Dragon claws, Slice and Dice (Wiki "Dragon claws"): up to four rolls; the hits after the first success
-     * halve in turn ("4-2-1-1", "0-4-2-2", "0-0-3-3", "0-0-0-5"), and the last splat gains 1 damage.
-     */
-    private static final ClawRoll[] DRAGON_CLAWS = {
-        new ClawRoll(4, -1, t -> new long[]{t / 2, t / 4, t / 8, t / 8 + 1}),
-        new ClawRoll(3, -1, t -> new long[]{t / 2, t / 4, t / 4 + 1}),
-        new ClawRoll(2, -1, t -> new long[]{t / 2, t / 2 + 1}),
-        new ClawRoll(1, -1, t -> new long[]{t + 1}),
-    };
-
-    /**
-     * Burning claws, Burning barrage (Wiki "Burning claws"): 75-175% split 25/25/50, then 50-150% split 50/50/0
-     * moving 1 from each of the first two splats to the third, then 25-125% split 0/0/100 moving 2 from the
-     * third splat to the first two.
-     */
-    private static final ClawRoll[] BURNING_CLAWS = {
-        new ClawRoll(3, 0, t -> new long[]{t / 4, t / 4, t / 2}),
-        new ClawRoll(2, 0, t -> new long[]{t / 2 - 1, t / 2 - 1, 2}),
-        new ClawRoll(1, 0, t -> new long[]{1, 1, t - 2}),
-    };
-
     /** Expected damage and maximum of a claws special, with encounter rules per splat. Returns {mean, maximum}. */
     static double[] claws(Rule rule, double acc, long max, boolean dragon){
         double total = 0;
         long best = 0;
         // Chance that every accuracy roll so far has missed.
-        double allMissed = 1;
-        for(var roll : dragon ? DRAGON_CLAWS : BURNING_CLAWS){
-            double firstSuccess = allMissed * acc;
-            allMissed *= 1 - acc;
-            long low = max * roll.quarters / 4, high = low + max + roll.extra;
+        double miss = 1;
+        for(int left = dragon ? 4 : 3; left > 0; left--){
+            double chance = miss * acc;
+            miss *= 1 - acc;
+            long low = max * left / 4, high = low + max - (dragon ? 1 : 0);
             if(high < low) continue;
-            double perTotal = firstSuccess / (high - low + 1);
+            double weight = chance / (high - low + 1);
             for(long t = low; t <= high; t++){
                 double mean = 0;
                 long top = 0;
-                for(long splat : roll.split.apply(t)){
-                    mean += rule.mean(max(0, splat));
-                    top += rule.maximum(max(0, splat));
+                if(dragon){
+                    // Slice and Dice halves each remaining roll in turn. The last splat gains 1.
+                    long hit = t;
+                    for(int i = left; i > 0; i--){
+                        hit = i == 1 ? hit + 1 : hit / 2;
+                        mean += rule.mean(hit);
+                        top += rule.maximum(hit);
+                    }
+                } else {
+                    // Burning barrage always has two equal splats, then a third:
+                    // 25/25/50, 50/50/0 moving 2 to the third, or 0/0/100 moving 2 from it.
+                    long pair = left == 3 ? t / 4 : left == 2 ? max(0, t / 2 - 1) : 1;
+                    long last = left == 3 ? t / 2 : left == 2 ? 2 : max(0, t - 2);
+                    mean = 2 * rule.mean(pair) + rule.mean(last);
+                    top = 2L * rule.maximum(pair) + rule.maximum(last);
                 }
-                total += perTotal * mean;
+                total += weight * mean;
                 best = max(best, top);
             }
         }
         // Every roll missed. Dragon claws: about 2/3 of the time two 1-damage splats. Burning claws: 40% one
         // 1-damage splat, 40% two. These splats are inaccurate.
         double missSplats = dragon ? 2.0 / 3 * 2 : 0.4 + 0.4 * 2;
-        total += allMissed * missSplats * rule.meanInaccurate(1);
+        total += miss * missSplats * rule.meanInaccurate(1);
         return new double[]{total, best};
     }
 
@@ -228,19 +211,13 @@ final class SpecialDamage {
      * when the first two burns overlap (both burn: the chance squared), as the Wiki DPS calculator's authors observed.
      */
     static double burningClawDot(double acc){
-        double total = 0, allMissed = 1;
+        double total = 0, miss = 1;
         for(int roll = 1; roll <= 3; roll++){
             double chance = 0.15 * roll;
-            total += allMissed * acc * (30 * chance - chance * chance);
-            allMissed *= 1 - acc;
+            total += miss * acc * (30 * chance - chance * chance);
+            miss *= 1 - acc;
         }
         return total;
-    }
-
-    private static double binomial(double p, int k, int n){
-        double ways = 1;
-        for(int i = 1; i <= k; i++) ways = ways * (n - i + 1) / i;
-        return ways * pow(p, k) * pow(1 - p, n - k);
     }
 
     /** Staves whose specials cast a built-in spell even when the staff normally autocasts. */

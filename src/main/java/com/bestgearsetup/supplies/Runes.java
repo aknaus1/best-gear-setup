@@ -40,26 +40,27 @@ public final class Runes {
     private static final Pattern TOME = Pattern.compile("tome of (\\w+)");
 
     static {
-        for(var row : Names.rows("spell runes"))
-            SPELLS.put(row.getAsJsonArray().get(0).getAsString(), cost(row.getAsJsonArray()));
-        for(var row : Names.rows("support spell runes"))
-            SUPPORT.put(row.getAsJsonArray().get(0).getAsString(), cost(row.getAsJsonArray()));
-        for(var row : Names.rows("staff runes")){
+        load("spell runes", SPELLS);
+        load("support spell runes", SUPPORT);
+        for(var entry : Names.rows("staff runes")){
+            var row = entry.getAsJsonArray();
             List<Integer> runes = new ArrayList<>();
-            for(int i = 1; i < row.getAsJsonArray().size(); i++)
-                runes.add(rune(row.getAsJsonArray().get(i).getAsString()));
-            STAFF_ELEMENTS.put(row.getAsJsonArray().get(0).getAsString(), runes);
+            for(int i = 1; i < row.size(); i++) runes.add(rune(row.get(i).getAsString()));
+            STAFF_ELEMENTS.put(row.get(0).getAsString(), runes);
         }
     }
 
     private Runes(){}
 
     /** Rune ids and counts from a bundled row of [spell, rune, count, rune, count...], in order. */
-    private static Map<Integer, Integer> cost(JsonArray row){
-        Map<Integer, Integer> cost = new LinkedHashMap<>();
-        for(int i = 1; i < row.size(); i += 2)
-            cost.put(rune(row.get(i).getAsString()), row.get(i + 1).getAsInt());
-        return unmodifiableMap(cost);
+    private static void load(String key, Map<String, Map<Integer, Integer>> spells){
+        for(var entry : Names.rows(key)){
+            var row = entry.getAsJsonArray();
+            Map<Integer, Integer> cost = new LinkedHashMap<>();
+            for(int i = 1; i < row.size(); i += 2)
+                cost.put(rune(row.get(i).getAsString()), row.get(i + 1).getAsInt());
+            spells.put(row.get(0).getAsString(), unmodifiableMap(cost));
+        }
     }
 
     private static int rune(String name){ return RUNES.get(RUNE_NAMES.indexOf(name)); }
@@ -83,10 +84,10 @@ public final class Runes {
     }
 
     /** Duration in seconds of one support spell cast, without Master Combat Achievements rewards. */
-    static double supportDurationSeconds(SupportSpell spell, Outfit loadout, int baseMagic, int boostedMagic){
+    static double supportDurationSeconds(SupportSpell spell, Outfit kit, int baseMagic, int boostedMagic){
         switch(spell){
             case MARK_OF_DARKNESS:
-                return 0.6 * 3 * baseMagic * (name(loadout == null ? null : loadout.get(Slot.WEAPON))
+                return 0.6 * 3 * baseMagic * (name(kit == null ? null : kit.get(Slot.WEAPON))
                     .startsWith("purging staff") ? 5 : 1);
             case CHARGE: return 420.0;
             case THRALL: return 0.6 * boostedMagic;
@@ -95,8 +96,8 @@ public final class Runes {
     }
 
     /** Expected fraction of attack casts whose runes are saved by the weapon. */
-    static double runeSaveChance(Outfit loadout){
-        String weapon = name(loadout == null ? null : loadout.get(Slot.WEAPON));
+    static double runeSaveChance(Outfit kit){
+        String weapon = name(kit == null ? null : kit.get(Slot.WEAPON));
         switch(weapon){
             case "kodai wand": return 0.15;
             case "staff of the dead":
@@ -108,8 +109,8 @@ public final class Runes {
     }
 
     /** A short base-rune name used in estimates; unknown ids remain generic. */
-    static String runeName(int runeId){
-        int index = RUNES.indexOf(runeId);
+    static String runeName(int id){
+        int index = RUNES.indexOf(id);
         return index < 0 ? "rune" : RUNE_NAMES.get(index);
     }
 
@@ -119,15 +120,15 @@ public final class Runes {
             : required(setup.getLoadout(), setup.getSupportSpells(), setup.getThrall());
     }
 
-    static List<Integer> required(Outfit loadout, Set<SupportSpell> support, Thrall tier){
-        if(loadout == null) return emptyList();
+    static List<Integer> required(Outfit kit, Set<SupportSpell> support, Thrall tier){
+        if(kit == null) return emptyList();
         Set<Integer> items = new LinkedHashSet<>();
-        if(loadout.getSpell() != null) items.addAll(perCast(loadout.getSpell().getName()).keySet());
+        if(kit.getSpell() != null) items.addAll(perCast(kit.getSpell().getName()).keySet());
         for(var spell : support){
             items.addAll(supportPerCast(spell, tier).keySet());
             if(spell == SupportSpell.THRALL) items.add(BOOK_OF_THE_DEAD);
         }
-        items.removeAll(supplied(loadout));
+        items.removeAll(supplied(kit));
         return new ArrayList<>(items);
     }
 
@@ -135,9 +136,9 @@ public final class Runes {
     public static List<Integer> substitutes(int rune){ return SUBSTITUTES.getOrDefault(rune, emptyList()); }
 
     /** Elemental runes the equipped staff or tome provides without limit. */
-    static Set<Integer> supplied(Outfit loadout){
+    static Set<Integer> supplied(Outfit kit){
         Set<Integer> runes = new HashSet<>();
-        String weapon = name(loadout.get(Slot.WEAPON));
+        String weapon = name(kit.get(Slot.WEAPON));
         if(weapon.startsWith("kodai wand")){
             runes.add(WATER);
         } else if(weapon.startsWith("twinflame staff")){
@@ -148,7 +149,7 @@ public final class Runes {
             addElements(runes, ELEMENTAL_STAFF.matcher(weapon));
         }
         // Only a charged tome matches; "tome of fire (empty)" supplies nothing.
-        addElements(runes, TOME.matcher(name(loadout.get(Slot.SHIELD))));
+        addElements(runes, TOME.matcher(name(kit.get(Slot.SHIELD))));
         return runes;
     }
 

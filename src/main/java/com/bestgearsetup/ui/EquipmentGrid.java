@@ -5,9 +5,7 @@ import com.bestgearsetup.calc.*;
 import com.bestgearsetup.data.*;
 import java.awt.*;
 import java.awt.event.*;
-import java.awt.image.BufferedImage;
 import java.util.*;
-import java.util.List;
 import java.util.function.Consumer;
 import javax.swing.*;
 import net.runelite.api.gameval.SpriteID;
@@ -42,6 +40,9 @@ class EquipmentGrid extends JPanel {
         OWNED = new Color(0x6BD56B),
         BUY = new Color(0xFFD24D),
         UNTRADEABLE = new Color(0xFF9F40), WORN = new Color(0x7CF07C);
+    private static final Composite FADED = AlphaComposite.SrcOver.derive(.35f);
+    private static final Stroke TICK = Controls.roundStroke(1.75f), SHADOW = Controls.roundStroke(3.5f),
+        FRAME = new BasicStroke(2f), SHACKLE = new BasicStroke(1.5f);
     private static final String TIP_FOOTER = "<i>Click: swaps; right-click: options</i>";
     private final SetupActions plugin;
     private final SpriteCache sprites;
@@ -108,6 +109,8 @@ class EquipmentGrid extends JPanel {
     /** The empty-slot icon the equipment screen shows for this slot. */
     static int placeholderSprite(Slot slot){ return PLACEHOLDERS[slot.ordinal()]; }
 
+    private static String gp(long cost){ return Budget.format(cost) + " gp"; }
+
     private final class SlotBox extends JComponent {
         private final Slot slot;
         private final Gear item;
@@ -118,7 +121,7 @@ class EquipmentGrid extends JPanel {
         /** False for blowpipe darts, which are loaded rather than worn. */
         private final boolean wearable;
         /** The item tooltip's lines, most important first; the location and worn status are added when it is shown. */
-        private List<String> itemTip;
+        private final String[] itemTip;
 
         SlotBox(Slot slot, Gear item, boolean darts, boolean filled, LockStatus lock, ItemManager itemManager, int ammoCount){
             this.slot = slot;
@@ -135,6 +138,7 @@ class EquipmentGrid extends JPanel {
             if(icon != null) icon.onLoaded(this::repaint);
             setComponentPopupMenu(ItemMenus.create(shown, darts ? null : slot, locked, plugin));
             if(item == null){
+                itemTip = null;
                 marker = null;
                 String reason = blocked ? "Can't use: " + escape(lock.getProblem()) : null;
                 setToolTipText(shown == null
@@ -145,33 +149,31 @@ class EquipmentGrid extends JPanel {
             }
             boolean owned = plugin.owns(item);
             marker = owned ? OWNED : !item.isTradeable() && !plugin.shopPriced(item) ? UNTRADEABLE : BUY;
-            List<String> tip = new ArrayList<>();
-            tip.add("<b>" + escape(Game.titleCase(item.getName())) + "</b>");
-            boolean ammo = Weapons.consumedPerAttack(item), countedAmmo = ammo && ammoCount > 0;
-            long held = countedAmmo && owned ? plugin.heldQuantity(item) : 0;
-            long cost = plugin.price(item);
-            String each = ammo ? " each" : "";
-            if(owned && countedAmmo && held < ammoCount){
-                tip.add("Owned " + held + "; buy " + (ammoCount - held)
-                    + (ItemCosts.isKnown(cost) ? ": " + Budget.format(cost * (ammoCount - held)) + " gp" : ""));
-            } else if(owned){
-                tip.add(countedAmmo && held != Long.MAX_VALUE ? "Owned: " + held : "Owned");
-            } else if(plugin.shopPriced(item)){
-                // No GE: the cheapest shop that stocks it, in coins or its own currency.
-                String currency = plugin.shopCurrency(item);
-                tip.add("Shop: " + escape(currency != null ? currency : Budget.format(cost) + " gp" + each));
-            } else if(!item.isTradeable()){
-                tip.add("Untradeable" + (ItemCosts.isKnown(cost) && cost > 0 ? "; parts " + Budget.format(cost) + " gp" : ""));
-            } else {
-                tip.add("Buy: " + (ItemCosts.isKnown(cost) ? Budget.format(cost) + " gp" + each : "no current price"));
-            }
-            if(darts){ tip.add("Loaded in blowpipe"); }
-            if(filled){ tip.add("Filled for defence or prayer"); }
-            if(locked){ tip.add(escape(lockDescription())); }
-            if(variantOfExcluded()){ tip.add("Variant of an excluded item"); }
-            tip.add(sameStatsVariants());
-            itemTip = tip;
+            // Reserve the second and third lines for the live location and worn state.
+            itemTip = new String[]{"<b>" + escape(Game.titleCase(item.getName())) + "</b>", null, null,
+                priceNote(owned, ammoCount), darts ? "Loaded in blowpipe" : null,
+                filled ? "Filled for defence or prayer" : null, locked ? escape(lockDescription()) : null,
+                variantOfExcluded() ? "Variant of an excluded item" : null, sameStatsVariants(), TIP_FOOTER};
             setToolTipText(tooltip(null));
+        }
+
+        private String priceNote(boolean owned, int ammoCount){
+            boolean ammo = Weapons.consumedPerAttack(item), counted = ammo && ammoCount > 0;
+            long held = counted && owned ? plugin.heldQuantity(item) : 0, cost = plugin.price(item);
+            boolean known = ItemCosts.isKnown(cost);
+            if(owned){
+                long missing = ammoCount - held;
+                if(counted && missing > 0)
+                    return "Owned " + held + "; buy " + missing + (known ? ": " + gp(cost * missing) : "");
+                return counted && held != Long.MAX_VALUE ? "Owned: " + held : "Owned";
+            }
+            String each = ammo ? " each" : "";
+            if(plugin.shopPriced(item)){
+                String currency = plugin.shopCurrency(item);
+                return "Shop: " + escape(currency == null ? gp(cost) + each : currency);
+            }
+            if(!item.isTradeable()) return "Untradeable" + (known && cost > 0 ? "; parts " + gp(cost) : "");
+            return "Buy: " + (known ? gp(cost) + each : "no current price");
         }
 
         private boolean worn(){ return wearable && plugin.wears(item); }
@@ -187,20 +189,19 @@ class EquipmentGrid extends JPanel {
          * whether it is worn, the other item lines and the footer; the tip keeps what fits.
          */
         private String tooltip(Set<String> locations){
-            List<String> lines = new ArrayList<>(itemTip);
-            if(worn()){ lines.add(1, "Equipped"); }
+            var lines = itemTip.clone();
+            if(worn()) lines[2] = "Equipped";
             if(locations != null && !locations.isEmpty()){
                 String where = "Location: " + escape(String.join(", ", locations));
-                int room = TIP_WORDS - words(lines.get(0));
+                int room = TIP_WORDS - words(lines[0]);
                 if(words(where) > room)
                     where = "Location: " + escape(locations.iterator().next()) + (locations.size() > 1
                         ? " +" + (locations.size() - 1) : "");
                 // The only place the panel says where an item is stored: never left out, even past the limit.
-                if(words(where) > room) lines.set(0, lines.get(0) + "<br>" + where);
-                else lines.add(1, where);
+                if(words(where) > room) lines[0] += "<br>" + where;
+                else lines[1] = where;
             }
-            lines.add(TIP_FOOTER);
-            return tip(lines.toArray(new String[0]));
+            return tip(lines);
         }
 
         /** Ornamented, kitted or recoloured copies that fight the same; owned ones first, as any can be worn instead. */
@@ -231,67 +232,67 @@ class EquipmentGrid extends JPanel {
         }
 
         @Override protected void paintComponent(Graphics g){
-            var g2 = Controls.smooth(g);
+            var pen = Controls.smooth(g);
             int w = getWidth(), h = getHeight();
 
-            BufferedImage tile = sprites.get(SpriteID.Miscgraphics.EQUIPMENT_SLOT_TILE, this::repaint);
+            var tile = sprites.get(SpriteID.Miscgraphics.EQUIPMENT_SLOT_TILE, this::repaint);
             if(tile != null){
-                g2.drawImage(tile, 0, 0, w, h, null);
+                pen.drawImage(tile, 0, 0, w, h, null);
             } else {
-                g2.setColor(TILE);
-                g2.fillRoundRect(0, 0, w - 1, h - 1, 8, 8);
-                g2.setColor(TILE_EDGE);
-                g2.drawRoundRect(0, 0, w - 1, h - 1, 8, 8);
+                pen.setColor(TILE);
+                pen.fillRoundRect(0, 0, w - 1, h - 1, 8, 8);
+                pen.setColor(TILE_EDGE);
+                pen.drawRoundRect(0, 0, w - 1, h - 1, 8, 8);
             }
             if(filled){
-                g2.setColor(FILLED);
-                g2.fillRoundRect(2, 2, w - 4, h - 4, 8, 8);
+                pen.setColor(FILLED);
+                pen.fillRoundRect(2, 2, w - 4, h - 4, 8, 8);
             }
 
             if(item != null){
-                Controls.center(g2, this, icon);
+                Controls.center(pen, this, icon);
             } else if(icon != null){
-                var faded = (Graphics2D) g2.create();
-                faded.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.35f));
-                Controls.center(faded, this, icon);
-                faded.dispose();
-                g2.setColor(BLOCKED);
-                g2.setStroke(new BasicStroke(2f));
-                g2.drawLine(8, h - 8, w - 8, 8);
+                Composite normal = pen.getComposite();
+                pen.setComposite(FADED);
+                Controls.center(pen, this, icon);
+                pen.setComposite(normal);
+                pen.setColor(BLOCKED);
+                pen.setStroke(FRAME);
+                pen.drawLine(8, h - 8, w - 8, 8);
             } else {
-                Controls.center(g2, this, sprites.get(placeholderSprite(slot), this::repaint));
+                Controls.center(pen, this, sprites.get(placeholderSprite(slot), this::repaint));
             }
 
             if(marker != null){
-                g2.setColor(marker);
-                g2.fillPolygon(new int[]{w - 9, w - 2, w - 2}, new int[]{h - 2, h - 2, h - 9}, 3);
+                pen.setColor(marker);
+                pen.fillPolygon(new int[]{w - 9, w - 2, w - 2}, new int[]{h - 2, h - 2, h - 9}, 3);
             }
             if(worn()){
                 // Tick in the top-right corner, outlined so it reads over the item icon.
-                tick(g2, 3.5f, Color.BLACK);
-                tick(g2, 1.75f, WORN);
+                tick(pen, SHADOW, Color.BLACK);
+                tick(pen, TICK, WORN);
             }
-            if(slot == open) frame(g2, Theme.color("accent"));
+            if(slot == open) frame(pen, Theme.color("accent"));
             if(lock != null){
-                frame(g2, lock.isBlocking() ? BLOCKED : LOCKED);
+                frame(pen, lock.isBlocking() ? BLOCKED : LOCKED);
                 // Padlock in the top-left corner.
-                g2.setStroke(new BasicStroke(1.5f));
-                g2.drawArc(5, 3, 6, 7, 0, 180);
-                g2.fillRect(4, 7, 8, 6);
+                pen.setStroke(SHACKLE);
+                pen.drawArc(5, 3, 6, 7, 0, 180);
+                pen.fillRect(4, 7, 8, 6);
             }
-            g2.dispose();
+            pen.dispose();
         }
 
-        private void tick(Graphics2D g, float width, Color color){
+        private void tick(Graphics2D g, Stroke stroke, Color color){
             int w = getWidth();
-            g.setStroke(new BasicStroke(width, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.setStroke(stroke);
             g.setColor(color);
             g.drawPolyline(new int[]{w - 12, w - 9, w - 4}, new int[]{7, 10, 3}, 3);
         }
 
         private void frame(Graphics2D g, Color color){
             g.setColor(color);
-            g.setStroke(new BasicStroke(2f));
+            g.setStroke(FRAME);
             g.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 8, 8);
         }
     }

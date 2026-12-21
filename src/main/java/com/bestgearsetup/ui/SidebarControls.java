@@ -34,9 +34,7 @@ final class SidebarControls {
     /** A small status tag, e.g. the active Bosses filter: orange outline and text. */
     static void badge(AbstractButton button){
         themed(button, refresh -> {
-            button.putClientProperty(STYLE, SQUARE + "; borderColor: " + hex("badgeRim")
-                + "; hoverBorderColor: " + hex("badge") + "; hoverForeground: " + hex("badgeHover")
-                + "; hoverBackground: #2C2C2C" + "; pressedBackground: " + hex("well"));
+            flat(button, "badge");
             button.setBackground(color("panel"));
             button.setForeground(color("badge"));
             if(refresh) recolour(button);
@@ -48,7 +46,7 @@ final class SidebarControls {
     /** A clickable row in a suggestion list, matching the monster search rows; it keeps its own padding border. */
     static void listRow(AbstractButton button){
         themed(button, refresh -> {
-            button.putClientProperty(STYLE, "hoverBackground: " + hex("rowHover") + "; pressedBackground: #2C2C2C");
+            flat(button, "listRow");
             button.setBackground(color("well"));
             if(refresh) recolour(button);
         });
@@ -57,9 +55,7 @@ final class SidebarControls {
 
     static void scrollBar(JScrollPane scroll){
         themed(scroll, refresh -> {
-            scroll.getVerticalScrollBar().putClientProperty(STYLE, "track: " + hex("scrollTrack")
-                + "; thumb: " + hex("scrollThumb") + "; hoverTrackColor: " + hex("scrollTrack")
-                + "; hoverThumbColor: " + hex("scrollHover") + "; pressedThumbColor: " + hex("scrollHover"));
+            flat(scroll.getVerticalScrollBar(), "scrollBar");
             if(refresh) recolour(scroll);
         });
     }

@@ -1,5 +1,21 @@
 {
   "_comment": "The Custom theme editor: 'choices' are the allowed values of each non-colour key (also what imports are checked against), 'names' their labels, 'labels' the buttons whose words Custom can change and the most characters each has room for (their Classic values are the defaults); the 'panel', 'cards', 'results' and 'details' colours are always listed, then the keys of each painter in use. Colour labels come from key names. 'contrast' lists, for each of those groups, a text colour and the fill it sits on (two for a gradient, measured at its middle); the editor flags any below 3:1.",
+  "flatLaf": {
+    "header": "buttonType: borderless; focusWidth: 0; arc: 0; hoverBackground: @headerHover; pressedBackground: @headerPressed",
+    "ghost": "buttonType: borderless; focusWidth: 0; arc: 0; hoverForeground: @text; hoverBackground: @ghostHover; pressedBackground: #2C2C2C",
+    "primary": "borderWidth: 0; focusWidth: 0; arc: 0; hoverBackground: @primaryHover; pressedBackground: @primaryPressed; disabledBackground: #2C2C2C; disabledText: @disabled",
+    "primaryEdge": "hoverBackground: @primaryHover; pressedBackground: @primaryPressed; disabledBackground: #2C2C2C; disabledText: @disabled",
+    "button": "focusWidth: 0; arc: 0; borderColor: @buttonBorder; hoverBorderColor: @buttonHoverBorder; disabledBorderColor: @outline; hoverBackground: @buttonHover; pressedBackground: @buttonPressed; disabledBackground: @darkGray; disabledText: @disabled",
+    "buttonEdge": "hoverBackground: @buttonHover; pressedBackground: @buttonPressed; disabledBackground: @darkGray; disabledText: @disabled",
+    "check": "icon.arc: 6; icon.borderColor: @wellOutline; icon.selectedBorderColor: @accent; icon.hoverBorderColor: #5C5C5C; icon.hoverSelectedBorderColor: @accent; icon.focusedBorderColor: @focus; icon.checkmarkColor: @accent; icon.background: @well; icon.selectedBackground: @well; icon.hoverBackground: #2C2C2C",
+    "field": "focusWidth: 0; arc: 8; borderColor: @wellOutline; focusedBorderColor: @focus; disabledBorderColor: @darkHover",
+    "combo": "focusWidth: 0; arc: 8; borderColor: @wellOutline; focusedBorderColor: @focus; disabledBorderColor: @darkHover; padding: 2,6,2,6; buttonArrowColor: @lightGray; buttonHoverArrowColor: @accent; buttonPressedArrowColor: @focus",
+    "fieldHover": "focusWidth: 0; arc: 8; borderColor: #5C5C5C; focusedBorderColor: @focus; disabledBorderColor: @darkHover",
+    "comboHover": "focusWidth: 0; arc: 8; borderColor: #5C5C5C; focusedBorderColor: @focus; disabledBorderColor: @darkHover; padding: 2,6,2,6; buttonArrowColor: @lightGray; buttonHoverArrowColor: @accent; buttonPressedArrowColor: @focus",
+    "badge": "focusWidth: 0; arc: 0; borderColor: @badgeRim; hoverBorderColor: @badge; hoverForeground: @badgeHover; hoverBackground: #2C2C2C; pressedBackground: @well",
+    "listRow": "hoverBackground: @rowHover; pressedBackground: #2C2C2C",
+    "scrollBar": "track: @scrollTrack; thumb: @scrollThumb; hoverTrackColor: @scrollTrack; hoverThumbColor: @scrollHover; pressedThumbColor: @scrollHover"
+  },
   "choices": {
     "primary": [
       "flat",

@@ -52,7 +52,8 @@ class ThemeEditor extends JPanel {
     private String written;
     /** The panel's theme at the last refresh. */
     private Theme shownTheme;
-    private String shownKeys = "";
+    private List<String> shownGroups;
+    private final List<String> contrastGroups = new ArrayList<>();
     private boolean syncing;
 
     ThemeEditor(BestGearSetupPlugin plugin, Options config){
@@ -70,11 +71,11 @@ class ThemeEditor extends JPanel {
             () -> save(keepLabels(ThemeTransfer.export((Theme) base.getSelectedItem())),
                 "Started from " + base.getSelectedItem()));
         secondary(start);
-        add(spaced(beside(base, start)));
+        add(spaced(pair(base, start)));
 
         for(var option : Theme.CHOICES.entrySet()){
             String key = option.getKey();
-            JComboBox<String> choice = new JComboBox<>(strings(option.getValue().getAsJsonArray()).toArray(new String[0]));
+            var choice = new JComboBox<>(strings(option.getValue().getAsJsonArray()).toArray(new String[0]));
             field(choice);
             choice.setRenderer(new DefaultListCellRenderer(){
                 @Override
@@ -84,10 +85,10 @@ class ThemeEditor extends JPanel {
                 }
             });
             choice.addActionListener(e -> {
-                if(!syncing) set(Collections.singletonList(key), (String) choice.getSelectedItem());
+                if(!syncing) set(List.of(key), (String) choice.getSelectedItem());
             });
             painters.put(key, choice);
-            add(captioned(GROUPS.getAsJsonObject("names").get(key).getAsString(), choice));
+            add(captioned(GROUPS.getAsJsonObject("names").get(key).getAsString(), choice, 0, 6));
         }
 
         add(spaced(caption("Preview")));
@@ -113,7 +114,7 @@ class ThemeEditor extends JPanel {
         add(spaced(actions));
         setSmall(status, ColorScheme.LIGHT_GRAY_COLOR);
         ghost(undo);
-        add(spaced(beside(status, undo)));
+        add(spaced(pair(status, undo)));
         refresh();
     }
 
@@ -130,25 +131,14 @@ class ThemeEditor extends JPanel {
                     say("The panel shows " + shownTheme + "; a change here switches it to Custom");
             }
             painters.forEach((key, choice) -> choice.setSelectedItem(from.get(key)));
-            // Each colour listed once, under the first group that uses it
-            Map<String, List<String>> keys = new LinkedHashMap<>();
-            Set<String> listed = new HashSet<>();
-            for(String group : new String[]{"panel", "cards", "results", "details", from.get("primary"),
-                from.get("secondary"), from.get("wiki")}){
-                for(String key : strings(GROUPS.getAsJsonArray(group))){
-                    if(listed.add(key))
-                        keys.computeIfAbsent(group, g -> new ArrayList<>()).add(key);
-                }
-            }
-            if(!(keys + "" + open).equals(shownKeys)){
-                shownKeys = keys + "" + open;
-                rebuildColours(keys);
-            }
+            var groups = List.of("panel", "cards", "results", "details", from.get("primary"), from.get("secondary"),
+                from.get("wiki"));
+            if(!groups.equals(shownGroups)) rebuildColours(groups);
             swatches.forEach((key, swatch) -> show(swatch, from.get(key)));
             labels.forEach((key, field) -> {
                 if(!field.isFocusOwner()) field.setText(from.get(key));
             });
-            String hard = hardToRead(from, keys.keySet());
+            String hard = hardToRead(from, contrastGroups);
             setSmall(contrast, color("warning"));
             contrast.setText(html("Hard to read: " + hard, 170));
             contrast.setVisible(hard != null);
@@ -170,39 +160,51 @@ class ThemeEditor extends JPanel {
         return config.theme() != Theme.CUSTOM && config.customTheme().isEmpty() ? config.theme() : Theme.CUSTOM;
     }
 
-    private void rebuildColours(Map<String, List<String>> groups){
+    /** A colour appears under the first group that uses it. Check contrast only in groups that contribute rows. */
+    private void rebuildColours(List<String> groups){
+        shownGroups = groups;
+        contrastGroups.clear();
+        Set<String> listed = new HashSet<>();
         colours.removeAll();
         swatches.clear();
         var names = GROUPS.getAsJsonObject("names");
-        groups.forEach((group, keys) -> {
+        for(String group : groups){
+            var keys = strings(GROUPS.getAsJsonArray(group));
+            keys.removeIf(key -> !listed.add(key));
+            if(keys.isEmpty()) continue;
+            contrastGroups.add(group);
             boolean shown = open.contains(group);
             colours.add(spaced(heading(names.has(group) ? names.get(group).getAsString() : label(group) + " painter", shown,
                 (shown ? "Hide" : "Show") + " these colours", e -> {
                     if(!open.remove(group)) open.add(group);
+                    shownGroups = null;
                     refresh();
                 })));
             if(shown) keys.forEach(this::addColour);
-        });
+        }
         restyle(colours);
         colours.revalidate();
     }
 
-    private void addColour(String key){
-        String label = label(key);
+    static ColorJButton swatch(){
         var swatch = new ColorJButton("", Color.BLACK);
         swatch.setFocusable(false);
         swatch.setFont(FontManager.getRunescapeSmallFont());
+        return swatch;
+    }
+
+    private void addColour(String key){
+        String label = label(key);
+        var swatch = swatch();
         swatch.setPreferredSize(new Dimension(84, 18));
         swatch.setToolTipText("Pick the " + label.toLowerCase(Locale.ROOT));
         swatch.addActionListener(e -> {
-            List<String> keys = everyUse.isSelected() ? uses(key) : Collections.singletonList(key);
+            List<String> keys = everyUse.isSelected() ? uses(key) : List.of(key);
             plugin.pickColor(swatch, swatch.getColor(), label, color -> preview(swatch, keys, color),
                 color -> picked(keys, hex(color)));
         });
         swatches.put(key, swatch);
-        var name = new JLabel(label);
-        setSmall(name, Color.WHITE);
-        colours.add(spaced(beside(name, swatch)));
+        colours.add(spaced(pair(small(label, Color.WHITE), swatch)));
     }
 
     /** Every key with the same colour as {@code key}, found as the picker opens so the picked colour can't add more. */
@@ -325,7 +327,8 @@ class ThemeEditor extends JPanel {
      * banner keep theirs, so blue still means DPS, green owned and the banner the game's.
      */
     private void surprise(){
-        Theme from = Theme.values()[RANDOM.nextInt(Theme.values().length - 1)];
+        var choices = Theme.values();
+        Theme from = choices[RANDOM.nextInt(choices.length - 1)];
         float turn = .15f + RANDOM.nextFloat() * .7f;
         // Labels are words, not colours: the player's stay
         Set<String> kept = new HashSet<>(Theme.LABELS);
@@ -395,12 +398,12 @@ class ThemeEditor extends JPanel {
         boxes.add(box("Spec", "specEdge", "text"));
         boxes.add(box("Owned", "costEdge", "owned"));
         boxes.add(box("Style", "styleEdge", "text"));
-        samples.add(boxes, BorderLayout.CENTER);
+        samples.add(boxes);
         var button = new JButton("Button");
         secondary(button);
         var wiki = new JButton("Wiki");
         SidebarControls.wiki(wiki);
-        samples.add(beside(button, wiki), BorderLayout.SOUTH);
+        samples.add(pair(button, wiki), BorderLayout.SOUTH);
         return samples;
     }
 
@@ -422,12 +425,9 @@ class ThemeEditor extends JPanel {
     /** The Button labels heading and, opened, a field for each label under the usual words it replaces. */
     private void addLabels(){
         clearColumn(labelRows);
-        labelRows.setVisible(false);
-        add(spaced(heading("Button labels", false, "Change the words on the panel's buttons", e -> {
-            labelRows.setVisible(!labelRows.isVisible());
-            ((JButton) e.getSource()).setIcon(Chevron.fold(labelRows.isVisible()));
-            revalidate();
-        })));
+        var toggle = disclosure("Button labels", labelRows, this);
+        toggle.setToolTipText("Change the words on the panel's buttons");
+        add(spaced(toggle));
         for(String key : Theme.LABELS){
             String usual = Theme.CLASSIC.get(key);
             var field = new JTextField();
@@ -435,7 +435,7 @@ class ThemeEditor extends JPanel {
             field.setToolTipText("Leave empty for " + usual);
             onCommit(field, () -> relabel(key, field));
             labels.put(key, field);
-            labelRows.add(captioned(usual, field));
+            labelRows.add(captioned(usual, field, 0, 6));
         }
         add(spaced(labelRows));
     }
@@ -448,7 +448,7 @@ class ThemeEditor extends JPanel {
         if(problem != null)
             say(problem);
         else if(!value.equals(source().get(key)))
-            set(Collections.singletonList(key), value);
+            set(List.of(key), value);
         field.setText(source().get(key));
     }
 
@@ -473,13 +473,6 @@ class ThemeEditor extends JPanel {
         swatch.setText(hex.toUpperCase(Locale.ROOT));
     }
 
-    private static JButton button(String text, String tip, Runnable action){
-        var button = new JButton(text);
-        button.setToolTipText(tip);
-        button.addActionListener(e -> action.run());
-        return button;
-    }
-
     /** A heading with a chevron, open while {@code shown}, that shows or hides what it heads. */
     private static JButton heading(String text, boolean shown, String tip, ActionListener toggle){
         var heading = new JButton(text);
@@ -491,26 +484,5 @@ class ThemeEditor extends JPanel {
         return heading;
     }
 
-    /** {@code main} filling a row with {@code side} at its right. */
-    private static JPanel beside(JComponent main, JComponent side){
-        JPanel row = clearPanel(new BorderLayout(4, 0));
-        row.add(main, BorderLayout.CENTER);
-        row.add(side, BorderLayout.EAST);
-        return row;
-    }
-
-    /** A spaced row of {@code control} under its caption. */
-    private static JPanel captioned(String caption, JComponent control){
-        JPanel row = clearPanel(new BorderLayout(4, 2));
-        row.add(caption(caption), BorderLayout.NORTH);
-        row.add(control, BorderLayout.CENTER);
-        return spaced(row);
-    }
-
-    private static JPanel spaced(JComponent row){
-        JPanel spaced = left(row);
-        spaced.setOpaque(false);
-        spaced.setBorder(new EmptyBorder(0, 0, 6, 0));
-        return spaced;
-    }
+    private static JPanel spaced(JComponent row){ return padded(row, 0, 6); }
 }

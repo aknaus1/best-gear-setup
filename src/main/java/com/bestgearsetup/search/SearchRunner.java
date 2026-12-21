@@ -14,7 +14,8 @@ import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.*;
-import java.util.stream.Collectors;
+import static java.util.stream.Collectors.joining;
+import static java.util.Collections.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -75,13 +76,10 @@ public class SearchRunner {
             Monster monster = specials.apply(MonsterStates.atHealth(scaled, 0));
 
             boolean eliteDiary = Boolean.TRUE.equals(kourendElite);
-            var stock = shopStock(config, shops);
-            Limits base = buildSettings(config);
-            // No GE already limits Best in slot to what shops sell, so Tradeable only doesn't apply with it.
-            Limits settings = base.toBuilder().kourendEliteDiary(eliteDiary).karuulmDungeon(karuulmDungeon)
-                .shopStock(stock).tradeableOnly(tradeableOnly(config, shops)).build();
-            var prayers = TargetSearch.prayers(data, levels,
-                Unlocks.available(prayerUnlocks, config.excludedPrayers()));
+            var skipped = Unlocks.excluded(config.excludedPrayers());
+            var settings = limits(config, shops, skipped).kourendEliteDiary(eliteDiary)
+                .karuulmDungeon(karuulmDungeon).build();
+            var prayers = TargetSearch.prayers(data, levels, Unlocks.allowed(prayerUnlocks, skipped));
             Predicate<Potion> boosts = BoostAccess.allowed(settings.getMode(), owned)
                 .and(p -> !settings.getExcluded().contains(p.getId()));
             var boosted = BoostAccess.boostedLevels(data, levels, monster, boosts);
@@ -143,12 +141,12 @@ public class SearchRunner {
                 fireProtected);
             // The god items a God Wars trip wears or carries, from the items this search could wear.
             List<GodWarsProtection.Need> godItems = config.godItems() ? GodWarsTrip.needs(data, monster,
-                checker.getAccess()::unusableReason, owned::contains, item -> price(quotes, item)) : Collections.emptyList();
+                checker.getAccess()::unusableReason, owned::contains, item -> price(quotes, item)) : emptyList();
             addNote(notes, GodWarsTrip.note(godItems));
             notes.addAll(detectedNotes);
             if(prayerUnlocks == null)
                 notes.add("Prayer unlocks are unknown until you log in; Piety, Rigour, Augury and similar are assumed unlocked.");
-            if(kourendElite == null && !eliteDiary && SlayerEquipment.inKaruulm(baseMonster, settings))
+            if(kourendElite == null && SlayerEquipment.inKaruulm(baseMonster, settings))
                 notes.add("Elite Kourend & Kebos Diary status is unknown until you log in, so Karuulm boots are required.");
             String unpricedNote = unpricedNote(data, quotes, settings);
             if(unpricedNote != null) notes.add(0, unpricedNote);
@@ -160,7 +158,7 @@ public class SearchRunner {
                 var castable = SpellRules.autocastSpells(data, ctx.getMagic(), monster, settings);
                 String spellNote = spellFilterNote(settings.getSpellFilter(), castable);
                 addNote(warnings, spellNote != null ? spellNote : staffBoundNote(settings.getSpellFilter(), castable,
-                    byType.getOrDefault(Type.MAGIC, Collections.emptyList())));
+                    byType.getOrDefault(Type.MAGIC, emptyList())));
             }
             Map<Type, Optimizer> recalculators = new EnumMap<>(Type.class);
             var found = new SearchResults(monster, ctx.getTargetHitpoints(), byType, notes, ctx.getPrayers(),
@@ -168,7 +166,7 @@ public class SearchRunner {
                 rememberedLevels, warnings,
                 Thrall.eligibleType(monster) == null ? null : ctx.getThrall(), raidScaling(baseMonster,
                     raid, liveRaid.raidDetected),
-                scaled.getDefenceLevel(), levels.getMagic(), ctx.getMagic(), levels, Unlocks.excluded(config.excludedPrayers()),
+                scaled.getDefenceLevel(), levels.getMagic(), ctx.getMagic(), levels, skipped,
                 fireProtected && Dragonfire.takesPotion(monster) ? settings.getAntifire() : Antifire.NONE, godItems,
                 // One per tab, built on first use by the search thread; the what-if swaps of each tab share it.
                 type -> recalculators.computeIfAbsent(type, target::optimizer),
@@ -184,7 +182,7 @@ public class SearchRunner {
                 // Best in slot search the style tabs compare with. Ownership only breaks ties there, so it is
                 // searched without any, and its cached tabs survive gear changes.
                 runSearch(data, summary, knownLevels, rememberedLevels, prayerUnlocks, kourendElite, karuulmDungeon, mining,
-                    geQuotes, geQuotes, null, Collections.emptySet(), Collections.emptyMap(),
+                    geQuotes, geQuotes, null, emptySet(), emptyMap(),
                         generation, bestInSlot(config), liveRaid,
                     detectedNotes, epoch, true);
             }
@@ -211,7 +209,7 @@ public class SearchRunner {
     public static Options bestInSlot(Options config){
         return Assumptions.capture(config, Map.of(Options.MODE_KEY, SearchMode.UNLIMITED, Options.NO_GE_KEY, false,
             Options.TRADEABLE_ONLY_KEY, false,
-            "antifire", BoostAccess.antifire(SearchMode.UNLIMITED, Collections.emptySet(), SearchInputs.excluded(config))));
+            "antifire", BoostAccess.antifire(SearchMode.UNLIMITED, emptySet(), SearchInputs.excluded(config))));
     }
 
     /**
@@ -227,12 +225,16 @@ public class SearchRunner {
             progress.accept(1);
             return found;
         }
-        found = Collections.unmodifiableList(search.get());
+        found = unmodifiableList(search.get());
         if(!cancelled.getAsBoolean()) tabCache.put(key, found, epoch);
         return found;
     }
 
     static Limits buildSettings(Options config){
+        return limits(config, null, Unlocks.excluded(config.excludedPrayers())).build();
+    }
+
+    private static Limits.LimitsBuilder limits(Options config, ShopStock shops, Set<String> skipped){
         // In Type order.
         boolean[] allowed = {config.styleStab(), config.styleSlash(), config.styleCrush(), config.styleRanged(),
             config.styleMagic(), config.styleAtlatl()};
@@ -242,7 +244,7 @@ public class SearchRunner {
         Set<String> books = new HashSet<>(Options.SPELLBOOKS);
         books.removeAll(Unlocks.excluded(config.excludedSpellbooks()));
         return Limits.builder().mode(config.mode())
-            .tradeableOnly(config.tradeableOnly() && config.mode() == SearchMode.UNLIMITED)
+            .shopStock(shopStock(config, shops)).tradeableOnly(tradeableOnly(config, shops))
             .budget(Math.max(0, Budget.parse(config.budget())))
             .wildernessRiskLimited(config.wilderness() && config.limitWildernessRisk())
             .maxExpensiveItems(Math.max(0, Math.min(11, config.maxExpensiveItems())))
@@ -258,9 +260,9 @@ public class SearchRunner {
             .defenceFocus(config.defenceFocus()).fillMarginPercent(config.fillMargin())
             .ammoCount(config.ammoCount()).killSpecials(config.killSpecials()).specEnergy(config.specEnergy())
             .drainSpecs(config.drainSpecs()).antifire(config.antifire())
-            .protectMagic(!Unlocks.excluded(config.excludedPrayers()).contains("protect from magic"))
+            .protectMagic(!skipped.contains("protect from magic"))
             // The search's own snapshot, not the live settings, which can change while it waits to run.
-            .locks(Lock.parse(config.locks())).excluded(SearchInputs.excluded(config)).build();
+            .locks(Lock.parse(config.locks())).excluded(SearchInputs.excluded(config));
     }
 
     private static Scaling.Settings raidSettings(Levels levels, int mining, Options config){
@@ -341,21 +343,21 @@ public class SearchRunner {
         if(distance > 1) notes.add("Fighting distance: " + distance + " tiles.");
         addNote(notes, AttackReach.restrictionNote(base));
         var thrallType = Thrall.eligibleType(base);
-        if(Thrall.immune(base) && ctx.getThrall() != null){
+        if(ctx.getThrall() == null){
+            if(ctx.isThrall()) notes.add("Thralls: none added, because they need 38 Magic.");
+        } else if(Thrall.immune(base)){
             notes.add(base.isImmuneThrall() ? "Thralls: this target is immune, so none are added."
                 : "Thralls: none added, because they can't be resurrected in this fight.");
-        } else if(thrallType == null && ctx.getThrall() != null){
+        } else if(thrallType == null){
             notes.add("Thralls: none added, because no thrall's combat style can damage this target.");
-        } else if(thrallType != null && thrallType != Thrall.Type.GHOSTLY && ctx.getThrall() != null){
+        } else if(thrallType != Thrall.Type.GHOSTLY){
             notes.add("Thralls: a " + thrallType.getLabel() + " thrall is assumed, because this target is immune to "
                 + (thrallType == Thrall.Type.SKELETAL ? "magic." : "magic and ranged."));
-        } else if(ctx.getThrall() == null && ctx.isThrall()){
-            notes.add("Thralls: none added, because they need 38 Magic.");
         }
         if(drained.getMagicLevel() != base.getMagicLevel() || drained.getDefMagic() != base.getDefMagic())
             notes.add(String.format("After specials: Magic %d -> %d, magic defence %d -> %d.",
                 base.getMagicLevel(), drained.getMagicLevel(), base.getDefMagic(), drained.getDefMagic()));
-        // The search's own snapshot, matching the setups (see buildSettings).
+        // The search's own snapshot, matching the setups (see limits).
         int locks = settings.getLocks().size(), excluded = settings.getExcluded().size();
         if(locks > 0 || excluded > 0)
             notes.add(locks + " slot lock(s), " + excluded + " excluded item(s)");
@@ -372,7 +374,7 @@ public class SearchRunner {
         if(filter.isEmpty() || !castable.isEmpty()) return null;
         if(!filter.getForced().isEmpty())
             return "Spells: none of the allowed spells ("
-                + filter.getForced().stream().map(Game::titleCase).collect(Collectors.joining(", "))
+                + filter.getForced().stream().map(Game::titleCase).collect(joining(", "))
                 + ") can be cast here; check your Magic level and the target.";
         return "Spells: every spell you could cast here is excluded.";
     }
@@ -381,7 +383,7 @@ public class SearchRunner {
     static String staffBoundNote(SpellFilter filter, List<Spell> castable, List<Setup> magic){
         if(filter.getForced().isEmpty() || castable.isEmpty() || !castable.stream().allMatch(SpellRules::staffBound)
             || magic.stream().anyMatch(r -> r.getLoadout().getSpell() != null)) return null;
-        return "Spells: " + castable.stream().map(Spell::toString).collect(Collectors.joining(", "))
+        return "Spells: " + castable.stream().map(Spell::toString).collect(joining(", "))
             + " can only be cast with the right staff wielded, and none is available to this search.";
     }
 

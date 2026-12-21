@@ -17,7 +17,7 @@ class FightOptionsPanel extends JPanel {
     private static final int SPINNER_COLUMNS = 4;
     /** The cards and their rows, top to bottom. */
     private static final JsonArray SECTIONS = Names.load("/com/bestgearsetup/fight-options.json").getAsJsonArray("sections");
-    private final SettingRows settingRows;
+    private final SettingRows rows;
     /** Each card's heading counts its changed options; the total marks the Assumptions button. */
     final SidebarSection.Accordion accordion = new SidebarSection.Accordion(true);
     private final String wildernessTip;
@@ -32,17 +32,17 @@ class FightOptionsPanel extends JPanel {
         PanelParts.column(this);
         add(PanelParts.left(accordion.expandCollapseAll("fight")));
         // Each row's control is built as its one-level section is filled.
-        settingRows = new SettingRows(plugin, config, items, SPINNER_COLUMNS, this::updateVisibility);
+        rows = new SettingRows(plugin, config, items, SPINNER_COLUMNS, this::updateVisibility);
         for(var entry : SECTIONS){
             var card = entry.getAsJsonObject();
             var section = accordion.create(card.get("key").getAsString(), card.get("title").getAsString());
             if(card.has("tip")) section.setToolTipText(card.get("tip").getAsString());
             for(var key : card.getAsJsonArray("rows"))
-                section.getContent().add(settingRows.add(key.getAsString()));
+                section.getContent().add(rows.add(key.getAsString(), section));
             if(card.has("open")) section.setExpanded(true);
             add(PanelParts.left(section));
         }
-        wildernessTip = settingRows.control("wilderness").getToolTipText();
+        wildernessTip = rows.control("wilderness").getToolTipText();
         refresh();
     }
 
@@ -88,31 +88,31 @@ class FightOptionsPanel extends JPanel {
             : "Only for the Chambers of Xeric guardians");
         dim("killsPerTrip", raids ? "Not for raids: the raid hands out supplies"
             : Supplies.oneRun(target) ? "Not for this fight: it is one run" : null);
-        dim("aoeTargets", settingRows.selected("aoe") ? null : "Turn on Enable AoE first");
+        dim("aoeTargets", rows.selected("aoe") ? null : "Turn on Enable AoE first");
         dim("godItems", GodWarsTrip.gods(target).isEmpty() ? "Only for God Wars Dungeon bosses" : null);
-        boolean wilderness = settingRows.selected("wilderness");
+        boolean wilderness = rows.selected("wilderness");
         dim("limitWildernessRisk", wilderness ? null : "Turn on In Wilderness first");
         String risk = !wilderness ? "Turn on In Wilderness and Limit expensive items first"
-            : settingRows.selected("limitWildernessRisk") ? null : "Turn on Limit expensive items first";
+            : rows.selected("limitWildernessRisk") ? null : "Turn on Limit expensive items first";
         dim("maxExpensiveItems", risk);
         dim("expensiveItemThreshold", risk);
         dim("maxTotalRisk", risk);
         dim("forinthrySurge", !target.getName().contains("revenant") ? "Only for revenants"
             : wilderness ? null : "Turn on In Wilderness first");
-        dim("specTomeOfWater", settingRows.selected("specVulnerability") ? null : "Turn on Vulnerability first");
-        accordion.summarise(settingRows);
+        dim("specTomeOfWater", rows.selected("specVulnerability") ? null : "Turn on Vulnerability first");
+        accordion.summarise(rows);
         revalidate();
         repaint();
     }
 
-    private void dim(String key, String reason){ settingRows.dim(key, reason); }
+    private void dim(String key, String reason){ rows.dim(key, reason); }
 
     /** Synchronise saved values without triggering another search. */
     void refresh(){
-        settingRows.refresh();
+        rows.refresh();
         // The search turns Wilderness on for these targets whatever is saved, so show that instead.
         boolean wildernessOnly = WildernessTargets.only(target.getName());
-        var wilderness = (JCheckBox) settingRows.control("wilderness");
+        var wilderness = (JCheckBox) rows.control("wilderness");
         wilderness.setEnabled(!wildernessOnly);
         wilderness.setToolTipText(wildernessOnly ? "Always on: this target is only in the Wilderness." : wildernessTip);
         if(wildernessOnly) wilderness.setSelected(true);

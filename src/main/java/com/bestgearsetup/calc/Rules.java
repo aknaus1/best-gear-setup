@@ -123,8 +123,8 @@ final class Rules {
         return in(WARDEN_P2, m);
     }
 
-    static long[] bounds(Monster m, long attack, long defence, long max){
-        if(!wardenP2(m)) return new long[]{named(m, "respiratory system") ? max / 2 : 0, max};
+    static long[] bounds(Monster m, long attack, long defence, long min, long max){
+        if(!wardenP2(m)) return new long[]{named(m, "respiratory system") ? max / 2 : min, max};
         double modifier = Math.max(15, Math.min(40, 15 + Math.max(0, attack - defence / 3) * 25.0 / 42000));
         return new long[]{(long) (max * modifier / 100), (long) (max * (modifier + 20) / 100)};
     }
@@ -148,13 +148,13 @@ final class Rules {
      * Void flares always take a maximum hit from magic and from standard ranged weapons (Wiki); melee and light or
      * heavy ranged attacks roll normally.
      */
-    static boolean flareMax(Monster m, Outfit loadout){
+    static boolean flareMax(Monster m, Outfit kit){
         if(!voidFlare(m)) return false;
-        Combat cls = Weapons.classOf(loadout.getStyle());
+        Combat cls = Weapons.classOf(kit.getStyle());
         // Standard ranged weapons: bows (the eclipse atlatl is one), and salamanders' ranged attack (Wiki: Ranged).
         // Crossbows, including Karil's, and chinchompas are heavy; thrown weapons are light.
-        return cls == Combat.MAGIC || cls == Combat.RANGED && (loadout.getWeapon().getSubcategory().equals("bow")
-            || loadout.getWeapon().getSubcategory().equals("salamander"));
+        return cls == Combat.MAGIC || cls == Combat.RANGED && (kit.getWeapon().getSubcategory().equals("bow")
+            || kit.getWeapon().getSubcategory().equals("salamander"));
     }
 
     static int demonBonus(Monster m, int percent){ return percent * demonVulnerability(m) / 100; }

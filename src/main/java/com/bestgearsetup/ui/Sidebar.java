@@ -3,6 +3,7 @@ package com.bestgearsetup.ui;
 import com.bestgearsetup.*;
 import com.bestgearsetup.calc.*;
 import com.bestgearsetup.data.*;
+import com.bestgearsetup.ui.SidebarSection.Accordion;
 import java.awt.*;
 import java.awt.event.*;
 import java.awt.image.BufferedImage;
@@ -25,23 +26,20 @@ import static com.bestgearsetup.ui.PanelParts.*;
 import static com.bestgearsetup.Options.*;
 import static com.bestgearsetup.ui.Theme.*;
 import static java.awt.BorderLayout.*;
-import static net.runelite.client.ui.ColorScheme.*;
 
 public class Sidebar extends PluginPanel {
     /** The shown results' view, whose trip supplies follow supply-only settings. */
     ResultView resultView;
     /** The shown results' warnings, recoloured with the theme; null when there are none. */
-    private JLabel assumptionWarnings;
+    private JLabel warnings;
     /** The style tab picked for the current target, kept across recalculations; null opens on the best style. */
     Style.Type pickedStyle;
+    private static final Pattern BOLD = Pattern.compile("<b>([^<]*)</b>");
     private static final int MAX_SUGGESTIONS = 10;
     /** CSS width for wrapped labels; the RuneScape font renders wider than Swing's CSS px estimate. */
     static final int HTML_WIDTH = 160;
     private static final String WIKI_URL = "https://oldschool.runescape.wiki/";
     private static final Color ERROR_COLOR = new Color(0xFF6B6B);
-    /** The editors' card keys, in the order of their buttons and {@link #editors}. */
-    private static final String[] EDITORS = {"fight", "gear", "settings"};
-
     private final BestGearSetupPlugin plugin;
     private final Options config;
     private final ItemManager itemManager;
@@ -53,8 +51,7 @@ public class Sidebar extends PluginPanel {
     final JPanel versionRow = darkPanel(new BorderLayout(0, 2));
     final JComboBox<Phase> phaseBox = new JComboBox<>();
     final JPanel phaseRow = darkPanel(new BorderLayout(0, 2));
-    private final JLabel monsterLabel = small("", Color.WHITE), monsterLevel = small("", LIGHT_GRAY_COLOR);
-    private final JLabel monsterPicture = new JLabel();
+    private final JLabel monsterLabel = small("", Color.WHITE), level = caption(""), portrait = new JLabel();
     /**
      * The target's card: its name and level beside the Wiki link, with its picture unless the Version picker shows
      * it. Hidden until something is targeted.
@@ -70,37 +67,31 @@ public class Sidebar extends PluginPanel {
     final JButton useGpButton = new JButton("Use my GP");
     final JPanel budgetRow = darkPanel(new BorderLayout(4, 0));
     private final CardLayout views = new CardLayout();
-    private final EditorButton fightButton = new EditorButton("fightEditorButton", "assumptionsLabel",
-        "Fight conditions, trip, raids and preparation");
-    private final EditorButton gearButton = new EditorButton("gearEditorButton", "rulesLabel",
-        "Locks, exclusions, prayers, spells, owned items");
-    private final EditorButton settingsButton = new EditorButton("settingsButton", "settingsLabel",
-        "Search, styles, equipment, boosts and highlights");
+    /** In the same order as their buttons. Each editor owns its back button and accordion. */
+    private final Map<String, EditorButton> editors = new LinkedHashMap<>();
     /** Another plugin's panel, hosted as one more editor; its button and heading show only while it is (see {@link #host}). */
     private final JPanel extension = darkPanel(new BorderLayout()), extensionCard = darkPanel(new BorderLayout());
-    private final JLabel assumptionsLabel = small("", LIGHT_GRAY_COLOR);
+    private final JLabel assumptions = caption("");
     private final JButton filterBadge = new JButton("Bosses");
     private JButton editorOrigin;
-    private final Map<String, JButton> editorBackButtons = new HashMap<>();
     /** The state each editor card's changes were in when last seen, by card. */
     private final Map<String, String> seen = new HashMap<>();
     private final JLabel budgetError = small("", ERROR_COLOR), noMatches = small("", ERROR_COLOR);
     final JButton findButton = new JButton("Search again");
-    private final JButton clearSearchButton = new JButton("Clear search");
     final JLabel statusLabel = new JLabel();
-    private final JProgressBar progressBar = new JProgressBar(0, 100);
+    private final JProgressBar progress = new JProgressBar(0, 100);
     /** Holds the bar with its top gap; hidden whenever no search is running. */
-    private final JPanel progressRow = left(progressBar);
-    private final JLabel ownedLabel = small("", LIGHT_GRAY_COLOR);
+    final JPanel progressRow = left(progress);
+    private final JLabel bankHint = caption("");
     /** The views (results and the editors), under the tour so a step can open any of them. */
-    private final JPanel cards = darkPanel(views);
+    final JPanel cards = darkPanel(views);
     /** The Getting started tour, over the views. */
     final Tour tour;
     /** The Assumptions card an extension's settings show in, by title: made once each, as an accordion keeps its cards. */
     private final Map<String, SidebarSection> extensionCards = new HashMap<>();
     final JPanel resultsPanel = new JPanel();
     private final ConstraintsPanel constraints;
-    private final FightOptionsPanel fightOptions;
+    private final FightOptionsPanel fight;
     private final SettingsPanel settingsPanel;
     private final SpriteCache sprites;
     private final SkillIconManager skillIcons;
@@ -136,25 +127,15 @@ public class Sidebar extends PluginPanel {
         this.plugin = plugin;
         this.config = config;
         var descriptor = plugin.getConfigDescriptor();
-        this.fightOptions = new FightOptionsPanel(plugin, config, descriptor.getItems());
+        this.fight = new FightOptionsPanel(plugin, config, descriptor.getItems());
         this.settingsPanel = new SettingsPanel(plugin, config, descriptor);
         this.itemManager = itemManager;
         this.sprites = new SpriteCache(spriteManager);
         this.skillIcons = skillIconManager;
         this.constraints = new ConstraintsPanel(plugin, itemManager, spriteManager == null ? null : sprites);
-        for(var editor : editors()){
-            editor.seen = seen;
-            editor.onChange = this::markEditors;
-            editor.onSeen = () -> {
-                plugin.setConfig(SEEN_KEY, seen.entrySet().stream().map(e -> e.getKey() + ":" + e.getValue())
-                    .collect(Collectors.joining(",")));
-                markEditors();
-            };
-        }
-
         setLayout(new BorderLayout());
         setBorder(new EmptyBorder(8, 8, 8, 8));
-        setBackground(DARK_GRAY_COLOR);
+        setBackground(ColorScheme.DARK_GRAY_COLOR);
 
         var content = new JPanel();
         column(content);
@@ -164,13 +145,10 @@ public class Sidebar extends PluginPanel {
         badge(filterBadge);
         filterBadge.setToolTipText("Bosses only; click to search all monsters");
         filterBadge.addActionListener(e -> allButton.doClick());
-        tour = new Tour(cards, this::openEditor, () -> plugin.setConfig(GUIDE_KEY, true),
-            progressRow::isVisible, plugin::pluginOn);
-        var help = new JButton("?");
+        tour = new Tour(this, plugin);
+        var help = button("?", "Getting started guide", () -> showGuide(!tour.isVisible()));
         help.setName("guideButton");
         ghost(help);
-        help.setToolTipText("Getting started guide");
-        help.addActionListener(e -> showGuide(!tour.isVisible()));
         titleRow.add(pair(filterBadge, help), EAST);
         content.add(left(titleRow));
         content.add(spacer(6));
@@ -187,7 +165,7 @@ public class Sidebar extends PluginPanel {
                 else closeMatches();
             }
         });
-        JLayer<JPanel> layer = new JLayer<>(cards);
+        var layer = new JLayer<>(cards);
         layer.setGlassPane(tour);
         add(layer);
 
@@ -208,10 +186,12 @@ public class Sidebar extends PluginPanel {
             // Enter picks the first match listed.
             var matches = matches(1);
             Object first = matches.isEmpty() ? null : matches.get(0);
-            if(first instanceof String)
+            if(first instanceof String){
                 selectTarget((String) first);
-            else if(first != null)
-                select((MonsterGroup) first, ((MonsterGroup) first).getPrimary(), true);
+            } else if(first != null){
+                var group = (MonsterGroup) first;
+                select(group, group.getPrimary(), true);
+            }
         });
         JPanel searchRow = left(searchField);
         content.add(searchRow);
@@ -221,7 +201,7 @@ public class Sidebar extends PluginPanel {
         column(matches);
         suggestions.setName("suggestions");
         suggestions.setLayout(new BoxLayout(suggestions, BoxLayout.Y_AXIS));
-        suggestions.setBackground(DARKER_GRAY_COLOR);
+        suggestions.setBackground(WELL);
         matches.add(left(suggestions));
         noMatches.setName("noMatches");
         onClick(noMatches, () -> {
@@ -268,9 +248,9 @@ public class Sidebar extends PluginPanel {
         target.setBorder(new EmptyBorder(4, 6, 4, 4));
         JPanel names = clearPanel(new GridLayout(0, 1));
         names.add(monsterLabel);
-        names.add(monsterLevel);
+        names.add(level);
         target.add(names);
-        target.add(monsterPicture, WEST);
+        target.add(portrait, WEST);
         wikiButton.setEnabled(false);
         wikiButton.setFocusable(false);
         wikiButton.setToolTipText("Select a monster to open its Wiki page");
@@ -296,8 +276,7 @@ public class Sidebar extends PluginPanel {
         modeBox.setFocusable(false);
         modeBox.setName("mode");
         field(modeBox);
-        JLabel modeLabel = caption("Gear source");
-        modeLabel.setLabelFor(modeBox);
+        JLabel modeLabel = captionFor("Gear source", modeBox);
         modeLabel.setBorder(new EmptyBorder(0, 0, 2, 0));
         settings.add(left(modeLabel));
         modeBox.setAlignmentX(LEFT_ALIGNMENT);
@@ -308,30 +287,14 @@ public class Sidebar extends PluginPanel {
         settings.add(modeBox);
 
         // No GE applies only where the search buys: budget and best in slot.
-        smallCheckBox(noGeBox);
-        noGeBox.setFocusable(false);
-        noGeBox.setAlignmentX(LEFT_ALIGNMENT);
-        noGeBox.setToolTipText("Buy only what shops sell you, at your price");
-        noGeBox.addActionListener(e -> {
-            updateNoGe();
-            save(NO_GE_KEY, noGeBox.isSelected());
-        });
-        settings.add(noGeBox);
-
+        settings.add(filter(noGeBox, NO_GE_KEY, "Buy only what shops sell you, at your price"));
         // Best in slot only: the other modes already buy only tradeables, keeping owned untradeables.
-        smallCheckBox(tradeableBox);
-        tradeableBox.setName("tradeableOnly");
-        tradeableBox.setFocusable(false);
-        tradeableBox.setAlignmentX(LEFT_ALIGNMENT);
-        tradeableBox.setToolTipText("Only gear you own or can buy");
-        tradeableBox.addActionListener(e -> save(TRADEABLE_ONLY_KEY, tradeableBox.isSelected()));
-        settings.add(tradeableBox);
+        tradeableBox.setName(TRADEABLE_ONLY_KEY);
+        settings.add(filter(tradeableBox, TRADEABLE_ONLY_KEY, "Only gear you own or can buy"));
 
         budgetRow.setBorder(new EmptyBorder(4, 0, 0, 0));
         budgetRow.setAlignmentX(LEFT_ALIGNMENT);
-        JLabel budgetLabel = caption("Budget");
-        budgetLabel.setLabelFor(budgetField);
-        budgetRow.add(budgetLabel, WEST);
+        budgetRow.add(captionFor("Budget", budgetField), WEST);
         budgetField.setToolTipText("e.g. 750k, 50m, 1.2b");
         field(budgetField);
         placeholder(budgetField, "e.g. 50m");
@@ -369,47 +332,36 @@ public class Sidebar extends PluginPanel {
                 plugin.findBestSetup(selected);
             }
         });
-        clearSearchButton.setName("clearSearch");
-        secondary(clearSearchButton);
-        label(clearSearchButton, "clearLabel");
-        clearSearchButton.setFocusable(false);
-        clearSearchButton.setToolTipText("Clear target, results, highlights and bank layout");
-        clearSearchButton.addActionListener(e -> plugin.clearGearSearch());
-        content.add(left(pair(findButton, clearSearchButton)));
+        var clear = button("Clear search", "Clear target, results, highlights and bank layout", plugin::clearGearSearch);
+        clear.setName("clearSearch");
+        secondary(clear);
+        label(clear, "clearLabel");
+        clear.setFocusable(false);
+        content.add(left(pair(findButton, clear)));
         content.add(spacer(4));
         // Spare width is shared equally on top of each label's own width, so Assumptions fits at 225px.
         JPanel actions = darkPanel(new GridBagLayout());
         var cell = new GridBagConstraints();
         cell.weightx = 1;
         cell.fill = GridBagConstraints.HORIZONTAL;
-        JButton[] buttons = {fightButton, gearButton, settingsButton};
-        for(int i = 0; i < buttons.length; i++){
-            JButton action = buttons[i];
-            String key = EDITORS[i];
-            action.addActionListener(e -> { editorOrigin = action; openEditor(key); });
-            secondary(action);
-            action.setMargin(new Insets(3, 0, 3, 0));
-            actions.add(action, cell);
-            cell.insets = new Insets(0, 4, 0, 0);
-        }
         content.add(left(actions));
         content.add(spacer(4));
-        assumptionsLabel.setName("assumptionsSummary");
-        content.add(left(assumptionsLabel));
+        assumptions.setName("assumptionsSummary");
+        content.add(left(assumptions));
 
-        content.add(left(ownedLabel));
+        content.add(left(bankHint));
 
         statusLabel.setFont(FontManager.getRunescapeSmallFont());
         ownColours(statusLabel);
-        setStatus("Loading bundled Wiki data...");
+        setStatus("Loading bundled Wiki data...", false);
         content.add(left(statusLabel));
-        progressBar.setName("searchProgress");
-        progressBar.setStringPainted(true);
-        progressBar.setFont(FontManager.getRunescapeSmallFont());
-        themed(progressBar, "progress");
-        progressBar.setBackground(DARKER_GRAY_COLOR);
-        progressBar.setBorder(new EmptyBorder(0, 0, 0, 0));
-        progressBar.setPreferredSize(new Dimension(0, 14));
+        progress.setName("searchProgress");
+        progress.setStringPainted(true);
+        progress.setFont(FontManager.getRunescapeSmallFont());
+        themed(progress, "progress");
+        progress.setBackground(WELL);
+        progress.setBorder(new EmptyBorder(0, 0, 0, 0));
+        progress.setPreferredSize(new Dimension(0, 14));
         progressRow.setVisible(false);
         progressRow.setBorder(new EmptyBorder(4, 0, 0, 0));
         content.add(progressRow);
@@ -424,26 +376,41 @@ public class Sidebar extends PluginPanel {
         extension.setVisible(false);
         content.add(left(extension));
         extensionCard.setName("extensionCard");
-        fightOptions.add(left(extensionCard), 3);
+        fight.add(left(extensionCard), 3);
 
         var results = scroll(new Floated(content, searchRow, matches));
         results.setName("resultsScroll");
         cards.add(results, "results");
-        addEditor("Fight assumptions", fightOptions, "fight");
-        addEditor("Rules", constraints, "gear");
-        addEditor("Settings", settingsPanel, "settings");
+        addEditor("fight", "Fight assumptions", fight, fight.accordion, "assumptionsLabel",
+            "Fight conditions, trip, raids and preparation");
+        addEditor("gear", "Rules", constraints, constraints.accordion, "rulesLabel",
+            "Locks, exclusions, prayers, spells, owned items");
+        addEditor("settings", "Settings", settingsPanel, settingsPanel.accordion, "settingsLabel",
+            "Search, styles, equipment, boosts and highlights");
+        for(var button : editors.values()){
+            actions.add(button, cell);
+            cell.insets = new Insets(0, 4, 0, 0);
+        }
 
         syncFromConfig();
         restyle(this);
     }
 
+    private JCheckBox filter(JCheckBox box, String key, String hint){
+        smallCheckBox(box);
+        box.setFocusable(false);
+        box.setAlignmentX(LEFT_ALIGNMENT);
+        box.setToolTipText(hint);
+        box.addActionListener(e -> {
+            if(box == noGeBox) updateNoGe();
+            save(key, box.isSelected());
+        });
+        return box;
+    }
+
     /** Saves a choice the player made; a choice shown from the saved settings isn't saved again. */
     private void save(String key, Object value){
         if(!syncing) plugin.setConfig(key, value);
-    }
-
-    private List<SidebarSection.Accordion> editors(){
-        return Arrays.asList(fightOptions.accordion, constraints.accordion, settingsPanel.accordion);
     }
 
     /** Load the seen changes saved in the current RuneLite profile: on startup, a profile switch and a new target. */
@@ -464,27 +431,34 @@ public class Sidebar extends PluginPanel {
      * from its default or rule set.
      */
     private void markEditors(){
-        fightButton.mark(fightOptions.accordion.changed(), fightOptions.accordion.unseen(), "changed");
-        gearButton.mark(constraints.accordion.changed(), constraints.accordion.unseen(), "set");
-        settingsButton.mark(settingsPanel.accordion.changed(), settingsPanel.accordion.unseen(), "changed");
+        editors.values().forEach(EditorButton::mark);
     }
 
     /** An editor's button, with a dot in the theme's accent at its right while the editor holds unseen changes. */
     static final class EditorButton extends JButton {
-        private final String tip;
+        private final Accordion accordion;
+        private final JButton back = new JButton();
+        private final String tip, what;
         boolean marked;
 
-        EditorButton(String name, String key, String tip){
+        EditorButton(Accordion accordion, String key, String label, String tip){
+            this.accordion = accordion;
             this.tip = tip;
-            setName(name);
-            label(this, key);
+            what = key.equals("gear") ? "set" : "changed";
+            setName(key + (key.equals("settings") ? "Button" : "EditorButton"));
+            Controls.label(this, label);
             setToolTipText(tip);
+            secondary(this);
+            setMargin(new Insets(3, 0, 3, 0));
         }
+
+        void mark(){ mark(accordion.changed(), accordion.unseen(), what); }
 
         void mark(int count, boolean unseen, String what){
             marked = unseen;
-            setToolTipText(count > 0 ? tip + "; " + count + " " + what : tip);
-            getAccessibleContext().setAccessibleDescription(count > 0 ? count + " " + what : null);
+            String summary = count > 0 ? count + " " + what : null;
+            setToolTipText(summary == null ? tip : tip + "; " + summary);
+            getAccessibleContext().setAccessibleDescription(summary);
             repaint();
         }
 
@@ -494,8 +468,65 @@ public class Sidebar extends PluginPanel {
         }
     }
 
+    static JButton button(String text, String tip, Runnable action){
+        var button = new JButton(text);
+        button.setToolTipText(tip);
+        button.addActionListener(e -> action.run());
+        return button;
+    }
+
+    /** Label a control with a caption that also exposes its target to accessibility tools. */
+    private static JLabel captionFor(String title, JComponent control){
+        JLabel label = caption(title);
+        label.setLabelFor(control);
+        return label;
+    }
+
+    /** A chevron follows the open state of the content below its heading. */
+    static JButton disclosure(String text, JComponent content, JComponent parent){
+        content.setVisible(false);
+        var toggle = new JButton(text);
+        ghost(toggle);
+        toggle.setIcon(Chevron.fold(false));
+        toggle.setIconTextGap(6);
+        toggle.addActionListener(e -> {
+            content.setVisible(!content.isVisible());
+            toggle.setIcon(Chevron.fold(content.isVisible()));
+            parent.revalidate();
+        });
+        return toggle;
+    }
+
+    /** Keep the width of a row without painting over its card. */
+    static JPanel transparent(Component c){
+        JPanel row = left(c);
+        row.setOpaque(false);
+        return row;
+    }
+
+    static JPanel padded(Component c, int top, int bottom){
+        JPanel row = transparent(c);
+        row.setBorder(new EmptyBorder(top, 0, bottom, 0));
+        return row;
+    }
+
+    /** A caption above a full-width control. */
+    static JPanel captioned(String title, JComponent control, int top, int bottom){
+        JPanel row = clearPanel(new BorderLayout(4, 2));
+        row.add(captionFor(title, control), NORTH);
+        row.add(control);
+        return padded(row, top, bottom);
+    }
+
+    /** Finish a rebuilt list after its rows have been added. */
+    static void redraw(JPanel list){
+        restyle(list);
+        list.revalidate();
+        list.repaint();
+    }
+
     /** Two controls side by side, the second at its own width. */
-    private static JPanel pair(Component wide, Component right){
+    static JPanel pair(Component wide, Component right){
         JPanel pair = clearPanel(new BorderLayout(4, 0));
         pair.add(wide);
         pair.add(right, EAST);
@@ -503,7 +534,7 @@ public class Sidebar extends PluginPanel {
     }
 
     /** A title in the bold white font. */
-    private static JLabel heading(String text){
+    static JLabel heading(String text){
         var label = new JLabel(text);
         label.setFont(FontManager.getRunescapeBoldFont());
         label.setForeground(Color.WHITE);
@@ -512,22 +543,34 @@ public class Sidebar extends PluginPanel {
 
     /** A captioned drop-down, hidden until the target offers a choice. */
     private static JPanel choiceRow(JPanel row, JComboBox<?> box, String caption, String tooltip){
-        JLabel label = caption(caption);
-        label.setLabelFor(box);
         box.setFocusable(false);
         field(box);
         box.setToolTipText(tooltip);
-        row.add(label, NORTH);
+        row.add(captionFor(caption, box), NORTH);
         row.add(box);
         row.setVisible(false);
         return left(row);
     }
 
     /** Adds an editor card under this title. */
-    private void addEditor(String title, JComponent body, String key){
+    private void addEditor(String key, String title, JComponent body, Accordion sections, String label, String tip){
+        var button = new EditorButton(sections, key, label, tip);
+        editors.put(key, button);
+        button.addActionListener(e -> {
+            editorOrigin = button;
+            openEditor(key);
+        });
+        sections.seen = seen;
+        sections.onChange = button::mark;
+        sections.onSeen = () -> {
+            plugin.setConfig(SEEN_KEY, seen.entrySet().stream().map(e -> e.getKey() + ":" + e.getValue())
+                .collect(Collectors.joining(",")));
+            markEditors();
+        };
+
         JPanel editor = darkPanel(new BorderLayout(0, 6));
         editor.setName(key + "Editor");
-        var back = new JButton();
+        var back = button.back;
         back.setName(key + "Back");
         secondary(back);
         label(back, "backLabel");
@@ -535,7 +578,6 @@ public class Sidebar extends PluginPanel {
         back.setHorizontalAlignment(SwingConstants.LEFT);
         back.setIcon(new Chevron(Chevron.LEFT, "accent"));
         back.setIconTextGap(6);
-        editorBackButtons.put(key, back);
         back.addActionListener(e -> {
             openEditor("results");
             if(editorOrigin != null){ editorOrigin.requestFocusInWindow(); }
@@ -570,7 +612,7 @@ public class Sidebar extends PluginPanel {
             if(extensionTarget != null) plugin.clearGearSearch();
         }
         if(settings != null){
-            SidebarSection card = extensionCards.computeIfAbsent(title, t -> fightOptions.accordion.create("extension", t));
+            SidebarSection card = extensionCards.computeIfAbsent(title, t -> fight.accordion.create("extension", t));
             card.getContent().add(settings);
             extensionCard.add(card);
         }
@@ -615,7 +657,7 @@ public class Sidebar extends PluginPanel {
     /** A view's body at the top of a vertical scroll pane that keeps it to the sidebar's width. */
     private static JScrollPane scroll(JComponent body){
         JPanel view = new SidebarContent();
-        view.setBackground(DARK_GRAY_COLOR);
+        view.setBackground(ColorScheme.DARK_GRAY_COLOR);
         view.add(body, NORTH);
         var scroll = new JScrollPane(view);
         scrollBar(scroll);
@@ -625,11 +667,11 @@ public class Sidebar extends PluginPanel {
         return scroll;
     }
 
-    private void openEditor(String key){
+    void openEditor(String key){
         views.show(cards, key);
-        for(int i = 0; i < EDITORS.length; i++) editors().get(i).setOpen(EDITORS[i].equals(key));
-        JButton back = editorBackButtons.get(key);
-        if(back != null){ back.requestFocusInWindow(); }
+        editors.forEach((name, button) -> button.accordion.setOpen(name.equals(key)));
+        var editor = editors.get(key);
+        if(editor != null){ editor.back.requestFocusInWindow(); }
         revalidate();
         repaint();
         guideDone(key);
@@ -637,7 +679,7 @@ public class Sidebar extends PluginPanel {
 
     /** Open the Gear view at its lock search, limited to this slot (null for any). */
     public void showLockSearch(Slot slot){
-        editorOrigin = gearButton;
+        editorOrigin = editors.get("gear");
         openEditor("gear");
         constraints.startLockSearch(slot);
     }
@@ -653,15 +695,12 @@ public class Sidebar extends PluginPanel {
 
     /** Guide text with the panel's buttons named by the words the theme puts on them, in one pass so they can't chain. */
     static String labelled(String text){
-        Matcher bold = Pattern.compile("<b>([^<]*)</b>").matcher(text);
-        var out = new StringBuffer();
-        while(bold.find()){
-            String usual = bold.group(1);
+        return BOLD.matcher(text).replaceAll(match -> {
+            String usual = match.group(1);
             String words = Theme.LABELS.stream().filter(key -> Theme.CLASSIC.get(key).equals(usual)).findFirst()
                 .map(key -> text(key).replace("&", "&amp;")).orElse(usual);
-            bold.appendReplacement(out, Matcher.quoteReplacement("<b>" + words + "</b>"));
-        }
-        return bold.appendTail(out).toString();
+            return Matcher.quoteReplacement("<b>" + words + "</b>");
+        });
     }
 
     /** The first component under {@code root} with this name. */
@@ -676,8 +715,8 @@ public class Sidebar extends PluginPanel {
 
     /** Show the effective search assumptions without placing another editor above results. */
     public void showAssumptions(String summary, String detail){
-        assumptionsLabel.setText(summary);
-        assumptionsLabel.setToolTipText(detail);
+        assumptions.setText(summary);
+        assumptions.setToolTipText(detail);
     }
 
     // ------------------------------------------------------------ state updates (Swing thread)
@@ -687,7 +726,7 @@ public class Sidebar extends PluginPanel {
         this.data = data;
         searchField.setEnabled(true);
         constraints.refresh();
-        if(first) setStatus("");
+        if(first) setStatus("", false);
         startCard.setVisible(!targetRow.isVisible());
     }
 
@@ -708,11 +747,10 @@ public class Sidebar extends PluginPanel {
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBorder(new EmptyBorder(12, 10, 12, 10));
         var icon = new JLabel(new ImageIcon(createNavIcon().getScaledInstance(32, 32, Image.SCALE_REPLICATE)));
-        var title = new JLabel("Find your best setup");
-        title.setFont(FontManager.getRunescapeBoldFont());
-        title.setForeground(Color.WHITE);
-        JLabel about = small(PanelParts.html("<center>Gear, prayers and supplies for any monster, from what you own or can afford."
-            + "</center>", HTML_WIDTH - 26), LIGHT_GRAY_COLOR);
+        var title = heading("Find your best setup");
+        JLabel about = caption(PanelParts.html(
+            "<center>Gear, prayers and supplies for any monster, from what you own or can afford.</center>",
+            HTML_WIDTH - 26));
         for(JLabel label : new JLabel[]{icon, title, about}){
             label.setAlignmentX(CENTER_ALIGNMENT);
             label.setHorizontalAlignment(SwingConstants.CENTER);
@@ -747,14 +785,14 @@ public class Sidebar extends PluginPanel {
     private void showTarget(Summary monster, String item){
         monsterLabel.setText(monster != null ? monster.getDisplayName() : item);
         monsterLabel.setToolTipText(monsterLabel.getText());
-        monsterLevel.setText(monster != null ? "Level " + monster.getCombatLevel() : "");
-        monsterLevel.setVisible(monster != null);
-        monsterLevel.setToolTipText(monster == null ? null : String.join(", ", monster.getAttributes()));
-        monsterPicture.setIcon(null);
+        level.setText(monster != null ? "Level " + monster.getCombatLevel() : "");
+        level.setVisible(monster != null);
+        level.setToolTipText(monster == null ? null : String.join(", ", monster.getAttributes()));
+        portrait.setIcon(null);
         // The Version picker already shows the picked variant's picture.
         if(monster != null && !versionRow.isVisible())
             picture(monster, drawn -> {
-                if(monster.equals(selected)){ monsterPicture.setIcon(new ImageIcon(drawn)); }
+                if(monster.equals(selected)){ portrait.setIcon(new ImageIcon(drawn)); }
             });
         targetRow.setVisible(monsterLabel.getText() != null);
         startCard.setVisible(!targetRow.isVisible() && data != null);
@@ -762,18 +800,16 @@ public class Sidebar extends PluginPanel {
 
     public void showError(String message){
         progressRow.setVisible(false);
-        statusError = true;
-        statusLabel.setForeground(ERROR_COLOR);
-        statusLabel.setText(html(escape(message)));
+        setStatus(escape(message), true);
         findButton.setEnabled(selected != null && data != null);
     }
 
     /** A neutral status message, e.g. while the data is still loading. */
-    public void showStatus(String message){ setStatus(escape(message)); }
+    public void showStatus(String message){ setStatus(escape(message), false); }
 
-    private void setStatus(String body){
-        statusError = false;
-        statusLabel.setForeground(color("muted"));
+    private void setStatus(String body, boolean error){
+        statusError = error;
+        statusLabel.setForeground(error ? ERROR_COLOR : color("muted"));
         statusLabel.setText(html(body));
     }
 
@@ -786,7 +822,7 @@ public class Sidebar extends PluginPanel {
             retry.addActionListener(e -> {
                 resultsPanel.removeAll();
                 resultView = null;
-                setStatus("Loading bundled Wiki data...");
+                setStatus("Loading bundled Wiki data...", false);
                 plugin.reloadGameData();
             });
             resultsPanel.removeAll();
@@ -811,13 +847,11 @@ public class Sidebar extends PluginPanel {
         selected = null;
         showVersions(null, null);
         searchField.setText("");
-        suggestions.removeAll();
-        outlineList(suggestions);
-        noMatches.setVisible(false);
+        closeMatches();
         showTarget(null, null);
         wikiButton.setEnabled(false);
         findButton.setEnabled(false);
-        fightOptions.setTarget(null);
+        fight.setTarget(null);
         reloadSeenChanges();
         clearResults("");
         revalidate();
@@ -837,7 +871,7 @@ public class Sidebar extends PluginPanel {
         selected = monster;
         wikiButton.setEnabled(true);
         wikiButton.setToolTipText("Wiki page: " + monster.getDisplayName());
-        fightOptions.setTarget(monster);
+        fight.setTarget(monster);
         reloadSeenChanges();
         closeMatches();
         showTarget(monster, null);
@@ -852,7 +886,7 @@ public class Sidebar extends PluginPanel {
         if(!extensionTargets.contains(target)) return;
         plugin.clearGearSearch();
         extensionTarget = target;
-        fightOptions.setRaid(target);
+        fight.setRaid(target);
         searchField.setText(target);
         closeMatches();
         showTarget(null, target);
@@ -887,12 +921,16 @@ public class Sidebar extends PluginPanel {
         String query = searchField.getText().trim().toLowerCase(Locale.ROOT);
         List<MonsterGroup> monsters = data == null ? List.of() : data.searchMonsterGroups(query,
             limit, bossesButton.isSelected());
-        int best = monsters.isEmpty() ? 3 : rank(monsters.get(0).getName(), query);
-        for(Summary variant : monsters.isEmpty() ? List.<Summary>of() : monsters.get(0).getVariants())
-            best = Math.min(best, rank(variant.getName(), query));
-        List<Object> first = new ArrayList<>();
-        List<Object> after = new ArrayList<>();
-        for(String target : query.isEmpty() ? List.<String>of() : extensionTargets){
+        if(query.isEmpty() || extensionTargets.isEmpty()) return new ArrayList<>(monsters);
+        int best = 3;
+        if(!monsters.isEmpty()){
+            var group = monsters.get(0);
+            best = rank(group.getName(), query);
+            for(var variant : group.getVariants()) best = Math.min(best, rank(variant.getName(), query));
+        }
+        var first = new ArrayList<Object>();
+        var after = new ArrayList<Object>();
+        for(String target : extensionTargets){
             String name = target.toLowerCase(Locale.ROOT);
             int rank = name.replaceAll("\\s*(\\S)\\S*", "$1").startsWith(query) ? 1 : rank(name, query);
             if(rank == 2 && !(query.matches(".*\\w.*") && Arrays.stream(query.split("\\W+")).allMatch(word ->
@@ -933,7 +971,7 @@ public class Sidebar extends PluginPanel {
      * otherwise Standard is shown and the saved choice is kept for the boss it names. Called while syncing.
      */
     private void showPhases(Summary monster){
-        DefaultComboBoxModel<Phase> phases = new DefaultComboBoxModel<>();
+        var phases = new DefaultComboBoxModel<Phase>();
         phases.addElement(Phase.STANDARD);
         if(monster != null){
             Monster target = FightOptionsPanel.targetOf(monster);
@@ -954,25 +992,22 @@ public class Sidebar extends PluginPanel {
      */
     public void showSearching(Summary monster){
         showStatus("Searching setups for " + monster.getDisplayName() + "...");
-        progressBar.setValue(0);
+        progress.setValue(0);
         progressRow.setVisible(true);
     }
 
     /** Advance the running search's bar; updates from different search threads may arrive out of order. */
-    public void showProgress(int percent){ progressBar.setValue(Math.max(progressBar.getValue(), percent)); }
+    public void showProgress(int percent){ progress.setValue(Math.max(progress.getValue(), percent)); }
 
     /** Clear recommendations when the search or account they belong to is no longer current. */
     public void clearResults(String message){
         progressRow.setVisible(false);
-        assumptionsLabel.setText("");
-        assumptionsLabel.setToolTipText(null);
+        showAssumptions("", null);
         plugin.setBankHighlightedSetup(null);
         showStatus(message);
         resultsPanel.removeAll();
         resultView = null;
-        restyle(resultsPanel);
-        resultsPanel.revalidate();
-        resultsPanel.repaint();
+        redraw(resultsPanel);
     }
 
     /** One line per lock the search couldn't apply; locked slots are otherwise marked in the equipment grid. */
@@ -997,15 +1032,16 @@ public class Sidebar extends PluginPanel {
     /** Replace the previous results; the new best setup takes over the bank layout in place. */
     public void showResults(SearchResults found){
         progressRow.setVisible(false);
-        if(found.isEmpty()) plugin.setBankHighlightedSetup(null);
+        boolean empty = found.isEmpty();
+        if(empty) plugin.setBankHighlightedSetup(null);
         resultsPanel.removeAll();
 
-        String status = found.isEmpty() ? "No usable setup found." : targetSummary(found);
+        String status = empty ? "No usable setup found." : targetSummary(found);
         var locks = blockedLocks(found);
         if(!locks.isEmpty()){
             String message = locks.size() == 1 ? escape(locks.get(0)) : "Multiple locks cannot be used. See Search details.";
-            status += found.isEmpty() ? " " + message : "<br><font color='#FF6B6B'>" + message + "</font>";
-        } else if(found.isEmpty()){
+            status += empty ? " " + message : "<br><font color='#FF6B6B'>" + message + "</font>";
+        } else if(empty){
             status += config.mode() == SearchMode.OWNED_ONLY && !plugin.getOwnedItems().isBankKnown()
                 ? " Open your bank once so the plugin can see what you own."
                 : config.mode() == SearchMode.INVENTORY_ONLY
@@ -1017,27 +1053,23 @@ public class Sidebar extends PluginPanel {
         }
         String levels = found.isAssumedLevels() ? "Not logged in: assuming 99 in all combat stats."
             : found.isRememberedLevels() ? "Not logged in: using the levels last seen on this account." : "";
-        List<String> issues = new ArrayList<>(new LinkedHashSet<>(found.getWarnings()));
-        if(found.isEmpty()){
-            if(!levels.isEmpty()) issues.add(levels);
-            statusError = true;
-            statusLabel.setForeground(ERROR_COLOR);
-            statusLabel.setText(html(status));
-        } else {
-            setStatus(status + (levels.isEmpty() ? "" : "<br>" + levels));
+        var issues = new ArrayList<>(new LinkedHashSet<>(found.getWarnings()));
+        if(!levels.isEmpty()){
+            if(empty) issues.add(levels);
+            else status += "<br>" + levels;
         }
+        setStatus(status, empty);
 
-        assumptionWarnings = null;
-        if(!found.isEmpty() && !issues.isEmpty()){
-            JLabel warnings = small(issues.size() == 1 ? lines(issues) : html(issues.size() + " warnings. See Search details."),
+        warnings = null;
+        if(!empty && !issues.isEmpty()){
+            warnings = small(issues.size() == 1 ? lines(issues) : html(issues.size() + " warnings. See Search details."),
                 color("warning"));
             warnings.setName("assumptionWarnings");
-            assumptionWarnings = warnings;
             resultsPanel.add(left(warnings));
             resultsPanel.add(spacer(4));
         }
         resultView = null;
-        if(!found.isEmpty()){
+        if(!empty){
             var picks = new SetupPicks(plugin, found.getMonster());
             resultView = new ResultView(found, plugin, itemManager, sprites, skillIcons, config.ammoCount(),
                 pickedStyle != null ? pickedStyle : picks.latest, picks.weapons, (style, id) -> {
@@ -1047,32 +1079,21 @@ public class Sidebar extends PluginPanel {
             resultsPanel.add(left(resultView));
         }
         // This search's own details; how the plugin works belongs to the guide and hover text.
-        List<String> detailLines = new ArrayList<>();
+        var detailLines = new ArrayList<String>();
         if(locks.size() > 1) detailLines.addAll(locks);
-        if(found.isEmpty() || issues.size() > 1) detailLines.addAll(issues);
+        if(empty || issues.size() > 1) detailLines.addAll(issues);
         detailLines.addAll(found.getNotes());
         if(!detailLines.isEmpty()){
             JPanel details = darkPanel(new BorderLayout());
-            var toggle = new JButton("Search details");
-            toggle.setFocusable(false);
-            ghost(toggle);
-            toggle.setIcon(Chevron.fold(false));
-            toggle.setIconTextGap(6);
-            JLabel notes = small(lines(detailLines), found.isEmpty() ? ERROR_COLOR : LIGHT_GRAY_COLOR);
+            JLabel notes = small(lines(detailLines), empty ? ERROR_COLOR : ColorScheme.LIGHT_GRAY_COLOR);
             notes.setName("searchDetails");
-            notes.setVisible(false);
+            var toggle = disclosure("Search details", notes, resultsPanel);
+            toggle.setFocusable(false);
             details.add(toggle, NORTH);
             details.add(notes);
-            toggle.addActionListener(e -> {
-                notes.setVisible(!notes.isVisible());
-                toggle.setIcon(Chevron.fold(notes.isVisible()));
-                resultsPanel.revalidate();
-            });
             resultsPanel.add(left(details));
         }
-        restyle(resultsPanel);
-        resultsPanel.revalidate();
-        resultsPanel.repaint();
+        redraw(resultsPanel);
     }
 
     /** Wrapped text, one escaped line each. */
@@ -1096,12 +1117,13 @@ public class Sidebar extends PluginPanel {
 
     public void updateOwnedStatus(){
         // Only the missing bank needs a standing prompt.
-        boolean known = plugin.getOwnedItems().isBankKnown();
-        ownedLabel.setText(known ? "" : html(plugin.getOwnedItems().isStorageConnected()
+        var owned = plugin.getOwnedItems();
+        boolean known = owned.isBankKnown();
+        bankHint.setText(known ? "" : html(owned.isStorageConnected()
             ? "Other storage connected. Open your bank once to include bank items."
             : "Open your bank once to use your owned items."));
-        ownedLabel.setVisible(!known);
-        boolean any = plugin.getOwnedItems().anyKnown();
+        bankHint.setVisible(!known);
+        boolean any = owned.anyKnown();
         useGpButton.setEnabled(any);
         useGpButton.setToolTipText(!any ? "No items seen yet; log in first"
             : known ? "Set the budget to your coins and platinum tokens" : "Bank coins count once you open your bank");
@@ -1114,7 +1136,7 @@ public class Sidebar extends PluginPanel {
         restyle(this);
         tour.relabel();
         statusLabel.setForeground(statusError ? ERROR_COLOR : color("muted"));
-        if(assumptionWarnings != null) assumptionWarnings.setForeground(color("warning"));
+        if(warnings != null) warnings.setForeground(color("warning"));
         refreshSupplies();
         revalidate();
         repaint();
@@ -1130,7 +1152,7 @@ public class Sidebar extends PluginPanel {
             budgetField.setText(config.budget());
             noGeBox.setSelected(config.noGe());
             tradeableBox.setSelected(config.tradeableOnly());
-            fightOptions.refresh();
+            fight.refresh();
             settingsPanel.refresh();
             updateBudgetEnabled();
             constraints.refresh();
@@ -1141,8 +1163,9 @@ public class Sidebar extends PluginPanel {
     }
 
     private void updateBudgetEnabled(){
-        budgetField.setEnabled(modeBox.getSelectedItem() == SearchMode.BUDGET);
-        budgetRow.setVisible(modeBox.getSelectedItem() == SearchMode.BUDGET);
+        boolean budget = modeBox.getSelectedItem() == SearchMode.BUDGET;
+        budgetField.setEnabled(budget);
+        budgetRow.setVisible(budget);
         updateNoGe();
     }
 
@@ -1202,9 +1225,7 @@ public class Sidebar extends PluginPanel {
         }
         noMatches.setVisible(none);
         outlineList(suggestions);
-        restyle(suggestions);
-        suggestions.revalidate();
-        suggestions.repaint();
+        redraw(suggestions);
         revalidate();
     }
 
@@ -1246,7 +1267,7 @@ public class Sidebar extends PluginPanel {
     /** A search match: the pictured monster's picture, then the name in this colour; clicking it picks it. */
     private JPanel matchRow(Summary pictured, String name, Color color, Runnable pick){
         var row = new JPanel(new BorderLayout(6, 0));
-        row.setBackground(DARKER_GRAY_COLOR);
+        row.setBackground(WELL);
         row.setBorder(new EmptyBorder(3, 6, 3, 6));
         row.add(picture(pictured), WEST);
         row.add(small(html(escape(name)), color));
@@ -1259,7 +1280,7 @@ public class Sidebar extends PluginPanel {
         JPanel row = matchRow(group.getPrimary(), group.getDisplayName(), group.isBoss() ? color("boss") : Color.WHITE,
             () -> select(group, group.getPrimary(), true));
         int min = group.getMinCombatLevel(), max = group.getMaxCombatLevel();
-        row.add(small(min == max ? String.valueOf(min) : min + "-" + max, LIGHT_GRAY_COLOR), EAST);
+        row.add(caption(min == max ? String.valueOf(min) : min + "-" + max), EAST);
         int versions = group.getVariants().size();
         if(versions > 1) row.setToolTipText(versions + " versions; pick one after selecting");
         return row;

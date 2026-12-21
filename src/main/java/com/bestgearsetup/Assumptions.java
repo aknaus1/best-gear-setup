@@ -12,6 +12,9 @@ public final class Assumptions implements Options {
 
     private Assumptions(Object[] values){ this.values = values; }
 
+    /** The snapshot already contains all resolved defaults. Never let overrides or cache keys mutate it. */
+    Object[] copy(){ return values.clone(); }
+
     /** Copy every setting of {@code source}, then apply the overrides; an unknown or mistyped override is rejected. */
     public static Options capture(Options source, Map<String, Object> overrides){
         var values = ConfigSettings.capture(source);

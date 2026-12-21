@@ -19,7 +19,7 @@ import java.util.concurrent.atomic.*;
 import java.util.function.*;
 import java.util.stream.Collectors;
 import javax.inject.Inject;
-import javax.swing.JComponent;
+import javax.swing.*;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
@@ -40,8 +40,8 @@ import net.runelite.client.ui.components.colorpicker.*;
 import net.runelite.client.ui.overlay.*;
 import net.runelite.client.util.Text;
 import static com.bestgearsetup.Options.*;
+import static javax.swing.SwingUtilities.invokeLater;
 import static java.util.Collections.*;
-import static javax.swing.SwingUtilities.*;
 
 @Slf4j
 @PluginDescriptor(
@@ -59,50 +59,32 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
     private static final List<String> NO_SEARCH_KEYS = Arrays.asList("showMenuOption", "activeEncounter", GUIDE_KEY,
         HIGHLIGHT_BANK_GEAR_KEY, BANK_HIGHLIGHT_COLOR_KEY,
         HIGHLIGHT_INVENTORY_GEAR_KEY, HIGHLIGHT_INVENTORY_SPEC_KEY, HIGHLIGHT_INVENTORY_OTHER_KEY, INVENTORY_HIGHLIGHT_COLOR_KEY);
-
     @Inject Client client;
-
     @Inject ClientThread clientThread;
-
     @Inject ClientToolbar clientToolbar;
-
-
     @Inject Options config;
-
     @Inject private ConfigManager configManager;
-
     @Inject GameDataLoader api;
 
     /** The client's Gson; Plugin Hub builds reject plugins that create their own. */
     @Inject private Gson gson;
-
     @Inject ItemManager itemManager;
-
     @Inject private SpriteManager spriteManager;
-
     @Inject private SkillIconManager skillIconManager;
-
     @Inject private OverlayManager overlayManager;
-
     @Inject private BankOverlay bankOverlay;
-
     @Inject private InventoryOverlay inventoryOverlay;
-
     @Inject private BankView bankView;
 
     private BankButton bankButton;
     private MonsterIcons monsterIcons;
-
     @Inject private PartyService partyService;
 
     private LiveSpecs liveSpecs;
     /** A {@link PartySpecs}, held as Object so this class never loads the Special Attack Counter's classes. */
     private Object partySpecs;
-
     @Inject EventBus eventBus;
-
     @Inject PluginManager pluginManager;
-
     @Inject private ColorPickerManager colorPickerManager;
 
     enum Highlight { GEAR, SPEC, OTHER, BANK_ONLY }
@@ -114,8 +96,7 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
     /** All highlighted item IDs for the bank, regardless of the inventory display choices. */
     public Set<Integer> getBankHighlightIds(){ return highlights.keySet(); }
 
-    @Getter @Inject
-    OwnedItems ownedItems;
+    @Getter @Inject OwnedItems ownedItems;
 
     Sidebar panel;
     private NavigationButton navButton;
@@ -206,7 +187,7 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
         OwnershipRules.init(gson);
         lifecycle.incrementAndGet();
         // "Yama tank on Magic" (+60 Magic defence) became the default phase; drop the retired value.
-        if("YAMA_MAGIC_TANK".equals(configManager.getConfiguration(GROUP, PHASE_KEY)))
+        if("YAMA_MAGIC_TANK".equals(setting(PHASE_KEY)))
             configManager.unsetConfiguration(GROUP, PHASE_KEY);
         executor = Executors.newSingleThreadExecutor(r -> {
             var t = new Thread(r, "best-gear-setup");
@@ -222,7 +203,7 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
         panel = new Sidebar(this, config, itemManager, spriteManager, skillIconManager);
         monsterIcons = new MonsterIcons(client, clientThread);
         panel.setIcons(monsterIcons::get);
-        panel.showGuide(!"true".equals(configManager.getConfiguration(GROUP, GUIDE_KEY)));
+        panel.showGuide(!"true".equals(setting(GUIDE_KEY)));
         panel.reloadSeenChanges();
         navButton = NavigationButton.builder().tooltip("Best Gear Setup").icon(Sidebar.createNavIcon()).priority(8)
             .panel(panel).build();
@@ -261,12 +242,12 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
         if(event.getPlugin() == this && event.isLoaded()){
             askFieldGuideForShops();
             // Extensions offer their panels again.
-            eventBus.post(new PluginMessage("bestgearsetup", "ready"));
+            eventBus.post(new PluginMessage(GROUP, "ready"));
         }
     }
 
     private void askFieldGuideForShops(){
-        eventBus.post(new PluginMessage("fieldguide", "shopAccess", Map.of("reply", "bestgearsetup", "version", 1)));
+        eventBus.post(new PluginMessage("fieldguide", "shopAccess", Map.of("reply", GROUP, "version", 1)));
     }
 
     @Override protected void shutDown(){
@@ -396,7 +377,7 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
             log.debug("Game cache not loaded; using the bundled wear levels");
             return data;
         }
-        CompletableFuture<Game> read = new CompletableFuture<>();
+        var read = new CompletableFuture<Game>();
         clientThread.invoke(() -> {
             try {
                 // Prepare a separate snapshot: a timed-out or stale callback cannot mutate published data.
@@ -432,21 +413,22 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
     // ------------------------------------------------------------ events
 
     @Subscribe public void onGameStateChanged(GameStateChanged event){
-        if(event.getGameState() != GameState.LOGGED_IN) dropTarget();
+        var state = event.getGameState();
+        if(state != GameState.LOGGED_IN) dropTarget();
         // Logging out may switch accounts, so recorded storage is dropped; a world hop keeps the account and its storage.
-        if(event.getGameState() == GameState.LOGIN_SCREEN && storedItemsBridge != null)
-            storedItemsBridge.reset();
-        if(event.getGameState().getState() >= GameState.LOGIN_SCREEN.getState())
-            invokeLater(this::requestGameData);
-        if(event.getGameState().getState() < GameState.LOGGING_IN.getState()){
+        if(state == GameState.LOGIN_SCREEN && storedItemsBridge != null) storedItemsBridge.reset();
+        if(state.getState() >= GameState.LOGIN_SCREEN.getState()) invokeLater(this::requestGameData);
+        if(state.getState() < GameState.LOGGING_IN.getState()){
             ownedItems.clearEquipped();
             onPanel(Sidebar::updateOwnedStatus);
         }
     }
 
+    private boolean loggedIn(){ return client.getGameState() == GameState.LOGGED_IN; }
+
     /** Client thread: take the current inventory and equipment, as if their containers had just changed. */
     private void readLiveContainers(){
-        if(client.getGameState() != GameState.LOGGED_IN) return;
+        if(!loggedIn()) return;
         for(int containerId : new int[]{InventoryID.INV, InventoryID.WORN}){
             var container = client.getItemContainer(containerId);
             if(container != null) ownedItems.onContainerChanged(containerId, container);
@@ -471,7 +453,7 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
      */
     @Subscribe public void onGameTick(GameTick event){
         StoredItemsBridge bridge = storedItemsBridge;
-        if(bridge != null && client.getGameState() == GameState.LOGGED_IN && bridge.request(containersChanged)){
+        if(bridge != null && loggedIn() && bridge.request(containersChanged)){
             containersChanged = false;
             int life = lifecycle.get();
             // DWMS queues its reply on the client thread; queue behind it before checking ownership.
@@ -488,7 +470,7 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
 
     /** Client thread: once per tick, follow the NPC you are in combat with; new instances and transformed ids each get a search. */
     private void followCombat(){
-        Player player = config.activeEncounter() && client.getGameState() == GameState.LOGGED_IN ? client.getLocalPlayer() : null;
+        Player player = config.activeEncounter() && loggedIn() ? client.getLocalPlayer() : null;
         boolean following = player != null;
         // Targeting alone (clicking or walking up to an NPC) is not combat; it is once the NPC attacks you back.
         if(following && player.getInteracting() instanceof NPC && player.getInteracting().getInteracting() == player)
@@ -525,9 +507,9 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
     private boolean followInExtension(Game data, int npcId, Summary match){
         if(!extensionShown || extensionId == null) return false;
         // Several catalog entries can share an NPC id, even across fights (the two Nightmare totems).
-        List<String> monsters = new ArrayList<>();
+        var monsters = new ArrayList<String>();
         // Some targets, such as the ejected Warden cores, have no independent catalog entry.
-        if(match != null){ monsters.add(match.getName()); }
+        if(match != null) monsters.add(match.getName());
         for(Summary variant : data.getMonsters())
             if(variant != match && variant.getIds().contains(npcId)) monsters.add(variant.getName());
         var handled = new AtomicBoolean();
@@ -608,10 +590,10 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
      * the search every attack. Food, potions and other non-gear changes are ignored.
      */
     void invalidateIfOwnershipChanged(){
-        Set<Integer> before = searchOwned;
+        var before = searchOwned;
         if(before == null || lastSearched == null) return;
-        SearchMode mode = searchMode;
-        var now = ownedItems.capture(mode).getIds();
+        var ownership = ownedItems.capture(searchMode);
+        var now = ownership.getIds();
         if(before != now && gearOwnershipDiffers(before, now, gearIds)){
             searchOwned = now;
             rerun();
@@ -619,8 +601,8 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
         }
         // Compare with the last observed supply, not the search's: unrelated container events (food, potions)
         // must not keep pushing back the refresh of a stack that has already settled.
-        var quantities = ownedItems.capture(mode).getQuantities();
-        Map<Integer, Long> observed = observedQuantities;
+        var quantities = ownership.getQuantities();
+        var observed = observedQuantities;
         if(supplyDiffers(observed != null ? observed : searchQuantities, quantities, consumableIds, searchAmmoCount)){
             observedQuantities = quantities;
             invokeLater(this::scheduleSupplyRefresh);
@@ -668,7 +650,7 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
         int generation = searchGeneration.incrementAndGet();
         runner.tabCache.clear();
         setBankHighlightedSetup(null);
-        if(search != null) search.cancel(false);
+        cancelSearch(false);
         // Loaded first: forgetting the search sends the account's items to an extension.
         ownedItems.load();
         forgetSearch();
@@ -757,14 +739,17 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
      * says what shops sell this account (see {@link ShopStock#fromFieldGuide}). Malformed requests are ignored.
      */
     @Subscribe public void onPluginMessage(PluginMessage message){
-        onExtensionMessage(message);
+        String topic = message.getName();
+        if(!GROUP.equals(message.getNamespace())){
+            if("fieldguide".equals(message.getNamespace()) && "ready".equals(topic)) askFieldGuideForShops();
+            return;
+        }
         var data = message.getData();
-        boolean ours = "bestgearsetup".equals(message.getNamespace());
-        if("fieldguide".equals(message.getNamespace()) && "ready".equals(message.getName())){
-            askFieldGuideForShops();
-        } else if(ours && "shopAccess".equals(message.getName())){
+        if(data == null) return;
+        if(Integer.valueOf(1).equals(data.get("version"))) onExtensionMessage(topic, data);
+        if("shopAccess".equals(topic)){
             setFieldGuideShops(data);
-        } else if(ours && "lookup".equals(message.getName()) && data != null && data.get("npc") instanceof Integer
+        } else if("lookup".equals(topic) && data.get("npc") instanceof Integer
             && (data.get("name") == null || data.get("name") instanceof String)
             && (data.get("level") == null || data.get("level") instanceof Integer)){
             int id = (Integer) data.get("npc");
@@ -791,32 +776,30 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
      * whether Tradeable only applies.
      * One extension at a time.
      */
-    private void onExtensionMessage(PluginMessage message){
-        var data = message.getData();
-        String name = message.getName();
-        if(!"bestgearsetup".equals(message.getNamespace()) || !Integer.valueOf(1).equals(data.get("version")))
-            return;
-        Object id = data.get("id");
-        Object title = data.get("title");
-        Object body = data.get("component");
-        Object settings = data.get("settings");
-        Object reply = data.get("reply");
+    private void onExtensionMessage(String name, Map<String, Object> data){
+        Object id = data.get("id"), reply = data.get("reply");
         if("account".equals(name) && reply instanceof String){
             // In order with the withdrawals below, so a restarted extension's new subscription outlasts its old withdrawal.
             onPanel(p -> {
                 accountReplies.add((String) reply);
                 sendAccount(List.of((String) reply));
             });
+            return;
+        }
+        // An ordinary account, lookup or shop message needs no second Swing callback.
+        if(!(id instanceof String)) return;
+        if("extension".equals(name)){
+            host((String) id, data);
+            return;
         }
         Object entry = data.get("entry");
-        Object key = data.get("key");
-        Object value = data.get("value");
-        List<Integer> worn = only(data.get("worn"), n -> n instanceof Integer);
+        Object key = data.get("key"), value = data.get("value");
+        var worn = "layout".equals(name) ? itemIds(data.get("worn")) : null;
         Object inventory = data.get("inventory");
         Object item = data.get("item");
         int profile = profileGeneration;
         onPanel(p -> {
-            if(profile != profileGeneration || extensionId == null || !extensionId.equals(id)) return;
+            if(profile != profileGeneration || !id.equals(extensionId)) return;
             // The hosted panel changed its components: theme them too.
             if("restyle".equals(name)) p.restyleExtension();
             if("offer".equals(name)) p.offer(entry instanceof String ? (String) entry : null);
@@ -833,20 +816,19 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
                 setConfig((String) key, value);
             if("owned".equals(name) && item instanceof Integer)
                 setManualOwned((Integer) item, Boolean.TRUE.equals(data.get("owned")));
-            for(Slot slot : Slot.values()){
-                if("chooseLock".equals(name) && slot.name().equals(data.get("slot")))
-                    p.showLockSearch(slot);
+            if("chooseLock".equals(name)){
+                Slot slot = slotNamed(data.get("slot"));
+                if(slot != null) p.showLockSearch(slot);
             }
-            if("layout".equals(name) && extensionShown && gameData != null
+            if(worn != null && extensionShown && gameData != null
                 && data.get("worn") instanceof List && inventory instanceof List){
                 var outfit = new Outfit();
                 if(data.get("wornSlots") instanceof Map){
                     // Walked rather than looked up: a sorted map of other keys would throw on a String key.
                     ((Map<?, ?>) data.get("wornSlots")).forEach((slotName, idInSlot) -> {
-                        for(Slot slot : Slot.values()){
-                            if(slot.name().equals(slotName) && idInSlot instanceof Integer)
-                                outfit.set(slot, gameData.getItem(slot, (Integer) idInSlot));
-                        }
+                        Slot slot = slotNamed(slotName);
+                        if(slot != null && idInSlot instanceof Integer)
+                            outfit.set(slot, gameData.getItem(slot, (Integer) idInSlot));
                     });
                 } else {
                     // Older senders put loaded darts in inventory. A worn dart is the weapon.
@@ -856,9 +838,9 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
                         if(gear != null){ outfit.set(gear.getSlot(), gear); }
                     }
                 }
-                List<List<Integer>> cells = new ArrayList<>();
+                var cells = new ArrayList<List<Integer>>();
                 for(Object cell : (List<?>) inventory){
-                    List<Integer> ids = only(cell, n -> n instanceof Integer);
+                    var ids = itemIds(cell);
                     // A piece of gear brings its own variants.
                     Gear gear = ids.size() == 2 && ids.get(0) == 0 ? gameData.findItem(ids.get(1)) : null;
                     if(gear != null){
@@ -867,20 +849,25 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
                     }
                     cells.add(ids);
                 }
-                List<List<Integer>> preparation = new ArrayList<>();
+                var preparation = new ArrayList<List<Integer>>();
                 for(Object cell : only(data.get("preparation"), valueCell -> valueCell instanceof List)){
                     List<Integer> ids = only(cell, n -> n instanceof Integer && (Integer) n > 0);
                     if(ids.size() > 1 && ids.get(0) <= 2) preparation.add(ids);
                 }
                 bank(new Setup(Combat.MELEE, outfit, Dps.ZERO, 0, 0, Set.of(), Set.of(), null, null), List.of(), List.of(), cells,
-                    only(data.get("specItems"), idValue -> idValue instanceof Integer), preparation,
-                    data.get("phaseGear") instanceof List ? only(data.get("phaseGear"), n -> n instanceof Integer) : null);
+                    itemIds(data.get("specItems")), preparation,
+                    data.get("phaseGear") instanceof List ? itemIds(data.get("phaseGear")) : null);
             }
         });
-        if(!"extension".equals(name) || !(id instanceof String) || !(title instanceof String)
-            || body != null && !(body instanceof JComponent && settings instanceof JComponent)) return;
+    }
+
+    /** Register or withdraw the hosted panel, ordered with account replies on the Swing thread. */
+    private void host(String id, Map<String, Object> data){
+        Object body = data.get("component"), settings = data.get("settings"), title = data.get("title");
+        if(!(title instanceof String) || body != null && !(body instanceof JComponent && settings instanceof JComponent))
+            return;
         List<String> targets = only(body == null ? null : data.get("targets"), t -> t instanceof String);
-        Map<String, String> pictures = new HashMap<>();
+        var pictures = new HashMap<String, String>();
         if(body != null && data.get("icons") instanceof Map){
             ((Map<?, ?>) data.get("icons")).forEach((target, monster) -> {
                 if(target instanceof String && monster instanceof String)
@@ -889,32 +876,39 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
         }
         onPanel(p -> {
             // Only the hosted extension's withdrawal drops it, and its subscription with it: no other plugin can by naming it.
+            boolean replacing = extensionId != null && !extensionId.equals(id);
             if(body == null && !id.equals(extensionId)) return;
-            if(body == null){
-                accountReplies.remove(id);
-                accountQueue.remove(id);
-            }
-            if(extensionId != null && !extensionId.equals(id)){
+            if(body == null || replacing){
                 accountReplies.remove(extensionId);
                 accountQueue.remove(extensionId);
+            }
+            if(replacing){
                 p.resetExtension();
                 unhost();
             }
             // Before hosting, so the extension rebuilds for its new place before the theme is applied.
             if(body != null){
                 // The snapshot first, as when a reply left inside the request: the extension's offer asks for it next.
-                sendAccount(List.of((String) id));
-                eventBus.post(new PluginMessage((String) id, "hosted", Map.of("version", 1, "bankSections", true)));
+                sendAccount(List.of(id));
+                eventBus.post(new PluginMessage(id, "hosted", Map.of("version", 1, "bankSections", true)));
             }
             p.host((String) title, (JComponent) body, body == null ? null : (JComponent) settings, targets, pictures);
-            extensionId = body == null ? null : (String) id;
+            extensionId = body == null ? null : id;
         });
     }
+
+    private static Slot slotNamed(Object name){
+        for(Slot slot : Slot.values())
+            if(slot.name().equals(name)) return slot;
+        return null;
+    }
+
+    private static List<Integer> itemIds(Object list){ return only(list, n -> n instanceof Integer); }
 
     /** The list's items that pass the test (of their type), in order; none if it isn't a list. */
     @SuppressWarnings("unchecked")
     private static <T> List<T> only(Object list, Predicate<Object> test){
-        List<T> kept = new ArrayList<>();
+        var kept = new ArrayList<T>();
         for(Object item : list instanceof List ? (List<?>) list : List.of())
             if(test.test(item)) kept.add((T) item);
         return kept;
@@ -947,7 +941,7 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
      */
     private void sendAccount(Collection<String> to){
         accountQueue.addAll(to);
-        if(isEventDispatchThread())
+        if(SwingUtilities.isEventDispatchThread())
             postAccounts();
         else if(accountQueued.compareAndSet(false, true))
             invokeLater(this::postAccounts);
@@ -1032,7 +1026,7 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
         searchFailed = false;
         searchedLive = false;
         int generation = searchGeneration.incrementAndGet();
-        if(search != null) search.cancel(false);
+        cancelSearch(false);
         panel.showSearching(summary);
 
         clientThread.invokeLater(guarded(generation, () -> {
@@ -1049,8 +1043,8 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
             int mining = known == null ? 99 : known.getMining();
             var prayerUnlocks = readPrayerUnlocks();
             Boolean kourendElite = readKourendEliteDiary();
-            Map<String, Object> detected = new HashMap<>();
-            List<String> detectedNotes = new ArrayList<>();
+            var detected = new HashMap<String, Object>();
+            var detectedNotes = new ArrayList<String>();
             if(config.thrall() && !getExcludedSpellbooks().contains("arceuus")){
                 // Thralls need A Kingdom Divided; logged out, the last known state is used.
                 Boolean kingdomDivided = readRemembered("kingdomDivided",
@@ -1125,7 +1119,7 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
             // The antifire follows ownership, so it is settled with it, for the search and its tab cache key.
             var antifire = BoostAccess.antifire(mode, owned, SearchInputs.excluded(assumptions));
             if(antifire == Antifire.REGULAR && !owned.contains(antifire.getItemId()) && !owned.contains(antifire.getExtendedId())
-                && (mode == SearchMode.OWNED_ONLY || mode == SearchMode.INVENTORY_ONLY)){
+                && mode != null && mode.isHeldOnly()){
                 detectedNotes.add("Antifire: none owned, so an antifire potion is assumed against dragonfire.");
             }
             Options settled = Assumptions.capture(assumptions, Map.of("antifire", antifire));
@@ -1160,7 +1154,7 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
 
     /** The logged-in account's base levels, or null when logged out. Client thread only. */
     private Remembered readLevels(){
-        return client.getGameState() != GameState.LOGGED_IN ? null
+        return !loggedIn() ? null
             : Remembered.of(Arrays.stream(Remembered.SKILLS).mapToInt(client::getRealSkillLevel).toArray());
     }
 
@@ -1175,16 +1169,16 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
     }
 
     @Subscribe public void onVarbitChanged(VarbitChanged event){
-        if(event.getVarbitId() == VarbitID.KANDARIN_DIARY_HARD_COMPLETE)
-            AccountFacts.diary(client, configManager);
+        int bit = event.getVarbitId(), varp = event.getVarpId();
+        if(bit == VarbitID.KANDARIN_DIARY_HARD_COMPLETE) AccountFacts.diary(client, configManager);
         // The count drops on every task kill; only its completion changes the remembered assignment. Searches
         // read the live record anyway, so per-kill counts need not be persisted.
-        if(event.getVarpId() == VarPlayerID.SLAYER_COUNT && event.getValue() == 0
-            || event.getVarpId() == VarPlayerID.SLAYER_TARGET || event.getVarpId() == VarPlayerID.SLAYER_AREA
-            || event.getVarbitId() == VarbitID.SLAYER_TARGET_BOSSID)
+        if(varp == VarPlayerID.SLAYER_COUNT && event.getValue() == 0
+            || varp == VarPlayerID.SLAYER_TARGET || varp == VarPlayerID.SLAYER_AREA
+            || bit == VarbitID.SLAYER_TARGET_BOSSID)
             AccountFacts.task(client, configManager, gson);
-        if(Unlocks.isUnlockVarbit(event.getVarbitId())) readPrayerUnlocks();
-        if(event.getVarbitId() == VarbitID.KOUREND_DIARY_ELITE_COMPLETE) readKourendEliteDiary();
+        if(Unlocks.isUnlockVarbit(bit)) readPrayerUnlocks();
+        if(bit == VarbitID.KOUREND_DIARY_ELITE_COMPLETE) readKourendEliteDiary();
     }
 
     /**
@@ -1197,7 +1191,7 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
 
     /** Client thread: the live answer while logged in, saved under the profile key; otherwise the saved one. */
     private Boolean readRemembered(String key, BooleanSupplier live){
-        if(client.getGameState() == GameState.LOGGED_IN){
+        if(loggedIn()){
             boolean complete = live.getAsBoolean();
             configManager.setRSProfileConfiguration(GROUP, key, complete);
             return complete;
@@ -1213,7 +1207,7 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
      * profile, so logged-out searches use the last known unlocks. Null if never seen. Client thread only.
      */
     private Set<String> readPrayerUnlocks(){
-        if(client.getGameState() == GameState.LOGGED_IN){
+        if(loggedIn()){
             var unlocked = Unlocks.read(client);
             configManager.setRSProfileConfiguration(GROUP, Unlocks.CONFIG_KEY, Unlocks.serialize(unlocked));
             return unlocked;
@@ -1255,12 +1249,13 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
 
     private void bank(Setup setup, List<Potion> potions, List<Supplies.Supply> supplies, List<List<Integer>> inventory,
         List<Integer> specItems, List<List<Integer>> preparation, List<Integer> phaseGear){
-        Set<Integer> gear = new HashSet<>();
-        Set<Integer> spec = new HashSet<>();
-        Set<Integer> other = new HashSet<>();
+        var gear = new HashSet<Integer>();
+        var spec = new HashSet<Integer>();
+        var other = new HashSet<Integer>();
         if(setup != null){
-            for(Slot slot : Slot.values()) highlight(gear, setup.getLoadout().get(slot));
-            highlight(gear, setup.getLoadout().getLoadedAmmo());
+            var outfit = setup.getLoadout();
+            for(Slot slot : Slot.values()) highlight(gear, outfit.get(slot));
+            highlight(gear, outfit.getLoadedAmmo());
             var special = setup.getSpecial();
             if(special != null)
                 highlight(spec, special.getWeapon(), special.getOffhand(), special.getAmmo(), special.getLoadedAmmo());
@@ -1285,13 +1280,13 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
             }
         }
         // Regular gear takes priority when a special attack keeps an item equipped.
-        Map<Integer, Highlight> selection = new HashMap<>();
+        var selection = new HashMap<Integer, Highlight>();
         other.forEach(id -> selection.put(id, Highlight.OTHER));
         spec.forEach(id -> selection.put(id, Highlight.SPEC));
         gear.forEach(id -> selection.put(id, Highlight.GEAR));
         // Older layouts omit phaseGear. An empty list means the page has no outfit.
         if(phaseGear != null){
-            Set<Integer> active = new HashSet<>(phaseGear);
+            var active = new HashSet<Integer>(phaseGear);
             for(int id : phaseGear) highlight(active, gameData.findItem(id));
             for(int id : gear)
                 if(!active.contains(id)){ selection.put(id, Highlight.BANK_ONLY); }
@@ -1309,13 +1304,16 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
         }
     }
 
+    private void cancelSearch(boolean clear){
+        if(search == null) return;
+        search.cancel(false);
+        if(clear) search = null;
+    }
+
     /** Swing thread: cancel current and queued work and release the selected setup and target. */
     public void clearGearSearch(){
         searchGeneration.incrementAndGet();
-        if(search != null){
-            search.cancel(false);
-            search = null;
-        }
+        cancelSearch(true);
         if(supplyRefresh != null) supplyRefresh.stop();
         forgetSearch();
         activeSequence.incrementAndGet();
@@ -1405,7 +1403,7 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
         if(data == null) return emptyList();
         return data.getSpells().stream().filter(spell -> spell.getMaxHit() > 0)
             .sorted(Comparator.comparingInt((Spell spell) -> spellbookOrder(spell.getSpellbook()))
-                .thenComparingInt(Spell::getLevel).thenComparing(spell -> spell.getName().toLowerCase(Locale.ROOT)))
+                .thenComparingInt(Spell::getLevel).thenComparing(Spell::getLowerName))
             .collect(Collectors.toList());
     }
 
@@ -1455,7 +1453,8 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
 
     public void setPrayerExcluded(String name, boolean excluded){
         var names = getExcludedPrayers();
-        if(excluded ? names.add(name.toLowerCase(Locale.ROOT)) : names.remove(name.toLowerCase(Locale.ROOT)))
+        String key = name.toLowerCase(Locale.ROOT);
+        if(excluded ? names.add(key) : names.remove(key))
             setConfig(EXCLUDED_PRAYERS_KEY, String.join(",", names));
     }
 
@@ -1539,7 +1538,7 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
     Map<Integer, Long> gePrices(Game data){
         long now = System.currentTimeMillis();
         if(gePrices == null || data != pricedGame || now - pricedAt >= PRICES_MILLIS){
-            Map<Integer, Long> read = new HashMap<>();
+            var read = new HashMap<Integer, Long>();
             for(Gear item : data.allItems())
                 read.computeIfAbsent(item.getId(), key -> ItemCosts.price(item, itemManager::getItemPrice,
                     id -> itemManager.getItemComposition(id).isTradeable()));
@@ -1557,7 +1556,7 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
     Map<Integer, Long> snapshotPrices(Game data, ShopStock shops){
         var ge = gePrices(data);
         if(shops == null) return ge;
-        Map<Integer, Long> map = new HashMap<>();
+        var map = new HashMap<Integer, Long>();
         for(Gear item : data.allItems())
             map.computeIfAbsent(item.getId(), id -> shops.stocks(item) ? shops.price(item) : ge.get(id));
         // No id is negative: this keys the search cache to Field Guide's answer, which can change what's stocked
@@ -1580,12 +1579,17 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
 
     /** Owned directly or through a reviewed equivalent charge state. */
     public boolean owns(Gear item){
-        return ownedItems.owns(item.getId()) || item.getOwnershipVariants().stream().anyMatch(ownedItems::owns);
+        return matches(item, ownedItems::owns);
     }
 
     /** Worn directly or as a reviewed equivalent charge state. */
-    public boolean wears(Gear item){
-        return ownedItems.isWorn(item.getId()) || item.getOwnershipVariants().stream().anyMatch(ownedItems::isWorn);
+    public boolean wears(Gear item){ return matches(item, ownedItems::isWorn); }
+
+    private static boolean matches(Gear item, IntPredicate present){
+        if(present.test(item.getId())) return true;
+        for(int id : item.getOwnershipVariants())
+            if(present.test(id)) return true;
+        return false;
     }
 
     /** Where the item and its reviewed ownership variants are: "Bank", "Inventory", "POH: Toy Box"... */
@@ -1594,14 +1598,7 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
     /** Units held of the item and its catalogued variants; {@link OwnedItems#UNLIMITED} if marked owned by hand. */
     public long heldQuantity(Gear item){
         var quantities = ownedItems.quantitySnapshot();
-        long held = quantities.getOrDefault(item.getId(), 0L);
-        for(int variant : item.getOwnershipVariants()){
-            if(variant != item.getId()){
-                long more = quantities.getOrDefault(variant, 0L);
-                held = held > OwnedItems.UNLIMITED - more ? OwnedItems.UNLIMITED : held + more;
-            }
-        }
-        return held;
+        return Access.heldQuantity(item.getId(), item.getOwnershipVariants(), id -> quantities.getOrDefault(id, 0L));
     }
 
     /**
@@ -1611,12 +1608,10 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
     public long price(Gear item){ return SearchRunner.price(prices, item); }
 
     private void migratePreferences(){
-        Map<String, String> stored = new HashMap<>();
+        var stored = new HashMap<String, String>();
         for(String key : new String[]{PreferenceMigration.MARKER, GUIDE_KEY, ON_TASK_KEY, "taskMode",
-            "raidPartySize", "toaRaidLevel", "toaPathLevel", "coxChallengeMode"}){
-                stored.put(key, configManager.getConfiguration(GROUP, key));
-            }
-        PreferenceMigration.plan(stored).forEach((key, value) -> configManager.setConfiguration(GROUP, key, value));
+            "raidPartySize", "toaRaidLevel", "toaPathLevel", "coxChallengeMode"}){ stored.put(key, setting(key)); }
+        PreferenceMigration.plan(stored).forEach(this::setConfig);
         PreferenceMigration.inventoryHighlights(configManager);
     }
 
@@ -1639,7 +1634,7 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
      * {@code onClose} receives the color chosen when the picker is closed.
      */
     public void pickColor(Component owner, Color current, String title, Consumer<Color> onChange, Consumer<Color> onClose){
-        var picker = colorPickerManager.create(windowForComponent(owner), current, title, true);
+        var picker = colorPickerManager.create(SwingUtilities.windowForComponent(owner), current, title, true);
         picker.setLocationRelativeTo(owner);
         picker.setOnColorChange(onChange);
         picker.setOnClose(onClose);
@@ -1656,7 +1651,6 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
         eventBus.post(new OverlayMenuClicked(new OverlayMenuEntry(MenuAction.RUNELITE_OVERLAY_CONFIG, "", ""), owner));
     }
 
-    /** Persist a setting changed from the panel. */
     /** Client thread: the bank button's bounds while the Getting started guide points at it. */
     Rectangle guideBankButton(){
         Sidebar p = panel;
@@ -1664,12 +1658,13 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
     }
 
     /** Saved setup choices for one monster variant in the current RuneLite profile. */
-    public String setupPicks(String key){
-        return configManager == null ? null : configManager.getConfiguration(GROUP, key);
-    }
+    public String setupPicks(String key){ return setting(key); }
 
+    private String setting(String key){ return configManager == null ? null : configManager.getConfiguration(GROUP, key); }
+
+    /** Persist a setting changed from the panel. */
     public void setConfig(String key, Object value){ configManager.setConfiguration(GROUP, key, value); }
 
     /** The editor card changes last seen in this RuneLite profile, as saved under {@link Options#SEEN_KEY}. */
-    public String seenChanges(){ return configManager == null ? null : configManager.getConfiguration(GROUP, SEEN_KEY); }
+    public String seenChanges(){ return setting(SEEN_KEY); }
 }

@@ -77,6 +77,7 @@ public final class ConfigSettings {
 
     /** Every setting's current value, in table order; each getter is called once. */
     public static Object[] capture(Options config){
+        if(config instanceof Assumptions) return ((Assumptions) config).copy();
         return GETTERS.stream().map(getter -> getter.apply(config)).toArray();
     }
 }

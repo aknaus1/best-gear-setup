@@ -76,10 +76,9 @@ public class Optimizer {
         i -> i.getStabDef() + i.getSlashDef() + i.getCrushDef() + i.getRangedDef(), Gear::getStabDef, Gear::getSlashDef,
         Gear::getCrushDef, Gear::getRangedDef, Gear::getMagicDef, Gear::getPrayerBonus);
     /** Sets a total's bonus on an imaginary item: the stab defence for {@link #DEFENCE}. */
-    private static final List<ObjDoubleConsumer<Gear>> SETTERS = Arrays.asList(null, (i, v) -> i.setStabBonus((int) v),
-        (i, v) -> i.setSlashBonus((int) v), (i, v) -> i.setCrushBonus((int) v), (i, v) -> i.setRangedBonus((int) v),
-        (i, v) -> i.setMagicBonus((int) v), (i, v) -> i.setMeleeStr((int) v), (i, v) -> i.setRangedStr((int) v),
-        Gear::setMagicStr, (i, v) -> i.setStabDef((int) v));
+    private static final List<ObjIntConsumer<Gear>> SETTERS = Arrays.asList(null, Gear::setStabBonus, Gear::setSlashBonus,
+        Gear::setCrushBonus, Gear::setRangedBonus, Gear::setMagicBonus, Gear::setMeleeStr, Gear::setRangedStr,
+        null, Gear::setStabDef);
 
     private final Game data;
     private final Context ctx;
@@ -96,10 +95,6 @@ public class Optimizer {
      * share their armour, and so hold the same spec loadouts.
      */
     private final Map<Outfit, Dps> specResults = new HashMap<>();
-    /** Per weapon, the best setups for each option and effect gear worth finishing ({@link #exactWeapon}). */
-    private final Map<Gear, List<Found>> alternatives = new IdentityHashMap<>();
-    /** The search behind each setup found, to search again around its effect gear. */
-    private final Map<Outfit, Exact> origins = new IdentityHashMap<>();
     private final Map<Gear, Boolean> setPieces = new IdentityHashMap<>();
     /** Per weapon and {@link #optionKey}, whether each item is effect gear. */
     private final Map<Gear, Map<String, Map<Gear, Boolean>>> effectItems = new IdentityHashMap<>();
@@ -163,41 +158,38 @@ public class Optimizer {
         var candidates = candidates(cls);
         this.cancelled = cancelled;
         boundClass = cls;
-        alternatives.clear();
-        origins.clear();
         specShields = candidates.getOrDefault(SHIELD, emptyList());
         var weapons = weapons(cls);
         var steps = new Steps(progress, weapons.size() * 2);
-        List<Found> found = new ArrayList<>();
+        List<List<Found>> found = new ArrayList<>();
         for(Gear weapon : weapons){
             if(cancelled.getAsBoolean()) return emptyList();
-            Found f = exactWeapon(weapon, cls, candidates);
+            var f = exactWeapon(weapon, cls, candidates);
             if(f != null) found.add(f);
             steps.step();
         }
-        found.sort(comparingDouble((Found f) -> -f.getScore()).thenComparingLong(Found::getCost));
+        found.sort(comparing(group -> group.get(0), Found.RANK));
         steps.total(weapons.size() + found.size());
-        for(int i = ALTERNATIVE_WEAPONS; i < found.size(); i++)
-            alternatives.remove(found.get(i).getLoadout().getWeapon());
 
         List<Setup> results = new ArrayList<>();
         Map<Setup, Exact> originOf = new IdentityHashMap<>();
-        for(Found f : found){
+        for(int i = 0; i < found.size(); i++){
             if(cancelled.getAsBoolean()) return emptyList();
-            Gear weapon = f.getLoadout().getWeapon();
-            // The kill's specials can favour another option or effect gear than the ordinary attacks do.
+            // Only the leading weapons try other gear and stances around their best ordinary hit.
+            var group = found.get(i);
+            boolean refine = i < ALTERNATIVE_WEAPONS;
             Setup kept = null;
             Exact origin = null;
-            for(Found tried : alternatives.getOrDefault(weapon, singletonList(f))){
-                Exact from = origins.get(tried.getLoadout());
-                Setup r = finish(tried.getLoadout(), cls);
+            for(int n = 0; n < (refine ? group.size() : 1); n++){
+                Found tried = group.get(n);
+                Setup r = finish(tried.kit, cls);
                 if(faster(r, kept)){
                     kept = r;
-                    origin = from;
+                    origin = tried.origin;
                 }
             }
             // Its special can favour other gear around the same effect gear, e.g. a crush bonus for the elder maul.
-            if(kept != null && kept.getSpecial() != null && origin != null && alternatives.containsKey(weapon)){
+            if(refine && kept != null && kept.getSpecial() != null){
                 for(Outfit trade : specialTrades(origin, kept.getSpecial())){
                     Setup r = finish(trade, cls);
                     if(faster(r, kept)) kept = r;
@@ -222,12 +214,12 @@ public class Optimizer {
             // They wear the cheapest gear as good as the one found ({@link #cheapest}).
             Exact origin = originOf.get(results.get(i));
             Setup kept = results.get(i);
-            for(Exact e : origin == null ? Collections.<Exact>emptyList() : origin.ties){
+            for(Exact e : origin.ties){
                 cheapest(e);
-                Setup r = finish(e.loadout.copy(), cls);
+                Setup r = finish(e.kit.copy(), cls);
                 kept = faster(r, kept) ? r : kept;
             }
-            Setup r = origin == null || !cheapest(origin) ? null : finish(origin.loadout.copy(), cls);
+            Setup r = !cheapest(origin) ? null : finish(origin.kit.copy(), cls);
             results.set(i, pruned(faster(r, kept) ? r : kept, cls));
         }
         results = results.subList(0, finished);
@@ -315,13 +307,13 @@ public class Optimizer {
 
     private Setup withSpecial(Outfit l, Combat cls, Set<Slot> filled, Dps dps){
         var specced = special(l, cls, dps, access.cost(l));
-        if(specced != null && specced.getWorn() != l){
+        if(specced != null && specced.worn != l){
             // Lightbearer replaced the ring.
-            l = specced.getWorn();
+            l = specced.worn;
             filled = EnumSet.copyOf(filled.isEmpty() ? EnumSet.noneOf(Slot.class) : filled);
             filled.remove(RING);
         }
-        return result(cls, l, specced == null ? dps : specced.getResult(), filled, specced == null ? null : specced.getPlan());
+        return result(cls, l, specced == null ? dps : specced.result, filled, specced == null ? null : specced.plan);
     }
 
     private Setup result(Combat cls, Outfit l, Dps dps, Set<Slot> filled, SpecialPlan plan){
@@ -374,19 +366,16 @@ public class Optimizer {
             if(!item.getName().toLowerCase(Locale.ROOT).contains(query)) continue;
             Outfit l = item == worn.get(slot) || item == worn.getLoadedAmmo() ? null : swapped(worn, slot, item, cls);
             double score = l == null ? 0 : calculate(l).getDps();
-            if(score > 0) found.add(new Found(l, score, access.cost(l)));
+            if(score > 0) found.add(new Found(l, score, access.cost(l), null));
         }
-        found.sort(comparingDouble((Found f) -> -f.getScore())
-            .thenComparing((a, b) -> tieCompare(a.getLoadout(), a.getCost(), b.getLoadout(), b.getCost())));
+        found.sort(Found.BY_SCORE.thenComparing((a, b) -> tieCompare(a.kit, a.cost, b.kit, b.cost)));
         for(int i = found.size() - 1; i > 0 && query.isEmpty(); i--){
-            Found a = found.get(i - 1);
-            Found b = found.get(i);
-            if(abs(a.getScore() - b.getScore()) <= EPS && tieCompare(a.getLoadout(), 0, b.getLoadout(), 0) == 0)
-                found.remove(i);
+            Found a = found.get(i - 1), b = found.get(i);
+            if(abs(a.score - b.score) <= EPS && tieCompare(a.kit, 0, b.kit, 0) == 0) found.remove(i);
         }
         List<Setup> out = new ArrayList<>();
         for(Found f : found.subList(0, min(max(0, count), found.size())))
-            out.add(swapped(setup, f.getLoadout(), cls, slot));
+            out.add(swapped(setup, f.kit, cls, slot));
         return out;
     }
 
@@ -470,7 +459,7 @@ public class Optimizer {
         filled.remove(slot);
         Specced specced = plansSpecials() ? special(l, cls, dps, min(access.cost(l),
             access.cost(setup.getLoadout())), regen(l)) : null;
-        return result(cls, l, specced == null ? dps : specced.getResult(), filled, specced == null ? null : specced.getPlan());
+        return result(cls, l, specced == null ? dps : specced.result, filled, specced == null ? null : specced.plan);
     }
 
     /** Counts finished steps against a total that may only shrink, so the reported fraction never falls. */
@@ -510,9 +499,9 @@ public class Optimizer {
      * the few bonus totals an option reads ({@link #totals}) and never lower it as one rises. So, slot by slot, only
      * loadouts no other matches in every total at no more cost and expensive items are kept, and the survivors are
      * scored with each option. Ties keep the cheapest. The best of each option group and effect gear within
-     * {@link #ALTERNATIVE_SHARE} are kept as {@link #alternatives}.
+     * {@link #ALTERNATIVE_SHARE} are kept in order after the winner.
      */
-    private Found exactWeapon(Gear weapon, Combat cls, Map<Slot, List<Gear>> candidates){
+    private List<Found> exactWeapon(Gear weapon, Combat cls, Map<Slot, List<Gear>> candidates){
         var options = options(weapon, cls, false);
         boolean fires = firesAmmoSlot(weapon), loads = loadsAmmo(weapon);
         List<Gear> ammo = fires || loads ? compatibleAmmo(weapon, fires) : singletonList(null);
@@ -531,7 +520,7 @@ public class Optimizer {
             items.addAll(candidates.get(slot));
             choices.put(slot, items);
         }
-        var best = new Exact();
+        var best = new Best();
         for(Gear a : ammo){
             var base = new Outfit();
             base.set(WEAPON, weapon);
@@ -548,46 +537,38 @@ public class Optimizer {
             if(!budgeted || access.withinBudget(access.cost(base)))
                 solveAround(base, free, choices, options, best);
         }
-        if(best.loadout == null || calculate(best.loadout).getDps() <= 0) return null;
+        Exact winner = best.winner;
+        if(winner.kit == null || calculate(winner.kit).getDps() <= 0) return null;
         List<Found> kept = new ArrayList<>();
-        kept.add(new Found(best.loadout, best.score, best.cost));
-        best.tried.sort(comparingDouble((Exact e) -> -e.score));
-        Exact winner = best.tried.stream().filter(e -> e.loadout == best.loadout).findFirst().orElse(null);
+        kept.add(new Found(winner.kit, winner.score, winner.cost, winner));
+        winner.ties = new ArrayList<>();
+        best.tried.sort(comparingDouble(e -> -e.score));
         for(Exact e : best.tried){
-            // Without a budget each branch kept only its strongest totals, so branches tied with the best are tried
-            // again once they wear their cheapest gear: effect gear adding nothing mustn't win on a dearer plain fill.
-            if(winner != null && e != winner && abs(e.score - best.score) <= EPS) winner.ties.add(e);
-            if(e.loadout == best.loadout) origins.put(e.loadout, e);
-            else if(kept.size() <= ALTERNATIVES && e.score > 0 && e.score >= best.score * (1 - ALTERNATIVE_SHARE)){
-                kept.add(new Found(e.loadout, e.score, e.cost));
-                origins.put(e.loadout, e);
-            }
+            if(e == winner) continue;
+            // Try tied branches again at their cheapest cost. A dearer plain fill can hide a cheaper tie.
+            if(abs(e.score - winner.score) <= EPS) winner.ties.add(e);
+            if(kept.size() <= ALTERNATIVES && e.score > 0 && e.score >= best.floor())
+                kept.add(new Found(e.kit, e.score, e.cost, e));
         }
         // The best gear's other options (a stance the special favours, say) are finished too.
-        Exact origin = origins.get(best.loadout);
         List<Found> others = new ArrayList<>();
-        for(Option o : origin == null ? Collections.<Option>emptyList() : origin.options){
-            if(o.getStyle().equals(best.loadout.getStyle()) && o.getSpell() == best.loadout.getSpell()) continue;
-            Outfit other = best.loadout.copy();
+        for(Option o : winner.options){
+            if(o.style.equals(winner.kit.getStyle()) && o.spell == winner.kit.getSpell()) continue;
+            Outfit other = winner.kit.copy();
             o.apply(other);
             double s = metric(calculate(other));
-            if(s > 0 && s >= best.score * (1 - ALTERNATIVE_SHARE))
-                others.add(new Found(other, s, best.cost));
+            if(s > 0 && s >= best.floor()) others.add(new Found(other, s, winner.cost, winner));
         }
-        others.sort(comparingDouble((Found f) -> -f.getScore()));
-        for(Found f : others.subList(0, min(ALTERNATIVES, others.size()))){
-            kept.add(f);
-            origins.put(f.getLoadout(), origin);
-        }
-        alternatives.put(weapon, kept);
-        return kept.get(0);
+        others.sort(Found.BY_SCORE);
+        for(int i = 0; i < min(ALTERNATIVES, others.size()); i++) kept.add(others.get(i));
+        return kept;
     }
 
     /**
      * The best loadouts of {@code base} with each free slot holding one of its choices (the empty slot among them), for
      * each of the options, into {@code best}.
      */
-    private void solveAround(Outfit base, List<Slot> free, Map<Slot, List<Gear>> choices, List<Option> options, Exact best){
+    private void solveAround(Outfit base, List<Slot> free, Map<Slot, List<Gear>> choices, List<Option> options, Best best){
         // Options reading the same totals with the same effect gear share one search.
         Map<List<Object>, List<Option>> groups = new LinkedHashMap<>();
         for(Option o : options){
@@ -632,9 +613,26 @@ public class Optimizer {
             + "/" + spell(trial).endsWith(" bolt")) + "/" + Effects.named(trial, AMMO, "crystal blessing");
     }
 
-    /** The best exact result so far, and the search that found it. */
+    /** One winner per weapon and the branches still close enough to challenge it with specials. */
+    private static final class Best {
+        Exact winner = new Exact();
+        final List<Exact> tried = new ArrayList<>();
+
+        double floor(){ return winner.score * (1 - ALTERNATIVE_SHARE); }
+
+        void offer(Exact own){
+            if(own.kit == null) return;
+            if(better(own.score, own.cost, winner.score, winner.cost)){
+                winner = own;
+                tried.removeIf(e -> e.score < floor());
+            }
+            if(own.score >= floor()) tried.add(own);
+        }
+    }
+
+    /** The best exact result for one option group and effect gear, and the search that found it. */
     private static final class Exact {
-        Outfit loadout;
+        Outfit kit;
         double score = -1;
         long cost = Long.MAX_VALUE;
         double spare;
@@ -644,12 +642,10 @@ public class Optimizer {
         Map<Slot, List<Gear>> pools;
         int[] totals;
         List<Option> options;
-        /** Each option group's and effect gear's own best. */
-        final List<Exact> tried = new ArrayList<>();
         /** Whether {@link #cheapest} has searched it. */
         boolean cheapened;
         /** Other branches scoring the same, finished beside it. */
-        final List<Exact> ties = new ArrayList<>();
+        List<Exact> ties = emptyList();
     }
 
     /**
@@ -753,6 +749,12 @@ public class Optimizer {
         return out;
     }
 
+    @RequiredArgsConstructor
+    private static final class Bound {
+        final Option option;
+        final double score;
+    }
+
     /** One option group's search around {@code base}: its free slots, their plain items and effect gear, and the totals. */
     @RequiredArgsConstructor
     private final class GroupSearch {
@@ -772,26 +774,17 @@ public class Optimizer {
         }
 
         /** Fixes each free slot from {@code index} on to one kind of its effect items, or leaves it to the plain items. */
-        void fixEffects(int index, Map<Slot, List<Gear>> fixed, Exact best){
+        void fixEffects(int index, Map<Slot, List<Gear>> fixed, Best best){
             if(cancelled.getAsBoolean()) return;
             if(index == free.size()){
                 var own = new Exact();
-                solveFixed(fixed, own, best.score * (1 - ALTERNATIVE_SHARE));
-                if(own.loadout == null) return;
-                if(better(own.score, own.cost, best.score, best.cost)){
-                    best.loadout = own.loadout;
-                    best.score = own.score;
-                    best.cost = own.cost;
-                    best.spare = own.spare;
-                    best.tried.removeIf(e -> e.score < best.score * (1 - ALTERNATIVE_SHARE));
-                }
-                // Only those that can become alternatives are kept.
-                if(own.score >= best.score * (1 - ALTERNATIVE_SHARE)) best.tried.add(own);
+                solveFixed(fixed, own, best.floor());
+                best.offer(own);
                 return;
             }
             Slot slot = free.get(index);
             if(!fixed.containsKey(slot) && !effects.get(slot).isEmpty()
-                && !openBound(index, fixed, best.score * (1 - ALTERNATIVE_SHARE)))
+                && !openBound(index, fixed, best.floor()))
                 return;
             fixEffects(index + 1, fixed, best);
             if(fixed.containsKey(slot)) return;
@@ -849,21 +842,17 @@ public class Optimizer {
             // effect items, when they are).
             Outfit top = l.copy();
             for(Slot slot : plainSlots) top.set(slot, upperItem(slot, pools.get(slot)));
-            List<Option> open = new ArrayList<>();
-            Map<Option, Double> bounds = new IdentityHashMap<>();
+            List<Bound> open = new ArrayList<>();
             for(Option o : options){
                 o.apply(top);
                 if(!protectedSetup(top)) continue;
                 double bound = metric(Calc.calculate(top, ctx));
                 // Gear rules can reject the imaginary items (the Gauntlet): then there is no bound.
                 if(bound <= 0) bound = Double.POSITIVE_INFINITY;
-                if(bound >= floor - EPS - BOUND_MARGIN){
-                    open.add(o);
-                    bounds.put(o, bound);
-                }
+                if(bound >= floor - EPS - BOUND_MARGIN) open.add(new Bound(o, bound));
             }
             if(open.isEmpty()) return;
-            open.sort(comparingDouble(o -> -bounds.get(o)));
+            open.sort(comparingDouble(b -> -b.score));
 
             best.frame = l.copy();
             best.plain = plainSlots;
@@ -875,9 +864,9 @@ public class Optimizer {
             List<Partial> strongest = new ArrayList<>(partials);
             if(budgeted || plainSlots.isEmpty()) strongest = undominated(strongest, false);
             partials.sort(comparingLong((Partial p) -> -p.cost));
-            for(Option o : open){
-                if(bounds.get(o) < max(floor, best.score) - EPS - BOUND_MARGIN) continue;
-                o.apply(l);
+            for(Bound b : open){
+                if(b.score < max(floor, best.score) - EPS - BOUND_MARGIN) continue;
+                b.option.apply(l);
                 // The highest score is on a loadout no other beats in every total; then look for a cheaper one as good.
                 for(Partial p : strongest) consider(l, p, best);
                 List<Partial> lower = new ArrayList<>();
@@ -901,7 +890,9 @@ public class Optimizer {
             double most = code > ABOVE ? Double.POSITIVE_INFINITY : Double.NEGATIVE_INFINITY;
             for(Gear item : items)
                 most = code > ABOVE ? min(most, stat(raw, item)) : max(most, stat(raw, item));
-            SETTERS.get(raw).accept(bound, most);
+            // Only magic strength can have a fractional bonus.
+            if(raw == MAGIC_STR) bound.setMagicStr(most);
+            else SETTERS.get(raw).accept(bound, (int) most);
         }
         return bound;
     }
@@ -951,11 +942,11 @@ public class Optimizer {
     private boolean cheapest(Exact e){
         if(budgeted || e.plain == null || e.plain.isEmpty() || e.cheapened) return false;
         e.cheapened = true;
-        Outfit found = e.loadout, l = e.frame.copy();
+        Outfit found = e.kit, l = e.frame.copy();
         l.setStyle(found.getStyle());
         l.setSpell(found.getSpell());
         for(Partial p : loadouts(l, e.plain, e.pools, e.totals, e.score)) consider(l, p, e);
-        return e.loadout != found;
+        return e.kit != found;
     }
 
     /**
@@ -1074,6 +1065,12 @@ public class Optimizer {
         return partials;
     }
 
+    @RequiredArgsConstructor
+    private static final class Trade {
+        final Outfit kit;
+        final double ordinary, spec;
+    }
+
     /**
      * Around a found setup's effect gear, the loadouts trading ordinary damage for a harder hit of the plan's special:
      * each keeps its totals and the special's, and only those no other beats in both scores are returned.
@@ -1082,25 +1079,25 @@ public class Optimizer {
         Outfit frame = found.frame.copy();
         int[] totals = IntStream.concat(Arrays.stream(found.totals),
             totals(heldFor(frame, plan)).stream().mapToInt(Integer::intValue)).distinct().toArray();
-        List<double[]> scores = new ArrayList<>();
-        List<Outfit> loadouts = new ArrayList<>();
+        List<Trade> trades = new ArrayList<>();
         for(Partial p : undominated(loadouts(frame, found.plain, found.pools, totals, Double.NaN), false)){
             p.wear(frame);
             double ordinary = bestOption(frame, found.options);
             if(ordinary < found.score * (1 - ALTERNATIVE_SHARE)) continue;
             double spec = Calc.calculate(heldFor(frame, plan), specCtx).getPrimaryDps();
-            scores.add(new double[]{ordinary, spec});
-            loadouts.add(frame.copy());
+            trades.add(new Trade(frame.copy(), ordinary, spec));
         }
         List<Outfit> out = new ArrayList<>();
-        for(int i = 0; i < loadouts.size(); i++){
-            boolean beaten = false;
-            for(int j = 0; j < loadouts.size() && !beaten; j++){
-                var a = scores.get(j);
-                var b = scores.get(i);
-                beaten = j != i && a[0] >= b[0] - EPS && a[1] >= b[1] - EPS && (a[0] > b[0] + EPS || a[1] > b[1] + EPS || j < i);
+        next:
+        for(int i = 0; i < trades.size(); i++){
+            Trade b = trades.get(i);
+            for(int j = 0; j < trades.size(); j++){
+                Trade a = trades.get(j);
+                if(j != i && a.ordinary >= b.ordinary - EPS && a.spec >= b.spec - EPS
+                    && (a.ordinary > b.ordinary + EPS || a.spec > b.spec + EPS || j < i))
+                    continue next;
             }
-            if(!beaten) out.add(loadouts.get(i));
+            out.add(b.kit);
         }
         return out;
     }
@@ -1130,7 +1127,7 @@ public class Optimizer {
         double s = metric(calculate(l));
         if(better(s, p.cost, best.score, best.cost)
             || abs(s - best.score) <= EPS && p.cost == best.cost && p.spare > best.spare + EPS){
-            best.loadout = l.copy();
+            best.kit = l.copy();
             best.score = s;
             best.cost = p.cost;
             best.spare = p.spare;
@@ -1202,7 +1199,7 @@ public class Optimizer {
             long litCost = access.cost(lit);
             if(litOrdinary.getDps() > 0 && access.withinBudget(litCost)){
                 var s = special(lit, cls, litOrdinary, litCost, 2 * SpecialRotation.REGEN_PER_SECOND);
-                if(s != null && (best == null || metric(s.getResult()) > metric(best.getResult()) + EPS))
+                if(s != null && (best == null || metric(s.result) > metric(best.result) + EPS))
                     best = s;
             }
         }
@@ -1251,10 +1248,10 @@ public class Optimizer {
                     : compatibleAmmo(weapon, true), weaponCost, wornCost, null);
                 if(choice == null) continue;
                 if(!weapon.isTwoHanded() && worn.get(SHIELD) == null && !settings.getLocks().containsKey(SHIELD))
-                    choice = strongest(worn, choice.getLoadout(), SHIELD, specShields, choice.getCost(), wornCost, choice);
-                Outfit held = choice.getLoadout();
-                var opening = choice.getResult();
-                long extra = choice.getCost();
+                    choice = strongest(worn, choice.kit, SHIELD, specShields, choice.cost, wornCost, choice);
+                Outfit held = choice.kit;
+                var opening = choice.result;
+                long extra = choice.cost;
                 SpecialRotation.Blend blend;
                 Dps drained = null;
                 if(spec.getDrain() == SpecialAttack.Drain.NONE || settings.getDrainSpecs() == DrainSpecs.DAMAGE_ONLY){
@@ -1281,12 +1278,12 @@ public class Optimizer {
                 }
                 if(blend == null) continue;
                 double score = metric(blend.getResult());
-                if(better(score, extra, bestScore, best == null ? Long.MIN_VALUE : best.getPlan().getExtraCost())){
+                if(better(score, extra, bestScore, best == null ? Long.MIN_VALUE : best.plan.getExtraCost())){
                     Gear offhand = held.get(SHIELD) == worn.get(SHIELD) ? null : held.get(SHIELD);
                     Gear specAmmo = held.get(AMMO) == worn.get(AMMO) ? null : held.get(AMMO);
                     int unpriced = same ? 0 : (access.unpriced(weapon) ? 1 : 0) + (access.unpriced(held.getLoadedAmmo()) ? 1 : 0);
                     unpriced += (access.unpriced(offhand) ? 1 : 0) + (access.unpriced(specAmmo) ? 1 : 0);
-                    best = new Specced(new SpecialPlan(weapon, offhand, specAmmo, o.getStyle(), o.getSpell(),
+                    best = new Specced(new SpecialPlan(weapon, offhand, specAmmo, o.style, o.spell,
                         held.getLoadedAmmo(), spec, opening, ordinary, drained, blend.getSpecsPerKill(), extra, unpriced),
                         blend.getResult(), worn);
                     bestScore = score;
@@ -1317,7 +1314,7 @@ public class Optimizer {
                 saved = l.copy();
                 specResults.put(saved, r);
             }
-            if(best == null || better(r.getPrimaryDps(), c, best.getResult().getPrimaryDps(), best.getCost()))
+            if(best == null || better(r.getPrimaryDps(), c, best.result.getPrimaryDps(), best.cost))
                 best = new Held(saved == null ? l.copy() : saved, r, c);
         }
         return best;
@@ -1938,26 +1935,29 @@ public class Optimizer {
     }
 
     /** A spec loadout, one special attack with it, and the GP it adds to the worn setup. */
-    @Value
-    private static class Held {
-        Outfit loadout;
-        Dps result;
-        long cost;
+    @RequiredArgsConstructor
+    private static final class Held {
+        final Outfit kit;
+        final Dps result;
+        final long cost;
     }
 
-    @Value
-    private static class Specced {
-        SpecialPlan plan;
+    @RequiredArgsConstructor
+    private static final class Specced {
+        final SpecialPlan plan;
         /** The worn setup's whole-kill rates with the specs mixed in. */
-        Dps result;
+        final Dps result;
         /** The worn setup the specs are mixed into (with lightbearer, when it pays). */
-        Outfit worn;
+        final Outfit worn;
     }
 
-    @Value
-    private static class Found {
-        Outfit loadout;
-        double score;
-        long cost;
+    @RequiredArgsConstructor
+    private static final class Found {
+        final Outfit kit;
+        final double score;
+        final long cost;
+        final Exact origin;
+        static final Comparator<Found> BY_SCORE = comparingDouble(f -> -f.score);
+        static final Comparator<Found> RANK = BY_SCORE.thenComparingLong(f -> f.cost);
     }
 }

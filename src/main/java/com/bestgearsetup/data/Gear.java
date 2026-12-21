@@ -114,10 +114,7 @@ public class Gear implements Cloneable {
     /** {@link #getCombatName()} in lower case; the search matches it for every candidate it scores. */
     public String getLowerCombatName(){
         String lower = lowerCombatName;
-        if(lower == null){
-            lower = getCombatName().toLowerCase(Locale.ROOT);
-            lowerCombatName = lower;
-        }
+        if(lower == null) lowerCombatName = lower = getCombatName().toLowerCase(Locale.ROOT);
         return lower;
     }
 
@@ -130,23 +127,23 @@ public class Gear implements Cloneable {
     /** Deadman variants, including corrupted weapons whose API names omit the DMM suffix. */
     public boolean isDmmEquipment(){
         Boolean dmm = dmmEquipment;
-        if(dmm == null){
-            dmm = dmmEquipmentUncached();
-            dmmEquipment = dmm;
-        }
+        if(dmm == null) dmmEquipment = dmm = dmmEquipmentUncached();
         return dmm;
     }
 
+    private String lowerName(){ return getName().toLowerCase(Locale.ROOT); }
+
     private boolean dmmEquipmentUncached(){
         // Armageddon reward cosmetics are named "(Deadman)" but usable on main-game worlds.
-        if(MAIN_GAME_DEADMAN.matches(String.valueOf(id))) return false;
-        String lower = getName().toLowerCase(Locale.ROOT);
-        return lower.contains("(dmm)") || lower.contains("(deadman)") || BLIGHTED_DEADMAN.matches(String.valueOf(id));
+        String key = String.valueOf(id);
+        if(MAIN_GAME_DEADMAN.matches(key)) return false;
+        String lower = lowerName();
+        return lower.contains("(dmm)") || lower.contains("(deadman)") || BLIGHTED_DEADMAN.matches(key);
     }
 
     /** Bounty Hunter variants, including the untagged blighted Vesta's longsword. */
     public boolean isBountyHunterEquipment(){
-        String lower = getName().toLowerCase(Locale.ROOT);
+        String lower = lowerName();
         return lower.contains("(bh)") || lower.contains("(bounty hunter)")
             || lower.equals("vesta's blighted longsword")
             || id == ItemID.BH_VESTAS_LONGSWORD || id == ItemID.BH_VESTAS_LONGSWORD_INACTIVE;
@@ -154,14 +151,12 @@ public class Gear implements Cloneable {
 
     /** Historical Leagues rewards; a separate DMM variant keeps its existing access category. */
     public boolean isLeagueEquipment(){
-        if(isDmmEquipment()) return false;
-        String lower = getName().toLowerCase(Locale.ROOT);
-        return LEAGUE_EQUIPMENT.matches(lower);
+        return !isDmmEquipment() && LEAGUE_EQUIPMENT.matches(lowerName());
     }
 
     /** Explicitly labelled beta equipment. */
     public boolean isBetaEquipment(){
-        String lower = getName().toLowerCase(Locale.ROOT);
+        String lower = lowerName();
         return lower.contains("(beta)") || lower.startsWith("beta ");
     }
 
