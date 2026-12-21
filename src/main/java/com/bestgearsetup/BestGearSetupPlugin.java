@@ -802,7 +802,7 @@ private void onExtensionMessage(String name,Map<String,Object> data){
 			|| ("coxChallengeMode".equals(key) || "thrall".equals(key)) && List.of("true","false").contains(value)))
 			setConfig((String) key,value);
 		if("owned".equals(name) && item instanceof Integer && owned instanceof Boolean)
-			setManualOwned((Integer) item,(Boolean) owned);
+			setManualOwned((Integer) item,(Boolean) owned,profile);
 		if("chooseLock".equals(name)){
 			var slot=slotNamed(data.get("slot"));
 			if(slot!=null) p.showLockSearch(slot);
@@ -1461,8 +1461,10 @@ public void clearExclusions(){setConfig(EXCLUDED_KEY,"");}
 
 @Override public boolean isManual(int id){return getOwnedItems().isManual(id);}
 
-public void setManualOwned(int itemId,boolean owned){
-	int profile=profileEpoch;
+public void setManualOwned(int itemId,boolean owned){setManualOwned(itemId,owned,profileEpoch);}
+
+/** @param profile the account's epoch when the mark was made, so one that waited across a switch is dropped */
+void setManualOwned(int itemId,boolean owned,int profile){
 	// Publish on the client thread, which settles ownership each tick from the same pending totals.
 	clientThread.invoke(() -> {
 		// The account changed while this waited: the mark was for the last one.

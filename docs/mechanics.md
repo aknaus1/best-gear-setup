@@ -66,8 +66,9 @@ This page covers what the plugin assumes and what it enforces. For installation 
   The optional `specItems` (item ids) names carried gear used only for special attacks; it still sits in its
   gear cells in `inventory`. The optional `preparation` is a list of cells like `inventory`'s, shown in rows
   below the worn gear: group 1 for up to three pouch runes, 2 for pre-pots drunk before going in. The optional
-  `phaseGear` (item ids) is the outfit of the page shown: only that gear gets inventory outlines, an empty
-  list gives none, and without the field the whole layout is outlined. The bank always shows the full kit.
+  `phaseGear` (item ids) is the outfit of the page shown: only that gear gets ordinary gear outlines in the inventory, an empty
+  list gives none of those, and without the field the whole layout is outlined. Special-attack items and
+  supplies keep their own highlight settings either way. The bank always shows the full kit.
   While the entry is picked the
   status line and the Boss phase picker are hidden, as the section covers them. So a result shown in the
   section can change the same rules a result here does, the hosted extension may post

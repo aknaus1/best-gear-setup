@@ -260,6 +260,7 @@ public class MonsterSearchTest
 			@SuppressWarnings("unchecked")
 			javax.swing.JLayer<javax.swing.JPanel> layer = (javax.swing.JLayer<javax.swing.JPanel>) java.util.Arrays
 				.stream(panel.getComponents()).filter(c -> c instanceof javax.swing.JLayer).findFirst().get();
+			assertEquals(java.awt.AWTEvent.MOUSE_EVENT_MASK | java.awt.AWTEvent.FOCUS_EVENT_MASK, layer.getLayerEventMask());
 			panel.searchField.setText("gob");
 			layer.getUI().eventDispatched(press(panel.suggestions.getComponent(0)), layer);
 			layer.getUI().eventDispatched(press(panel.searchField), layer);
@@ -270,6 +271,8 @@ public class MonsterSearchTest
 			layer.getUI().eventDispatched(new java.awt.event.FocusEvent(panel.searchField, java.awt.event.FocusEvent.FOCUS_LOST), layer);
 			assertEquals(0, panel.suggestions.getComponentCount());
 			panel.searchField.setText("zzz");
+			layer.getUI().eventDispatched(press(PanelInternals.named(panel, "noMatches")), layer);
+			assertTrue(PanelInternals.named(panel, "noMatches").isVisible());
 			layer.getUI().eventDispatched(press(panel.statusLabel), layer);
 			assertFalse(PanelInternals.named(panel, "noMatches").isVisible());
 		});

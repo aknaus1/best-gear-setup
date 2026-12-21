@@ -817,8 +817,9 @@ private JPanel alternativeRow(Setup r,boolean current){
 	return pickRow(r.getLoadout().getWeapon(),fmt(dps(r))+" dps<br>"+costNote(r),current,
 		plan==null ? "Show this setup" : "Show setup; specs with "+itemName(plan.getWeapon()),
 		() -> {
-			// The best setup is no pick: -1 matches no weapon, so the style opens on its best again.
-			onPick.accept(selectedType,r==best(selectedType) ? -1 : weaponId(r));
+			// Here the best setup is no pick: -1 matches no weapon, so the style opens on its best again.
+			// A plan's first row is its own choice, not the fastest setup, so it keeps the weapon it names.
+			onPick.accept(selectedType,planGear==null && r==best(selectedType) ? -1 : weaponId(r));
 			select(selectedType,r);
 		});
 }

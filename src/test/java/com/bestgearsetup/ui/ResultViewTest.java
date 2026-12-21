@@ -476,8 +476,12 @@ public class ResultViewTest
 			assertEquals(best(results, Style.Type.CRUSH), highlighted(plugin));
 			SetupPicks dropped = new SetupPicks(plugin, results.getMonster());
 			assertEquals(Style.Type.CRUSH, dropped.latest);
-			new ResultView(results, plugin, images, null, null, 0, dropped.latest, dropped.weapons, dropped::save);
-			assertEquals(best(results, Style.Type.CRUSH), highlighted(plugin));
+			assertEquals(Integer.valueOf(-1), dropped.weapons.get(Style.Type.CRUSH));
+			// With the hammer now ranked first and the old best still offered, a kept weapon would reopen the old best.
+			SearchResults reranked = styles();
+			reranked.getByType().put(Style.Type.CRUSH, List.of(other, best(results, Style.Type.CRUSH)));
+			new ResultView(reranked, plugin, images, null, null, 0, dropped.latest, dropped.weapons, dropped::save);
+			assertEquals(other, highlighted(plugin));
 		});
 	}
 

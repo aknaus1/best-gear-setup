@@ -924,6 +924,33 @@ public class ExtensionHostTest
 		assertTrue(((Map<?, ?>) posted.get(1).getData().get("owned")).containsKey(4151));
 	}
 
+	/** An extension's mark is for the account it was sent under: one still waiting when the account changes is dropped. */
+	@Test
+	public void anOwnedMarkThatWaitedAcrossAnAccountSwitchIsDropped() throws Exception
+	{
+		BestGearSetupPlugin plugin = plugin();
+		plugin.ownedItems = new OwnedItems(mock(net.runelite.client.config.ConfigManager.class), null);
+		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", new JPanel(),
+			"settings", new JPanel());
+		ClientThread direct = plugin.clientThread;
+		List<Runnable> waiting = new java.util.ArrayList<>();
+		plugin.clientThread = new ClientThread()
+		{
+			@Override public void invoke(Runnable runnable) { waiting.add(runnable); }
+		};
+		send(plugin, "owned", "version", 1, "id", "bestgearsetupfights", "item", 4151, "owned", true);
+		assertEquals(1, waiting.size());
+		plugin.clientThread = direct;
+		SwingUtilities.invokeAndWait(() -> plugin.onRuneScapeProfileChanged(null));
+		waiting.forEach(Runnable::run);
+		assertFalse(plugin.ownedItems.isManual(4151));
+		// The same holds when the switch lands before the mark reaches the client thread: it keeps its first epoch.
+		plugin.setManualOwned(4151, true, Integer.MIN_VALUE);
+		assertFalse(plugin.ownedItems.isManual(4151));
+		plugin.setManualOwned(4151, true);
+		assertTrue(plugin.ownedItems.isManual(4151));
+	}
+
 	/** Hosting again reuses the settings card, and a withdrawn panel's settings are let go. */
 	@Test
 	public void theSettingsCardIsReusedAndEmptiedWhenWithdrawn() throws Exception

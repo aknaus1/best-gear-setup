@@ -107,7 +107,7 @@ static Layout layoutFor(Setup setup,List<Potion> potions,Function<Gear,List<Inte
 		if(spellItems.stream().anyMatch(id -> id!=BOOK_OF_THE_DEAD))
 			slot=layout.carry(Runes.POUCHES,slot,1,SPELL);
 		for(int id : spellItems){
-			List<Integer> ids=new ArrayList<>(Runes.substitutes(id));
+			var ids=new ArrayList<>(Runes.substitutes(id));
 			ids.add(0,id);
 			if(id==BOOK_OF_THE_DEAD || !layout.prepare(ids,SPELL))
 				slot=layout.carry(ids,slot,1,SPELL);
@@ -117,7 +117,7 @@ static Layout layoutFor(Setup setup,List<Potion> potions,Function<Gear,List<Inte
 			if(!potion.isRaidSupply()){
 				// Each dose of the potion, then its divine version and potions giving the same boost; as many
 				// bottles as the trip needs. A boost without a carried bottle is taken before leaving.
-				List<Integer> ids=new ArrayList<>(BoostAccess.itemIds(potion));
+				var ids=new ArrayList<>(BoostAccess.itemIds(potion));
 				int count=supplies.stream().filter(s -> s.getIds().get(0).equals(ids.get(0)))
 					.mapToInt(Supplies.Supply::getCount).findFirst().orElse(0);
 				if(count>0) slot=layout.carry(ids,slot,count,BOOST);
