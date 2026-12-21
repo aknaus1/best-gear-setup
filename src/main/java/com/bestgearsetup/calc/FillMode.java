@@ -7,10 +7,11 @@ import lombok.RequiredArgsConstructor;
  */
 @RequiredArgsConstructor
 public enum FillMode {
-    NONE("Leave empty"),
-    PRAYER("Prayer bonus"), DEFENCE("Defence");
 
-    private final String displayName;
+NONE("Leave empty"),
+PRAYER("Prayer bonus"), DEFENCE("Defence");
 
-    @Override public String toString(){ return displayName; }
+private final String displayName;
+
+@Override public String toString(){ return displayName; }
 }

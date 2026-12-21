@@ -8,37 +8,38 @@ import lombok.Data;
  */
 @Data
 public class Spell {
-    private String name, spellbook;
-    private int maxHit, level, attackSpeed = 5;
-    private List<String> spellWeapons;
 
-    /** Built on first use; volatile so searches on several threads see the whole set. */
-    private transient volatile Set<Integer> weaponIds;
-    /** Derived from the name; cleared by {@link #setName}. Transient keeps it out of Gson and equals. */
-    private transient String lowerName;
+private String name, spellbook;
+private int maxHit, level, attackSpeed=5;
+private List<String> spellWeapons;
 
-    public boolean castableWith(int weaponId){
-        if(weaponIds == null)
-            weaponIds = Names.ids(spellWeapons == null ? Collections.<String>emptyList() : spellWeapons, new HashSet<>());
-        return weaponIds.contains(weaponId);
+/** Built on first use; volatile so searches on several threads see the whole set. */
+private transient volatile Set<Integer> weaponIds;
+/** Derived from the name; cleared by {@link #setName}. Transient keeps it out of Gson and equals. */
+private transient String lowerName;
+
+public boolean castableWith(int weaponId){
+    if(weaponIds == null)
+        weaponIds = Names.ids(spellWeapons == null ? Collections.<String>emptyList() : spellWeapons, new HashSet<>());
+    return weaponIds.contains(weaponId);
+}
+
+public String getName(){ return name == null ? "" : name; }
+
+public void setName(String name){
+    this.name = name;
+    lowerName = null;
+}
+
+/** {@link #getName()} in lower case; damage rules match it for every setup the search scores. */
+public String getLowerName(){
+    String lower = lowerName;
+    if(lower == null){
+        lower = getName().toLowerCase(Locale.ROOT);
+        lowerName = lower;
     }
+    return lower;
+}
 
-    public String getName(){ return name == null ? "" : name; }
-
-    public void setName(String name){
-        this.name = name;
-        lowerName = null;
-    }
-
-    /** {@link #getName()} in lower case; damage rules match it for every setup the search scores. */
-    public String getLowerName(){
-        String lower = lowerName;
-        if(lower == null){
-            lower = getName().toLowerCase(Locale.ROOT);
-            lowerName = lower;
-        }
-        return lower;
-    }
-
-    @Override public String toString(){ return Game.titleCase(getName()); }
+@Override public String toString(){ return Game.titleCase(getName()); }
 }

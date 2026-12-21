@@ -1,6 +1,7 @@
 [src/main/java/**/*.java]
 indent_style = space
 indent_size = 4
+ij_java_do_not_indent_top_level_class_members = true
 ij_java_brace_style = end_of_line
 ij_java_method_brace_style = end_of_line
 ij_java_space_before_method_left_brace = false

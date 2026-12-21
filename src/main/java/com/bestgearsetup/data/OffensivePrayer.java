@@ -9,7 +9,8 @@ import lombok.Value;
  */
 @Value
 public class OffensivePrayer {
-    String name;
-    double accuracyPercent, damagePercent;
-    int prayerLevel, defenceLevel;
+
+String name;
+double accuracyPercent, damagePercent;
+int prayerLevel, defenceLevel;
 }

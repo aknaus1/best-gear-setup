@@ -7,10 +7,11 @@ import lombok.RequiredArgsConstructor;
  */
 @RequiredArgsConstructor
 public enum WeaponHands {
-    ANY("Any"),
-    ONE_HANDED("One-handed only"), TWO_HANDED("Two-handed only");
 
-    private final String displayName;
+ANY("Any"),
+ONE_HANDED("One-handed only"), TWO_HANDED("Two-handed only");
 
-    @Override public String toString(){ return displayName; }
+private final String displayName;
+
+@Override public String toString(){ return displayName; }
 }

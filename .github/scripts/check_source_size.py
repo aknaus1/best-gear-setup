@@ -1,13 +1,13 @@
 """Estimate the Plugin Hub review size of production Java with indentation intact.
 
-The Hub's exact counting method is not public. Keep both local counts below 190,000
+The Hub's exact counting method is not public. Keep both local counts below 180,000
 to leave headroom under its 200,000-token automatic review threshold.
 """
 import pathlib
 import re
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-LIMIT = 190_000
+LIMIT = 180_000
 ENCODINGS = ("o200k_base", "cl100k_base")
 
 # Match Java 11 strings and characters first so their comment markers survive.
@@ -45,7 +45,7 @@ def check(root, get_encoding):
         raise SystemExit(f"::error::Reduce production Java by at least {largest - LIMIT + 1:,} tokens "
                          f"to stay below {LIMIT:,}.")
     remaining = LIMIT - 1 - largest
-    warning = "::warning::" if largest > 180_000 else ""
+    warning = "::warning::" if largest > LIMIT - 5_000 else ""
     print(f"{warning}{remaining:,} tokens available below the {LIMIT:,} project limit.")
 
 
