@@ -62,104 +62,104 @@ private List<Integer> ammunition;
 
 /** A catalogue copy owns its mutable lists. Their elements and the cached names and DMM flag are immutable. */
 Gear copy(){
-    try {
-        Gear copy = (Gear) super.clone();
-        if(styles != null) copy.styles = new ArrayList<>(styles);
-        if(ammunition != null) copy.ammunition = new ArrayList<>(ammunition);
-        if(variants != null) copy.variants = new ArrayList<>(variants);
-        return copy;
-    } catch(CloneNotSupportedException e){
-        throw new AssertionError(e);
-    }
+	try {
+		Gear copy=(Gear) super.clone();
+		if(styles!=null) copy.styles=new ArrayList<>(styles);
+		if(ammunition!=null) copy.ammunition=new ArrayList<>(ammunition);
+		if(variants!=null) copy.variants=new ArrayList<>(variants);
+		return copy;
+	} catch(CloneNotSupportedException e){
+		throw new AssertionError(e);
+	}
 }
 
-public List<String> getStyles(){ return styles == null ? Collections.emptyList() : styles; }
+public List<String> getStyles(){return styles==null ? Collections.emptyList() : styles;}
 
-public List<Integer> getVariants(){ return variants == null ? Collections.emptyList() : variants; }
+public List<Integer> getVariants(){return variants==null ? Collections.emptyList() : variants;}
 
 /** Catalogue folding alone is not evidence that a cosmetic or earned upgrade is owned. */
 public List<Integer> getOwnershipVariants(){
-    return getVariants().stream().filter(variant -> variant == id || OwnershipRules.equivalent(id, variant)
-        && ItemCosts.equivalent(id, variant)).collect(Collectors.toList());
+	return getVariants().stream().filter(variant -> variant==id || OwnershipRules.equivalent(id,variant)
+		&& ItemCosts.equivalent(id,variant)).collect(Collectors.toList());
 }
 
-public List<Integer> getAmmunition(){ return ammunition == null ? Collections.emptyList() : ammunition; }
+public List<Integer> getAmmunition(){return ammunition==null ? Collections.emptyList() : ammunition;}
 
-public String getSubcategory(){ return subcategory == null ? "" : subcategory; }
+public String getSubcategory(){return subcategory==null ? "" : subcategory;}
 
-public String getName(){ return name == null ? "" : name; }
+public String getName(){return name==null ? "" : name;}
 
 public void setName(String name){
-    this.name = name;
-    familyName = null;
-    lowerCombatName = null;
-    dmmEquipment = null;
+	this.name=name;
+	familyName=null;
+	lowerCombatName=null;
+	dmmEquipment=null;
 }
 
 /** A slot's item menus compare many of the same names on each search. */
 public String getFamilyName(){
-    if(familyName == null) familyName = Game.familyName(getName());
-    return familyName;
+	if(familyName==null) familyName=Game.familyName(getName());
+	return familyName;
 }
 
 public void setCombatName(String combatName){
-    this.combatName = combatName;
-    lowerCombatName = null;
+	this.combatName=combatName;
+	lowerCombatName=null;
 }
 
 public void setId(int id){
-    this.id = id;
-    dmmEquipment = null;
+	this.id=id;
+	dmmEquipment=null;
 }
 
 /** {@link #getCombatName()} in lower case; the search matches it for every candidate it scores. */
 public String getLowerCombatName(){
-    String lower = lowerCombatName;
-    if(lower == null) lowerCombatName = lower = getCombatName().toLowerCase(Locale.ROOT);
-    return lower;
+	String lower=lowerCombatName;
+	if(lower==null) lowerCombatName=lower=getCombatName().toLowerCase(Locale.ROOT);
+	return lower;
 }
 
 /** Spell lists name snapshot ids, so a folded cosmetic shown separately checks them as its original. */
-public int getCombatId(){ return combatId == null ? id : combatId; }
+public int getCombatId(){return combatId==null ? id : combatId;}
 
 /** Combat effects keep the original snapshot identity when a folded cosmetic is shown separately. */
-public String getCombatName(){ return combatName == null ? getName() : combatName; }
+public String getCombatName(){return combatName==null ? getName() : combatName;}
 
 /** Deadman variants, including corrupted weapons whose API names omit the DMM suffix. */
 public boolean isDmmEquipment(){
-    Boolean dmm = dmmEquipment;
-    if(dmm == null) dmmEquipment = dmm = dmmEquipmentUncached();
-    return dmm;
+	Boolean dmm=dmmEquipment;
+	if(dmm==null) dmmEquipment=dmm=dmmEquipmentUncached();
+	return dmm;
 }
 
-private String lowerName(){ return getName().toLowerCase(Locale.ROOT); }
+private String lowerName(){return getName().toLowerCase(Locale.ROOT);}
 
 private boolean dmmEquipmentUncached(){
-    // Armageddon reward cosmetics are named "(Deadman)" but usable on main-game worlds.
-    String key = String.valueOf(id);
-    if(MAIN_GAME_DEADMAN.matches(key)) return false;
-    String lower = lowerName();
-    return lower.contains("(dmm)") || lower.contains("(deadman)") || BLIGHTED_DEADMAN.matches(key);
+	// Armageddon reward cosmetics are named "(Deadman)" but usable on main-game worlds.
+	String key=String.valueOf(id);
+	if(MAIN_GAME_DEADMAN.matches(key)) return false;
+	String lower=lowerName();
+	return lower.contains("(dmm)") || lower.contains("(deadman)") || BLIGHTED_DEADMAN.matches(key);
 }
 
 /** Bounty Hunter variants, including the untagged blighted Vesta's longsword. */
 public boolean isBountyHunterEquipment(){
-    String lower = lowerName();
-    return lower.contains("(bh)") || lower.contains("(bounty hunter)")
-        || lower.equals("vesta's blighted longsword")
-        || id == ItemID.BH_VESTAS_LONGSWORD || id == ItemID.BH_VESTAS_LONGSWORD_INACTIVE;
+	String lower=lowerName();
+	return lower.contains("(bh)") || lower.contains("(bounty hunter)")
+		|| lower.equals("vesta's blighted longsword")
+		|| id==ItemID.BH_VESTAS_LONGSWORD || id==ItemID.BH_VESTAS_LONGSWORD_INACTIVE;
 }
 
 /** Historical Leagues rewards; a separate DMM variant keeps its existing access category. */
 public boolean isLeagueEquipment(){
-    return !isDmmEquipment() && LEAGUE_EQUIPMENT.matches(lowerName());
+	return !isDmmEquipment() && LEAGUE_EQUIPMENT.matches(lowerName());
 }
 
 /** Explicitly labelled beta equipment. */
 public boolean isBetaEquipment(){
-    String lower = lowerName();
-    return lower.contains("(beta)") || lower.startsWith("beta ");
+	String lower=lowerName();
+	return lower.contains("(beta)") || lower.startsWith("beta ");
 }
 
-@Override public String toString(){ return name; }
+@Override public String toString(){return name;}
 }

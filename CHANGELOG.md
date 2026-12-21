@@ -9,6 +9,7 @@ the Plugin Hub.
 
 - Reuse optimizer branch state and combat calculations, and avoid copying unchanged spell filters.
 - Share gear suggestions, equipment interactions and theme painting across the sidebar.
+- Keep both indented Java size estimates below 170,000 tokens in CI.
 
 ## 1.1.7 (in progress)
 

@@ -13,5 +13,5 @@ PRAYER("Prayer bonus"), DEFENCE("Defence");
 
 private final String displayName;
 
-@Override public String toString(){ return displayName; }
+@Override public String toString(){return displayName;}
 }

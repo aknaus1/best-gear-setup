@@ -16,11 +16,11 @@ public final class Unlocks {
 public static final String CONFIG_KEY="prayerUnlocks";
 
 /** Unlocks recorded as a varbit set to 1. */
-private static final Map<Integer,String> FLAGS=Map.of(PRAYER_RIGOUR_UNLOCKED, "rigour",
-    PRAYER_AUGURY_UNLOCKED, "augury", PRAYER_DEADEYE_UNLOCKED, "deadeye",
-    PRAYER_MYSTIC_VIGOUR_UNLOCKED, "mystic vigour", PRAYER_ZEAL_UNLOCKED, "zeal",
-    TFA_MOTE_AIR_UNLOCKED, "air", TFA_MOTE_WATER_UNLOCKED, "water",
-    TFA_MOTE_EARTH_UNLOCKED, "earth", TFA_MOTE_FIRE_UNLOCKED, "fire");
+private static final Map<Integer,String> FLAGS=Map.of(PRAYER_RIGOUR_UNLOCKED,"rigour",
+	PRAYER_AUGURY_UNLOCKED,"augury",PRAYER_DEADEYE_UNLOCKED,"deadeye",
+	PRAYER_MYSTIC_VIGOUR_UNLOCKED,"mystic vigour",PRAYER_ZEAL_UNLOCKED,"zeal",
+	TFA_MOTE_AIR_UNLOCKED,"air",TFA_MOTE_WATER_UNLOCKED,"water",
+	TFA_MOTE_EARTH_UNLOCKED,"earth",TFA_MOTE_FIRE_UNLOCKED,"fire");
 /** Every unlock, which an account seen before its first login is assumed to have. */
 public static final Set<String> GATED=gated();
 /** Knight Waves training ground state once all eight knights are defeated. */
@@ -30,44 +30,44 @@ private Unlocks(){}
 
 /** Whether a varbit records one of the unlocks. */
 public static boolean isUnlockVarbit(int varbitId){
-    return varbitId == KR_KNIGHTWAVES_STATE || FLAGS.containsKey(varbitId);
+	return varbitId==KR_KNIGHTWAVES_STATE || FLAGS.containsKey(varbitId);
 }
 
 private static Set<String> gated(){
-    Set<String> gated = new TreeSet<>(FLAGS.values());
-    gated.addAll(List.of("piety", "chivalry"));
-    return Collections.unmodifiableSet(gated);
+	Set<String> gated=new TreeSet<>(FLAGS.values());
+	gated.addAll(List.of("piety","chivalry"));
+	return Collections.unmodifiableSet(gated);
 }
 
 /** The unlocks the logged-in account has. Client thread only. */
 public static Set<String> read(Client client){
-    Set<String> unlocked = new TreeSet<>();
-    if(client.getVarbitValue(KR_KNIGHTWAVES_STATE) >= KNIGHT_WAVES_COMPLETE){
-        unlocked.add("chivalry");
-        unlocked.add("piety");
-    }
-    FLAGS.forEach((varbit, name) -> {
-        if(client.getVarbitValue(varbit) == 1) unlocked.add(name);
-    });
-    return unlocked;
+	Set<String> unlocked=new TreeSet<>();
+	if(client.getVarbitValue(KR_KNIGHTWAVES_STATE)>=KNIGHT_WAVES_COMPLETE){
+		unlocked.add("chivalry");
+		unlocked.add("piety");
+	}
+	FLAGS.forEach((varbit,name) -> {
+		if(client.getVarbitValue(varbit)==1) unlocked.add(name);
+	});
+	return unlocked;
 }
 
-public static String serialize(Set<String> unlocked){ return String.join(",", new TreeSet<>(unlocked)); }
+public static String serialize(Set<String> unlocked){return String.join(",",new TreeSet<>(unlocked));}
 
 /** Parsed profile value; null when nothing has been recorded for the profile yet. */
 public static Set<String> parse(String value){
-    if(value == null) return null;
-    var unlocked = excluded(value);
-    unlocked.retainAll(GATED);
-    return unlocked;
+	if(value==null) return null;
+	var unlocked=excluded(value);
+	unlocked.retainAll(GATED);
+	return unlocked;
 }
 
 /** The Excluded prayers setting's lower-case prayer names (comma-separated, any case). */
 public static Set<String> excluded(String value){
-    Set<String> names = new TreeSet<>();
-    for(String name : value.split(","))
-        if(!name.isBlank()) names.add(name.trim().toLowerCase(Locale.ROOT));
-    return names;
+	Set<String> names=new TreeSet<>();
+	for(String name : value.split(","))
+		if(!name.isBlank()) names.add(name.trim().toLowerCase(Locale.ROOT));
+	return names;
 }
 
 /**
@@ -75,15 +75,15 @@ public static Set<String> excluded(String value){
  *                 when levels are assumed 99 too), in which case every prayer is assumed unlocked
  * @param excluded the Excluded prayers setting
  */
-public static Predicate<String> available(Set<String> unlocked, String excluded){
-    return allowed(unlocked, excluded(excluded));
+public static Predicate<String> available(Set<String> unlocked,String excluded){
+	return allowed(unlocked,excluded(excluded));
 }
 
-public static Predicate<String> allowed(Set<String> unlocked, Set<String> skipped){
-    return name -> {
-        String lower = name.toLowerCase(Locale.ROOT);
-        if(skipped.contains(lower)) return false;
-        return !GATED.contains(lower) || unlocked == null || unlocked.contains(lower);
-    };
+public static Predicate<String> allowed(Set<String> unlocked,Set<String> skipped){
+	return name -> {
+		String lower=name.toLowerCase(Locale.ROOT);
+		if(skipped.contains(lower)) return false;
+		return !GATED.contains(lower) || unlocked==null || unlocked.contains(lower);
+	};
 }
 }

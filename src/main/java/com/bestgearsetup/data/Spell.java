@@ -19,27 +19,27 @@ private transient volatile Set<Integer> weaponIds;
 private transient String lowerName;
 
 public boolean castableWith(int weaponId){
-    if(weaponIds == null)
-        weaponIds = Names.ids(spellWeapons == null ? Collections.<String>emptyList() : spellWeapons, new HashSet<>());
-    return weaponIds.contains(weaponId);
+	if(weaponIds==null)
+		weaponIds=Names.ids(spellWeapons==null ? Collections.<String>emptyList() : spellWeapons,new HashSet<>());
+	return weaponIds.contains(weaponId);
 }
 
-public String getName(){ return name == null ? "" : name; }
+public String getName(){return name==null ? "" : name;}
 
 public void setName(String name){
-    this.name = name;
-    lowerName = null;
+	this.name=name;
+	lowerName=null;
 }
 
 /** {@link #getName()} in lower case; damage rules match it for every setup the search scores. */
 public String getLowerName(){
-    String lower = lowerName;
-    if(lower == null){
-        lower = getName().toLowerCase(Locale.ROOT);
-        lowerName = lower;
-    }
-    return lower;
+	String lower=lowerName;
+	if(lower==null){
+		lower=getName().toLowerCase(Locale.ROOT);
+		lowerName=lower;
+	}
+	return lower;
 }
 
-@Override public String toString(){ return Game.titleCase(getName()); }
+@Override public String toString(){return Game.titleCase(getName());}
 }

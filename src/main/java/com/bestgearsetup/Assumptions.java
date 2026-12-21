@@ -11,16 +11,16 @@ public final class Assumptions implements Options {
 
 private final Object[] values;
 
-private Assumptions(Object[] values){ this.values = values; }
+private Assumptions(Object[] values){ this.values=values; }
 
 /** The snapshot already contains all resolved defaults. Never let overrides or cache keys mutate it. */
-Object[] copy(){ return values.clone(); }
+Object[] copy(){return values.clone();}
 
 /** Copy every setting of {@code source}, then apply the overrides; an unknown or mistyped override is rejected. */
-public static Options capture(Options source, Map<String,Object> overrides){
-    var values = ConfigSettings.capture(source);
-    overrides.forEach((name, value) -> ConfigSettings.set(values, name, value));
-    return new Assumptions(values);
+public static Options capture(Options source,Map<String,Object> overrides){
+	var values=ConfigSettings.capture(source);
+	overrides.forEach((name,value) -> ConfigSettings.set(values,name,value));
+	return new Assumptions(values);
 }
 
 /**
@@ -28,10 +28,10 @@ public static Options capture(Options source, Map<String,Object> overrides){
  * value instead. A static call, so no unannotated method reaches RuneLite's configuration handler.
  */
 @SuppressWarnings("unchecked")
-static <T> T value(Options source, String name, T defaultValue){
-    return source instanceof Assumptions
-        ? (T) ((Assumptions) source).values[ConfigSettings.index(name)] : defaultValue;
+static <T> T value(Options source,String name,T defaultValue){
+	return source instanceof Assumptions
+		? (T) ((Assumptions) source).values[ConfigSettings.index(name)] : defaultValue;
 }
 
-@Override public String toString(){ return "Search assumptions"; }
+@Override public String toString(){return "Search assumptions";}
 }

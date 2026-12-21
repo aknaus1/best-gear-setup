@@ -14,5 +14,5 @@ private static final Names.NameList NAMES=Names.list("wilderness-only monsters")
 private WildernessTargets(){}
 
 /** Whether every version of this monster is found only in the Wilderness. */
-public static boolean only(String name){ return name != null && NAMES.matches(name.toLowerCase(Locale.ROOT)); }
+public static boolean only(String name){return name!=null && NAMES.matches(name.toLowerCase(Locale.ROOT));}
 }

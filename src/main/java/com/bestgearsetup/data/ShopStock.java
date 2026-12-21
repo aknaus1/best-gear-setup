@@ -16,8 +16,8 @@ private final Map<Integer,Long> coins;
 /** "375 Tokkul" by item id, for items no coin shop stocks. */
 private final Map<Integer,String> other;
 
-public static ShopStock of(Map<Integer,Long> coins, Map<Integer,String> other){
-    return new ShopStock(new HashMap<>(coins), new HashMap<>(other));
+public static ShopStock of(Map<Integer,Long> coins,Map<Integer,String> other){
+	return new ShopStock(new HashMap<>(coins),new HashMap<>(other));
 }
 
 /**
@@ -26,47 +26,47 @@ public static ShopStock of(Map<Integer,Long> coins, Map<Integer,String> other){
  * every entry is type-checked.
  */
 public static ShopStock fromFieldGuide(Map<String,Object> data){
-    if(data == null || !Integer.valueOf(1).equals(data.get("version")) || data.containsKey("stopped")
-        || !(data.get("coins") instanceof Map) || !(data.get("other") instanceof Map)) return null;
-    Map<Integer,Long> coins = new HashMap<>();
-    for(var e : ((Map<?,?>) data.get("coins")).entrySet()){
-        if(!(e.getKey() instanceof Integer) || !(e.getValue() instanceof Integer)) return null;
-        coins.put((Integer) e.getKey(), (long) (Integer) e.getValue());
-    }
-    Map<Integer,String> other = new HashMap<>();
-    for(var e : ((Map<?,?>) data.get("other")).entrySet()){
-        if(!(e.getKey() instanceof Integer) || !(e.getValue() instanceof String)) return null;
-        other.put((Integer) e.getKey(), (String) e.getValue());
-    }
-    return new ShopStock(coins, other);
+	if(data==null || !Integer.valueOf(1).equals(data.get("version")) || data.containsKey("stopped")
+		|| !(data.get("coins") instanceof Map) || !(data.get("other") instanceof Map)) return null;
+	Map<Integer,Long> coins=new HashMap<>();
+	for(var e : ((Map<?,?>) data.get("coins")).entrySet()){
+		if(!(e.getKey() instanceof Integer) || !(e.getValue() instanceof Integer)) return null;
+		coins.put((Integer) e.getKey(),(long) (Integer) e.getValue());
+	}
+	Map<Integer,String> other=new HashMap<>();
+	for(var e : ((Map<?,?>) data.get("other")).entrySet()){
+		if(!(e.getKey() instanceof Integer) || !(e.getValue() instanceof String)) return null;
+		other.put((Integer) e.getKey(),(String) e.getValue());
+	}
+	return new ShopStock(coins,other);
 }
 
-public boolean stocks(Gear item){ return price(item) >= 0; }
+public boolean stocks(Gear item){return price(item)>=0;}
 
 /** Cheapest coin price; 0 when only other currencies buy it, -1 when no shop stocks it. */
 public long price(Gear item){
-    long best = -1;
-    for(int id : ids(item)){
-        Long coin = coins.get(id);
-        if(coin != null && (best < 0 || coin < best)) best = coin;
-    }
-    return best >= 0 ? best : otherPrice(item) != null ? 0 : -1;
+	long best=-1;
+	for(int id : ids(item)){
+		Long coin=coins.get(id);
+		if(coin!=null && (best<0 || coin<best)) best=coin;
+	}
+	return best>=0 ? best : otherPrice(item)!=null ? 0 : -1;
 }
 
 /** What a stocked item no coin shop sells costs instead, e.g. "375 Tokkul"; null otherwise. */
 public String otherPrice(Gear item){
-    String found = null;
-    for(int id : ids(item)){
-        if(coins.containsKey(id)) return null;
-        found = found != null ? found : other.get(id);
-    }
-    return found;
+	String found=null;
+	for(int id : ids(item)){
+		if(coins.containsKey(id)) return null;
+		found=found!=null ? found : other.get(id);
+	}
+	return found;
 }
 
 private static Set<Integer> ids(Gear item){
-    Set<Integer> ids = new LinkedHashSet<>();
-    ids.add(item.getId());
-    ids.addAll(item.getVariants());
-    return ids;
+	Set<Integer> ids=new LinkedHashSet<>();
+	ids.add(item.getId());
+	ids.addAll(item.getVariants());
+	return ids;
 }
 }

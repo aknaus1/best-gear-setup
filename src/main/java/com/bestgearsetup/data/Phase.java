@@ -20,5 +20,5 @@ TD_DEFENCELESS("TD shield, defenceless"), YAMA_MELEE_TANK("Partner tanks with Me
 
 private final String label;
 
-@Override public String toString(){ return label; }
+@Override public String toString(){return label;}
 }

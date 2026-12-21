@@ -1,13 +1,13 @@
 """Estimate the Plugin Hub review size of production Java with indentation intact.
 
-The Hub's exact counting method is not public. Keep both local counts below 180,000
+The Hub's exact counting method is not public. Keep both local counts below 170,000
 to leave headroom under its 200,000-token automatic review threshold.
 """
 import pathlib
 import re
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-LIMIT = 180_000
+LIMIT = 170_000
 ENCODINGS = ("o200k_base", "cl100k_base")
 
 # Match Java 11 strings and characters first so their comment markers survive.

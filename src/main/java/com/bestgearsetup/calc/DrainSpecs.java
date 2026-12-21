@@ -15,5 +15,5 @@ ALL_MISS("Worst case");
 
 private final String displayName;
 
-@Override public String toString(){ return displayName; }
+@Override public String toString(){return displayName;}
 }
