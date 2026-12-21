@@ -8,11 +8,8 @@ import lombok.Value;
  * applies to the level and the damage is an additive magic damage bonus.
  */
 @Value
-public class OffensivePrayer
-{
-	String name;
-	double accuracyPercent;
-	double damagePercent;
-	int prayerLevel;
-	int defenceLevel;
+public class OffensivePrayer {
+    String name;
+    double accuracyPercent, damagePercent;
+    int prayerLevel, defenceLevel;
 }

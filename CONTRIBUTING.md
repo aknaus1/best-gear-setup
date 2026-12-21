@@ -24,7 +24,8 @@ feature.
 
 ## Before you open a pull request
 
-The [Build workflow](.github/workflows/build.yml) runs the first two checks below on every pull request. It
+The [Build workflow](.github/workflows/build.yml) runs the first two checks below and the
+[source size check](#source-size) on every pull request. It
 also runs `python .github/scripts/check_plugin_manifest.py` (the Plugin Hub's checks on
 `runelite-plugin.properties` and `icon.png`) and compiles `src/main` with the Plugin Hub's own standard
 build file. It runs weekly against the newest RuneLite release too, because the Plugin Hub rebuilds every
@@ -49,13 +50,32 @@ plugin whenever RuneLite updates.
 - Please don't add dependencies. The plugin uses the Plugin Hub's `build=standard`, which replaces
   `build.gradle` and only provides the RuneLite client, Lombok and JetBrains annotations. Anything else
   needs a `build=gradle` submission with hash verification and a slower review.
-- In `src/main`, import a package with `package.*` once a file uses three or more of its types, and keep a
-  single-type import only where the name would otherwise be ambiguous (`java.util.List` beside `java.awt.*`).
-  The Plugin Hub's automatic review only covers plugins under 200k tokens of `src/main` code.
+- Use four spaces for production Java. Put opening braces on the same line, as in
+  `if(ready){` or `void refresh(){`. Keep short guards and simple getters on one line.
+  When several types come from one package, use a wildcard import unless the explicit
+  names resolve an ambiguity or enforce a dependency boundary.
 - Keep the Gradle wrapper on 8.x. The Plugin Hub builds with Gradle 8.10, and Gradle 9 needs JDK 17 to run,
   while the hub and this guide use JDK 11. To update it, run
   `./gradlew wrapper --gradle-version <8.x> --distribution-type bin --gradle-distribution-sha256-sum <checksum>`
   with the checksum from [Gradle's release checksums](https://gradle.org/release-checksums/).
+
+## Source size
+
+CI requires fewer than **190,000 tokens** to leave room under the Plugin Hub's 200,000-token
+automatic review threshold. The Hub does not publish its exact counting method. We estimate the size with
+`tiktoken` and check both `o200k_base` and `cl100k_base`. Each total counts files under
+`src/main/java` separately, preserving indentation and excluding comments and blank lines.
+The first run downloads the encoding tables. Later runs can reuse the local cache.
+The Python dependency is only for this check.
+
+Run these commands with Python 3.12. The dependency is only for development and CI. The first
+size check downloads the encoding tables and caches them locally.
+
+```bash
+python -m pip install -r .github/scripts/requirements.txt
+python -B -m unittest discover -s .github/scripts -p "test_*.py"
+python .github/scripts/check_source_size.py
+```
 
 ## Bundled data
 
