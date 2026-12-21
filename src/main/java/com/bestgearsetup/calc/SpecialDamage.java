@@ -160,11 +160,11 @@ private static Dps finish(SpecialAttack s, double average, int shown, double acc
 }
 
 /**
- * What a claws special does when one of its accuracy rolls is the first to succeed: it rolls a total
- * between {@code quarters / 4} of the max hit and that plus the max hit ({@code + extra}), then splits the
- * total into hitsplats. Later rolls start lower, so a late success deals less.
+ * Expected and maximum claw damage after applying encounter rules to each splat.
+ * The first successful roll sets the minimum total to one quarter of the max hit per roll
+ * remaining, including that roll. The range spans one max hit, including its upper endpoint
+ * for Burning claws and excluding it for Dragon claws. Later successes start lower.
  */
-/** Expected damage and maximum of a claws special, with encounter rules per splat. Returns {mean, maximum}. */
 static double[] claws(Rule rule, double acc, long max, boolean dragon){
     double total = 0;
     long best = 0;
