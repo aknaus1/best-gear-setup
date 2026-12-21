@@ -85,7 +85,8 @@ This page covers what the plugin assumes and what it enforces. For installation 
   posts `bestgearsetup`/`restyle` `{version, id}` and its section and card are themed again (from any other
   id it does nothing). Starting posts `bestgearsetup`/`ready`, so a running extension offers its components
   again; stopping removes them and posts `<id>`/`unhosted` `{version}`.
-  At most 32 ids stay subscribed; one past that still gets the single answer to its request.
+  At most 32 ids stay subscribed; one past that still gets the single answer to its request. The hosted
+  extension can always subscribe.
   `bestgearsetup`/`account` `{version, reply}` answers `<reply>`/`account` with what a search in the current
   mode reads: `owned` (item id to quantity, `Long.MAX_VALUE` for items marked owned by hand; the inventory and
   worn equipment alone in *Inventory + equipped only*, else every storage *Owned items only* counts), `mode`,

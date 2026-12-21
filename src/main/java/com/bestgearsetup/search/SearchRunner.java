@@ -99,7 +99,7 @@ public void runSearch(Game data,Summary summary,Levels knownLevels,boolean remem
 			.withHealthStates(hp -> specials.apply(MonsterStates.atHealth(scaled,hp)));
 		// One tab per attack type: melee is optimised separately for stab, slash and crush.
 		// An EnumSet, so already in declaration order.
-		List<Type> types=new ArrayList<>(settings.getStyles());
+		var types=new ArrayList<>(settings.getStyles());
 		// A newer search, a cleared search or shutdown bumps the generation.
 		BooleanSupplier cancelled=() -> generation!=searchGeneration.get();
 		var progress=new SearchProgress(types.size(),
@@ -242,7 +242,7 @@ private static Limits.LimitsBuilder limits(Options config,ShopStock shops,Set<St
 	Set<Type> styles=EnumSet.noneOf(Type.class);
 	for(Type type : Type.values())
 		if(allowed[type.ordinal()]) styles.add(type);
-	Set<String> books=new HashSet<>(Options.SPELLBOOKS);
+	var books=new HashSet<>(Options.SPELLBOOKS);
 	books.removeAll(Unlocks.excluded(config.excludedSpellbooks()));
 	return Limits.builder().mode(config.mode())
 		.shopStock(shopStock(config,shops)).tradeableOnly(tradeableOnly(config,shops))

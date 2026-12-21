@@ -32,7 +32,7 @@ public static boolean isUnlockVarbit(int varbitId){
 }
 
 private static Set<String> gated(){
-	Set<String> gated=new TreeSet<>(FLAGS.values());
+	var gated=new TreeSet<>(FLAGS.values());
 	gated.addAll(List.of("piety","chivalry"));
 	return Collections.unmodifiableSet(gated);
 }

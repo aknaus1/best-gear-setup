@@ -328,7 +328,7 @@ private int arrangeItems(){
 	// (quantity 0) come after every real item and only fill a cell nothing withdrawable can, except a
 	// spell rune's own placeholder: the bank can't see a rune pouch, so it counts as owning the rune
 	// and keeps its cell ahead of combination runes.
-	List<Widget> ordered=new ArrayList<>(matches.keySet());
+	var ordered=new ArrayList<>(matches.keySet());
 	ordered.sort(Comparator.comparing((Widget w) -> isPlaceholder(w)
 			&& !(layout.groups.get(matches.get(w))==SPELL && layout.primary.contains(matches.get(w))))
 		.thenComparing((Widget w) -> !layout.primary.contains(matches.get(w)))

@@ -579,7 +579,7 @@ private static Dps magic(Outfit l,Gear weapon,Style style,Bonuses b,Context ctx,
 		aim+=15;
 	attack=attack*(100+aim)/100;
 	// In tenths of a percent, so a total like 16% on a base of 25 gives 29 rather than a fraction short of it.
-	long peak=base*(1000+round(damagePercent*10))/1000;
+	long peak=floorDiv(base*(1000+round(damagePercent*10)),1000);
 	if(tier==TASK){
 		attack=attack*23/20;
 		peak=peak*23/20;

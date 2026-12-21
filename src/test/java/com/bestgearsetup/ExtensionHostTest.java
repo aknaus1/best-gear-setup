@@ -968,6 +968,16 @@ public class ExtensionHostTest
 		plugin.setManualOwned(4151, true);
 		SwingUtilities.invokeAndWait(() -> {});
 		assertEquals(32, posted.size());
+		// The hosted extension can subscribe however full the list was before it arrived.
+		send(plugin, "extension", "version", 1, "id", "bestgearsetupfights", "title", "Fights", "component", new JPanel(),
+			"settings", new JPanel());
+		send(plugin, "account", "version", 1, "reply", "bestgearsetupfights");
+		posted.clear();
+		plugin.setManualOwned(4151, false);
+		SwingUtilities.invokeAndWait(() -> {});
+		assertEquals(33, posted.size());
+		assertTrue(posted.stream().anyMatch(message -> "bestgearsetupfights".equals(message.getNamespace())
+			&& "account".equals(message.getName())));
 	}
 
 	/** A layout's cells past the last inventory slot, or of no known group, are outlined no more than they are laid out. */

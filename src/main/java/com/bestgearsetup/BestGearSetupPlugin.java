@@ -292,6 +292,9 @@ private void askFieldGuideForShops(){
 	}
 	accountReplies.clear();
 	outbox.clear();
+	// The last search's published prices go with the cache they were read from (cleared above on the client thread).
+	prices=emptyMap();
+	shopPrices=null;
 	// Running work stops itself on the lifecycle and search generations bumped above.
 	executor.shutdown();
 	executor=null;
@@ -773,7 +776,8 @@ private void onExtensionMessage(String name,Map<String,Object> data){
 		// In order with the withdrawals below, so a restarted extension's new subscription outlasts its old withdrawal.
 		onPanel(p -> {
 			// At most 32, so a sender of ever-new ids can't grow it; one past the limit still gets this snapshot.
-			if(accountReplies.size()<32) accountReplies.add((String) reply);
+			// The hosted extension always has a place, whatever filled the list before it.
+			if(accountReplies.size()<32 || reply.equals(hostId)) accountReplies.add((String) reply);
 			sendAccount(List.of((String) reply));
 		});
 		return;

@@ -97,7 +97,7 @@ private static <T> T shared(T value){
 
 /** Equipment ids with their variants, and the earned bases that let a search buy an upgrade. */
 public static Set<Integer> gearIds(Game data){
-	Set<Integer> ids=new HashSet<>(idsWithVariants(data,item -> true));
+	var ids=new HashSet<>(idsWithVariants(data,item -> true));
 	ids.addAll(OwnershipRules.upgradeBaseIds());
 	return Collections.unmodifiableSet(ids);
 }

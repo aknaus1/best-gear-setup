@@ -330,7 +330,7 @@ private void surprise(){
 	Theme from=choices[RANDOM.nextInt(choices.length-1)];
 	float turn=.15f+RANDOM.nextFloat()*.7f;
 	// Labels are words, not colours: the player's stay
-	Set<String> kept=new HashSet<>(Theme.LABELS);
+	var kept=new HashSet<>(Theme.LABELS);
 	for(String group : new String[]{"results","ribbon"})
 		kept.addAll(strings(GROUPS.getAsJsonArray(group)));
 	JsonObject next=custom(key -> {
