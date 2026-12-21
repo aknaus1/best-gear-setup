@@ -9,9 +9,12 @@ the Plugin Hub.
 
 ## 1.1.7 (in progress)
 
+- Skip status-effect work for ordinary attacks and reuse thrall tiers while scoring gear.
+- Reuse optimizer branch state and combat calculations, and avoid copying unchanged spell filters.
+- Share gear suggestions, equipment interactions and theme painting across the sidebar.
 - Group alternatives by weapon and reuse the winning search branch.
 - Share settings and spell-rule controls, theme styles, ownership checks and search snapshots.
-- Count production Java with indentation and keep both tokenizer estimates below 180,000 in CI.
+- Count production Java with indentation and keep both tokenizer estimates below 170,000 in CI.
 - Compact Java formatting and imports without changing calculated results or settings.
 - Share per-style searches, prayer ranking and potion selection with Fights while keeping each plugin's eligibility rules.
 - Give the shared setup display its own actions and sidebar helpers.

@@ -17,21 +17,21 @@ boolean wilderness, charge, markOfDarkness, sunfireRunes, kandarinDiary;
 boolean forinthrySurge;
 /** Poison assumed on poisonable weapons and ammunition. */
 @Builder.Default
-WeaponPoison weaponPoison = WeaponPoison.NONE;
+WeaponPoison weaponPoison=WeaponPoison.NONE;
 /** Score each weapon's special attack instead of its ordinary attack. */
 boolean specialAttack;
 int soulreaperStacks;
 @Builder.Default
-int miningLevel = 99;
+int miningLevel=99;
 /** Account unlocks ({@code Unlocks}): an element's name means its fragment was broken, +2 base max hit to its spells. */
 @Builder.Default
-java.util.Set<String> unlocks = java.util.Set.of();
+java.util.Set<String> unlocks=java.util.Set.of();
 
 int playerHp(Levels levels){
-    return currentHitpoints <= 0 ? levels.getHitpoints() : Math.min(currentHitpoints, levels.getHitpoints());
+	return currentHitpoints<=0 ? levels.getHitpoints() : Math.min(currentHitpoints,levels.getHitpoints());
 }
 
 int targetHp(com.bestgearsetup.data.Monster monster){
-    return monsterHitpoints <= 0 ? monster.getHitpoints() : Math.min(monsterHitpoints, monster.getHitpoints());
+	return monsterHitpoints<=0 ? monster.getHitpoints() : Math.min(monsterHitpoints,monster.getHitpoints());
 }
 }

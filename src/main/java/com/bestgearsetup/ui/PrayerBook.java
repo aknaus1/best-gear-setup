@@ -11,11 +11,11 @@ static final Map<String,Integer> SPRITES=new LinkedHashMap<>();
 static final Map<String,Integer> LEVELS=new HashMap<>();
 
 static {
-    Names.load("/com/bestgearsetup/prayer-book.json").getAsJsonObject("prayers").entrySet().forEach(e -> {
-        var values = e.getValue().getAsJsonArray();
-        SPRITES.put(e.getKey(), values.get(0).getAsInt());
-        LEVELS.put(e.getKey(), values.get(1).getAsInt());
-    });
+	Names.load("/com/bestgearsetup/prayer-book.json").getAsJsonObject("prayers").entrySet().forEach(e -> {
+		var values=e.getValue().getAsJsonArray();
+		SPRITES.put(e.getKey(),values.get(0).getAsInt());
+		LEVELS.put(e.getKey(),values.get(1).getAsInt());
+	});
 }
 
 private PrayerBook(){}

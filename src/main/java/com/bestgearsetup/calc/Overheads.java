@@ -22,12 +22,12 @@ private Overheads(){}
 /** Overhead protection prayers with their Prayer level requirements. */
 @Getter @RequiredArgsConstructor
 public enum Overhead {
-    MISSILES("Missiles", 40), MAGIC("Magic", 37), MELEE("Melee", 43);
+	MISSILES("Missiles",40), MAGIC("Magic",37), MELEE("Melee",43);
 
-    private final String shortName;
-    private final int level;
+	private final String shortName;
+	private final int level;
 
-    @Override public String toString(){ return "Protect from " + shortName; }
+	@Override public String toString(){return "Protect from "+shortName;}
 }
 
 /**
@@ -36,57 +36,57 @@ public enum Overhead {
  */
 @Value
 public static class Advice {
-    Overhead prayer;
-    /** Every overhead used in the fight in priority order, including {@link #prayer}; empty when none is. */
-    List<Overhead> switches;
-    String note;
-    List<Overhead> excluded;
+	Overhead prayer;
+	/** Every overhead used in the fight in priority order, including {@link #prayer}; empty when none is. */
+	List<Overhead> switches;
+	String note;
+	List<Overhead> excluded;
 
-    public boolean isSwitching(){ return switches.size() > 1; }
+	public boolean isSwitching(){return switches.size()>1;}
 
-    /** Short form for the result view, such as "Protect from Magic" or "Switch: Magic / Missiles". */
-    public String summary(){
-        if(isSwitching())
-            return "Switch: " + switches.stream().map(Overhead::getShortName).collect(Collectors.joining(" / "));
-        return prayer != null ? prayer.toString() : excluded.isEmpty() ? "None needed" : "No overhead";
-    }
+	/** Short form for the result view, such as "Protect from Magic" or "Switch: Magic / Missiles". */
+	public String summary(){
+		if(isSwitching())
+			return "Switch: "+switches.stream().map(Overhead::getShortName).collect(Collectors.joining(" / "));
+		return prayer!=null ? prayer.toString() : excluded.isEmpty() ? "None needed" : "No overhead";
+	}
 
-    /** This advice without the overheads named in {@code names} (lower-case prayer names). */
-    public Advice without(Set<String> names){
-        List<Overhead> kept = new ArrayList<>();
-        List<Overhead> dropped = new ArrayList<>(excluded);
-        for(var o : switches)
-            (names.contains(o.toString().toLowerCase(Locale.ROOT)) ? dropped : kept).add(o);
-        return dropped.size() == excluded.size() ? this
-            : new Advice(kept.isEmpty() ? null : kept.get(0), Collections.unmodifiableList(kept), note, dropped);
-    }
+	/** This advice without the overheads named in {@code names} (lower-case prayer names). */
+	public Advice without(Set<String> names){
+		List<Overhead> kept=new ArrayList<>();
+		List<Overhead> dropped=new ArrayList<>(excluded);
+		for(var o : switches)
+			(names.contains(o.toString().toLowerCase(Locale.ROOT)) ? dropped : kept).add(o);
+		return dropped.size()==excluded.size() ? this
+			: new Advice(kept.isEmpty() ? null : kept.get(0),Collections.unmodifiableList(kept),note,dropped);
+	}
 }
 
 /** The first rule naming this target, with a melee setup's own advice when it has one; null when none does. */
-public static Advice recommend(Monster monster, Combat cls){
-    String n = monster.getLowerName();
-    for(var element : RULES){
-        var rule = element.getAsJsonObject();
-        if(!names(rule, n)) continue;
-        // A rule without a note lists a form that has no advice.
-        if(!rule.has("note")) return null;
-        JsonObject chosen = cls == Combat.MELEE && rule.has("melee") ? rule.getAsJsonObject("melee") : rule;
-        List<Overhead> prayers = new ArrayList<>();
-        if(chosen.has("prayers"))
-            chosen.getAsJsonArray("prayers").forEach(p -> prayers.add(Overhead.valueOf(p.getAsString())));
-        return new Advice(prayers.isEmpty() ? null : prayers.get(0), Collections.unmodifiableList(prayers),
-            chosen.get("note").getAsString(), Collections.emptyList());
-    }
-    return null;
+public static Advice recommend(Monster monster,Combat cls){
+	String n=monster.getLowerName();
+	for(var element : RULES){
+		var rule=element.getAsJsonObject();
+		if(!names(rule,n)) continue;
+		// A rule without a note lists a form that has no advice.
+		if(!rule.has("note")) return null;
+		JsonObject chosen=cls==Combat.MELEE && rule.has("melee") ? rule.getAsJsonObject("melee") : rule;
+		List<Overhead> prayers=new ArrayList<>();
+		if(chosen.has("prayers"))
+			chosen.getAsJsonArray("prayers").forEach(p -> prayers.add(Overhead.valueOf(p.getAsString())));
+		return new Advice(prayers.isEmpty() ? null : prayers.get(0),Collections.unmodifiableList(prayers),
+			chosen.get("note").getAsString(),Collections.emptyList());
+	}
+	return null;
 }
 
-private static boolean names(JsonObject rule, String name){
-    for(var element : rule.getAsJsonArray("names")){
-        String base = element.getAsString();
-        if(base.startsWith("prefix:") ? name.startsWith(base.substring(7))
-            : name.equals(base) || name.startsWith(base + " ("))
-            return true;
-    }
-    return false;
+private static boolean names(JsonObject rule,String name){
+	for(var element : rule.getAsJsonArray("names")){
+		String base=element.getAsString();
+		if(base.startsWith("prefix:") ? name.startsWith(base.substring(7))
+			: Mitigation.versionOf(name,base))
+			return true;
+	}
+	return false;
 }
 }

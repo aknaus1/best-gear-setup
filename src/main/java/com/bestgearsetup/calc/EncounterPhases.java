@@ -7,7 +7,7 @@ public final class EncounterPhases {
 
 private EncounterPhases(){}
 
-public static boolean applies(Monster monster, Phase phase){ return Rules.phaseApplies(monster, phase); }
+public static boolean applies(Monster monster,Phase phase){return Rules.phaseApplies(monster,phase);}
 
 /**
  * Apply phase-dependent target stats. Yama's Magic defence bonus is +60 while his primary target uses
@@ -16,7 +16,7 @@ public static boolean applies(Monster monster, Phase phase){ return Rules.phaseA
  * with Melee while the player casts.
  */
 public static void applyStats(Monster monster){
-    if(Rules.yamaTankDependent(monster))
-        monster.setDefMagic(monster.getPhase() == Phase.YAMA_MELEE_TANK ? -30 : 60);
+	if(Rules.yamaTankDependent(monster))
+		monster.setDefMagic(monster.getPhase()==Phase.YAMA_MELEE_TANK ? -30 : 60);
 }
 }

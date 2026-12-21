@@ -18,40 +18,40 @@ boolean tradeableOnly;
 /** Limit all equipped expensive items for a Wilderness search, including owned gear. */
 boolean wildernessRiskLimited;
 @Builder.Default
-int maxExpensiveItems = 3;
+int maxExpensiveItems=3;
 /** An item at or above this acquisition value plus PvP repair fee is expensive; unknown values count too. */
 @Builder.Default
-long expensiveItemThreshold = 1_000_000;
+long expensiveItemThreshold=1_000_000;
 /** Most GP the items beyond the kept {@link #maxExpensiveItems} may lose together on death; 0 is no cap. */
 long maxTotalRisk;
 /** Lower-case spellbook names the player may autocast from: standard, ancient, arceuus. */
 Set<String> spellbooks;
 /** Blocked and forced spells to apply when selecting autocast spells. */
 @Builder.Default
-SpellFilter spellFilter = SpellFilter.NONE;
+SpellFilter spellFilter=SpellFilter.NONE;
 /** How many setups to return per combat class. */
 @Builder.Default
-int resultsPerClass = 3;
+int resultsPerClass=3;
 
 /** Attack types that may be used. */
 @Builder.Default
-Set<Style.Type> styles = EnumSet.allOf(Style.Type.class);
+Set<Style.Type> styles=EnumSet.allOf(Style.Type.class);
 @Builder.Default
-WeaponHands weaponHands = WeaponHands.ANY;
+WeaponHands weaponHands=WeaponHands.ANY;
 @Builder.Default
-CalcMode calcMode = CalcMode.DPS;
+CalcMode calcMode=CalcMode.DPS;
 
 /** Experience filter: styles granting a disallowed experience type are never used. */
 @Builder.Default
-boolean attackXp = true;
+boolean attackXp=true;
 @Builder.Default
-boolean strengthXp = true;
+boolean strengthXp=true;
 @Builder.Default
-boolean defenceXp = true;
+boolean defenceXp=true;
 
 /** False restricts to free-to-play items. */
 @Builder.Default
-boolean membersItems = true;
+boolean membersItems=true;
 /** Optional world-specific equipment is excluded unless explicitly enabled. */
 boolean dmmItems, betaItems, bountyHunterItems;
 /**
@@ -59,24 +59,24 @@ boolean dmmItems, betaItems, bountyHunterItems;
  * switches are exempt. Name retained for saved-setting compatibility.
  */
 @Builder.Default
-boolean requireAtlatlAmmoRecovery = true;
+boolean requireAtlatlAmmoRecovery=true;
 /** Spells are only autocast, never cast by hand. */
 boolean preventManualCast;
 
 @Builder.Default
-FillMode fillMode = FillMode.NONE;
+FillMode fillMode=FillMode.NONE;
 @Builder.Default
-DefenceFocus defenceFocus = DefenceFocus.TARGET;
+DefenceFocus defenceFocus=DefenceFocus.TARGET;
 /** How much DPS (percent) may be given up to fit fill items. */
 double fillMarginPercent;
 
 /** Use special attacks during the kill, switching to the best spec weapon in the same combat class. */
 boolean killSpecials;
 @Builder.Default
-SpecEnergy specEnergy = SpecEnergy.REGENERATION;
+SpecEnergy specEnergy=SpecEnergy.REGENERATION;
 /** How landed stat drains from those specs count. */
 @Builder.Default
-DrainSpecs drainSpecs = DrainSpecs.EXPECTED;
+DrainSpecs drainSpecs=DrainSpecs.EXPECTED;
 
 /** Number of arrows / bolts / darts to price in the budget; 0 ignores ammo cost. */
 int ammoCount;
@@ -85,16 +85,16 @@ int ammoCount;
 int targetDistance;
 
 @Builder.Default
-Antifire antifire = Antifire.REGULAR;
+Antifire antifire=Antifire.REGULAR;
 @Builder.Default
-boolean protectMagic = true;
+boolean protectMagic=true;
 /** The Elite Kourend & Kebos Diary removes the Karuulm Slayer Dungeon's heat-protection boots requirement. */
 boolean kourendEliteDiary;
 /** The selected target is in Karuulm, or the search plans a matching Karuulm assignment. */
 boolean karuulmDungeon;
 
 @Builder.Default
-Map<Slot,Lock> locks = Collections.emptyMap();
+Map<Slot,Lock> locks=Collections.emptyMap();
 @Builder.Default
-Set<Integer> excluded = Collections.emptySet();
+Set<Integer> excluded=Collections.emptySet();
 }

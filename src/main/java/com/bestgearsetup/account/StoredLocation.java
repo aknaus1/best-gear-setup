@@ -10,13 +10,13 @@ public class StoredLocation {
 String category, name;
 Map<Integer,Long> items;
 
-StoredLocation(String category, String name, Map<Integer,Long> items){
-    this.category = category;
-    this.name = name;
-    this.items = Collections.unmodifiableMap(new HashMap<>(items));
+StoredLocation(String category,String name,Map<Integer,Long> items){
+	this.category=category;
+	this.name=name;
+	this.items=Collections.unmodifiableMap(new HashMap<>(items));
 }
 
 public String displayName(){
-    return ("poh".equals(category) ? "POH: " : "stash".equals(category) ? "STASH: " : "") + name;
+	return ("poh".equals(category) ? "POH: " : "stash".equals(category) ? "STASH: " : "")+name;
 }
 }

@@ -10,6 +10,11 @@ and constant pool order.
 
 ## Search and damage calculation cleanup
 
+The search now reuses the starting gear map for each option group. Each recursive step removes only
+the entries it added, including on cancellation. A copy of the pre-fill outfit is needed only when
+planning special attacks. The damage and raid scaling changes reuse intermediate values from the
+existing implementation. Chambers keeps levels of one unchanged and still truncates at each step.
+
 For each weapon, the optimizer groups contenders with the branches that produced them. The leading
 weapons still refine alternatives, with the same score threshold and cost tie-break. The calculator
 reuses intermediate results and computes claw splits directly. The source for these changes is the
