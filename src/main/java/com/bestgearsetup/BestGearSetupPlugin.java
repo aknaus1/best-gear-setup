@@ -275,6 +275,9 @@ private void askFieldGuideForShops(){
 		// A quick restart may lose a fresh read to this, which only costs reading the prices again.
 		gePrices=null;
 		pricedGame=null;
+		// The last search's published prices go with it, here so a snapshot still running can't put them back after.
+		prices=emptyMap();
+		shopPrices=null;
 	});
 	if(partyBridge!=null){
 		eventBus.unregister(partyBridge);
@@ -292,9 +295,6 @@ private void askFieldGuideForShops(){
 	}
 	accountReplies.clear();
 	outbox.clear();
-	// The last search's published prices go with the cache they were read from (cleared above on the client thread).
-	prices=emptyMap();
-	shopPrices=null;
 	// Running work stops itself on the lifecycle and search generations bumped above.
 	executor.shutdown();
 	executor=null;

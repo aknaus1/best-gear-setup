@@ -35,7 +35,7 @@ MonsterGroup(String name,List<Summary> bundleOrder){
 		}
 	}
 	primary=best;
-	List<Summary> sorted=new ArrayList<>(bundleOrder);
+	var sorted=new ArrayList<>(bundleOrder);
 	sorted.sort(Comparator.comparing(this::sortKey,MonsterGroup::compareNatural));
 	this.variants=Collections.unmodifiableList(sorted);
 }

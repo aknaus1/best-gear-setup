@@ -93,7 +93,7 @@ public class FightOptionsPanelTest
 			// A number box reads its text to the end or not at all, where "2k" used to save 2.
 			JSpinner kept = (JSpinner) control(panel, "maxExpensiveItems");
 			javax.swing.JFormattedTextField typed = ((JSpinner.DefaultEditor) kept.getEditor()).getTextField();
-			for (String junk : new String[]{"2k", "1,000", "2abc", "", "2.9", "4294967298"})
+			for (String junk : new String[]{"2k", "1,000", "2abc", "", "2.9", "4294967298", "-4294967294", "NaN", "-1"})
 			{
 				typed.setText(junk);
 				try

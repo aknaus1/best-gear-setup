@@ -127,11 +127,13 @@ JPanel add(String key,SidebarSection section){
 		var text=((JSpinner.DefaultEditor) spinner.getEditor()).getTextField();
 		text.setColumns(spinnerColumns);
 		// Read to the end or not at all: the stock format takes the leading number of "1,000" or "50k" and saves that.
-		// A whole-number box stops at a decimal point, and a number too large for it is no number either.
+		// A whole-number box stops at a decimal point, and a number outside the row's range is no number either.
 		var strict=new DecimalFormat(decimal ? "0.0#" : "#"){
 			@Override public Number parse(String typed,ParsePosition at){
 				var number=super.parse(typed,at);
-				if(number==null || at.getIndex()<typed.length() || number.doubleValue()>max) at.setIndex(0);
+				// Checked here: the editor narrows to an int before its own range check, and not-a-number passes neither bound.
+				if(number==null || at.getIndex()<typed.length()
+					|| !(number.doubleValue()>=min && number.doubleValue()<=max)) at.setIndex(0);
 				return number;
 			}
 		};
