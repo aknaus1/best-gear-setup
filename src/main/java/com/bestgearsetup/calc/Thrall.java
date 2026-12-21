@@ -14,6 +14,7 @@ public enum Thrall {
 LESSER("Lesser thrall",38,1),
 SUPERIOR("Superior thrall",57,2), GREATER("Greater thrall",76,3);
 
+private static final Thrall[] TIERS=values();
 private static final double ATTACK_SECONDS=2.4;
 
 /** Fights where thralls can't be resurrected but whose infobox doesn't mark the target immune (Wiki Thrall page). */
@@ -43,7 +44,7 @@ public String displayName(Type type){
 /** The strongest thrall this base Magic level can cast, or null below the lesser thrall's level. */
 public static Thrall forLevel(int magic){
 	Thrall best=null;
-	for(var thrall : values())
+	for(var thrall : TIERS)
 		if(magic>=thrall.magicLevel) best=thrall;
 	return best;
 }

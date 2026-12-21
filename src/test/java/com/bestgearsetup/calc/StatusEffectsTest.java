@@ -155,7 +155,10 @@ public class StatusEffectsTest
 		Gear whip = weapon(4151, "abyssal whip", "whip", 4, "lash,slash,controlled");
 		Outfit l = loadout(whip, "lash,slash,controlled");
 		Context ctx = context(demon, CombatModifiers.NONE);
-		assertFalse(StatusEffects.sources(l, ctx, 0.8).any());
+		StatusEffects.Sources ordinary = StatusEffects.sources(l, ctx, 0.8);
+		assertFalse(ordinary.any());
+		assertTrue(ordinary.getNotes().isEmpty());
+		assertEquals(0, ordinary.getPoisonSeverity());
 		l.set(Slot.HEAD, item(12931, "serpentine helm", Slot.HEAD));
 		assertEquals(0.8 / 6, StatusEffects.sources(l, ctx, 0.8).getVenomChance(), EPS);
 		Outfit dagger = loadout(weapon(1215, "dragon dagger", "stab sword", 4, "lunge,stab,aggressive"), "lunge,stab,aggressive");

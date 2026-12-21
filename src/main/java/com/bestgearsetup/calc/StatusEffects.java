@@ -24,6 +24,8 @@ private static final int VENOM_AS_POISON=26;
 private static final Names.NameList POISONABLE_MELEE=Names.list("poisonable melee weapons");
 private static final Names.NameList POISONABLE_AMMO=Names.list("poisonable ammunition");
 
+private static final Sources NONE=new Sources(0,0,0,0,0,List.of());
+
 private StatusEffects(){}
 
 /** Chances per attack (already multiplied by accuracy), severities, and the burn mitigation factor. */
@@ -60,7 +62,6 @@ static boolean poisonable(Outfit l){
 
 static Sources sources(Outfit l,Context ctx,double accuracy){
 	Monster m=ctx.getMonster();
-	List<String> notes=new ArrayList<>();
 	Gear weapon=l.getWeapon();
 	String w=lower(weapon);
 	Combat cls=Weapons.classOf(l.getStyle());
@@ -119,6 +120,10 @@ static Sources sources(Outfit l,Context ctx,double accuracy){
 	venom=accuracy*venom;
 	double poison=severity>0 ? 1-miss : 0;
 
+	// Most attacks have no status effects. Skip the immunity lookup and allocations when none can apply.
+	boolean atlatl=cls==Combat.RANGED && Weapons.isAtlatl(weapon);
+	if(severity==0 && venom==0 && !atlatl) return NONE;
+	List<String> notes=new ArrayList<>();
 	var immunity=Immunities.of(m);
 	if(venom>0){
 		if(!immunity.isVenomImmune()){
@@ -142,7 +147,7 @@ static Sources sources(Outfit l,Context ctx,double accuracy){
 	}
 
 	double burnChance=0, burnFactor=0;
-	if(Weapons.isAtlatl(weapon) && cls==Combat.RANGED && Effects.named(l,Slot.HEAD,"eclipse moon helm")
+	if(atlatl && Effects.named(l,Slot.HEAD,"eclipse moon helm")
 		&& Effects.named(l,Slot.BODY,"eclipse moon chestplate")
 		&& Effects.named(l,Slot.LEGS,"eclipse moon tassets")){
 		// Eclipse set: 20% of successful atlatl attacks inflict a strong burn.

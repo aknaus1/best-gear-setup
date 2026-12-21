@@ -251,7 +251,7 @@ static final class Rule {
 	private final Map<Integer,Rule> derived=new ConcurrentHashMap<>();
 	private final double[] sums=new double[513];
 
-	/** Precompute prefix sums only after the generated constructor has set all phase and armour parameters. */
+	/** Every new Rule must call this after construction. Its prefix sums depend on all phase and armour fields. */
 	private Rule tabulated(){
 		for(int hit=0; hit<sums.length-1; hit++) sums[hit+1]=sums[hit]+mean(hit);
 		return this;

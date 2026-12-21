@@ -9,6 +9,7 @@ the Plugin Hub.
 
 ## 1.1.7 (in progress)
 
+- Skip status-effect work for ordinary attacks and reuse thrall tiers while scoring gear.
 - Reuse optimizer branch state and combat calculations, and avoid copying unchanged spell filters.
 - Share gear suggestions, equipment interactions and theme painting across the sidebar.
 - Group alternatives by weapon and reuse the winning search branch.

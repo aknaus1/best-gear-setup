@@ -71,6 +71,7 @@ private final Map<String,EditorButton> editors=new LinkedHashMap<>();
 /** Another plugin's panel, hosted as one more editor; its button and heading show only while it is (see {@link #host}). */
 private final JPanel extension=darkPanel(new BorderLayout()), extensionCard=darkPanel(new BorderLayout());
 private final JLabel assumptions=caption("");
+// Visibility is the Bosses filter state. Hide its parent for layout changes, leaving the selection intact.
 final JButton filterBadge=new JButton("Bosses");
 private JButton origin;
 /** The state each editor card's changes were in when last seen, by card. */
