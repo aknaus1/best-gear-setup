@@ -15,14 +15,15 @@ private final double castsPerKill, secondsPerKill;
 
 /** Estimate rune use from total DPS and full monster hitpoints. */
 public static RuneUse of(Setup setup, int hp, int baseMagic, int boostedMagic){
-    if(setup == null || setup.getLoadout() == null || setup.getDps() == null
-        || setup.getDps().getDps() <= 0 || hp <= 0) return EMPTY;
-    double seconds = hp/setup.getDps().getDps();
+    if(setup == null || hp <= 0) return EMPTY;
+    var kit = setup.getLoadout();
+    var dps = setup.getDps();
+    if(kit == null || dps == null || dps.getDps() <= 0) return EMPTY;
+    double seconds = hp/dps.getDps();
     if(!Double.isFinite(seconds)) return EMPTY;
-    Outfit kit = setup.getLoadout();
     var supplied = Runes.supplied(kit);
     var special = setup.getSpecial();
-    Dps ordinary = special == null ? setup.getDps() : special.getOrdinary();
+    Dps ordinary = special == null ? dps : special.getOrdinary();
     double interval = ordinary.getExpectedSpeedTicks()*0.6;
     double specSeconds = special == null ? 0
         : special.getSpecsPerKill()*special.getSpec().getExpectedSpeedTicks()*0.6;

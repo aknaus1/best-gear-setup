@@ -22,11 +22,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import javax.swing.ImageIcon;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
-import javax.swing.JToggleButton;
 import javax.swing.SwingUtilities;
 import net.runelite.client.ui.components.IconTextField;
 import org.junit.Test;
@@ -349,15 +349,21 @@ public class MonsterSearchTest
 			Collections.emptyList(), Collections.emptyList(), Collections.emptyMap(), Collections.emptyMap());
 		SwingUtilities.invokeAndWait(() ->
 		{
-			Sidebar panel = new Sidebar(plugin, new Options() {}, null, null, null);
+			Sidebar panel = new Sidebar(plugin, new Options()
+			{
+				@Override
+				public boolean bossesOnly()
+				{
+					return Boolean.TRUE.equals(saved.get(Options.BOSSES_ONLY_KEY));
+				}
+			}, null, null, null);
 			panel.onDataLoaded(data);
 			IconTextField search = panel.searchField;
 			JPanel suggestions = panel.suggestions;
 			JPanel versionRow = panel.versionRow;
 			JComboBox<Object> versions = panel.versionBox;
-			JToggleButton bosses = panel.bossesButton;
-			JToggleButton all = panel.allButton;
-			assertTrue("All monsters is the default", all.isSelected());
+			JCheckBox bosses = (JCheckBox) Sidebar.named(panel, Options.BOSSES_ONLY_KEY);
+			assertFalse("All monsters is the default", panel.filterBadge.isVisible());
 
 			search.setText("abyssal sire");
 			assertEquals(1, suggestions.getComponentCount());
@@ -381,9 +387,12 @@ public class MonsterSearchTest
 			search.setText("r");
 			assertEquals(2, suggestions.getComponentCount());
 			bosses.doClick();
+			panel.refreshSearchFilter();
+			assertTrue(panel.filterBadge.isVisible());
 			assertEquals(true, saved.get(Options.BOSSES_ONLY_KEY));
 			assertEquals("Only the boss matches", 1, suggestions.getComponentCount());
-			all.doClick();
+			panel.filterBadge.doClick();
+			assertFalse(panel.filterBadge.isVisible());
 			assertEquals(false, saved.get(Options.BOSSES_ONLY_KEY));
 			assertEquals(2, suggestions.getComponentCount());
 		});
@@ -407,8 +416,7 @@ public class MonsterSearchTest
 				}
 			}, null, null, null);
 			panel.onDataLoaded(data);
-			JToggleButton bosses = panel.bossesButton;
-			assertTrue(bosses.isSelected());
+			assertTrue(panel.filterBadge.isVisible());
 			IconTextField search = panel.searchField;
 			search.setText("previous target");
 			panel.selectMonster(phase2, false);

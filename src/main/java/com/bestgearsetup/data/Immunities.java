@@ -15,8 +15,22 @@ public final class Immunities {
 public static final int BURN_NONE=0, BURN_WEAK=1, BURN_NORMAL=2, BURN_STRONG=3;
 
 private static final String RESOURCE="/com/bestgearsetup/status-immunities.json";
-private static volatile Map<String,int[]> byId;
-private static volatile Map<String,int[]> byName;
+/** Publish both indexes together on the first cache miss, even if the resource is unavailable. */
+private static final class Index {
+    static final Map<String,int[]> ids=new HashMap<>(), names=new HashMap<>();
+
+    static {
+        try {
+            var data = Names.load(RESOURCE);
+            read(data.getAsJsonObject("ids"), ids);
+            read(data.getAsJsonObject("names"), names);
+        } catch(Exception ex){
+            // Fall back to the target's flags alone.
+            ids.clear();
+            names.clear();
+        }
+    }
+}
 
 private Immunities(){}
 
@@ -53,39 +67,16 @@ public static Immunity of(Monster m){
 }
 
 private static Immunity lookUp(Monster m){
-    load();
-    var record = byId.get(Integer.toString(m.getId()));
+    var record = Index.ids.get(Integer.toString(m.getId()));
     if(record == null){
-        String name = m.getName().toLowerCase(Locale.ROOT);
+        String name = m.getLowerName();
         int bracket = name.indexOf(" (");
-        record = byName.get(bracket > 0 ? name.substring(0,bracket) : name);
+        record = Index.names.get(bracket > 0 ? name.substring(0,bracket) : name);
     }
-    if(record == null)
-        return new Immunity(m.isImmunePoison(), m.isImmuneVenom(), m.isImmuneVenom() && !m.isImmunePoison(),
-            -1, BURN_NONE);
-    boolean poison=record[0] >= 100 || m.isImmunePoison(), venomPoisons=record[1] == -2;
-    boolean venom = venomPoisons || record[1] >= 100 || m.isImmuneVenom();
-    return new Immunity(poison, venom, venom && !poison, record[2], Math.max(0, record[3]));
-}
-
-private static void load(){
-    if(byId != null) return;
-    synchronized(Immunities.class){
-        if(byId != null) return;
-        Map<String,int[]> ids = new HashMap<>();
-        Map<String,int[]> names = new HashMap<>();
-        try {
-            var root = Names.load(RESOURCE);
-            read(root.getAsJsonObject("ids"), ids);
-            read(root.getAsJsonObject("names"), names);
-        } catch(Exception ex){
-            // Fall back to the target's flags alone.
-            ids.clear();
-            names.clear();
-        }
-        byName = Collections.unmodifiableMap(names);
-        byId = Collections.unmodifiableMap(ids);
-    }
+    boolean poison = m.isImmunePoison() || record != null && record[0] >= 100;
+    boolean venom = m.isImmuneVenom() || record != null && (record[1] == -2 || record[1] >= 100);
+    return new Immunity(poison, venom, venom && !poison, record == null ? -1 : record[2],
+        record == null ? BURN_NONE : Math.max(0, record[3]));
 }
 
 private static void read(JsonObject object, Map<String,int[]> out){

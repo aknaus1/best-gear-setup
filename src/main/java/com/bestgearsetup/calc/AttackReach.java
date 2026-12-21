@@ -76,11 +76,11 @@ private static boolean named(Monster monster, String target){
 
 /** Melee legality independent of the selected tile distance or missing monster tags. */
 public static boolean meleeAllowed(Monster monster, Gear weapon){
-    boolean salamander = weapon.getSubcategory().equals("salamander");
+    String type = weapon.getSubcategory();
+    boolean salamander=type.equals("salamander"), polearm=type.equals("polearm");
     if(in(AVIANSIES, monster) || named(monster, "aviansie") || named(monster, "reanimated aviansie"))
         return salamander;
-    return !isMeleeBlocked(monster) && (!isOlmHead(monster) || weapon.getSubcategory().equals("polearm"))
-        && (!flying(monster) || weapon.getSubcategory().equals("polearm") || salamander);
+    return !isMeleeBlocked(monster) && (polearm || !isOlmHead(monster) && (salamander || !flying(monster)));
 }
 
 /** Explain the encounter rule alongside the calculated results. */

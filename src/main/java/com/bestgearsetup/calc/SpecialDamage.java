@@ -110,9 +110,8 @@ static Dps ranged(SpecialAttack s, Outfit l, Context ctx, Rule rule, double acc,
     switch(s.getKind()){
         case DARK_BOW: {
             // Each arrow deals at least the minimum even on a miss, and at most 48.
-            long low = min;
             double hit = acc*HitDamage.averageTransformed(rule, min, max,
-                h -> max(low, min(48, damage(l, ctx, h)))) + (1-acc)*rule.meanInaccurate(min);
+                h -> max(min, min(48, damage(l, ctx, h)))) + (1-acc)*rule.meanInaccurate(min);
             average = 2*hit;
             shown = 2*rule.maximum(max(min, min(48,max)));
             break;
@@ -130,7 +129,7 @@ static Dps ranged(SpecialAttack s, Outfit l, Context ctx, Rule rule, double acc,
         default: {
             double hit = single(rule, l, ctx, acc, min, max);
             int hitMax = maximum(rule, l, ctx, max);
-            if(l.getWeapon().getSubcategory().equals("crossbow") && Weapons.firesAmmoSlot(l.getWeapon())){
+            if(Calc.firesBolts(l.getWeapon())){
                 var bolts = Bolts.calculate(l, ctx, rule, acc, min, max);
                 if(bolts != null){
                     hit = bolts.getAverage();

@@ -12,10 +12,12 @@ import javax.swing.border.*;
 import javax.swing.event.*;
 import javax.swing.plaf.basic.BasicButtonUI;
 import lombok.RequiredArgsConstructor;
-import net.runelite.client.ui.*;
+import static net.runelite.client.ui.FontManager.*;
 import net.runelite.client.ui.components.*;
 import net.runelite.client.util.ImageUtil;
+import static com.bestgearsetup.ui.Theme.color;
 import static java.lang.Math.*;
+import static java.awt.Color.*;
 import static net.runelite.client.ui.ColorScheme.*;
 
 /**
@@ -36,16 +38,14 @@ private static final String KIND="bestgearsetup.kind", ROLE="bestgearsetup.role"
 /** The theme key naming a button's words; see {@link #label}. */
 private static final String LABEL="bestgearsetup.label";
 /** The Swing colours the panel is built with, in the order of the theme colours that replace them. */
-private static final List<Color> BUILT=Arrays.asList(DARK_GRAY_COLOR, WELL, Color.WHITE, LIGHT_GRAY_COLOR);
+private static final List<Color> BUILT=Arrays.asList(DARK_GRAY_COLOR, WELL, WHITE, LIGHT_GRAY_COLOR);
 private static final String[] ROLES={"panel","well","text","muted"};
 /** The font a button was built with, kept so a theme's "default" font can put it back. */
-private static final String BUILT_FONT="bestgearsetup.font";
+private static final String BASE_FONT="bestgearsetup.font";
 /** Set on a field while the pointer is over it. */
 private static final String HOVERED="bestgearsetup.hovered";
 
 private Controls(){}
-
-private static Color color(String key){ return Theme.color(key); }
 
 /** Draw an item or sprite once it has loaded, at its native size. */
 static void center(Graphics g, Component c, BufferedImage image){
@@ -68,20 +68,20 @@ static Font plain(Font font){ return font.deriveFont(font.getStyle()); }
 
 /** The one main action in view. */
 static void primary(AbstractButton button){
-    button.setFont(plain(FontManager.getRunescapeFont()));
+    button.setFont(plain(getRunescapeFont()));
     themed(button, "primary");
 }
 
 /** Ordinary buttons. */
 static void secondary(AbstractButton button){
-    button.setFont(plain(FontManager.getRunescapeSmallFont()));
+    button.setFont(plain(getRunescapeSmallFont()));
     button.setMargin(new Insets(3,6,3,6));
     themed(button, "secondary");
 }
 
 /** Sets the font a styled (not minor) button is built with, which themes with the default button font keep. */
 static void builtFont(AbstractButton button, Font font){
-    button.putClientProperty(BUILT_FONT, font);
+    button.putClientProperty(BASE_FONT, font);
     skin(button, (String) button.getClientProperty(KIND));
 }
 
@@ -147,25 +147,26 @@ private static void skin(AbstractButton button, String kind){
     }
     String painter = Theme.style(kind);
     boolean primary = kind.equals("primary");
-    if(button.getClientProperty(BUILT_FONT) == null)
-        button.putClientProperty(BUILT_FONT, button.getFont());
+    if(button.getClientProperty(BASE_FONT) == null)
+        button.putClientProperty(BASE_FONT, button.getFont());
     String font = Theme.style(primary ? "primaryFont" : "buttonFont");
-    button.setFont(font.equals("default") ? (Font) button.getClientProperty(BUILT_FONT)
-        : plain(font.equals("bold") ? FontManager.getRunescapeBoldFont()
-        : font.equals("small") ? FontManager.getRunescapeSmallFont() : FontManager.getRunescapeFont()));
+    button.setFont(font.equals("default") ? (Font) button.getClientProperty(BASE_FONT)
+        : plain(font.equals("bold") ? getRunescapeBoldFont()
+        : font.equals("small") ? getRunescapeSmallFont() : getRunescapeFont()));
     applyPainter(button, primary, painter, "accent");
 }
 
 static void applyPainter(AbstractButton button, boolean primary, String painter, String accent){
-    if(!painter.equals("flat") && !painter.equals("edge")){
-        if(!(button.getUI() instanceof Forged) || !((Forged) button.getUI()).paints(primary, painter))
+    var ui = button.getUI();
+    boolean edge = painter.equals("edge");
+    if(!edge && !painter.equals("flat")){
+        if(!(ui instanceof Forged) || !((Forged) ui).paints(primary, painter))
             button.setUI(new Forged(primary, painter));
         button.repaint();
         return;
     }
-    boolean edge = painter.equals("edge");
     // Back from a painter of ours: FlatLaf puts its own UI and border back only when none is set.
-    if(button.getUI() instanceof Forged || !edge && button.getBorder() instanceof Edge){
+    if(ui instanceof Forged || !edge && button.getBorder() instanceof Edge){
         button.setBorder(null);
         button.updateUI();
     }
@@ -183,7 +184,7 @@ static void applyPainter(AbstractButton button, boolean primary, String painter,
 static void ghost(AbstractButton button){
     themed(button, "ghost");
     button.setForeground(LIGHT_GRAY_COLOR);
-    button.setFont(plain(FontManager.getRunescapeSmallFont()));
+    button.setFont(plain(getRunescapeSmallFont()));
     button.setHorizontalAlignment(SwingConstants.LEFT);
     button.setMargin(new Insets(3,4,3,4));
 }
@@ -278,10 +279,10 @@ private static void skinInput(JComponent c, String kind){
         c.setBorder(BorderFactory.createLineBorder(color("wellOutline")));
         return;
     }
-    JTextField text = c instanceof JTextField ? (JTextField) c
-        : c instanceof JSpinner && ((JSpinner) c).getEditor() instanceof JSpinner.DefaultEditor
-        ? ((JSpinner.DefaultEditor) ((JSpinner) c).getEditor()).getTextField() : null;
-    if(text != null){
+    var editor = c instanceof JSpinner ? ((JSpinner) c).getEditor() : null;
+    var input = editor instanceof JSpinner.DefaultEditor ? ((JSpinner.DefaultEditor) editor).getTextField() : c;
+    if(input instanceof JTextField){
+        var text = (JTextField) input;
         Color accent = color("accent");
         text.setCaretColor(accent);
         text.setSelectionColor(accent);
@@ -350,11 +351,10 @@ static void paintFrame(Graphics graphics, int w, int h, Color fill, Color rim){
     var g = (Graphics2D) graphics.create();
     String frame = Theme.style("frame");
     if(frame.equals("flat") || frame.equals("plank")){
-        g.setColor(fill);
-        g.fillRect(0,0,w,h);
+        fill(g, w, h, fill);
         if(frame.equals("plank") && textured()){
-            fill(g, w, h, WOOD_GRAIN);
-            g.setColor(new Color(255,255,255,22));
+            fill(g, w, h, WOOD);
+            g.setColor(new Color(0x16FFFFFF, true));
             g.drawLine(1, 1, w-2, 1);
         }
         g.setColor(rim);
@@ -366,7 +366,7 @@ static void paintFrame(Graphics graphics, int w, int h, Color fill, Color rim){
         g.fill(Forged.chamfer(0,0,w,h,k));
         g.setPaint(new GradientPaint(0, 0, fill.brighter(), 0, min(h,40), fill));
         g.fill(Forged.chamfer(1, 1, w-2, h-2, max(0, k-1)));
-        g.setColor(new Color(255,255,255,18));
+        g.setColor(new Color(0x12FFFFFF, true));
         g.drawLine(3, 1, w-4, 1);
         if(!rim.equals(dark)){
             g.setColor(rim);
@@ -377,7 +377,7 @@ static void paintFrame(Graphics graphics, int w, int h, Color fill, Color rim){
 }
 
 /** A tile of wood grain, dark streaks with paler rings, to lay over any wood colour. */
-private static final TexturePaint WOOD_GRAIN=new TexturePaint(
+private static final TexturePaint WOOD=new TexturePaint(
     ImageUtil.loadImageResource(Controls.class, "/com/bestgearsetup/wood-grain.png"), new Rectangle(0,0,96,16));
 
 private static void fill(Graphics2D g, int w, int h, Paint paint){
@@ -463,15 +463,16 @@ private static final class Edge extends AbstractBorder {
  * frames; the timer runs only while one moves.
  */
 static class Forged extends BasicButtonUI {
-    private static final int FRAME_MS=15;
+    /** Time between animation frames, in milliseconds. */
+    private static final int STEP=15;
     private static final Pad PAD=new Pad();
     private static final Stroke THIN=new BasicStroke(1f), THICK=new BasicStroke(3f);
-    private final boolean gold;
+    private final boolean gold, forged;
     private final String painter, material, shade;
     /** Molten and arcane keep moving while hovered; this is their clock in milliseconds. */
     private final boolean live;
     private float phase;
-    private final Timer timer = new Timer(FRAME_MS, e -> step());
+    private final Timer timer = new Timer(STEP, e -> step());
     private final ChangeListener onChange = e -> start();
     private AbstractButton button;
     float hover, press;
@@ -485,8 +486,9 @@ static class Forged extends BasicButtonUI {
     Forged(boolean gold, String painter){
         this.gold = gold;
         this.painter = painter;
-        material = painter.equals("forged") ? (gold ? "metal" : "stone") : painter;
-        shade = painter.equals("forged") || !gold ? material : painter + "Main";
+        forged = painter.equals("forged");
+        material = forged ? (gold ? "metal" : "stone") : painter;
+        shade = forged || !gold ? material : painter + "Main";
         live = painter.equals("molten") || painter.equals("arcane");
     }
 
@@ -518,7 +520,7 @@ static class Forged extends BasicButtonUI {
 
     private void start(){
         boolean now = button.isEnabled() && button.getModel().isRollover();
-        if((gold && painter.equals("forged") || painter.equals("crystal")) && now && !rollover)
+        if((gold && forged || painter.equals("crystal")) && now && !rollover)
             sweep = 0;
         rollover = now;
         timer.start();
@@ -535,18 +537,17 @@ static class Forged extends BasicButtonUI {
         }
         var model = button.getModel();
         boolean on = button.isEnabled();
-        float hoverTo = on && model.isRollover() ? 1 : 0;
-        float pressTo = on && model.isArmed() && model.isPressed() ? 1 : 0;
+        float hoverTo=on && model.isRollover() ? 1 : 0, pressTo=on && model.isArmed() && model.isPressed() ? 1 : 0;
         boolean still = !Theme.style("motion").equals("on");
-        hover = still ? hoverTo : approach(hover, hoverTo, FRAME_MS/140f);
-        press = still ? pressTo : approach(press, pressTo, FRAME_MS/70f);
+        hover = still ? hoverTo : approach(hover, hoverTo, STEP/140f);
+        press = still ? pressTo : approach(press, pressTo, STEP/70f);
         if(still) sweep = -1;
         if(sweep >= 0){
-            sweep += FRAME_MS/650f;
+            sweep += STEP/650f;
             if(sweep > 1) sweep = -1;
         }
         boolean moving = live && hover > 0 && !still;
-        if(moving) phase += FRAME_MS;
+        if(moving) phase += STEP;
         if(hover == hoverTo && press == pressTo && sweep < 0 && !moving) timer.stop();
         button.repaint();
     }
@@ -563,10 +564,13 @@ static class Forged extends BasicButtonUI {
         super.paint(graphics, c);
     }
 
+    private static void gradient(Graphics2D g, int w, int h, Color top, Color bottom){
+        fill(g, w, h, new GradientPaint(0,0,top,0,h,bottom));
+    }
+
     void paintBody(Graphics2D g, AbstractButton b, int w, int h, boolean on, float hv, float pr){
         // The theme gives each material's resting shades; hover brightens them and a press turns them over.
-        Color top=color(shade + "Top"), bottom=color(shade + "Bottom");
-        Color rim = color(material + "Rim");
+        Color top=color(shade + "Top"), bottom=color(shade + "Bottom"), rim=color(material + "Rim");
         g.setColor(scale(rim,.8f));
         int k = corner();
         g.fill(chamfer(0,0,w,h,k));
@@ -574,11 +578,11 @@ static class Forged extends BasicButtonUI {
         g.clip(chamfer(1, 1, w-2, h-2, max(0, k-1)));
         if(!on){
             // Dormant: a greyed version of the material, so a disabled button still reads as one of these
-            fill(g, w, h, new GradientPaint(0, 0, mix(bottom, new Color(0x303030), .7f), 0, h,
-                mix(bottom, new Color(0x202020), .8f)));
-            drawGrain(g, w, h);
+            rim = mix(bottom, new Color(0x202020), .8f);
+            gradient(g, w, h, mix(bottom, new Color(0x303030), .7f), rim);
+            grain = drawTexture(g, w, h, grain, false);
             shine(g, w, white(.06f));
-        } else if(!painter.equals("forged")){
+        } else if(!forged){
             paintMaterial(g, w, h, top, bottom, hv, pr);
         } else if(gold){
             Color mid = color("metal");
@@ -588,59 +592,51 @@ static class Forged extends BasicButtonUI {
             fill(g, w, h/2, new GradientPaint(0, 1, white(.55f*(1-pr)), 0, h*.45f, white(0)));
             if(sweep >= 0){
                 float x = -40 + ease(sweep)*(w+80);
-                Color light = mix(top,Color.WHITE,.85f);
+                Color light = mix(top,WHITE,.85f);
                 fill(g, w, h, new LinearGradientPaint(x-18, 0, x+18, h*.6f, new float[]{0,.5f,1},
                     new Color[]{alpha(light,0),alpha(light,.75f),alpha(light,0)}));
             }
-            shine(g, w, alpha(mix(top,Color.WHITE,.6f), (1-pr)*(.7f+.3f*hv)));
+            shine(g, w, alpha(mix(top,WHITE,.6f), (1-pr)*(.7f+.3f*hv)));
             g.setColor(alpha(scale(bottom,.58f), .9f));
-            g.drawLine(2, h-2, w-3, h-2);
         } else {
-            fill(g, w, h, new GradientPaint(0, 0,
-                mix(lit(top, hv), scale(bottom,.8f), pr), 0, h,
-                mix(lit(bottom, hv), scale(bottom,1.05f), pr)));
-            drawGrain(g, w, h);
+            gradient(g, w, h, mix(lit(top, hv), scale(bottom,.8f), pr), mix(lit(bottom, hv), scale(bottom,1.05f), pr));
+            grain = drawTexture(g, w, h, grain, false);
+            Color ember = color("ember");
             if(hv > 0){
-                Color ember = color("ember");
                 var centre = new Point2D.Float(w/2f, h+4);
                 fill(g, w, h, new RadialGradientPaint(centre, max(w*.55f, 1), new float[]{0,.45f,1},
                     new Color[]{alpha(ember, .55f*hv),alpha(ember, .16f*hv),alpha(ember,0)}));
             }
             if(pr > 0)
-                fill(g, w, 5, new GradientPaint(0, 0, alpha(0, .55f*pr), 0, 5, alpha(0,0)));
+                gradient(g, w, 5, alpha(0,.55f*pr), alpha(0,0));
             shine(g, w, white(.1f*(1-pr)));
-            g.setColor(alpha(mix(color("ember"), Color.WHITE, .3f), .9f*hv));
-            g.drawLine(2, h-2, w-3, h-2);
+            g.setColor(alpha(mix(ember, WHITE, .3f), .9f*hv));
         }
+        if(on && forged) g.drawLine(2, h-2, w-3, h-2);
         g.setClip(clip);
-        g.setColor(!on ? scale(mix(bottom, new Color(0x202020), .8f), .75f)
+        g.setColor(!on ? scale(rim,.75f)
             : b.isFocusPainted() && b.hasFocus() ? color("focus") : mix(rim, color(material + "HoverRim"), hv));
         g.draw(chamfer(0, 0, w-1, h-1, k));
     }
 
     @Override protected void paintText(Graphics g, AbstractButton b, Rectangle r, String text){
-        int shift = b.isEnabled() && press > .5f ? 1 : 0;
+        boolean enabled = b.isEnabled();
+        int shift = enabled && press > .5f ? 1 : 0;
         int x=r.x + shift, y=r.y+g.getFontMetrics().getAscent() + shift;
         Color ink = color(shade + "Text");
         boolean dark = ink.getRed()+ink.getGreen()+ink.getBlue() < 384;
-        if(b.isEnabled() && dark){
-            g.setColor(alpha(mix(color(shade + "Top"), Color.WHITE, .75f), .55f));
-            g.drawString(text, x, y+1);
-            g.setColor(ink);
-        } else {
-            g.setColor(Color.BLACK);
-            g.drawString(text, x+1, y+1);
-            g.setColor(b.isEnabled() ? mix(ink, Color.WHITE, ease(hover))
-                : dark ? mix(color(shade + "Top"), new Color(0x606060), .6f)
-                : mix(ink, new Color(0x303030), .55f));
-        }
+        boolean lightShadow = enabled && dark;
+        g.setColor(lightShadow ? alpha(mix(color(shade + "Top"), WHITE, .75f), .55f) : BLACK);
+        g.drawString(text, lightShadow ? x : x+1, y+1);
+        g.setColor(enabled ? (dark ? ink : mix(ink, WHITE, ease(hover)))
+            : dark ? mix(color(shade + "Top"), new Color(0x606060), .6f) : mix(ink, new Color(0x303030), .55f));
         g.drawString(text, x, y);
     }
 
     /** Crystal, wood, molten and arcane bodies, over a top-to-bottom gradient of the material. */
     private void paintMaterial(Graphics2D g, int w, int h, Color top, Color bottom, float hv, float pr){
         float lift = 1+.15f*hv - .2f*pr;
-        fill(g, w, h, new GradientPaint(0, 0, scale(top, lift), 0, h, scale(bottom, lift)));
+        gradient(g, w, h, scale(top, lift), scale(bottom, lift));
         if(painter.equals("crystal")){
             // Facets: a lit wedge on the left, a pale band, a shaded wedge on the right
             facet(g, w, h, white(.14f+.08f*hv), 0, 35, 15, 0);
@@ -651,17 +647,17 @@ static class Forged extends BasicButtonUI {
                 // A glint running along the facets
                 int x=(int) (ease(sweep)*(w+20)) - 10, y=h/3;
                 float a = 1 - abs(2*sweep-1);
-                glow(g, x, y, 7, Color.WHITE, .7f*a);
+                glow(g, x, y, 7, WHITE, .7f*a);
                 g.setColor(white(a));
                 g.drawLine(x-4, y, x+4, y);
                 g.drawLine(x, y-3, x, y+3);
             }
         } else if(painter.equals("wood")){
-            if(textured()) fill(g, w, h, WOOD_GRAIN);
+            if(textured()) fill(g, w, h, WOOD);
             shine(g, w, white(.12f*(1-pr)));
             if(h >= 18){
                 Color stud=color("woodStud"), shadow=scale(stud,.55f);
-                Color highlight = mix(stud, Color.WHITE, .35f*hv);
+                Color highlight = mix(stud, WHITE, .35f*hv);
                 for(int i = 0; i < 4; i++){
                     int x = i%2 == 0 ? 3 : w - 6;
                     int y = i < 2 ? 3 : h - 6;
@@ -705,10 +701,7 @@ static class Forged extends BasicButtonUI {
             shine(g, w, white(.08f*(1-pr)));
         } else {
             // Arcane: faint stars; hovered, the outline pulses and a spark orbits the rim
-            if(textured()){
-                stars = texture(stars, w, h, true);
-                g.drawImage(stars,0,0,null);
-            }
+            stars = drawTexture(g, w, h, stars, true);
             shine(g, w, white(.12f*(1-pr)));
             if(hv > 0){
                 Color glow = color("arcaneGlow");
@@ -729,15 +722,16 @@ static class Forged extends BasicButtonUI {
         g.fillRect((int) x-r, (int) y-r, 2*r, 2*r);
     }
 
-    private List<Shape> veinCache;
-    private int veinSize;
+    private List<Shape> cracks;
+    private int seed;
 
     /** Molten cracks: a few random walks across the button, the same for every paint at one size. */
     private List<Shape> veins(int w, int h){
-        if(veinCache == null || veinSize != w*1000+h){
-            veinSize = w*1000 + h;
-            veinCache = new ArrayList<>();
-            var random = new Random(veinSize);
+        int size=w*1000+h;
+        if(cracks == null || seed != size){
+            seed = size;
+            cracks = new ArrayList<>();
+            var random = new Random(seed);
             for(int i = 0; i < max(2, w/28); i++){
                 var vein = new Path2D.Float();
                 float x = random.nextFloat()*w;
@@ -748,16 +742,18 @@ static class Forged extends BasicButtonUI {
                     y += (y < h/2f ? 1 : -1)*(random.nextFloat()*h/4f);
                     vein.lineTo(x, y);
                 }
-                veinCache.add(vein);
+                cracks.add(vein);
             }
         }
-        return veinCache;
+        return cracks;
     }
 
-    private void drawGrain(Graphics2D g, int w, int h){
-        if(!textured()) return;
-        grain = texture(grain, w, h, false);
-        g.drawImage(grain,0,0,null);
+    private static BufferedImage drawTexture(Graphics2D g, int w, int h, BufferedImage cached, boolean stars){
+        if(textured()){
+            cached = texture(cached, w, h, stars);
+            g.drawImage(cached,0,0,null);
+        }
+        return cached;
     }
 
     /** {@code c} brightened as far as hover {@code hv} lifts it. */
@@ -802,8 +798,9 @@ static class Forged extends BasicButtonUI {
     }
 
     static Polygon chamfer(int x, int y, int w, int h, int k){
-        return new Polygon(new int[]{x + k,x+w - k,x + w,x + w,x+w - k,x + k,x,x},
-            new int[]{y,y,y + k,y+h - k,y + h,y + h,y+h - k,y + k}, 8);
+        int right=x+w, bottom=y+h;
+        return new Polygon(new int[]{x+k,right-k,right,right,right-k,x+k,x,x},
+            new int[]{y,y,y+k,bottom-k,bottom,bottom,bottom-k,y+k}, 8);
     }
 }
 

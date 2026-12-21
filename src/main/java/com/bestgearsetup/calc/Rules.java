@@ -2,6 +2,7 @@ package com.bestgearsetup.calc;
 
 import com.bestgearsetup.data.*;
 import static com.bestgearsetup.calc.Mitigation.*;
+import static java.lang.Math.*;
 
 /** Static encounter identity rules from the OSRS Wiki calculator; phases remain separate targets. */
 final class Rules {
@@ -31,24 +32,26 @@ static long defenceRoll(Monster m, int level, int bonus){
 
 /** Whether the selected temporary phase names this target. */
 static boolean phaseApplies(Monster m, Phase phase){
+    int id = m.getId();
+    String name = m.getLowerName();
     switch(phase){
         case HUEYCOATL_PILLAR:
             // Head and tail receive the pillar damage buff; the body cannot.
-            return named(m, "the hueycoatl") ? m.getLowerName().contains("(head)") || m.getLowerName().contains("(tail)")
-                : m.getId() == 14009 || m.getId() == 14010 || m.getId() == 14013 || m.getId() == 14014;
+            return named(m, "the hueycoatl") ? name.contains("(head)") || name.contains("(tail)")
+                : id == 14009 || id == 14010 || id == 14013 || id == 14014;
         case ROYAL_TITANS_OUT_OF_MELEE:
-            return m.getId() == 12596 || m.getId() == 14147 || named(m, "branda the fire queen")
+            return id == 12596 || id == 14147 || named(m, "branda the fire queen")
                 || named(m, "eldric the ice king");
         case ABYSSAL_SIRE_TRANSITION:
-            return m.getId() == 5886 || m.getId() == 5889 || m.getId() == 5891
-                || named(m, "abyssal sire") && !m.getLowerName().contains("stage 2");
+            return id == 5886 || id == 5889 || id == 5891
+                || named(m, "abyssal sire") && !name.contains("stage 2");
         case MOKHAIOTL_SHIELDED:
-        case MOKHAIOTL_BURROWING: return named(m, "doom of mokhaiotl") || m.getId() == 14707;
+        case MOKHAIOTL_BURROWING: return named(m, "doom of mokhaiotl") || id == 14707;
         case TD_UNSHIELDED:
         case TD_DEFENCELESS:
             // Variants whose names already fix the shield state ignore the phase option.
-            return tormented(m) && !m.getLowerName().contains("shielded)")
-                && !m.getLowerName().contains("100% accuracy");
+            return tormented(m) && !name.contains("shielded)")
+                && !name.contains("100% accuracy");
         case YAMA_MELEE_TANK: return yamaTankDependent(m);
         default: return false;
     }
@@ -64,8 +67,8 @@ static boolean yamaTankDependent(Monster m){
 }
 
 static boolean titanElemental(Monster m){
-    String name = m.getLowerName();
-    return m.getId() == 14150 || m.getId() == 14151 || name.endsWith("elemental (royal titans)");
+    int id = m.getId();
+    return id == 14150 || id == 14151 || m.getLowerName().endsWith("elemental (royal titans)");
 }
 
 /** Targets immune to burns in the reference: Tekton, Dusk, Vasa's crystal and the Warriors' Guild cyclopes. */
@@ -106,7 +109,7 @@ static int defenceFloor(Monster m){
         // nor Ocellus's second phase (the Blade), whose Defence can be drained to 0 (Wiki "Ocellus").
         : DEFENCE_FLOORS.get(name, m.hasAttribute("the fractured archive") && (TFA_DRAIN_CAPPED.matches(name)
         || named(m, "ocellus") && Scaling.tfaScaled(m)) ? m.getDefenceLevel()*3/5 : 0);
-    return Math.min(m.getDefenceLevel(), Math.max(floor, m.getDefenceFloor()));
+    return min(m.getDefenceLevel(), max(floor, m.getDefenceFloor()));
 }
 
 static boolean wardenCore(Monster m){
@@ -120,13 +123,12 @@ static boolean wardenCore(Monster m){
 
 static boolean wardenP2(Monster m){
     String name = m.getLowerName();
-    if(name.contains("warden")) return name.contains("phase 2");
-    return in(WARDEN_P2, m);
+    return name.contains("warden") ? name.contains("phase 2") : in(WARDEN_P2, m);
 }
 
 static long[] bounds(Monster m, long attack, long defence, long min, long max){
     if(!wardenP2(m)) return new long[]{named(m, "respiratory system") ? max/2 : min,max};
-    double modifier = Math.max(15, Math.min(40, 15+Math.max(0, attack-defence/3)*25.0/42000));
+    double modifier = max(15, min(40, 15+max(0, attack-defence/3)*25.0/42000));
     return new long[]{(long) (max*modifier/100),(long) (max*(modifier+20)/100)};
 }
 
@@ -135,7 +137,8 @@ static boolean defenceBasedMagic(Monster m){
 }
 
 static int demonVulnerability(Monster m){
-    if(m.getDemonbaneVulnerability() != null) return Math.max(0, m.getDemonbaneVulnerability());
+    Integer explicit = m.getDemonbaneVulnerability();
+    if(explicit != null) return max(0, explicit);
     if(named(m, "duke sucellus")) return 70;
     if(named(m, "yama")) return 120;
     if(m.getId() == 14179) return 200;
@@ -184,22 +187,23 @@ static boolean eclipseClone(Monster m){
     return named(m, "eclipse moon") && m.getLowerName().contains("clone");
 }
 
-static boolean araxyteMax(Monster m, Outfit l){
+static boolean araxyteMax(Monster m, Outfit l, Calc.Bonuses b){
     if(!named(m, "acidic araxyte") && !named(m, "mirrorback araxyte")) return false;
     if(lower(l.getWeapon()).equals("noxious halberd")) return true;
-    var b = Calc.Bonuses.of(l);
-    return l.getStyle().getType() == Style.Type.CRUSH && b.crush > b.stab && b.crush > b.slash
+    var type = l.getStyle().getType();
+    return type == Style.Type.CRUSH && b.crush > b.stab && b.crush > b.slash
         && b.crush >= b.magic && b.crush >= b.ranged
-        || l.getStyle().getType() == Style.Type.RANGED && l.getWeapon().getSubcategory().equals("crossbow")
+        || type == Style.Type.RANGED && l.getWeapon().getSubcategory().equals("crossbow")
         && b.ranged > b.stab && b.ranged > b.slash && b.ranged > b.crush && b.ranged > b.magic;
 }
 
 static boolean tormentedBonus(Monster m, Outfit l){
     if(!unshielded(m)) return false;
+    var type = l.getStyle().getType();
     String category = l.getWeapon().getSubcategory();
-    return l.getStyle().getType() == Style.Type.CRUSH
-        || l.getStyle().getType() == Style.Type.MAGIC && l.getSpell() != null
-        || l.getStyle().getType() == Style.Type.RANGED && (category.equals("chinchompa")
+    return type == Style.Type.CRUSH
+        || type == Style.Type.MAGIC && l.getSpell() != null
+        || type == Style.Type.RANGED && (category.equals("chinchompa")
         || category.equals("crossbow"));
 }
 }

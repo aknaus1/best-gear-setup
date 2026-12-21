@@ -11,29 +11,32 @@ private SearchNotes(){}
 
 /** One-line summary of the applied scaling, or null for non-raid targets. */
 public static String scaling(Monster base, Monster scaled, Settings s){
-    switch(raid(base)){
+    Raid raid = raid(base);
+    if(raid == Raid.NONE) return Rules.toa(base) ? "ToA: this puzzle-room target uses its unscaled stats." : null;
+    int party=s.getPartySize(), hp=base.getHitpoints(), scaledHp=scaled.getHitpoints();
+    switch(raid){
         case COX:
             return String.format("CoX scaling: party %d, highest combat %d, highest HP %d%s; HP %d -> %d, Defence %d -> %d.",
-                clamp(s.getPartySize(), 1, 100), clamp(s.getPartyMaxCombat(), 3, 126), s.getPartyMaxHitpoints(),
-                s.isCoxChallengeMode() ? ", Challenge Mode" : "", base.getHitpoints(), scaled.getHitpoints(),
+                clamp(party, 1, 100), clamp(s.getPartyMaxCombat(), 3, 126), s.getPartyMaxHitpoints(),
+                s.isCoxChallengeMode() ? ", Challenge Mode" : "", hp, scaledHp,
                 base.getDefenceLevel(), scaled.getDefenceLevel());
         case TOB:
         case TOB_ENTRY:
-            if(base.getHitpoints() <= 0) return null;
+            boolean entry = raid == Raid.TOB_ENTRY;
+            if(hp <= 0) return null;
             return String.format("ToB %sHP scaling: party %d (%s); HP %d -> %d.",
-                raid(base) == Raid.TOB_ENTRY ? "entry-mode " : "", s.getPartySize(),
-                raid(base) == Raid.TOB_ENTRY ? "1-5" : "below 3 counts as 3",
-                base.getHitpoints(), scaled.getHitpoints());
+                entry ? "entry-mode " : "", party,
+                entry ? "1-5" : "below 3 counts as 3",
+                hp, scaledHp);
         case TOA:
             return String.format("ToA scaling: raid level %d, path level %d, party %d; HP %d -> %d%s.",
-                clamp(s.getToaRaidLevel(), 0, 600), clamp(s.getToaPathLevel(), 0, 6), clamp(s.getPartySize(), 1, 8),
-                base.getHitpoints(), scaled.getHitpoints(),
+                clamp(s.getToaRaidLevel(), 0, 600), clamp(s.getToaPathLevel(), 0, 6), clamp(party, 1, 8),
+                hp, scaledHp,
                 scaled.getToaRaidLevel() > 0 ? ", defence roll x" + (250+scaled.getToaRaidLevel()) + "/250" : "");
         case TFA:
-            return String.format("TFA HP scaling: party %d%s; HP %d -> %d.", clamp(s.getPartySize(), 1, 8),
-                s.getPartySize() < 2 ? " (a solo counts as 2)" : "", base.getHitpoints(), scaled.getHitpoints());
+            return String.format("TFA HP scaling: party %d%s; HP %d -> %d.", clamp(party, 1, 8),
+                party < 2 ? " (a solo counts as 2)" : "", hp, scaledHp);
         default:
-            if(Rules.toa(base)) return "ToA: this puzzle-room target uses its unscaled stats.";
             return null;
     }
 }

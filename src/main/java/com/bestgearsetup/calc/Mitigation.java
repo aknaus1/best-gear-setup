@@ -4,6 +4,8 @@ import com.bestgearsetup.data.*;
 import com.google.gson.*;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import lombok.RequiredArgsConstructor;
+import static java.lang.Math.*;
 import static com.bestgearsetup.data.Combat.*;
 
 /** Per-hit encounter mitigation, applied after player damage bonuses and before thralls. */
@@ -21,7 +23,7 @@ private static final Rule NONE=scaled(1,1,false,null),
     KRAKEN=scaled(1, 7, true, "kraken divide"),
     TEKTON=scaled(1, 5, true, "tekton divide"),
     TD_SHIELD=scaled(4, 5, true, "fire shield"),
-    ZULRAH=new Rule(1, 1, false, 50, 45, true, note("zulrah reroll"), 0, false, 1, 1),
+    ZULRAH=new Rule(1,1,false,50,45,true,note("zulrah reroll"),0,false,false).tabulated(),
     SEREN=capped(2, 22, false, "seren cap"),
     VERZIK_MELEE=capped(10, 0, false, "verzik melee cap"),
     VERZIK_OTHER=capped(3, 0, false, "verzik other cap"),
@@ -35,12 +37,12 @@ private Mitigation(){}
 
 /** Every hit multiplied by a fraction and rounded down. */
 private static Rule scaled(int numerator, int divisor, boolean positiveMinimum, String detail){
-    return new Rule(numerator, divisor, positiveMinimum, -1, 0, false, note(detail), 0, false, 1, 1);
+    return new Rule(numerator, divisor, positiveMinimum, -1, 0, false, note(detail), 0, false, false).tabulated();
 }
 
 /** Every hit limited by a random cap from offset to offset + limit. */
 private static Rule capped(int limit, int offset, boolean outputMinimum, String detail){
-    return new Rule(1, 1, false, limit, offset, false, note(detail), 0, outputMinimum, 1, 1);
+    return new Rule(1, 1, false, limit, offset, false, note(detail), 0, outputMinimum, false).tabulated();
 }
 
 static Combat olmPreferredClass(Monster monster){
@@ -81,26 +83,24 @@ static boolean versionOf(String name, String base){
     return name.startsWith(base) && (name.length() == base.length() || name.startsWith(" (", base.length()));
 }
 
-static boolean tekton(Monster monster){
-    int id = monster.getId();
-    return id == 7540 || id >= 7543 && id <= 7545 || named(monster, "tekton");
+static boolean tekton(Monster m){
+    return m.getId() == 7540 || between(m,7543,7545) || named(m, "tekton");
 }
 
 static boolean crystal(Monster monster){ return monster.getId() == 7568 || named(monster, "glowing crystal"); }
 
-static boolean guardian(Monster monster){ return monster.getId() >= 7569 && monster.getId() <= 7572; }
-
-static boolean zulrah(Monster monster){
-    return monster.getId() >= 2042 && monster.getId() <= 2044 || named(monster, "zulrah");
+private static boolean between(Monster m, int first, int last){
+    int id = m.getId();
+    return id >= first && id <= last;
 }
 
-static boolean seren(Monster monster){
-    return monster.getId() >= 8917 && monster.getId() <= 8920 || named(monster, "fragment of seren");
-}
+static boolean guardian(Monster m){ return between(m,7569,7572); }
 
-static boolean iceDemon(Monster monster){
-    return monster.getId() == 7584 || monster.getId() == 7585 || named(monster, "ice demon");
-}
+static boolean zulrah(Monster m){ return between(m,2042,2044) || named(m, "zulrah"); }
+
+static boolean seren(Monster m){ return between(m,8917,8920) || named(m, "fragment of seren"); }
+
+static boolean iceDemon(Monster m){ return between(m,7584,7585) || named(m, "ice demon"); }
 
 static boolean corp(Monster monster){ return monster.getId() == 319 || named(monster, "corporeal beast"); }
 
@@ -120,7 +120,7 @@ static boolean verzikP1(Monster monster){
 }
 
 static boolean tormented(Monster monster){
-    return monster.getId() >= 13599 && monster.getId() <= 13606 || named(monster, "tormented demon");
+    return between(monster,13599,13606) || named(monster, "tormented demon");
 }
 
 /** An "(unshielded)" variant, or the Boss phase option on the spawn variants the Wiki lists. */
@@ -161,21 +161,19 @@ static Rule rule(Monster monster, Outfit kit){
 /** Mitigation for a hit of the given class, such as Voidwaker's magical special attack. */
 static Rule rule(Monster monster, Outfit kit, Combat cls){
     Rule base = baseRule(monster, kit, cls);
-    int armour = monster.getFlatArmour() == null ? monster.getId() == 13011 ? -2
-        : monster.getId() == 13013 ? -5 : monster.getId() == 13012
-        ? monster.getLowerName().contains("clone") ? 4 : 6 : Rules.eclipseClone(monster)
-        ? 4 : 0 : monster.getFlatArmour();
-    if(cls == MAGIC) armour = 0;
+    int id = monster.getId();
+    Integer armour = monster.getFlatArmour();
+    int flat = cls == MAGIC ? 0 : armour != null ? armour : id == 13011 ? -2 : id == 13013 ? -5
+        : id == 13012 ? monster.getLowerName().contains("clone") ? 4 : 6 : Rules.eclipseClone(monster) ? 4 : 0;
     boolean pillar = Rules.phase(monster, Phase.HUEYCOATL_PILLAR);
-    if(armour == 0 && !pillar) return base;
-    int flat = armour;
+    if(flat == 0 && !pillar) return base;
     // Distinct keys for each armour value with and without the pillar buff.
     return base.derived.computeIfAbsent(flat*2 + (pillar ? 1 : 0), key -> {
         String detail = base.detail;
         if(pillar) detail = join(detail, "Pillar: damage x1.3 per hit");
         if(flat != 0) detail = join(detail, "Flat armour: " + flat + " per hit");
         return new Rule(base.numerator, base.divisor, base.positiveMinimum, base.limit, base.offset,
-            base.reroll, detail, flat, base.outputMinimum, pillar ? 13 : 1, pillar ? 10 : 1);
+            base.reroll, detail, flat, base.outputMinimum, pillar).tabulated();
     });
 }
 
@@ -193,8 +191,8 @@ private static Rule baseRule(Monster monster, Outfit kit, Combat cls){
     if(seren(monster)) return SEREN;
     if(verzikP1(monster) && !weapon.equals("dawnbringer"))
         return cls == MELEE ? VERZIK_MELEE : VERZIK_OTHER;
-    if(tekton(monster) && cls == MAGIC) return TEKTON;
-    if(crystal(monster) && cls == MAGIC) return THIRD;
+    if(cls == MAGIC && tekton(monster)) return TEKTON;
+    if(cls == MAGIC && crystal(monster)) return THIRD;
     if(iceDemon(monster)
         && !(cls == MAGIC && spell(kit).startsWith("fire ")) && !demonbane(kit))
         return THIRD;
@@ -241,42 +239,33 @@ static String note(String key){
  * A uniform raw hit is transformed before its mean is calculated: division, then a random cap or
  * reroll, then a phase multiplier, then flat armour. Prefix sums keep searches fast.
  */
+@RequiredArgsConstructor(access = lombok.AccessLevel.PRIVATE)
 static final class Rule {
     private final int numerator, divisor;
     private final boolean positiveMinimum;
     private final int limit, offset;
     private final boolean reroll;
-    private final int flatArmour;
-    private final boolean outputMinimum;
-    private final int postNumerator, postDivisor;
-    private final Map<Integer,Rule> derived = new ConcurrentHashMap<>();
     final String detail;
+    private final int flatArmour;
+    private final boolean outputMinimum, pillar;
+    private final Map<Integer,Rule> derived = new ConcurrentHashMap<>();
     private final double[] sums = new double[513];
 
-    private Rule(int numerator, int divisor, boolean positiveMinimum, int limit, int offset,
-        boolean reroll, String detail, int flatArmour, boolean outputMinimum, int postNumerator, int postDivisor){
-        this.numerator = numerator;
-        this.divisor = divisor;
-        this.positiveMinimum = positiveMinimum;
-        this.limit = limit;
-        this.offset = offset;
-        this.reroll = reroll;
-        this.flatArmour = flatArmour;
-        this.outputMinimum = outputMinimum;
-        this.postNumerator = postNumerator;
-        this.postDivisor = postDivisor;
-        this.detail = detail;
+    /** Precompute prefix sums only after the generated constructor has set all phase and armour parameters. */
+    private Rule tabulated(){
         for(int hit = 0; hit < sums.length-1; hit++) sums[hit+1] = sums[hit] + mean(hit);
+        return this;
     }
 
     private long scaled(long hit){
-        return positiveMinimum && hit > 0 ? Math.max(1, hit*numerator/divisor) : hit*numerator/divisor;
+        long scaled = hit*numerator/divisor;
+        return positiveMinimum && hit > 0 ? max(1, scaled) : scaled;
     }
 
     /** Phase multiplier and armour for one capped outcome. Flat armour applies per outcome, not to a mean. */
     private double finish(long hit, boolean armour){
-        long value = hit*postNumerator/postDivisor;
-        return outputMinimum ? Math.max(1,value) : Math.max(0, value-(armour ? flatArmour : 0));
+        long value = pillar ? hit*13/10 : hit;
+        return outputMinimum ? max(1,value) : max(0, value-(armour ? flatArmour : 0));
     }
 
     /** Mean for an inaccurate hitsplat that still deals damage: flat armour only reduces accurate hits. */
@@ -293,9 +282,9 @@ static final class Rule {
                 sum += finish(rerolled, armour);
             return sum/(limit-offset+1.0);
         }
-        if(!outputMinimum && flatArmour == 0 && postNumerator == postDivisor) return cappedMean(hit);
+        if(!outputMinimum && flatArmour == 0 && !pillar) return cappedMean(hit);
         for(long cap = offset; cap <= offset+limit; cap++)
-            sum += finish(Math.min(hit, cap), armour);
+            sum += finish(min(hit, cap), armour);
         return sum/(limit+1.0);
     }
 
@@ -310,7 +299,7 @@ static final class Rule {
 
     int maximum(long raw){
         long hit = scaled(raw);
-        long capped = limit < 0 ? hit : Math.min(hit, reroll ? limit : offset + limit);
+        long capped = limit < 0 ? hit : min(hit, reroll ? limit : offset + limit);
         return (int) finish(capped, true);
     }
 

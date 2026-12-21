@@ -46,7 +46,6 @@ private final Options config;
 private final ItemManager itemManager;
 
 final IconTextField searchField = new IconTextField();
-final JToggleButton bossesButton=new JToggleButton("Bosses"), allButton=new JToggleButton("All monsters");
 final JPanel suggestions = new JPanel();
 final JComboBox<Object> versionBox = new JComboBox<>();
 final JPanel versionRow = darkPanel(new BorderLayout(0,2));
@@ -63,8 +62,7 @@ final JPanel startCard = darkPanel(new BorderLayout());
 final JButton wikiButton = new JButton("Wiki");
 final JComboBox<SearchMode> modeBox = new JComboBox<>(SearchMode.values());
 final JTextField budgetField = new JTextField();
-final JCheckBox noGeBox = new JCheckBox("No GE (shop items only)");
-final JCheckBox tradeableBox = new JCheckBox("Tradeable only");
+final JCheckBox noGeBox=new JCheckBox("No GE (shop items only)"), tradeableBox=new JCheckBox("Tradeable only");
 final JButton useGpButton = new JButton("Use my GP");
 final JPanel budgetRow = darkPanel(new BorderLayout(4,0));
 private final CardLayout views = new CardLayout();
@@ -73,8 +71,8 @@ private final Map<String,EditorButton> editors = new LinkedHashMap<>();
 /** Another plugin's panel, hosted as one more editor; its button and heading show only while it is (see {@link #host}). */
 private final JPanel extension=darkPanel(new BorderLayout()), extensionCard=darkPanel(new BorderLayout());
 private final JLabel assumptions = caption("");
-private final JButton filterBadge = new JButton("Bosses");
-private JButton editorOrigin;
+final JButton filterBadge = new JButton("Bosses");
+private JButton origin;
 /** The state each editor card's changes were in when last seen, by card. */
 private final Map<String,String> seen = new HashMap<>();
 private final JLabel budgetError=small("", ERROR_COLOR), noMatches=small("", ERROR_COLOR);
@@ -100,11 +98,11 @@ private final SkillIconManager skillIcons;
 private Game data;
 Summary selected;
 /** The searched group of {@link #selected}; its variants fill the version list. */
-private MonsterGroup selectedGroup;
+private MonsterGroup groupShown;
 /** The hosted extension's own search items, listed ahead of the monsters. */
-private List<String> extensionTargets = List.of();
+private List<String> targets = List.of();
 /** The bundled monster whose picture stands for each of them that has one. */
-private Map<String,String> targetPictures = Map.of();
+private Map<String,String> pictures = Map.of();
 /** A monster's picture ({@link MonsterIcons#get}); none without the game client. */
 private BiFunction<Summary,Runnable,Image> icons = (monster, onReady) -> null;
 /** Where a picture that isn't drawn yet goes, so every row's text starts at the same place. */
@@ -120,7 +118,7 @@ private final Runnable repaintVersions = () -> {
 private String extensionTarget;
 private boolean syncing;
 /** Whether the status line shows an error, so a theme change keeps it red. */
-private boolean statusError;
+private boolean failed;
 
 public Sidebar(BestGearSetupPlugin plugin, Options config, ItemManager itemManager,
     SpriteManager spriteManager, SkillIconManager skillIconManager){
@@ -141,11 +139,15 @@ public Sidebar(BestGearSetupPlugin plugin, Options config, ItemManager itemManag
     var content = new JPanel();
     column(content);
 
-    JPanel titleRow = darkPanel(new BorderLayout());
+    var titleRow = darkPanel(new BorderLayout());
     titleRow.add(heading("Best Gear Setup"));
     badge(filterBadge);
     filterBadge.setToolTipText("Bosses only; click to search all monsters");
-    filterBadge.addActionListener(e -> allButton.doClick());
+    filterBadge.addActionListener(e -> {
+        filterBadge.setVisible(false);
+        save(BOSSES_ONLY_KEY, false);
+        updateSuggestions();
+    });
     tour = new Tour(this, plugin);
     var help = button("?", "Getting started guide", () -> showGuide(!tour.isVisible()));
     help.setName("guideButton");
@@ -158,7 +160,7 @@ public Sidebar(BestGearSetupPlugin plugin, Options config, ItemManager itemManag
     getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke("ESCAPE"), "endTour");
     getActionMap().put("endTour", new AbstractAction(){
         @Override public boolean isEnabled(){
-            return tour.isVisible() || suggestions.getComponentCount() > 0 || noMatches.isVisible();
+            return tour.isVisible() || hasMatchesPanel();
         }
 
         @Override public void actionPerformed(ActionEvent e){
@@ -170,31 +172,21 @@ public Sidebar(BestGearSetupPlugin plugin, Options config, ItemManager itemManag
     layer.setGlassPane(tour);
     add(layer);
 
-    var filterGroup = new ButtonGroup();
-    for(var button : new JToggleButton[]{bossesButton,allButton}){
-        button.addActionListener(e -> {
-            save(BOSSES_ONLY_KEY, bossesButton.isSelected());
-            updateSuggestions();
-        });
-        filterGroup.add(button);
-    }
-    // The search filter is a persistent plugin preference; these buttons are never shown and only hold its state.
-
     search(searchField, PANEL_WIDTH - 16, "Search monsters...", this::updateSuggestions);
     searchField.setName("search");
     searchField.setEnabled(false);
     searchField.addActionListener(e -> {
         // Enter picks the first match listed.
         var matches = matches(1);
-        Object first = matches.isEmpty() ? null : matches.get(0);
-        if(first instanceof String){
-            selectTarget((String) first);
-        } else if(first != null){
+        if(matches.isEmpty()) return;
+        Object first = matches.get(0);
+        if(first instanceof String) selectTarget((String) first);
+        else {
             var group = (MonsterGroup) first;
             select(group, group.getPrimary(), true);
         }
     });
-    JPanel searchRow = left(searchField);
+    var searchRow = left(searchField);
     content.add(searchRow);
 
     // The matches float over what is below the search, so typing doesn't move the panel.
@@ -207,7 +199,7 @@ public Sidebar(BestGearSetupPlugin plugin, Options config, ItemManager itemManag
     noMatches.setName("noMatches");
     onClick(noMatches, () -> {
         // The hint offers All monsters when only the Bosses filter hides the matches.
-        if(hiddenByFilter()) allButton.doClick();
+        if(filtered()) filterBadge.doClick();
     });
     noMatches.setVisible(false);
     noMatches.setBorder(new EmptyBorder(2,0,4,0));
@@ -223,9 +215,9 @@ public Sidebar(BestGearSetupPlugin plugin, Options config, ItemManager itemManag
             Image picture = value instanceof Summary ? icons.apply((Summary) value, repaintVersions) : null;
             // In the list every entry keeps the picture's room; the picked one without a picture doesn't.
             setIcon(picture != null ? new ImageIcon(picture) : index < 0 ? null : NO_PICTURE);
-            if(value instanceof Summary && selectedGroup != null){
-                Summary variant = (Summary) value;
-                setText(selectedGroup.versionLabel(variant) + " (lvl " + variant.getCombatLevel() + ")");
+            if(value instanceof Summary && groupShown != null){
+                var variant = (Summary) value;
+                setText(groupShown.versionLabel(variant) + " (lvl " + variant.getCombatLevel() + ")");
             }
             return this;
         }
@@ -235,19 +227,20 @@ public Sidebar(BestGearSetupPlugin plugin, Options config, ItemManager itemManag
         if(syncing || variant == null) return;
         boolean full = variant instanceof String;
         if(full != extension.isVisible()) full(full);
-        if(!full && !variant.equals(selected)) select(selectedGroup, (Summary) variant, true);
+        if(!full && !variant.equals(selected)) select(groupShown, (Summary) variant, true);
     });
 
     phaseRow.setBorder(new EmptyBorder(3,0,0,0));
     content.add(choiceRow(phaseRow, phaseBox, "Boss phase", "Temporary state of the named boss"));
     phaseBox.addActionListener(e -> {
-        if(phaseBox.getSelectedItem() != null) save(PHASE_KEY, phaseBox.getSelectedItem());
+        var phase = phaseBox.getSelectedItem();
+        if(phase != null) save(PHASE_KEY, phase);
     });
     content.add(spacer(6));
 
-    JPanel target = framed(new BorderLayout(6,0));
+    var target = framed(new BorderLayout(6,0));
     target.setBorder(new EmptyBorder(4,6,4,4));
-    JPanel names = clearPanel(new GridLayout(0,1));
+    var names = clearPanel(new GridLayout(0,1));
     names.add(monsterLabel);
     names.add(level);
     target.add(names);
@@ -259,7 +252,7 @@ public Sidebar(BestGearSetupPlugin plugin, Options config, ItemManager itemManag
         if(selected != null)
             LinkBrowser.browse(HttpUrl.get(WIKI_URL).newBuilder().addPathSegments("w/Special:Lookup")
                 .addQueryParameter("type", "npc").addQueryParameter("id", String.valueOf(selected.getId()))
-                .addQueryParameter("name", selectedGroup == null ? selected.getDisplayName() : selectedGroup.getDisplayName())
+                .addQueryParameter("name", groupShown == null ? selected.getDisplayName() : groupShown.getDisplayName())
                 .addQueryParameter("utm_source", "runelite").build().toString());
     });
     wiki(wikiButton);
@@ -277,7 +270,7 @@ public Sidebar(BestGearSetupPlugin plugin, Options config, ItemManager itemManag
     modeBox.setFocusable(false);
     modeBox.setName("mode");
     field(modeBox);
-    JLabel modeLabel = captionFor("Gear source", modeBox);
+    var modeLabel = captionFor("Gear source", modeBox);
     modeLabel.setBorder(new EmptyBorder(0,0,2,0));
     settings.add(left(modeLabel));
     modeBox.setAlignmentX(LEFT_ALIGNMENT);
@@ -341,7 +334,7 @@ public Sidebar(BestGearSetupPlugin plugin, Options config, ItemManager itemManag
     content.add(left(pair(findButton, clear)));
     content.add(spacer(4));
     // Spare width is shared equally on top of each label's own width, so Assumptions fits at 225px.
-    JPanel actions = darkPanel(new GridBagLayout());
+    var actions = darkPanel(new GridBagLayout());
     var cell = new GridBagConstraints();
     cell.weightx = 1;
     cell.fill = GridBagConstraints.HORIZONTAL;
@@ -457,7 +450,7 @@ static final class EditorButton extends JButton {
 
     void mark(int count, boolean unseen, String what){
         marked = unseen;
-        String summary = count > 0 ? count + " " + what : null;
+        var summary = count > 0 ? count + " " + what : null;
         setToolTipText(summary == null ? tip : tip + "; " + summary);
         getAccessibleContext().setAccessibleDescription(summary);
         repaint();
@@ -478,7 +471,7 @@ static JButton button(String text, String tip, Runnable action){
 
 /** Label a control with a caption that also exposes its target to accessibility tools. */
 private static JLabel captionFor(String title, JComponent control){
-    JLabel label = caption(title);
+    var label = caption(title);
     label.setLabelFor(control);
     return label;
 }
@@ -498,22 +491,27 @@ static JButton disclosure(String text, JComponent content, JComponent parent){
     return toggle;
 }
 
+private void refreshPanel(){
+    revalidate();
+    repaint();
+}
+
 /** Keep the width of a row without painting over its card. */
 static JPanel transparent(Component c){
-    JPanel row = left(c);
+    var row = left(c);
     row.setOpaque(false);
     return row;
 }
 
 static JPanel padded(Component c, int top, int bottom){
-    JPanel row = transparent(c);
+    var row = transparent(c);
     row.setBorder(new EmptyBorder(top,0,bottom,0));
     return row;
 }
 
 /** A caption above a full-width control. */
 static JPanel captioned(String title, JComponent control, int top, int bottom){
-    JPanel row = clearPanel(new BorderLayout(4,2));
+    var row = clearPanel(new BorderLayout(4,2));
     row.add(captionFor(title, control), NORTH);
     row.add(control);
     return padded(row, top, bottom);
@@ -528,7 +526,7 @@ static void redraw(JPanel list){
 
 /** Two controls side by side, the second at its own width. */
 static JPanel pair(Component wide, Component right){
-    JPanel pair = clearPanel(new BorderLayout(4,0));
+    var pair = clearPanel(new BorderLayout(4,0));
     pair.add(wide);
     pair.add(right, EAST);
     return pair;
@@ -558,7 +556,7 @@ private void addEditor(String key, String title, JComponent body, Accordion sect
     var button = new EditorButton(sections, key, label, tip);
     editors.put(key, button);
     button.addActionListener(e -> {
-        editorOrigin = button;
+        origin = button;
         openEditor(key);
     });
     sections.seen = seen;
@@ -569,7 +567,7 @@ private void addEditor(String key, String title, JComponent body, Accordion sect
         markEditors();
     };
 
-    JPanel editor = darkPanel(new BorderLayout(0,6));
+    var editor = darkPanel(new BorderLayout(0,6));
     editor.setName(key + "Editor");
     var back = button.back;
     back.setName(key + "Back");
@@ -581,11 +579,11 @@ private void addEditor(String key, String title, JComponent body, Accordion sect
     back.setIconTextGap(6);
     back.addActionListener(e -> {
         openEditor("results");
-        if(editorOrigin != null) editorOrigin.requestFocusInWindow();
+        if(origin != null) origin.requestFocusInWindow();
     });
-    JPanel header = darkPanel(new BorderLayout());
+    var header = darkPanel(new BorderLayout());
     header.add(back, NORTH);
-    JLabel heading = heading(title);
+    var heading = heading(title);
     heading.setBorder(new EmptyBorder(4,0,0,0));
     header.add(heading, SOUTH);
     editor.add(header, NORTH);
@@ -603,17 +601,16 @@ public void host(String title, JComponent section, JComponent settings, List<Str
     extension.removeAll();
     extensionCard.removeAll();
     extensionCards.values().forEach(card -> card.getContent().removeAll());
-    extensionTargets = targets;
-    targetPictures = pictures;
-    if(suggestions.getComponentCount() > 0 || noMatches.isVisible()) updateSuggestions();
-    if(section != null){
-        extension.add(section);
-    } else {
+    this.targets = targets;
+    this.pictures = pictures;
+    if(hasMatchesPanel()) updateSuggestions();
+    if(section != null) extension.add(section);
+    else {
         offer(null);
         if(extensionTarget != null) plugin.clearGearSearch();
     }
     if(settings != null){
-        SidebarSection card = extensionCards.computeIfAbsent(title, t -> fight.accordion.create("extension", t));
+        var card = extensionCards.computeIfAbsent(title, t -> fight.accordion.create("extension", t));
         card.getContent().add(settings);
         extensionCard.add(card);
     }
@@ -626,7 +623,7 @@ public void host(String title, JComponent section, JComponent settings, List<Str
  */
 public void offer(String entry){
     boolean has = versionBox.getItemCount() > 0 && versionBox.getItemAt(0) instanceof String;
-    if(selectedGroup == null || has == (entry != null)) return;
+    if(groupShown == null || has == (entry != null)) return;
     if(has){
         versionBox.setSelectedItem(selected);
         versionBox.removeItemAt(0);
@@ -651,13 +648,12 @@ private void full(boolean on){
 public void restyleExtension(){
     restyle(extension);
     restyle(extensionCard);
-    revalidate();
-    repaint();
+    refreshPanel();
 }
 
 /** A view's body at the top of a vertical scroll pane that keeps it to the sidebar's width. */
 private static JScrollPane scroll(JComponent body){
-    JPanel view = new SidebarContent();
+    var view = new SidebarContent();
     view.setBackground(ColorScheme.DARK_GRAY_COLOR);
     view.add(body, NORTH);
     var scroll = new JScrollPane(view);
@@ -673,14 +669,13 @@ void openEditor(String key){
     editors.forEach((name, button) -> button.accordion.setOpen(name.equals(key)));
     var editor = editors.get(key);
     if(editor != null) editor.back.requestFocusInWindow();
-    revalidate();
-    repaint();
+    refreshPanel();
     guideDone(key);
 }
 
 /** Open the Gear view at its lock search, limited to this slot (null for any). */
 public void showLockSearch(Slot slot){
-    editorOrigin = editors.get("gear");
+    origin = editors.get("gear");
     openEditor("gear");
     constraints.startLockSearch(slot);
 }
@@ -697,7 +692,7 @@ public String guideTarget(){ return tour.target(); }
 /** Guide text with the panel's buttons named by the words the theme puts on them, in one pass so they can't chain. */
 static String labelled(String text){
     return BOLD.matcher(text).replaceAll(match -> {
-        String usual = match.group(1);
+        var usual = match.group(1);
         String words = Theme.LABELS.stream().filter(key -> Theme.CLASSIC.get(key).equals(usual)).findFirst()
             .map(key -> text(key).replace("&", "&amp;")).orElse(usual);
         return Matcher.quoteReplacement("<b>" + words + "</b>");
@@ -744,7 +739,7 @@ private static JPanel framed(LayoutManager layout){
 
 /** The start card: the plugin's icon, what it finds, and the two ways to pick a monster. */
 private void buildStartCard(){
-    JPanel card = framed(null);
+    var card = framed(null);
     card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
     card.setBorder(new EmptyBorder(12,10,12,10));
     var icon = new JLabel(new ImageIcon(createNavIcon().getScaledInstance(32,32,Image.SCALE_REPLICATE)));
@@ -764,11 +759,11 @@ private void buildStartCard(){
     card.add(Box.createVerticalStrut(10));
     String[] steps = {"Search for a monster above","Or right-click one in game and pick <b>Best setup</b>"};
     for(int i = 0; i < steps.length; i++){
-        JLabel step = small(PanelParts.html(steps[i], HTML_WIDTH-44), Color.WHITE);
+        var step = small(PanelParts.html(steps[i], HTML_WIDTH-44), Color.WHITE);
         step.setIcon(new Step(i+1));
         step.setIconTextGap(7);
         step.setVerticalTextPosition(SwingConstants.TOP);
-        JPanel row = clearPanel(new BorderLayout());
+        var row = clearPanel(new BorderLayout());
         row.setBorder(new EmptyBorder(i == 0 ? 0 : 6, 2, 0, 0));
         row.add(step);
         card.add(row);
@@ -809,7 +804,7 @@ public void showError(String message){
 public void showStatus(String message){ setStatus(escape(message), false); }
 
 private void setStatus(String body, boolean error){
-    statusError = error;
+    failed = error;
     statusLabel.setForeground(error ? ERROR_COLOR : color("muted"));
     statusLabel.setText(html(body));
 }
@@ -821,13 +816,11 @@ public void showLoadError(String message){
         var retry = new JButton("Retry");
         secondary(retry);
         retry.addActionListener(e -> {
-            resultsPanel.removeAll();
-            resultView = null;
+            removeResults();
             setStatus("Loading bundled Wiki data...", false);
             plugin.reloadGameData();
         });
-        resultsPanel.removeAll();
-        resultView = null;
+        removeResults();
         resultsPanel.add(left(retry));
         restyle(resultsPanel);
         resultsPanel.revalidate();
@@ -855,12 +848,11 @@ public void clearSearch(){
     fight.setTarget(null);
     reloadSeenChanges();
     clearResults("");
-    revalidate();
-    repaint();
+    refreshPanel();
 }
 
 public void selectMonster(Summary monster, boolean run){
-    select(data == null ? null : data.groupOf(monster, bossesButton.isSelected()), monster, run);
+    select(data == null ? null : data.groupOf(monster, filterBadge.isVisible()), monster, run);
 }
 
 /** Select one variant of a searched group; the group's other variants are offered as versions. */
@@ -884,7 +876,7 @@ private void select(MonsterGroup group, Summary monster, boolean run){
 
 /** Search one of the extension's own items: its section shows in place of a result, with no monster targeted. */
 private void selectTarget(String target){
-    if(!extensionTargets.contains(target)) return;
+    if(!targets.contains(target)) return;
     plugin.clearGearSearch();
     extensionTarget = target;
     fight.setRaid(target);
@@ -895,6 +887,8 @@ private void selectTarget(String target){
     plugin.searchExtension(target);
     full(true);
 }
+
+private boolean hasMatchesPanel(){ return suggestions.getComponentCount() > 0 || noMatches.isVisible(); }
 
 private void closeMatches(){
     suggestions.removeAll();
@@ -919,10 +913,10 @@ private void leaveTarget(){
  * closely (exact, then from the start), so typing blood picks Blood Moon over Theatre of Blood.
  */
 List<Object> matches(int limit){
-    String query = searchField.getText().trim().toLowerCase(Locale.ROOT);
+    var query = searchField.getText().trim().toLowerCase(Locale.ROOT);
     List<MonsterGroup> monsters = data == null ? List.of() : data.searchMonsterGroups(query,
-        limit, bossesButton.isSelected());
-    if(query.isEmpty() || extensionTargets.isEmpty()) return new ArrayList<>(monsters);
+        limit, filterBadge.isVisible());
+    if(query.isEmpty() || targets.isEmpty()) return new ArrayList<>(monsters);
     int best = 3;
     if(!monsters.isEmpty()){
         var group = monsters.get(0);
@@ -931,8 +925,8 @@ List<Object> matches(int limit){
     }
     var first = new ArrayList<Object>();
     var after = new ArrayList<Object>();
-    for(String target : extensionTargets){
-        String name = target.toLowerCase(Locale.ROOT);
+    for(String target : targets){
+        var name = target.toLowerCase(Locale.ROOT);
         int rank = name.replaceAll("\\s*(\\S)\\S*", "$1").startsWith(query) ? 1 : rank(name, query);
         if(rank == 2 && !(query.matches(".*\\w.*") && Arrays.stream(query.split("\\W+")).allMatch(word ->
             Arrays.stream(name.split("\\W+")).anyMatch(part -> part.startsWith(word))))) continue;
@@ -945,7 +939,7 @@ List<Object> matches(int limit){
 
 /** 0 for an exact name, 1 for one starting with the text, 2 otherwise. */
 private static int rank(String name, String query){
-    String lower = name.toLowerCase(Locale.ROOT);
+    var lower = name.toLowerCase(Locale.ROOT);
     return lower.equals(query) ? 0 : lower.startsWith(query) ? 1 : 2;
 }
 
@@ -953,8 +947,8 @@ private void showVersions(MonsterGroup group, Summary monster){
     boolean previous = syncing;
     syncing = true;
     try {
-        if(group != selectedGroup){
-            selectedGroup = group;
+        if(group != groupShown){
+            groupShown = group;
             versionBox.setModel(group == null ? new DefaultComboBoxModel<>()
                 : new DefaultComboBoxModel<>(group.getVariants().toArray()));
             if(extension.isVisible()) full(false);
@@ -1000,14 +994,18 @@ public void showSearching(Summary monster){
 /** Advance the running search's bar; updates from different search threads may arrive out of order. */
 public void showProgress(int percent){ progress.setValue(Math.max(progress.getValue(), percent)); }
 
+private void removeResults(){
+    resultsPanel.removeAll();
+    resultView = null;
+}
+
 /** Clear recommendations when the search or account they belong to is no longer current. */
 public void clearResults(String message){
     progressRow.setVisible(false);
     showAssumptions("", null);
     plugin.setBankHighlightedSetup(null);
     showStatus(message);
-    resultsPanel.removeAll();
-    resultView = null;
+    removeResults();
     redraw(resultsPanel);
 }
 
@@ -1035,12 +1033,12 @@ public void showResults(SearchResults found){
     progressRow.setVisible(false);
     boolean empty = found.isEmpty();
     if(empty) plugin.setBankHighlightedSetup(null);
-    resultsPanel.removeAll();
+    removeResults();
 
-    String status = empty ? "No usable setup found." : targetSummary(found);
+    var status = empty ? "No usable setup found." : targetSummary(found);
     var locks = blockedLocks(found);
     if(!locks.isEmpty()){
-        String message = locks.size() == 1 ? escape(locks.get(0)) : "Multiple locks cannot be used. See Search details.";
+        var message = locks.size() == 1 ? escape(locks.get(0)) : "Multiple locks cannot be used. See Search details.";
         status += empty ? " " + message : "<br><font color='#FF6B6B'>" + message + "</font>";
     } else if(empty){
         status += config.mode() == SearchMode.OWNED_ONLY && !plugin.getOwnedItems().isBankKnown()
@@ -1069,7 +1067,6 @@ public void showResults(SearchResults found){
         resultsPanel.add(left(warnings));
         resultsPanel.add(spacer(4));
     }
-    resultView = null;
     if(!empty){
         var picks = new SetupPicks(plugin, found.getMonster());
         resultView = new ResultView(found, plugin, itemManager, sprites, skillIcons, config.ammoCount(),
@@ -1085,8 +1082,8 @@ public void showResults(SearchResults found){
     if(empty || issues.size() > 1) detailLines.addAll(issues);
     detailLines.addAll(found.getNotes());
     if(!detailLines.isEmpty()){
-        JPanel details = darkPanel(new BorderLayout());
-        JLabel notes = small(lines(detailLines), empty ? ERROR_COLOR : ColorScheme.LIGHT_GRAY_COLOR);
+        var details = darkPanel(new BorderLayout());
+        var notes = small(lines(detailLines), empty ? ERROR_COLOR : ColorScheme.LIGHT_GRAY_COLOR);
         notes.setName("searchDetails");
         var toggle = disclosure("Search details", notes, resultsPanel);
         toggle.setFocusable(false);
@@ -1136,18 +1133,16 @@ public void updateOwnedStatus(){
 public void applyTheme(){
     restyle(this);
     tour.relabel();
-    statusLabel.setForeground(statusError ? ERROR_COLOR : color("muted"));
+    statusLabel.setForeground(failed ? ERROR_COLOR : color("muted"));
     if(warnings != null) warnings.setForeground(color("warning"));
     refreshSupplies();
-    revalidate();
-    repaint();
+    refreshPanel();
 }
 
 public void syncFromConfig(){
     syncing = true;
     try {
         modeBox.setSelectedItem(config.mode());
-        (config.bossesOnly() ? bossesButton : allButton).setSelected(true);
         filterBadge.setVisible(config.bossesOnly());
         showPhases(selected);
         budgetField.setText(config.budget());
@@ -1157,7 +1152,7 @@ public void syncFromConfig(){
         settingsPanel.refresh();
         updateBudgetEnabled();
         constraints.refresh();
-        searchField.setToolTipText(config.bossesOnly() ? "Searching bosses only" : "Search all monsters");
+        searchField.setToolTipText(filterBadge.isVisible() ? "Searching bosses only" : "Search all monsters");
     } finally {
         syncing = false;
     }
@@ -1189,7 +1184,7 @@ public void refreshSearchFilter(){
 }
 
 private void commitBudget(){
-    String text = budgetField.getText();
+    var text = budgetField.getText();
     long gp = Budget.parse(text);
     if(gp < 0){
         budgetField.setText(config.budget());
@@ -1203,26 +1198,26 @@ private void commitBudget(){
         budgetError.setVisible(false);
         revalidate();
     }
-    String normalised = Budget.format(gp);
+    var normalised = Budget.format(gp);
     budgetField.setText(normalised);
     if(!normalised.equals(config.budget())) plugin.setConfig(BUDGET_KEY, normalised);
 }
 
 private void updateSuggestions(){
     suggestions.removeAll();
-    String query = searchField.getText();
+    var query = searchField.getText();
     var matches = matches(MAX_SUGGESTIONS);
     for(Object match : matches){
         // One of the extension's own search items, or a monster group.
-        String target = match instanceof String ? (String) match : null;
-        suggestions.add(target != null ? matchRow(named(targetPictures.get(target)), target, color("boss"),
+        var target = match instanceof String ? (String) match : null;
+        suggestions.add(target != null ? matchRow(named(pictures.get(target)), target, color("boss"),
             () -> selectTarget(target)) : suggestionRow((MonsterGroup) match));
     }
     boolean none = data != null && matches.isEmpty() && !query.trim().isEmpty();
     if(none){
-        boolean hiddenByFilter = hiddenByFilter();
-        noMatches.setText(html(noMatchesMessage(hiddenByFilter, selected == null ? null : selected.getDisplayName())));
-        noMatches.setToolTipText(hiddenByFilter ? "Click to search all monsters" : null);
+        boolean filtered = filtered();
+        noMatches.setText(html(noMatchesMessage(filtered, selected == null ? null : selected.getDisplayName())));
+        noMatches.setToolTipText(filtered ? "Click to search all monsters" : null);
     }
     noMatches.setVisible(none);
     outlineList(suggestions);
@@ -1231,12 +1226,12 @@ private void updateSuggestions(){
 }
 
 /** Whether only the Bosses filter hides the typed text's matches. */
-private boolean hiddenByFilter(){
-    return bossesButton.isSelected() && data != null && !data.searchMonsterGroups(searchField.getText(), 1, false).isEmpty();
+private boolean filtered(){
+    return filterBadge.isVisible() && data != null && !data.searchMonsterGroups(searchField.getText(), 1, false).isEmpty();
 }
 
-static String noMatchesMessage(boolean hiddenByFilter, String target){
-    String message = hiddenByFilter ? "No bosses match. <u>Search all monsters</u> instead."
+static String noMatchesMessage(boolean filtered, String target){
+    String message = filtered ? "No bosses match. <u>Search all monsters</u> instead."
         : "No matching monsters.";
     return target == null ? message : message + " Still targeting <b>" + escape(target) + "</b>.";
 }

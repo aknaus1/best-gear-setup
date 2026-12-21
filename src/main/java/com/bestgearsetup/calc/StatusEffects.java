@@ -70,36 +70,34 @@ static Sources sources(Outfit l, Context ctx, double accuracy){
     int severity = 0;
     double venom = 0;
     boolean poisoned = option != WeaponPoison.NONE && poisonable(l);
+    double toxic = serpentine ? 1 : 0.25;
+    if(poisoned && cls != Combat.MAGIC){
+        boolean melee = cls == Combat.MELEE;
+        miss *= 1 - accuracy/(melee ? 4 : 8);
+        severity = max(0, option.getSeverity()-(melee ? 0 : 14));
+    }
     switch(cls){
         case MELEE:
-            if(poisoned){
-                miss *= 1 - accuracy/4;
-                severity = max(severity, option.getSeverity());
-            }
             int own = w.startsWith("abyssal tentacle") ? 20 : w.equals("swamp lizard") ? 30 : 0;
             if(own > 0){
                 miss *= 1 - accuracy/4;
                 severity = max(severity, own);
             }
             if(w.startsWith("toxic staff of the dead"))
-                venom = serpentine ? 1 : 0.25;
+                venom = toxic;
             else if(w.startsWith("noxious halberd"))
                 venom = serpentine ? 0.5 : 1/3.0;
             break;
         case RANGED:
-            if(poisoned){
-                miss *= 1 - accuracy/8;
-                severity = max(severity, option.getSeverity()-14);
-            }
             String ammo = lower(l.get(Slot.AMMO));
-            if(weapon.getSubcategory().equals("crossbow") && Weapons.firesAmmoSlot(weapon)
+            if(Calc.firesBolts(weapon)
                 && (ammo.equals("emerald bolts (e)") || ammo.equals("emerald dragon bolts (e)"))){
                 // Magical Poison: 55% of successful hits, not reduced like other ranged poison.
                 double chance = min(1, 0.55*(ctx.getModifiers().isKandarinDiary() ? 1.1 : 1));
                 miss *= 1 - accuracy*chance;
                 severity = max(severity, w.startsWith("zaryte crossbow") ? 27 : 25);
             }
-            if(w.startsWith("toxic blowpipe")) venom = serpentine ? 1 : 0.25;
+            if(w.startsWith("toxic blowpipe")) venom = toxic;
             break;
         default: {
             String spell = spell(l);
@@ -110,7 +108,7 @@ static Sources sources(Outfit l, Context ctx, double accuracy){
                 severity = max(severity, w.contains("ancient sceptre") ? base*11/10 : base);
             }
             if(w.startsWith("trident of the swamp") || w.startsWith("toxic staff of the dead") && l.getSpell() != null)
-                venom = serpentine ? 1 : 0.25;
+                venom = toxic;
             break;
         }
     }
@@ -118,27 +116,27 @@ static Sources sources(Outfit l, Context ctx, double accuracy){
         // Wiki: 1/6 with unpoisoned melee weapons, 1/2 with poisoned weapons; emerald bolts do not count.
         venom = poisoned ? 0.5 : cls == Combat.MELEE ? 1/6.0 : 0;
     }
-    double venomChance = accuracy*venom;
-    double poisonChance = severity > 0 ? 1 - miss : 0;
+    venom = accuracy*venom;
+    double poison = severity > 0 ? 1 - miss : 0;
 
     var immunity = Immunities.of(m);
-    if(venomChance > 0){
+    if(venom > 0){
         if(!immunity.isVenomImmune()){
             // Venom replaces poison on the shared timer; earlier poison is ignored.
-            poisonChance = 0;
+            poison = 0;
             notes.add("venom");
         } else if(immunity.isVenomBecomesPoison()){
-            poisonChance = 1 - (1-poisonChance)*(1-venomChance);
+            poison = 1 - (1-poison)*(1-venom);
             severity = max(severity, VENOM_AS_POISON);
-            venomChance = 0;
+            venom = 0;
             notes.add("venom becomes poison");
         } else {
-            venomChance = 0;
+            venom = 0;
         }
     }
-    if(poisonChance > 0){
+    if(poison > 0){
         if(immunity.isPoisonImmune())
-            poisonChance = 0;
+            poison = 0;
         else if(!notes.contains("venom becomes poison"))
             notes.add("poison");
     }
@@ -154,7 +152,7 @@ static Sources sources(Outfit l, Context ctx, double accuracy){
             notes.add("burn");
         }
     }
-    return new Sources(poisonChance, severity, venomChance, burnChance, burnFactor, notes);
+    return new Sources(poison, severity, venom, burnChance, burnFactor, notes);
 }
 
 /**
@@ -308,9 +306,10 @@ static final class Fight {
         while(poisonCumulative.size() <= n){
             int j = poisonCumulative.size();
             // Hit j: severity s0 - m when the last reset was m intervals ago.
-            double expected = refreshPrefix + noRefresh*poisonHit(s0-(j-1));
+            int hit = poisonHit(s0-(j-1));
+            double expected = refreshPrefix + noRefresh*hit;
             poisonCumulative.add(poisonCumulative.get(j-1)+expected);
-            refreshPrefix += refresh*noRefresh*poisonHit(s0-(j-1));
+            refreshPrefix += refresh*noRefresh*hit;
             noRefresh *= 1 - refresh;
         }
         return poisonCumulative.get(n);

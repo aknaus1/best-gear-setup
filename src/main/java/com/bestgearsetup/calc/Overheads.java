@@ -84,7 +84,7 @@ private static boolean names(JsonObject rule, String name){
     for(var element : rule.getAsJsonArray("names")){
         String base = element.getAsString();
         if(base.startsWith("prefix:") ? name.startsWith(base.substring(7))
-            : name.equals(base) || name.startsWith(base + " ("))
+            : Mitigation.versionOf(name, base))
             return true;
     }
     return false;

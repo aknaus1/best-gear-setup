@@ -21,7 +21,7 @@ import static com.bestgearsetup.calc.Effects.*;
  * user's constraints (styles, experience, locks, exclusions...).
  *
  * <p>Each weapon is solved exactly ({@link #exactWeapon}): plain gear changes the score only through a few bonus
- * totals and never lowers it as one rises, so the slots are combined keeping only loadouts no other matches in every
+ * stats and never lowers it as one rises, so the slots are combined keeping only loadouts no other matches in every
  * total at no more cost, around each choice of effect gear and whole set, and the survivors are scored by the
  * calculator with each allowed stance or spell. The kill's specials are added afterwards; the strongest weapons also
  * finish their next-best choices ({@link #ALTERNATIVES}).
@@ -53,7 +53,7 @@ private static final double PRIMARY_WEIGHT=1e6;
  * Relative change in a damage rate or the calc mode's figure below which a piece of equipment makes no meaningful
  * difference to a setup, so it isn't worth wearing or buying ({@link #prune}).
  */
-private static final double MEANINGFUL_BENEFIT=1e-6;
+private static final double MIN_BENEFIT=1e-6;
 /** Share of your Hitpoints a target's max hit reaches to count as hitting hard ({@link #hardHitter}). */
 private static final double HARD_HIT_SHARE=0.25;
 
@@ -61,11 +61,11 @@ private static final double HARD_HIT_SHARE=0.25;
 private static final ToDoubleFunction<Gear> ALL_DEFENCES =
     i -> i.getStabDef()+i.getSlashDef()+i.getCrushDef()+i.getMagicDef() + i.getRangedDef();
 /** Gear whose effects the calculator reads by name, so it stays a candidate whatever its bonuses. */
-private static final Names.NameList SPECIAL_GEAR=Names.list("special gear");
-private static final Names.NameList MAGIC_ONLY_GEAR=Names.list("magic-only gear");
-/** The plain god staves cast their god spell, but can't autocast it (each spell's OSRS Wiki page). */
-private static final Names.NameList HAND_CAST_STAVES=Names.list("hand-cast god staves");
-private static final Names.NameList VENOM_HELMS=Names.list("venom helms");
+private static final Names.NameList SPECIAL_GEAR=Names.list("special gear"),
+    MAGIC_ONLY_GEAR=Names.list("magic-only gear"),
+    /** The plain god staves cast their god spell, but can't autocast it (each spell's OSRS Wiki page). */
+    HAND_CAST_STAVES=Names.list("hand-cast god staves"),
+    VENOM_HELMS=Names.list("venom helms");
 /** Sets whose effect needs every piece, worn whole by the search ({@link #wholeSets}). */
 private static final JsonArray SETS=Names.rows("optimizer sets");
 /** Bonuses a total can read; {@link #ABOVE} plus ten times one attack bonus plus another is how far it leads. */
@@ -86,7 +86,8 @@ private final Context ctx;
 /** The fight with a special attack being thrown. */
 private final Context specCtx;
 private final Limits settings;
-private final boolean budgeted;
+private final Map<Slot,Lock> locks;
+private final boolean budgeted, onlySpecs;
 /** What the search may wear and what it costs. */
 @Getter private final Access access;
 private final Map<Combat,List<Gear>> specWeapons = new EnumMap<>(Combat.class);
@@ -107,8 +108,8 @@ private List<Gear> specShields = emptyList();
 private final Levels levels;
 private final Monster monster;
 /** Spells that pass the search-wide gates, before each weapon's autocast restrictions. */
-private final List<Spell> autocastableSpells;
-/** Targets rewarding an attack bonus above the others ({@link #totals}). */
+private final List<Spell> castable;
+/** Targets rewarding an attack bonus above the others ({@link #stats}). */
 private final boolean araxyte, hueyTail;
 // Whether the target demands protective equipment is fixed for the search; only the setup varies.
 private final boolean slayerEquipmentRequired;
@@ -136,15 +137,17 @@ public Optimizer(Game data, Context ctx, Limits settings, IntPredicate owned,
     this.ctx = ctx.withFightOptions(ctx.getAoeTargets(), settings.getTargetDistance());
     specCtx = this.ctx.withModifiers(this.ctx.getModifiers().toBuilder().specialAttack(true).build());
     this.settings = settings;
+    locks = settings.getLocks();
+    onlySpecs = this.ctx.getModifiers().isSpecialAttack();
     budgeted = settings.getMode() == SearchMode.BUDGET;
-    this.levels = ctx.getLevels();
-    this.monster = ctx.getMonster();
+    levels = ctx.getLevels();
+    monster = ctx.getMonster();
     access = new Access(data, settings, levels, monster, owned, ownedQuantity, priceFn);
-    this.autocastableSpells = settings.getSpellbooks() == null ? emptyList()
+    castable = settings.getSpellbooks() == null ? emptyList()
         : SpellRules.autocastSpells(data, this.ctx.getMagic(), monster, settings);
-    this.slayerEquipmentRequired = SlayerEquipment.applies(monster, settings);
-    this.araxyte = named(monster, "acidic araxyte") || named(monster, "mirrorback araxyte");
-    this.hueyTail = hueyTail(monster);
+    slayerEquipmentRequired = SlayerEquipment.applies(monster, settings);
+    araxyte = named(monster, "acidic araxyte") || named(monster, "mirrorback araxyte");
+    hueyTail = hueyTail(monster);
 }
 
 /**
@@ -161,19 +164,21 @@ public List<Setup> optimize(Combat cls, BooleanSupplier cancelled, DoubleConsume
     boundClass = cls;
     specShields = candidates.getOrDefault(SHIELD, emptyList());
     var weapons = weapons(cls);
-    var steps = new Steps(progress, weapons.size()*2);
+    int done=0, total=weapons.size()*2;
+    report(progress, done, total);
     List<List<Found>> found = new ArrayList<>();
     for(Gear weapon : weapons){
         if(cancelled.getAsBoolean()) return emptyList();
         var f = exactWeapon(weapon, cls, candidates);
         if(f != null) found.add(f);
-        steps.step();
+        report(progress, ++done, total);
     }
     found.sort(comparing(group -> group.get(0), Found.RANK));
-    steps.total(weapons.size()+found.size());
+    total = done + found.size();
+    report(progress, done, total);
 
     List<Setup> results = new ArrayList<>();
-    Map<Setup,Exact> originOf = new IdentityHashMap<>();
+    var originOf = new IdentityHashMap<Setup,Exact>();
     for(int i = 0; i < found.size(); i++){
         if(cancelled.getAsBoolean()) return emptyList();
         // Only the leading weapons try other gear and stances around their best ordinary hit.
@@ -200,10 +205,10 @@ public List<Setup> optimize(Combat cls, BooleanSupplier cancelled, DoubleConsume
             results.add(kept);
             originOf.put(kept, origin);
         }
-        steps.step();
+        report(progress, ++done, total);
     }
     // Filling can lower different setups by different amounts; rank the equipment actually returned.
-    Comparator<Setup> rank = comparingDouble((Setup r) -> -metric(r.getDps())).thenComparing(this::tieCompare);
+    var rank = comparingDouble((Setup r) -> -metric(r.getDps())).thenComparing(this::tieCompare);
     results.sort(rank);
     // Only the setups returned (and any tied with the last) are finished further: pruning changes no rate, only cost.
     int returned=min(max(0, settings.getResultsPerClass()), results.size()), finished=returned;
@@ -289,32 +294,40 @@ private boolean hardHitter(){
  * risk allowance for the spec weapon. Owned items cost nothing, so only bought ones can.
  */
 private Setup finish(Outfit l, Combat cls){
-    Outfit untied = l.copy();
+    Outfit untied = plansSpecials() ? l.copy() : null;
     var filled = fill(l);
+    if(untied == null) return finished(l, cls, filled);
     boolean tied = false;
     for(Slot slot : SLOTS){
         if(filled.contains(slot)) untied.set(slot, l.get(slot));
         tied |= untied.get(slot) != l.get(slot);
     }
     Setup r = finished(l, cls, filled);
-    Setup u = tied && plansSpecials() ? finished(untied, cls, filled) : null;
+    Setup u = tied ? finished(untied, cls, filled) : null;
     return faster(u, r) ? u : r;
 }
 
 private Setup finished(Outfit l, Combat cls, Set<Slot> filled){
     var dps = calculate(l);
-    return dps.getDps() <= 0 || !access.withinWildernessRisk(l) ? null : withSpecial(l, cls, filled, dps);
+    return dps.getDps() <= 0 ? null : withSpecial(l, cls, filled, dps);
 }
 
 private Setup withSpecial(Outfit l, Combat cls, Set<Slot> filled, Dps dps){
-    var specced = special(l, cls, dps, access.cost(l));
-    if(specced != null && specced.worn != l){
+    var blend = special(l, cls, dps, access.cost(l));
+    if(blend == null) return result(cls, l, dps, filled, null);
+    if(blend.worn != l){
         // Lightbearer replaced the ring.
-        l = specced.worn;
-        filled = EnumSet.copyOf(filled.isEmpty() ? EnumSet.noneOf(Slot.class) : filled);
-        filled.remove(RING);
+        l = blend.worn;
+        filled = without(filled, RING);
     }
-    return result(cls, l, specced == null ? dps : specced.result, filled, specced == null ? null : specced.plan);
+    return result(cls, l, blend.result, filled, blend.plan);
+}
+
+private static Set<Slot> without(Set<Slot> slots, Slot removed){
+    var copy = EnumSet.noneOf(Slot.class);
+    copy.addAll(slots);
+    copy.remove(removed);
+    return copy;
 }
 
 private Setup result(Combat cls, Outfit l, Dps dps, Set<Slot> filled, SpecialPlan plan){
@@ -360,8 +373,8 @@ public List<Setup> swaps(Setup setup, Slot slot, int count, String search){
     List<Found> found = new ArrayList<>();
     // Wearable items for the slot, whatever the budget or ownership: none for the shield beside a two-handed weapon.
     Gear weapon = worn.getWeapon();
-    for(Gear item : slot == SHIELD && weapon.isTwoHanded() ? Collections.<Gear>emptyList()
-        : withoutCosmeticCopies(data.getItems(slot).stream()
+    if(slot == SHIELD && weapon.isTwoHanded()) return new ArrayList<>();
+    for(Gear item : withoutCosmeticCopies(data.getItems(slot).stream()
             .filter(item -> (slot == WEAPON ? supports(item, cls) : slot != AMMO || ammoFits(weapon, item))
                 && access.equipmentAllowed(item) && levels.canEquip(item)).collect(toList()))){
         if(!item.getName().toLowerCase(Locale.ROOT).contains(query)) continue;
@@ -408,7 +421,7 @@ public Setup keepingTies(Setup best, Setup shown, Predicate<Gear> has){
         if(slot != WEAPON && item != theirs) held.add(0,item);
         for(Gear g : held){
             l.set(slot, g);
-            if(!differs(target, calculate(l)) && protectedSetup(l) && access.withinWildernessRisk(l)){
+            if(protectedSetup(l) && access.withinWildernessRisk(l) && !differs(target, Calc.calculate(l, ctx))){
                 changed = true;
                 break;
             }
@@ -455,39 +468,16 @@ private Outfit swapped(Outfit worn, Slot slot, Gear item, Combat cls){
  */
 private Setup swapped(Setup setup, Outfit l, Combat cls, Slot slot){
     var dps = calculate(l);
-    Set<Slot> filled = EnumSet.noneOf(Slot.class);
-    filled.addAll(setup.getFilledSlots());
-    filled.remove(slot);
-    Specced specced = plansSpecials() ? special(l, cls, dps, min(access.cost(l),
+    var filled = without(setup.getFilledSlots(), slot);
+    var blend = plansSpecials() ? special(l, cls, dps, min(access.cost(l),
         access.cost(setup.getLoadout())), regen(l)) : null;
-    return result(cls, l, specced == null ? dps : specced.result, filled, specced == null ? null : specced.plan);
+    return result(cls, l, blend == null ? dps : blend.result, filled, blend == null ? null : blend.plan);
 }
 
-/** Counts finished steps against a total that may only shrink, so the reported fraction never falls. */
-private static final class Steps {
-    private final DoubleConsumer progress;
-    private int done, total;
-
-    Steps(DoubleConsumer progress, int total){
-        this.progress = progress;
-        this.total = total;
-        report();
-    }
-
-    void step(){
-        done++;
-        report();
-    }
-
-    void total(int total){
-        this.total = max(done, min(this.total, total));
-        report();
-    }
-
-    private void report(){ progress.accept(total <= 0 ? 1 : min(1, (double) done/total)); }
+/** One step per weapon, then one per weapon that found a setup. The total can only shrink. */
+private static void report(DoubleConsumer progress, int done, int total){
+    progress.accept(total == 0 ? 1 : (double) done/total);
 }
-
-// ------------------------------------------------------------ exact search
 
 /** A higher score, or the same score for less GP. */
 private static boolean better(double score, long cost, double bestScore, long bestCost){
@@ -497,21 +487,21 @@ private static boolean better(double score, long cost, double bestScore, long be
 /**
  * The weapon's best setup, found exactly. For each ammunition and choice of effect gear (every whole set, and every
  * item whose effect can apply, in its slot), the other slots hold plain items, which change the score only through
- * the few bonus totals an option reads ({@link #totals}) and never lower it as one rises. So, slot by slot, only
+ * the few bonus stats an option reads ({@link #stats}) and never lower it as one rises. So, slot by slot, only
  * loadouts no other matches in every total at no more cost and expensive items are kept, and the survivors are
  * scored with each option. Ties keep the cheapest. The best of each option group and effect gear within
  * {@link #ALTERNATIVE_SHARE} are kept in order after the winner.
  */
-private List<Found> exactWeapon(Gear weapon, Combat cls, Map<Slot,List<Gear>> candidates){
+private List<Found> exactWeapon(Gear weapon, Combat cls, Pools candidates){
     var options = options(weapon, cls, false);
     boolean fires=firesAmmoSlot(weapon), loads=loadsAmmo(weapon);
     List<Gear> ammo = fires || loads ? compatibleAmmo(weapon, fires) : singletonList(null);
     if(options.isEmpty() || ammo.isEmpty()) return null;
     boolean recovery = recoveryRequired() && firesRecoverableAmmo(weapon, cls);
     List<Slot> free = new ArrayList<>();
-    Map<Slot,List<Gear>> choices = new EnumMap<>(Slot.class);
+    var choices = new Pools();
     for(Slot slot : SLOTS){
-        Lock lock = settings.getLocks().get(slot);
+        Lock lock = locks.get(slot);
         // A fill-locked cape is still searched among the recovery capes the weapon needs.
         boolean open = lock == null || recovery && slot == CAPE && lock.getKind() == Lock.Kind.FILL;
         if(slot == WEAPON || slot == AMMO || slot == SHIELD && weapon.isTwoHanded() || !open) continue;
@@ -526,7 +516,7 @@ private List<Found> exactWeapon(Gear weapon, Combat cls, Map<Slot,List<Gear>> ca
         var base = new Outfit();
         base.set(WEAPON, weapon);
         // Put locked items / empties in place. Locked slots are then left out of the search.
-        for(Slot slot : settings.getLocks().keySet()){
+        for(Slot slot : locks.keySet()){
             // A locked ammo slot is handled by compatibleAmmo(): the ammo list is restricted to the locked ammo.
             if(slot == WEAPON || (slot == SHIELD && weapon.isTwoHanded()) || slot == AMMO && fires) continue;
             // EMPTY stays empty; FILL is filled after the search.
@@ -569,23 +559,23 @@ private List<Found> exactWeapon(Gear weapon, Combat cls, Map<Slot,List<Gear>> ca
  * The best loadouts of {@code base} with each free slot holding one of its choices (the empty slot among them), for
  * each of the options, into {@code best}.
  */
-private void solveAround(Outfit base, List<Slot> free, Map<Slot,List<Gear>> choices, List<Option> options, Best best){
-    // Options reading the same totals with the same effect gear share one search.
+private void solveAround(Outfit base, List<Slot> free, Pools choices, List<Option> options, Best best){
+    // Options reading the same stats with the same effect gear share one search.
     Map<List<Object>,List<Option>> groups = new LinkedHashMap<>();
     for(Option o : options){
         o.apply(base);
-        List<Object> key = new ArrayList<>(totals(base));
+        List<Object> key = new ArrayList<>(stats(base));
         key.add(optionKey(base));
         groups.computeIfAbsent(key, k -> new ArrayList<>()).add(o);
     }
     var sets = wholeSets(base, free, choices);
     for(var group : groups.values()){
         group.get(0).apply(base);
-        int[] totals = totals(base).stream().mapToInt(Integer::intValue).toArray();
+        int[] stats = stats(base).stream().mapToInt(Integer::intValue).toArray();
         var known = effectItems.computeIfAbsent(base.getWeapon(), w -> new HashMap<>())
             .computeIfAbsent(optionKey(base), k -> new IdentityHashMap<>());
         // Effect items that differ only in their bonuses are searched together; the rest are plain.
-        Map<Slot,List<Gear>> pools = new EnumMap<>(Slot.class);
+        var pools = new Pools();
         Map<Slot,Collection<List<Gear>>> effects = new EnumMap<>(Slot.class);
         for(Slot slot : free){
             List<Gear> pool = new ArrayList<>();
@@ -600,10 +590,11 @@ private void solveAround(Outfit base, List<Slot> free, Map<Slot,List<Gear>> choi
             effects.put(slot, alike.values());
         }
         // Slots offering several kinds of effect gear are fixed first, so the rest can be bounded early.
-        List<Slot> order = new ArrayList<>(free);
+        var order = new ArrayList<>(free);
         order.sort(comparingInt((Slot slot) -> -effects.get(slot).size()));
-        var search = new GroupSearch(base, order, pools, effects, totals, group);
-        for(var set : sets) search.fixEffects(0, new EnumMap<>(set), best);
+        var search = new GroupSearch(base, order, pools, effects, stats, group);
+        // fixEffects restores each entry it adds before returning, including on cancellation.
+        for(var set : sets) search.fixEffects(0, set, best);
     }
 }
 
@@ -611,7 +602,7 @@ private void solveAround(Outfit base, List<Slot> free, Map<Slot,List<Gear>> choi
 private static String optionKey(Outfit trial){
     Spell spell = trial.getSpell();
     return trial.getStyle().getType() + "/" + (spell == null ? "-" : spell.getSpellbook() + "/" + SpellRules.element(spell)
-        + "/" + spell(trial).endsWith(" bolt")) + "/" + Effects.named(trial, AMMO, "crystal blessing");
+        + "/" + spell(trial).endsWith(" bolt")) + "/" + named(trial, AMMO, "crystal blessing");
 }
 
 /** One winner per weapon and the branches still close enough to challenge it with specials. */
@@ -637,11 +628,11 @@ private static final class Exact {
     double score = -1;
     long cost = Long.MAX_VALUE;
     double spare;
-    /** The fixed gear, its plain slots and their items, its totals and options. */
+    /** The fixed gear, its plain slots and their items, its stats and options. */
     Outfit frame;
     List<Slot> plain;
-    Map<Slot,List<Gear>> pools;
-    int[] totals;
+    Pools pools;
+    int[] stats;
     List<Option> options;
     /** Whether {@link #cheapest} has searched it. */
     boolean cheapened;
@@ -650,10 +641,10 @@ private static final class Exact {
 }
 
 /**
- * The bonus totals the worn option's score reads: its attack bonus and strength, with the bulwark's defences. Where
+ * The bonus stats the worn option's score reads: its attack bonus and strength, with the bulwark's defences. Where
  * the target compares the attack bonuses with each other, the leads over the others count too.
  */
-private List<Integer> totals(Outfit trial){
+private List<Integer> stats(Outfit trial){
     Style style = trial.getStyle();
     Gear weapon = trial.getWeapon();
     Combat cls = classOf(style);
@@ -722,10 +713,15 @@ private static boolean namedAny(Gear item, JsonArray names){
     return false;
 }
 
+/** A slot's alternatives; each list retains catalogue order, including any empty option. */
+static final class Pools extends EnumMap<Slot,List<Gear>> {
+    Pools(){ super(Slot.class); }
+}
+
 /** No set, then every way to wear each whole set that this class and weapon can use around the locks. */
-private List<Map<Slot,List<Gear>>> wholeSets(Outfit trial, List<Slot> free, Map<Slot,List<Gear>> choices){
-    List<Map<Slot,List<Gear>>> out = new ArrayList<>();
-    out.add(new EnumMap<>(Slot.class));
+private List<Pools> wholeSets(Outfit trial, List<Slot> free, Pools choices){
+    List<Pools> out = new ArrayList<>();
+    out.add(new Pools());
     set:
     for(var element : SETS){
         var set = element.getAsJsonObject();
@@ -734,7 +730,7 @@ private List<Map<Slot,List<Gear>>> wholeSets(Outfit trial, List<Slot> free, Map<
             continue;
         // Each slot's pieces are searched together: a way to wear the set with a stronger effect (elite void) is
         // listed as a set of its own, and only adds to the score here.
-        Map<Slot,List<Gear>> pieces = new EnumMap<>(Slot.class);
+        var pieces = new Pools();
         for(var piece : set.getAsJsonArray("pieces")){
             var names = piece.getAsJsonArray();
             Slot slot = Slot.valueOf(names.get(0).getAsString());
@@ -756,26 +752,34 @@ private static final class Bound {
     final double score;
 }
 
-/** One option group's search around {@code base}: its free slots, their plain items and effect gear, and the totals. */
+/** One option group's search around {@code base}: its free slots, their plain items and effect gear, and the stats. */
 @RequiredArgsConstructor
 private final class GroupSearch {
-    private final Outfit base;
-    private final List<Slot> free;
-    private final Map<Slot,List<Gear>> plainPools;
-    private final Map<Slot,Collection<List<Gear>>> effects;
-    private final int[] totals;
-    private final List<Option> options;
-    // Each pool belongs to one slot and never changes within this group of options and totals.
+    final Outfit base;
+    final List<Slot> free;
+    final Pools plainPools;
+    final Map<Slot,Collection<List<Gear>>> effects;
+    final int[] stats;
+    final List<Option> options;
+    // Each pool belongs to one slot and never changes within this group of options and stats.
     private final Map<List<Gear>,Gear> tops = new IdentityHashMap<>();
     private final Map<Slot,Gear> combined = new EnumMap<>(Slot.class);
 
+    /** An invalid option cannot win. A zero rate need not be a bound, so still search it. */
+    double bound(Outfit top, Option option){
+        option.apply(top);
+        if(!protectedSetup(top)) return Double.NEGATIVE_INFINITY;
+        double score = metric(Calc.calculate(top, ctx));
+        return score <= 0 ? Double.POSITIVE_INFINITY : score;
+    }
+
     private Gear upperItem(Slot slot, List<Gear> items){
         return items.size() == 1 ? items.get(0) : tops.computeIfAbsent(items, pool ->
-            boundItem(slot, pool == plainPools.get(slot) ? null : pool.get(0), pool, totals));
+            boundItem(slot, pool == plainPools.get(slot) ? null : pool.get(0), pool, stats));
     }
 
     /** Fixes each free slot from {@code index} on to one kind of its effect items, or leaves it to the plain items. */
-    void fixEffects(int index, Map<Slot,List<Gear>> fixed, Best best){
+    void fixEffects(int index, Pools fixed, Best best){
         if(cancelled.getAsBoolean()) return;
         if(index == free.size()){
             var own = new Exact();
@@ -802,7 +806,7 @@ private final class GroupSearch {
      * named as that effect gear when it has one. An effect never lowers the score below the same bonuses without it,
      * so this bounds the plain items too. True (no bound) while a slot still offers several kinds.
      */
-    boolean openBound(int index, Map<Slot,List<Gear>> fixed, double floor){
+    boolean openBound(int index, Pools fixed, double floor){
         Outfit top = base.copy();
         for(int i = 0; i < free.size(); i++){
             Slot slot = free.get(i);
@@ -810,27 +814,23 @@ private final class GroupSearch {
                 if(effects.get(slot).size() > 1) return true;
                 top.set(slot, combined.computeIfAbsent(slot, s -> {
                     var alike = effects.get(s).iterator().next();
-                    List<Gear> all = new ArrayList<>(plainPools.get(s));
+                    var all = new ArrayList<>(plainPools.get(s));
                     all.addAll(alike);
-                    return boundItem(s, alike.get(0), all, totals);
+                    return boundItem(s, alike.get(0), all, stats);
                 }));
             } else
                 top.set(slot, upperItem(slot, fixed.getOrDefault(slot, plainPools.get(slot))));
         }
-        for(Option o : options){
-            o.apply(top);
-            if(!protectedSetup(top)) continue;
-            double bound = metric(Calc.calculate(top, ctx));
-            if(bound <= 0 || bound >= floor-EPS-BOUND_MARGIN) return true;
-        }
+        for(Option o : options)
+            if(bound(top, o) >= floor-EPS-BOUND_MARGIN) return true;
         return false;
     }
 
     /** The best plain items around the fixed effect gear, for each option of the group. */
-    void solveFixed(Map<Slot,List<Gear>> fixed, Exact best, double floor){
+    void solveFixed(Pools fixed, Exact best, double floor){
         Outfit l = base.copy();
         List<Slot> plainSlots = new ArrayList<>();
-        Map<Slot,List<Gear>> pools = new EnumMap<>(Slot.class);
+        var pools = new Pools();
         for(Slot slot : free){
             var items = fixed.getOrDefault(slot, plainPools.get(slot));
             l.set(slot, items.size() == 1 ? items.get(0) : null);
@@ -845,11 +845,7 @@ private final class GroupSearch {
         for(Slot slot : plainSlots) top.set(slot, upperItem(slot, pools.get(slot)));
         List<Bound> open = new ArrayList<>();
         for(Option o : options){
-            o.apply(top);
-            if(!protectedSetup(top)) continue;
-            double bound = metric(Calc.calculate(top, ctx));
-            // Gear rules can reject the imaginary items (the Gauntlet): then there is no bound.
-            if(bound <= 0) bound = Double.POSITIVE_INFINITY;
+            double bound = bound(top, o);
             if(bound >= floor-EPS-BOUND_MARGIN) open.add(new Bound(o, bound));
         }
         if(open.isEmpty()) return;
@@ -858,9 +854,9 @@ private final class GroupSearch {
         best.frame = l.copy();
         best.plain = plainSlots;
         best.pools = pools;
-        best.totals = totals;
+        best.stats = stats;
         best.options = options;
-        var partials = loadouts(l, plainSlots, pools, totals, Double.NaN);
+        var partials = loadouts(l, plainSlots, pools, stats, Double.NaN);
         // Keep the original order for equal costs in the cheaper-loadout pass.
         List<Partial> strongest = new ArrayList<>(partials);
         if(budgeted || plainSlots.isEmpty()) strongest = undominated(strongest, false);
@@ -880,13 +876,13 @@ private final class GroupSearch {
 }
 
 /** An imaginary item with the highest of each total among the items (a lead's other bonus at its lowest). */
-private static Gear boundItem(Slot slot, Gear like, List<Gear> items, int[] totals){
+private static Gear boundItem(Slot slot, Gear like, List<Gear> items, int[] stats){
     var bound = new Gear();
     bound.setName(like == null ? "" : like.getName());
     bound.setCombatName(like == null ? null : like.getCombatName());
     bound.setId(like == null ? -1 : like.getId());
     bound.setSlot(slot);
-    for(int code : totals){
+    for(int code : stats){
         int raw = code > ABOVE ? (code-ABOVE)%10 : code;
         double most = code > ABOVE ? Double.POSITIVE_INFINITY : Double.NEGATIVE_INFINITY;
         for(Gear item : items)
@@ -899,12 +895,12 @@ private static Gear boundItem(Slot slot, Gear like, List<Gear> items, int[] tota
 }
 
 /**
- * A partial loadout over the plain slots: its totals, cost, the items it keeps on death (every expensive one among
+ * A partial loadout over the plain slots: its stats, cost, the items it keeps on death (every expensive one among
  * them) and the risk value it loses, and the item it last added.
  */
 @RequiredArgsConstructor
 private static final class Partial {
-    final double[] totals;
+    final double[] stats;
     final long cost;
     final int expensive;
     final long lost;
@@ -919,15 +915,15 @@ private static final class Partial {
         for(Partial p = this; p.slot != null; p = p.previous) l.set(p.slot, p.item);
     }
 
-    /** Any earlier setup with at least these totals and no greater death risk. Callers order by cost if needed. */
+    /** Any earlier setup with at least these stats and no greater death risk. Callers order by cost if needed. */
     boolean coveredBy(List<Partial> earlier){
         // Recent choices tend to have higher bonuses when sorted by ascending price.
         outer:
         for(int i = earlier.size() - 1; i >= 0; i--){
             Partial p = earlier.get(i);
             if(p.expensive > expensive || p.lost > lost) continue;
-            for(int k = 0; k < totals.length; k++)
-                if(p.totals[k] < totals[k]-EPS) continue outer;
+            for(int k = 0; k < stats.length; k++)
+                if(p.stats[k] < stats[k]-EPS) continue outer;
             return true;
         }
         return false;
@@ -935,7 +931,7 @@ private static final class Partial {
 }
 
 /**
- * Without a budget the search keeps only the strongest totals, which can drop a cheaper loadout scoring the same
+ * Without a budget the search keeps only the strongest stats, which can drop a cheaper loadout scoring the same
  * (strength short of the next max hit, say). This searches the found setup's plain slots again keeping every
  * cheaper trade, but only loadouts whose best completion still reaches its score, and wears the cheapest. True when
  * it found one; each search runs once.
@@ -946,7 +942,7 @@ private boolean cheapest(Exact e){
     Outfit found=e.kit, l=e.frame.copy();
     l.setStyle(found.getStyle());
     l.setSpell(found.getSpell());
-    for(Partial p : loadouts(l, e.plain, e.pools, e.totals, e.score)) consider(l, p, e);
+    for(Partial p : loadouts(l, e.plain, e.pools, e.stats, e.score)) consider(l, p, e);
     return e.kit != found;
 }
 
@@ -955,7 +951,7 @@ private boolean cheapest(Exact e){
  * every total keeping and losing no more on death (and, under a budget, at no more cost). Given a {@code floor},
  * cost counts too, but only loadouts that can still reach it with {@code l}'s option are kept.
  */
-private List<Partial> loadouts(Outfit l, List<Slot> plainSlots, Map<Slot,List<Gear>> pools, int[] totals,
+private List<Partial> loadouts(Outfit l, List<Slot> plainSlots, Pools pools, int[] stats,
     double floor){
     boolean bounded = !Double.isNaN(floor);
     // The slots still to fill hold their best bonuses, keeping the effect of a slot's effect gear: its items are
@@ -963,20 +959,21 @@ private List<Partial> loadouts(Outfit l, List<Slot> plainSlots, Map<Slot,List<Ge
     Outfit top = bounded ? l.copy() : null;
     // A lead starts from the weapon's and fixed gear's bonuses, so its sign is the worn total's.
     boolean leads = false;
-    for(int code : totals) leads |= code > ABOVE;
-    var start = new double[totals.length];
+    for(int code : stats) leads |= code > ABOVE;
+    var start = new double[stats.length];
     if(leads){
         var worn = Calc.Bonuses.of(l);
         int[] bonus = {0,worn.stab,worn.slash,worn.crush,worn.ranged,worn.magic};
-        for(int k = 0; k < totals.length; k++){
-            int lead = totals[k] - ABOVE;
+        for(int k = 0; k < stats.length; k++){
+            int lead = stats[k] - ABOVE;
             if(lead > 0) start[k] = bonus[lead/10] - bonus[lead%10];
         }
     }
     // Under a total cap, the fixed gear's most valuable items are kept on death, in any number the allowance leaves.
-    long cap = settings.isWildernessRiskLimited() ? max(0, settings.getMaxTotalRisk()) : 0;
+    boolean limited = settings.isWildernessRiskLimited();
+    long cap = limited ? max(0, settings.getMaxTotalRisk()) : 0;
     long[] values = cap > 0 ? access.riskValues(l) : null;
-    int expensive = settings.isWildernessRiskLimited() ? access.expensiveItemCount(l) : 0;
+    int expensive = limited ? access.expensiveItemCount(l) : 0;
     List<Partial> partials = new ArrayList<>();
     long fixedCost = access.cost(l);
     int keepable = cap > 0 ? min(values.length, settings.getMaxExpensiveItems()) : expensive;
@@ -987,15 +984,15 @@ private List<Partial> loadouts(Outfit l, List<Slot> plainSlots, Map<Slot,List<Ge
     // The least and most the slots still to fill can add to each lead: one sure to end above or below zero is
     // clamped, so loadouts differing only in a settled lead compare equal.
     int rows = plainSlots.size() + 1;
-    double[][] low = leads ? new double[rows][totals.length] : null;
-    double[][] high = leads ? new double[rows][totals.length] : null;
+    double[][] low = leads ? new double[rows][stats.length] : null;
+    double[][] high = leads ? new double[rows][stats.length] : null;
     // Likewise the most the slots still to fill can lose: a loadout sure to stay within the cap loses "nothing".
     long[] losable = cap > 0 ? new long[rows] : null;
     for(int i = plainSlots.size() - 1; i >= 0 && (bounded || leads || cap > 0); i--){
         Slot slot = plainSlots.get(i);
         var pool = pools.get(slot);
         if(bounded)
-            top.set(slot, boundItem(slot, pool.contains(null) ? null : pool.get(0), pool, totals));
+            top.set(slot, boundItem(slot, pool.contains(null) ? null : pool.get(0), pool, stats));
         if(cap > 0){
             for(Gear item : pool){
                 if(item != null && !access.expensive(item))
@@ -1003,11 +1000,11 @@ private List<Partial> loadouts(Outfit l, List<Slot> plainSlots, Map<Slot,List<Ge
             }
             losable[i] += losable[i+1];
         }
-        for(int k = 0; leads && k < totals.length; k++){
-            if(totals[k] <= ABOVE) continue;
+        for(int k = 0; leads && k < stats.length; k++){
+            if(stats[k] <= ABOVE) continue;
             double least=Double.POSITIVE_INFINITY, most=Double.NEGATIVE_INFINITY;
             for(Gear item : pool){
-                double value = stat(totals[k], item);
+                double value = stat(stats[k], item);
                 least = min(least, value);
                 most = max(most, value);
             }
@@ -1028,16 +1025,16 @@ private List<Partial> loadouts(Outfit l, List<Slot> plainSlots, Map<Slot,List<Ge
                     if(byPrice) break;
                     continue;
                 }
-                var t = p.totals.clone();
-                for(int k = 0; k < totals.length; k++){
-                    t[k] += stat(totals[k], item);
-                    if(totals[k] > ABOVE && t[k]+low[filled][k] >= 1) t[k] = 1 - low[filled][k];
-                    else if(totals[k] > ABOVE && t[k]+high[filled][k] <= -1)
+                var t = p.stats.clone();
+                for(int k = 0; k < stats.length; k++){
+                    t[k] += stat(stats[k], item);
+                    if(stats[k] > ABOVE && t[k]+low[filled][k] >= 1) t[k] = 1 - low[filled][k];
+                    else if(stats[k] > ABOVE && t[k]+high[filled][k] <= -1)
                         t[k] = -1 - high[filled][k];
                 }
                 // The item is kept on death, as an expensive one must be, or under a total cap lost with the rest: both
                 // are tried.
-                boolean risky = settings.isWildernessRiskLimited() && access.expensive(item);
+                boolean risky = limited && access.expensive(item);
                 long value = cap > 0 && item != null && !risky ? access.riskValue(item) : 0;
                 for(int keep = risky ? 1 : 0; keep <= (risky || value > 0 ? 1 : 0); keep++){
                     long lost = p.lost + (keep == 0 ? value : 0);
@@ -1047,8 +1044,8 @@ private List<Partial> loadouts(Outfit l, List<Slot> plainSlots, Map<Slot,List<Ge
                 }
             }
             // In budget order the first partial can afford the most. For additive bonuses, an item beaten
-            // on price and totals here stays beaten for every later partial. Leads and risk depend on other slots.
-            if(budgeted && !leads && !settings.isWildernessRiskLimited() && partials.size() > 1 && p == partials.get(0)){
+            // on price and stats here stays beaten for every later partial. Leads and risk depend on other slots.
+            if(budgeted && !leads && !limited && partials.size() > 1 && p == partials.get(0)){
                 grown = undominated(grown, true);
                 byPrice = true;
                 items = new ArrayList<>(grown.size());
@@ -1074,14 +1071,14 @@ private static final class Trade {
 
 /**
  * Around a found setup's effect gear, the loadouts trading ordinary damage for a harder hit of the plan's special:
- * each keeps its totals and the special's, and only those no other beats in both scores are returned.
+ * each keeps its stats and the special's, and only those no other beats in both scores are returned.
  */
 private List<Outfit> specialTrades(Exact found, SpecialPlan plan){
     Outfit frame = found.frame.copy();
-    int[] totals = IntStream.concat(Arrays.stream(found.totals),
-        totals(heldFor(frame, plan)).stream().mapToInt(Integer::intValue)).distinct().toArray();
+    int[] stats = IntStream.concat(Arrays.stream(found.stats),
+        stats(heldFor(frame, plan)).stream().mapToInt(Integer::intValue)).distinct().toArray();
     List<Trade> trades = new ArrayList<>();
-    for(Partial p : undominated(loadouts(frame, found.plain, found.pools, totals, Double.NaN), false)){
+    for(Partial p : undominated(loadouts(frame, found.plain, found.pools, stats, Double.NaN), false)){
         p.wear(frame);
         double ordinary = bestOption(frame, found.options);
         if(ordinary < found.score*(1-ALTERNATIVE_SHARE)) continue;
@@ -1143,7 +1140,7 @@ private static List<Partial> undominated(List<Partial> partials, boolean costed)
         int cost = Long.compare(a.cost, b.cost);
         if(costed && cost != 0) return cost;
         if(costed && a.expensive != b.expensive) return Integer.compare(a.expensive, b.expensive);
-        int c = Arrays.compare(b.totals, a.totals);
+        int c = Arrays.compare(b.stats, a.stats);
         return c != 0 ? c : cost != 0 ? cost : Double.compare(b.spare, a.spare);
     });
     List<Partial> kept = new ArrayList<>();
@@ -1192,23 +1189,20 @@ private Specced special(Outfit worn, Combat cls, Dps ordinary, long wornCost){
     if(!plansSpecials()) return null;
     var best = special(worn, cls, ordinary, wornCost, regen(worn));
     Gear ring = data.getItem(RING, ItemID.LIGHTBEARER);
+    if(ring == null || lightbearer(worn) || locks.containsKey(RING) || !access.usable(ring)) return best;
     Outfit lit = worn.copy();
     lit.set(RING, ring);
-    if(ring != null && !lightbearer(worn) && !settings.getLocks().containsKey(RING) && access.usable(ring)
-        && protectedSetup(lit) && access.withinWildernessRisk(lit)){
-        var litOrdinary = calculate(lit);
-        long litCost = access.cost(lit);
-        if(litOrdinary.getDps() > 0 && access.withinBudget(litCost)){
-            var s = special(lit, cls, litOrdinary, litCost, 2*SpecialRotation.REGEN_PER_SECOND);
-            if(s != null && (best == null || metric(s.result) > metric(best.result)+EPS))
-                best = s;
-        }
-    }
-    return best;
+    var boosted = calculate(lit);
+    if(boosted.getDps() <= 0) return best;
+    long cost = access.cost(lit);
+    if(!access.withinBudget(cost)) return best;
+    var alternative = special(lit, cls, boosted, cost, 2*SpecialRotation.REGEN_PER_SECOND);
+    return alternative != null && (best == null || metric(alternative.result) > metric(best.result)+EPS)
+        ? alternative : best;
 }
 
 /** Whether the kill mixes in specials: not when they are off, nor in a search of the specials alone. */
-private boolean plansSpecials(){ return settings.isKillSpecials() && !ctx.getModifiers().isSpecialAttack(); }
+private boolean plansSpecials(){ return settings.isKillSpecials() && !onlySpecs; }
 
 /** Special energy regained per second in the setup: lightbearer doubles it. */
 private static double regen(Outfit l){ return SpecialRotation.REGEN_PER_SECOND*(lightbearer(l) ? 2 : 1); }
@@ -1248,7 +1242,7 @@ private Specced special(Outfit worn, Combat cls, Dps ordinary, long wornCost, do
             Held choice = strongest(worn, base, AMMO, same || !firesAmmoSlot(weapon) ? singletonList(null)
                 : compatibleAmmo(weapon, true), weaponCost, wornCost, null);
             if(choice == null) continue;
-            if(!weapon.isTwoHanded() && worn.get(SHIELD) == null && !settings.getLocks().containsKey(SHIELD))
+            if(!weapon.isTwoHanded() && worn.get(SHIELD) == null && !locks.containsKey(SHIELD))
                 choice = strongest(worn, choice.kit, SHIELD, specShields, choice.cost, wornCost, choice);
             Outfit held = choice.kit;
             var opening = choice.result;
@@ -1365,7 +1359,7 @@ private Set<Slot> fill(Outfit l){
     Set<Slot> filled = EnumSet.noneOf(Slot.class);
     long curCost = access.cost(l);
     for(Slot slot : SLOTS){
-        Lock lock = settings.getLocks().get(slot);
+        Lock lock = locks.get(slot);
         boolean forced=lock != null && lock.getKind() == Lock.Kind.FILL, tie=tiesOnly && !forced;
         Gear orig = l.get(slot);
         if(slot == WEAPON || (slot == AMMO && firesAmmo) || (slot == SHIELD && weapon.isTwoHanded())
@@ -1416,7 +1410,7 @@ private static boolean noWorse(Gear a, Gear b, int last){
 
 /**
  * Take off every piece that makes no meaningful difference to the setup: its ordinary attack's rates and calc-mode
- * figure, and the hit of the spec weapon the kill switches to ({@code spec}, null without one), are the same (within {@link #MEANINGFUL_BENEFIT})
+ * figure, and the hit of the spec weapon the kill switches to ({@code spec}, null without one), are the same (within {@link #MIN_BENEFIT})
  * with the slot empty. Such a piece was worn for a bonus that never paid off, e.g. strength short of the next max
  * hit, and would otherwise be carried or bought for nothing. Set pieces, salve and slayer
  * effects, protection the target demands and anything moving accuracy, max hit or speed all change a rate, so they
@@ -1429,7 +1423,7 @@ private void prune(Outfit l, Set<Slot> filled, SpecialPlan spec){
     var worn = calculate(l);
     for(Slot slot : SLOTS){
         Gear item = l.get(slot);
-        if(item == null || slot == WEAPON || (slot == AMMO && firesAmmo) || settings.getLocks().containsKey(slot)
+        if(item == null || slot == WEAPON || (slot == AMMO && firesAmmo) || locks.containsKey(slot)
             || filled.contains(slot) || (fillBonus != null && fillBonus.applyAsDouble(item) > 0)
             || (slot == RING && spec != null && lightbearer(l))) continue;
         l.set(slot, null);
@@ -1470,7 +1464,7 @@ private boolean differs(Dps a, Dps b){
         || differs(primary(a), primary(b));
 }
 
-private static boolean differs(double a, double b){ return abs(a-b) > MEANINGFUL_BENEFIT*max(abs(a), abs(b)); }
+private static boolean differs(double a, double b){ return abs(a-b) > MIN_BENEFIT*max(abs(a), abs(b)); }
 
 // ------------------------------------------------------------ fill metrics
 
@@ -1491,14 +1485,15 @@ private ToDoubleFunction<Gear> fillMetric(FillMode mode){
 /** Weighted by how often the monster uses each attack type (typeless attacks ignored). */
 private ToDoubleFunction<Gear> targetDefenceMetric(){
     var w = new double[5];
-    if(monster.getAttackStyles() != null){
-        for(var e : monster.getAttackStyles().entrySet()){
+    var attacks = monster.getAttackStyles();
+    if(attacks != null){
+        for(var e : attacks.entrySet()){
             var a = e.getValue();
             if(a == null || a.isTypeless()) continue;
             String k = e.getKey().toLowerCase(Locale.ROOT);
             double weight = a.getWeighting() > 0 ? a.getWeighting() : 1;
             int type = k.contains("stab") ? 0 : k.contains("slash") ? 1 : k.contains("crush") || k.equals("melee") ? 2
-                : k.contains("magic") || k.contains("mage") ? 3 : k.contains("ranged") || k.contains("range") ? 4 : -1;
+                : k.contains("magic") || k.contains("mage") ? 3 : k.contains("range") ? 4 : -1;
             if(type >= 0) w[type] += weight;
         }
     }
@@ -1513,13 +1508,13 @@ private ToDoubleFunction<Gear> targetDefenceMetric(){
  * Per-slot armour candidates: the usable items no other usable item dominates, plus items with special effects
  * and required protection. Package-private so tests can audit the pruning.
  */
-Map<Slot,List<Gear>> candidates(Combat cls){
+Pools candidates(Combat cls){
     var stats = damageStats(cls);
-    Map<Slot,List<Gear>> out = new EnumMap<>(Slot.class);
+    var out = new Pools();
     for(Slot slot : SLOTS){
         if(slot == WEAPON || slot == AMMO) continue;
         List<Gear> pool = data.getItems(slot).stream().filter(access::usable).collect(toList());
-        Set<Gear> keep = new LinkedHashSet<>(nondominated(pool, stats));
+        var keep = new LinkedHashSet<>(nondominated(pool, stats));
         for(Gear item : pool){
             if(isSpecial(item) || Dragonfire.isProtectiveShield(item) || required(item)
                 || recoveryRequired() && isAmmoRecoveryCape(item) && !outranked(item, pool))
@@ -1609,7 +1604,7 @@ private boolean plain(Gear item, Outfit trial){
     // Coloured slayer helmets ("hydra slayer helmet") have the effect without the special name.
     if(!SPECIAL_GEAR.matches(name) && (name.equals(item.getLowerCombatName()) || !isSpecial(item))
         && !name.contains("max cape") && !Calc.isSlayerHelm(item)) return true;
-    return !ctx.getModifiers().isSpecialAttack() && !effectApplies(item, name, trial);
+    return !onlySpecs && !effectApplies(item, name, trial);
 }
 
 /** Whether a named effect of the item could change this weapon's score against this target; true if unsure. */
@@ -1621,22 +1616,23 @@ private boolean effectApplies(Gear item, String name, Outfit trial){
     boolean fixedTarget = ctx.getHealthStates() == null;
     // The pieces of whole sets (Barrows, moon, obsidian, void) never get here: setPiece filters them first.
     if(name.startsWith("berserker necklace"))
-        return cls == Combat.MELEE && (w.startsWith("toktz-") || w.startsWith("tzhaar-ket-"));
+        return cls == Combat.MELEE && tzhaar(w);
     if(name.startsWith("inquisitor's "))
         return cls == Combat.MELEE && trial.getStyle().getType() == Style.Type.CRUSH;
     if(name.startsWith("crystal helm") || name.startsWith("crystal body") || name.startsWith("crystal legs"))
-        return cls == Combat.MELEE && Effects.named(trial, AMMO, "crystal blessing")
+        return cls == Combat.MELEE && named(trial, AMMO, "crystal blessing")
             || cls == Combat.RANGED && (w.startsWith("bow of faerdhinen") || w.startsWith("crystal bow"));
     if(MAGIC_ONLY_GEAR.matches(name)){
+        if(cls != Combat.MAGIC) return false;
         // Each needs its spellbook, spell or element (Calc's magic rules).
         Spell spell = trial.getSpell();
         String book = spell == null || spell.getSpellbook() == null ? "" : spell.getSpellbook().toLowerCase(Locale.ROOT);
         String element = SpellRules.element(spell);
-        return cls == Combat.MAGIC && (name.startsWith("virtus ") ? book.equals("ancient")
+        return name.startsWith("virtus ") ? book.equals("ancient")
             : name.startsWith("chaos gauntlets") ? book.equals("standard") && spell(trial).endsWith(" bolt")
             : name.startsWith("confliction gauntlets") ? !weapon.isTwoHanded()
             : name.startsWith("brimstone ring") || !element.isEmpty() && !name.contains("empty")
-                && (name.startsWith("elemental amulet") || name.contains(element)));
+                && (name.startsWith("elemental amulet") || name.contains(element));
     }
     if((name.contains("saradomin") || name.contains("guthix") || name.contains("zamorak")) && name.contains("cape")){
         // Only Charge reads the god capes.
@@ -1682,10 +1678,16 @@ private boolean outranked(Gear item, List<Gear> pool){
  * item, so kitted and upgraded versions (Masori assembler over Ava's assembler) win over the base.
  */
 private boolean preferredDuplicate(Gear a, Gear b){
-    if(access.owns(a) != access.owns(b)) return access.owns(a);
+    return preferred(a, b, true);
+}
+
+/** Prefer owned, then catalogue items. Only duplicate bonus ties prefer newer catalogue IDs. */
+private boolean preferred(Gear a, Gear b, boolean newest){
+    boolean owned = access.owns(a);
+    if(owned != access.owns(b)) return owned;
     boolean catalogueA = a.getId() == a.getCombatId();
     if(catalogueA != (b.getId() == b.getCombatId())) return catalogueA;
-    return catalogueA ? a.getId() > b.getId() : a.getId() < b.getId();
+    return newest && catalogueA ? a.getId() > b.getId() : a.getId() < b.getId();
 }
 
 /** Package-private: {@link CosmeticVariants#equivalent} compares the same bonuses. */
@@ -1699,23 +1701,23 @@ private boolean required(Gear item){
 
 private static boolean isSpecial(Gear item){ return SPECIAL_GEAR.matches(item.getLowerCombatName()); }
 
+private boolean manual(Combat cls){ return cls == Combat.MAGIC && !onlySpecs && !settings.isPreventManualCast(); }
+
 private List<Gear> weapons(Combat cls){
-    Lock weaponLock = settings.getLocks().get(WEAPON);
-    List<Gear> out = new ArrayList<>();
-    List<Gear> byHand = new ArrayList<>();
+    Lock weaponLock = locks.get(WEAPON);
+    List<Gear> out=new ArrayList<>(), byHand=new ArrayList<>();
     var alone = new Outfit();
     for(Gear w : data.getItems(WEAPON)){
         alone.set(WEAPON, w);
         // Locks restrict the candidates but never bypass wear or availability rules.
-        if(!access.usable(w) || !access.withinWildernessRisk(alone) || weaponLock != null
-            && (weaponLock.getKind() != Lock.Kind.ITEM
-            || w.getId() != weaponLock.getItemId()) || handsReason(w) != null) continue;
+        if(!access.usable(w) || !access.withinWildernessRisk(alone)
+            || !matchesLock(weaponLock, w) || handsReason(w) != null) continue;
         if(!supports(w, cls)){
-            if(cls == Combat.MAGIC && !ctx.getModifiers().isSpecialAttack() && !settings.isPreventManualCast())
+            if(manual(cls))
                 byHand.add(w);
             continue;
         }
-        if(ctx.getModifiers().isSpecialAttack() && !hasSpecialAttack(w, cls)) continue;
+        if(onlySpecs && !hasSpecialAttack(w, cls)) continue;
         out.add(w);
     }
     // With no Magic weapon left (none held, or the weapon locked to another kind), spells are cast by hand.
@@ -1742,9 +1744,7 @@ private boolean preferredCopy(Gear a, Gear b){
     if(costA > costB || access.risk(a) > access.risk(b)) return false;
     if(costA < costB || access.risk(a) < access.risk(b)) return true;
     // Free and untradeable copies tie on cost: the one held is the one to show and highlight.
-    if(access.owns(a) != access.owns(b)) return access.owns(a);
-    boolean snapshotA=a.getId() == a.getCombatId(), snapshotB=b.getId() == b.getCombatId();
-    return snapshotA != snapshotB ? snapshotA : a.getId() < b.getId();
+    return preferred(a, b, false);
 }
 
 /** Whether the setup meets this search's fire protection rule: full protection, a fire shield, or none. */
@@ -1760,7 +1760,7 @@ private boolean fireProtects(Outfit l){
  */
 public boolean isFireProtectionRequired(){
     if(fireProtectionRequired == null){
-        Lock lock = settings.getLocks().get(SHIELD);
+        Lock lock = locks.get(SHIELD);
         Gear lockedWeapon = access.lockedItem(WEAPON);
         boolean shieldFree = lockedWeapon == null || !lockedWeapon.isTwoHanded();
         boolean possible=Dragonfire.protects(monster, (Gear) null, settings, levels), shieldPossible=false;
@@ -1784,14 +1784,17 @@ public boolean isFireShieldRequired(){
 
 /** Whether the slot's lock leaves room for the item: none, a fill lock, or that item. */
 private static boolean permits(Lock lock, Gear item){
-    return lock == null || lock.getKind() == Lock.Kind.FILL
-        || lock.getKind() == Lock.Kind.ITEM && lock.getItemId() == item.getId();
+    return matchesLock(lock, item) || lock.getKind() == Lock.Kind.FILL;
+}
+
+private static boolean matchesLock(Lock lock, Gear item){
+    return lock == null || lock.getKind() == Lock.Kind.ITEM && lock.getItemId() == item.getId();
 }
 
 private boolean recoveryRequired(){
     if(recoveryRequired == null){
         // A cape locked to anything else, or left empty, lifts the rule rather than blocking ranged.
-        Lock lock = settings.getLocks().get(CAPE);
+        Lock lock = locks.get(CAPE);
         recoveryRequired = settings.isRequireAtlatlAmmoRecovery() && data.getItems(CAPE).stream()
                 .anyMatch(cape -> isAmmoRecoveryCape(cape) && access.usable(cape) && permits(lock, cape));
     }
@@ -1816,36 +1819,30 @@ private boolean hasSpecialAttack(Gear weapon, Combat cls){
 List<Option> options(Gear weapon, Combat cls, boolean anyType){
     List<Option> out = new ArrayList<>();
     Set<String> seen = new HashSet<>();
-    boolean byHand = cls == Combat.MAGIC && !anyType && !ctx.getModifiers().isSpecialAttack()
-        && !settings.isPreventManualCast() && styleAllowed(weapon, Style.MANUAL_CAST, false);
+    boolean byHand = !anyType && manual(cls) && styleAllowed(weapon, Style.MANUAL_CAST, false);
     // Any weapon can cast a spell by hand, including one it can't autocast, unless the spell needs its own staff.
-    List<Spell> spells = cls == Combat.MAGIC ? strongest(byHand ? autocastableSpells : autocastableSpells.stream()
+    List<Spell> spells = cls == Combat.MAGIC ? strongest(byHand ? castable : castable.stream()
         .filter(spell -> spell.castableWith(weapon.getCombatId())).collect(toList()), weapon) : emptyList();
     boolean autocasts=false, handOnly=HAND_CAST_STAVES.matches(weapon.getLowerCombatName());
     for(String raw : weapon.getStyles()){
         Style s = Style.parse(raw);
         if(s == null || classOf(s) != cls || !seen.add(s.getType() + "/" + s.getStance())
             || !styleAllowed(weapon, s, anyType)) continue;
-        if(cls == Combat.MAGIC){
-            if(weapon.getSubcategory().equals("salamander") && salamanderMaxHit(weapon, ctx.getMagic()) > 0){
-                out.add(new Option(s, null));
-            } else if(s.isAutocast()){
-                autocasts = true;
-                for(Spell spell : spells){
-                    if(spell.castableWith(weapon.getCombatId()) && !(handOnly && SpellRules.staffBound(spell)))
-                        out.add(new Option(s, spell));
-                }
-            } else if(isPoweredStaff(weapon) && poweredStaffMaxHit(weapon, ctx.getMagic()) > 0){
-                out.add(new Option(s, null));
-            }
-        } else {
+        if(cls != Combat.MAGIC || weapon.getSubcategory().equals("salamander")
+            && salamanderMaxHit(weapon, ctx.getMagic()) > 0){
             out.add(new Option(s, null));
-        }
+        } else if(s.isAutocast()){
+            autocasts = true;
+            for(Spell spell : spells)
+                if(spell.castableWith(weapon.getCombatId()) && !(handOnly && SpellRules.staffBound(spell)))
+                    out.add(new Option(s, spell));
+        } else if(isPoweredStaff(weapon) && poweredStaffMaxHit(weapon, ctx.getMagic()) > 0)
+            out.add(new Option(s, null));
     }
     if(byHand){
         for(Spell spell : spells){
-            boolean castable=spell.castableWith(weapon.getCombatId()), bound=SpellRules.staffBound(spell);
-            if((!autocasts || !castable || handOnly && bound) && (castable || !bound))
+            boolean usable=spell.castableWith(weapon.getCombatId()), bound=SpellRules.staffBound(spell);
+            if((!autocasts || !usable || handOnly && bound) && (usable || !bound))
                 out.add(new Option(Style.MANUAL_CAST, spell));
         }
     }
@@ -1857,12 +1854,12 @@ private boolean styleAllowed(Gear weapon, Style s, boolean anyType){
     if(!AttackReach.canReach(monster, weapon, s, settings.getTargetDistance())
         || !anyType && !settings.getStyles().contains(tabType(weapon, s))) return false;
     String stance = s.getStance();
-    boolean melee=s.isMelee(), controlled=melee && stance.equals("controlled");
-    boolean grantsAttack = melee && (stance.equals("accurate") || controlled);
-    boolean grantsStrength = melee && (stance.equals("aggressive") || controlled);
-    boolean grantsDefence = (melee && (stance.equals("defensive") || controlled)) || stance.equals("longrange");
-    return (settings.isAttackXp() || !grantsAttack) && (settings.isStrengthXp() || !grantsStrength)
-        && (settings.isDefenceXp() || !grantsDefence);
+    if(stance.equals("longrange")) return settings.isDefenceXp();
+    if(!s.isMelee()) return true;
+    boolean shared = stance.equals("controlled");
+    return (settings.isAttackXp() || !shared && !stance.equals("accurate"))
+        && (settings.isStrengthXp() || !shared && !stance.equals("aggressive"))
+        && (settings.isDefenceXp() || !shared && !stance.equals("defensive"));
 }
 
 /**
@@ -1879,14 +1876,14 @@ private List<Spell> strongest(List<Spell> spells, Gear weapon){
         .collect(toList());
 }
 private List<Gear> compatibleAmmo(Gear weapon, boolean firesAmmoSlot){
-    Lock ammoLock = firesAmmoSlot ? settings.getLocks().get(AMMO) : null;
+    Lock ammoLock = firesAmmoSlot ? locks.get(AMMO) : null;
     // Cosmetic copies such as poisoned arrows have ids the Wiki's ammunition list doesn't name; they follow
     // their original, after it so equal-strength ties keep the listed order.
     return Stream.concat(weapon.getAmmunition().stream().map(id -> data.getItem(AMMO, id)).filter(Objects::nonNull),
             data.getItems(AMMO).stream()
                 .filter(a -> a.getCombatId() != a.getId() && weapon.getAmmunition().contains(a.getCombatId())))
         .filter(a -> access.usable(a)
-            && (ammoLock == null || ammoLock.getKind() == Lock.Kind.ITEM && ammoLock.getItemId() == a.getId()))
+            && matchesLock(ammoLock, a))
         .sorted(comparingInt((Gear a) -> -a.getRangedStr())).collect(toList());
 }
 
@@ -1901,10 +1898,10 @@ public String weaponLockReason(Gear weapon){
         if(!supports(weapon, cls) || !EncounterImmunities.classAllowed(monster, cls) || options(weapon, cls, false).isEmpty())
             continue;
         anyStyle = true;
-        if(ctx.getModifiers().isSpecialAttack() && !hasSpecialAttack(weapon, cls)) continue;
+        if(onlySpecs && !hasSpecialAttack(weapon, cls)) continue;
         boolean fires = firesAmmoSlot(weapon);
         if((fires || loadsAmmo(weapon)) && compatibleAmmo(weapon, fires).isEmpty())
-            return "none of its ammunition can be used" + (fires && settings.getLocks().containsKey(AMMO)
+            return "none of its ammunition can be used" + (fires && locks.containsKey(AMMO)
                 ? " with the ammo slot lock" : "");
         return null;
     }
@@ -1914,12 +1911,13 @@ public String weaponLockReason(Gear weapon){
 
 /** Why the weapon's hands rule it out: a locked shield slot or the one- or two-handed setting; null if they don't. */
 private String handsReason(Gear weapon){
-    Lock shieldLock = settings.getLocks().get(SHIELD);
-    if(weapon.isTwoHanded() && shieldLock != null && shieldLock.getKind() != Lock.Kind.EMPTY)
+    Lock shieldLock = locks.get(SHIELD);
+    boolean two = weapon.isTwoHanded();
+    if(two && shieldLock != null && shieldLock.getKind() != Lock.Kind.EMPTY)
         return "it's two-handed and the shield slot is locked";
-    if(settings.getWeaponHands() == WeaponHands.ONE_HANDED && weapon.isTwoHanded())
+    if(settings.getWeaponHands() == WeaponHands.ONE_HANDED && two)
         return "it's two-handed and the search only allows one-handed weapons";
-    return settings.getWeaponHands() == WeaponHands.TWO_HANDED && !weapon.isTwoHanded()
+    return settings.getWeaponHands() == WeaponHands.TWO_HANDED && !two
         ? "it's one-handed and the search only allows two-handed weapons" : null;
 }
 

@@ -56,7 +56,10 @@ private static final int ENGAGEMENT_TICKS=16;
 private static final long PRICES_MILLIS=300_000;
 /** The longest setting value an extension may store: far above any real list of locks, items or spells. */
 private static final int MAX_SETTING_LENGTH=65_536;
-/** Settings that change neither a search nor the sidebar. */
+/** Search settings shared with hosted plans. */
+private static final List<String> ACCOUNT_KEYS=Arrays.asList(MODE_KEY, BUDGET_KEY, LOCKS_KEY, EXCLUDED_KEY,
+    NO_GE_KEY, TRADEABLE_ONLY_KEY);
+/** Settings that trigger no search. */
 private static final List<String> NO_SEARCH_KEYS=Arrays.asList("showMenuOption", "activeEncounter", GUIDE_KEY,
     HIGHLIGHT_BANK_GEAR_KEY, BANK_HIGHLIGHT_COLOR_KEY,
     HIGHLIGHT_INVENTORY_GEAR_KEY, HIGHLIGHT_INVENTORY_SPEC_KEY, HIGHLIGHT_INVENTORY_OTHER_KEY, INVENTORY_HIGHLIGHT_COLOR_KEY);
@@ -83,7 +86,7 @@ private MonsterIcons monsterIcons;
 
 private LiveSpecs liveSpecs;
 /** A {@link PartySpecs}, held as Object so this class never loads the Special Attack Counter's classes. */
-private Object partySpecs;
+private Object partyBridge;
 @Inject EventBus eventBus;
 @Inject PluginManager pluginManager;
 @Inject private ColorPickerManager colorPickerManager;
@@ -120,28 +123,28 @@ private long pricedAt;
 /** The shop stock the latest search priced with (No GE), or null. */
 private volatile ShopStock shopPrices;
 /** What shops sell this account, as Field Guide last said; null while Field Guide is off. No GE needs it. */
-private volatile ShopStock fieldGuideShops;
+private volatile ShopStock stock;
 /** Immutable Field Guide stock for extensions, which cannot share our classes. */
 private volatile Map<String,Object> shopMessage = Map.of();
-private volatile int profileGeneration;
+private volatile int profileEpoch;
 /** The plugin whose panel the sidebar hosts (Swing thread), and the plugins sent the account snapshot. */
-private String extensionId;
+private String hostId;
 /** The extension's Version entry is picked: the bank follows its layout, and the result's own waits here. */
-private volatile boolean extensionShown;
+private volatile boolean hosted;
 private volatile Runnable resultBank = () -> { };
 private final Set<String> accountReplies = ConcurrentHashMap.newKeySet();
 /** Plugins due an account snapshot, and whether the Swing thread is asked to post them ({@link #sendAccount}). */
-private final Set<String> accountQueue = ConcurrentHashMap.newKeySet();
-private final AtomicBoolean accountQueued = new AtomicBoolean();
+private final Set<String> outbox = ConcurrentHashMap.newKeySet();
+private final AtomicBoolean posting = new AtomicBoolean();
 volatile Summary lastSearched;
 /** The hosted extension's own search item that is searched in place of a monster, or null. */
-private volatile String extensionTarget;
+private volatile String hostTarget;
 /** Whether that target is on the Slayer task, as its search resolved the Slayer task setting. */
 private volatile boolean searchedOnTask;
 /** Equipment ids and their variants: the only ownership changes that can alter a result. */
 volatile Set<Integer> gearIds = emptySet();
 /** Last levels written to the profile; client thread only. */
-private String lastRememberedLevels;
+private String savedLevels;
 /** Ownership the latest search was computed with; null when no results depend on it. */
 volatile Set<Integer> searchOwned;
 /** The latest search's mode: Inventory + equipped only compares carried items alone. */
@@ -153,7 +156,7 @@ volatile int searchAmmoCount;
  * Stack sizes at the last relevant supply change since the search, or null if none; only a further change
  * restarts the settle timer.
  */
-private volatile Map<Integer,Long> observedQuantities;
+private volatile Map<Integer,Long> observed;
 /** Ammunition and thrown weapons (and their variants): the stacks whose size can alter a result. */
 volatile Set<Integer> consumableIds = emptySet();
 /** Swing thread only: waits for a changing stack to settle (e.g. while firing) before searching again. */
@@ -168,13 +171,13 @@ StoredItemsBridge storedItemsBridge;
 private NPC lookupTarget;
 /** Client thread: the followed NPC and id, and the NPC you are in combat with and the tick it was last seen. */
 private NPC activeTarget;
-private int activeTargetId = -1;
-private NPC engagedNpc;
+private int activeId = -1;
+private NPC opponent;
 private int engagedTick;
 /** Bumped when following stops or a search is cleared, so a queued selection is dropped. */
-private final AtomicInteger activeSequence = new AtomicInteger();
+private final AtomicInteger sequence = new AtomicInteger();
 /** A theme change is queued for the panel; the theme and Custom theme keys saved together re-theme it once. */
-private final AtomicBoolean themeQueued = new AtomicBoolean();
+private final AtomicBoolean retheming = new AtomicBoolean();
 /** Whether the latest search failed, whether it read a live NPC (its task location), and its live raid scaling. */
 volatile boolean searchFailed, searchedLive;
 volatile List<Object> searchedRaid;
@@ -221,7 +224,7 @@ private boolean dataRequested;
     try {
         Object bridge = new PartySpecs(client, clientThread, partyService, liveSpecs);
         eventBus.register(bridge);
-        partySpecs = bridge;
+        partyBridge = bridge;
     } catch(LinkageError e){
         // The Special Attack Counter's classes are missing or changed: only own specials are tracked.
         log.warn("Party specs unavailable; tracking own specs only", e);
@@ -252,7 +255,7 @@ private void askFieldGuideForShops(){
 }
 
 @Override protected void shutDown(){
-    fieldGuideShops = null;
+    stock = null;
     shopMessage = Map.of();
     lifecycle.incrementAndGet();
     searchGeneration.incrementAndGet();
@@ -268,27 +271,27 @@ private void askFieldGuideForShops(){
     bankButton = null;
     eventBus.unregister(liveSpecs);
     liveSpecs = null;
-    StoredItemsBridge bridge = storedItemsBridge;
+    var bridge = storedItemsBridge;
     storedItemsBridge = null;
     eventBus.unregister(bridge);
     // The bridge and settling ownership belong to the client thread.
     clientThread.invoke(bridge::reset);
-    if(partySpecs != null){
-        eventBus.unregister(partySpecs);
-        partySpecs = null;
+    if(partyBridge != null){
+        eventBus.unregister(partyBridge);
+        partyBridge = null;
     }
     setBankHighlightedSetup(null);
     // The lifecycle guard skips the usual refresh: release the layout and restore dragging unconditionally.
     clientThread.invokeLater(bankView::clear);
     clientToolbar.removeNavigation(navButton);
     // RuneLite stops plugins on the Swing thread: hand the hosted panel back, detached.
-    if(extensionId != null){
+    if(hostId != null){
         panel.host(null, null, null, List.of(), Map.of());
         unhost();
-        extensionId = null;
+        hostId = null;
     }
     accountReplies.clear();
-    accountQueue.clear();
+    outbox.clear();
     // Running work stops itself on the lifecycle and search generations bumped above.
     executor.shutdown();
     executor = null;
@@ -326,7 +329,7 @@ private void requestGameData(){
     if(executor == null || dataRequested) return;
     dataRequested = true;
     int life = lifecycle.get();
-    Sidebar target = panel;
+    var target = panel;
     executor.submit(() -> loadGameData(life, target));
 }
 
@@ -336,10 +339,10 @@ private void requestGameData(){
  */
 private void loadGameData(int life, Sidebar target){
     try {
-        Game bundled = api.loadGameData();
+        var bundled = api.loadGameData();
         // Build ownership identities here, from the catalogue just read, off the Swing and client threads.
         OwnershipRules.load();
-        Game data = prepareGameData(bundled);
+        var data = prepareGameData(bundled);
         if(life != lifecycle.get() || data == null) return;
         // Without live cache identities, folded cosmetics are neither listed nor owned: retry on the next state change.
         boolean incomplete = data == bundled;
@@ -382,7 +385,7 @@ private Game prepareGameData(Game data){
     clientThread.invoke(() -> {
         try {
             // Prepare a separate snapshot: a timed-out or stale callback cannot mutate published data.
-            Game prepared = data.withMonsters(gson, data.getMonsters());
+            var prepared = data.withMonsters(gson, data.getMonsters());
             prepared.addVariantItems(gson, id -> client.getItemDefinition(id).getName(),
                 id -> client.getItemDefinition(id).isTradeable());
             int raised = 0;
@@ -437,7 +440,7 @@ private void readLiveContainers(){
     // Nothing is moving: publish what was read rather than waiting for it to settle.
     ownedItems.rebuild();
     onPanel(Sidebar::updateOwnedStatus);
-    sendAccount(accountReplies);
+    sendAccount();
 }
 
 @Subscribe public void onItemContainerChanged(ItemContainerChanged event){
@@ -453,7 +456,7 @@ private void readLiveContainers(){
  * its totals agree on two consecutive ticks, after Dude, Where's My Stuff? has answered when it was asked.
  */
 @Subscribe public void onGameTick(GameTick event){
-    StoredItemsBridge bridge = storedItemsBridge;
+    var bridge = storedItemsBridge;
     if(bridge != null && loggedIn() && bridge.request(containersChanged)){
         containersChanged = false;
         int life = lifecycle.get();
@@ -472,33 +475,32 @@ private void readLiveContainers(){
 /** Client thread: once per tick, follow the NPC you are in combat with; new instances and transformed ids each get a search. */
 private void followCombat(){
     Player player = config.activeEncounter() && loggedIn() ? client.getLocalPlayer() : null;
-    boolean following = player != null;
+    var target = player == null ? null : player.getInteracting();
     // Targeting alone (clicking or walking up to an NPC) is not combat; it is once the NPC attacks you back.
-    if(following && player.getInteracting() instanceof NPC && player.getInteracting().getInteracting() == player)
-        engage((NPC) player.getInteracting());
-    NPC npc = following ? engaged() : null;
-    if(npc != null && npc == activeTarget && npc.getId() == activeTargetId) return;
+    if(target instanceof NPC && target.getInteracting() == player) engage((NPC) target);
+    var npc = player == null ? null : engaged();
+    if(npc != null && npc == activeTarget && npc.getId() == activeId) return;
     if(npc == null || !isAttackable(npc)){
         if(activeTarget != null) dropTarget();
         return;
     }
-    Game data = gameData;
+    var data = gameData;
     if(data == null) return;
     // Remembered even without a match, so an NPC missing from the data isn't looked up every tick.
     activeTarget = npc;
     int npcId = npc.getId();
-    activeTargetId = npcId;
-    Summary match = data.matchNpc(npcId, npc.getName(), npc.getCombatLevel());
-    if(match == null && !extensionShown) return;
+    activeId = npcId;
+    var match = data.matchNpc(npcId, npc.getName(), npc.getCombatLevel());
+    if(match == null && !hosted) return;
     lookupTarget = npc;
     // Either way a selection still queued for an earlier target is dropped.
-    int sequence = activeSequence.incrementAndGet();
+    int request = sequence.incrementAndGet();
     // A changed raid level, party or path level makes the shown results stale.
     boolean same = match != null && showsSameType(match) && liveRaid(npc, match).key().equals(searchedRaid);
-    if(same && !extensionShown) return;
+    if(same && !hosted) return;
     onPanel(p -> {
         // Offer even a return to the original target, but keep reusable results if the extension ignores it.
-        if(sequence == activeSequence.get() && config.activeEncounter()
+        if(request == sequence.get() && config.activeEncounter()
             && !followInExtension(data, npcId, match) && match != null && !same)
             p.selectMonster(match, true);
     });
@@ -506,7 +508,7 @@ private void followCombat(){
 
 /** Swing thread: a visible plan can select the target synchronously before a search replaces it. */
 private boolean followInExtension(Game data, int npcId, Summary match){
-    if(!extensionShown || extensionId == null) return false;
+    if(!hosted || hostId == null) return false;
     // Several catalog entries can share an NPC id, even across fights (the two Nightmare totems).
     var monsters = new ArrayList<String>();
     // Some targets, such as the ejected Warden cores, have no independent catalog entry.
@@ -514,7 +516,7 @@ private boolean followInExtension(Game data, int npcId, Summary match){
     for(Summary variant : data.getMonsters())
         if(variant != match && variant.getIds().contains(npcId)) monsters.add(variant.getName());
     var handled = new AtomicBoolean();
-    eventBus.post(new PluginMessage(extensionId, "encounter",
+    eventBus.post(new PluginMessage(hostId, "encounter",
         Map.of("version", 1, "npcId", npcId, "monsters", monsters, "handled", handled)));
     return handled.get();
 }
@@ -524,7 +526,7 @@ private boolean followInExtension(Game data, int npcId, Summary match){
  * Another NPC of the type then needs no new search.
  */
 boolean showsSameType(Summary match){
-    Summary last = lastSearched;
+    var last = lastSearched;
     return last != null && last.getId() == match.getId() && last.getName().equals(match.getName())
         && searchedLive && !searchFailed;
 }
@@ -541,32 +543,30 @@ private LiveRaid liveRaid(NPC npc, Summary summary){
 }
 
 @Subscribe public void onNpcDespawned(NpcDespawned event){
-    if(event.getNpc() == engagedNpc) engagedNpc = null;
+    if(event.getNpc() == opponent) opponent = null;
 }
 
 private void dropTarget(){
     activeTarget = null;
-    activeTargetId = -1;
-    engagedNpc = null;
-    activeSequence.incrementAndGet();
+    activeId = -1;
+    opponent = null;
+    sequence.incrementAndGet();
 }
 
 /** Client thread: record combat with an NPC. With several in combat (AoE, chinning) the one you target leads. */
 private void engage(NPC npc){
     Player player = client.getLocalPlayer();
-    if(npc != engagedNpc && engaged() != null && (player == null || player.getInteracting() != npc)) return;
-    engagedNpc = npc;
+    if(npc != opponent && engaged() != null && (player == null || player.getInteracting() != npc)) return;
+    opponent = npc;
     engagedTick = client.getTickCount();
 }
 
 /** Client thread: the NPC you are in combat with, or null once it has died or combat with it has lapsed. */
 private NPC engaged(){
-    NPC npc = engagedNpc;
-    if(npc != null && (npc.getHealthRatio() == 0 || npc.isDead() || client.getTickCount()-engagedTick > ENGAGEMENT_TICKS)){
-        engagedNpc = null;
-        return null;
-    }
-    return npc;
+    var npc = opponent;
+    if(npc != null && (npc.getHealthRatio() == 0 || npc.isDead() || client.getTickCount()-engagedTick > ENGAGEMENT_TICKS))
+        opponent = null;
+    return opponent;
 }
 
 /** Client thread: publish settled ownership, then search again if gear was really gained or lost. */
@@ -575,7 +575,7 @@ private void settleOwnedItems(boolean locationsChanged){
     boolean changed = ownedItems.settle();
     if(changed){
         invalidateIfOwnershipChanged();
-        sendAccount(accountReplies);
+        sendAccount();
     }
     // Firing ammunition only changes stack sizes: repaint the owned markers, but rebuild the Gear lists only
     // when items come or go, or recorded storage changes.
@@ -603,9 +603,9 @@ void invalidateIfOwnershipChanged(){
     // Compare with the last observed supply, not the search's: unrelated container events (food, potions)
     // must not keep pushing back the refresh of a stack that has already settled.
     var quantities = ownership.getQuantities();
-    var observed = observedQuantities;
-    if(supplyDiffers(observed != null ? observed : searchQuantities, quantities, consumableIds, searchAmmoCount)){
-        observedQuantities = quantities;
+    var previous = observed;
+    if(supplyDiffers(previous != null ? previous : searchQuantities, quantities, consumableIds, searchAmmoCount)){
+        observed = quantities;
         invokeLater(this::scheduleSupplyRefresh);
     }
 }
@@ -625,7 +625,7 @@ void refreshSupply(){
     var now = ownedItems.capture(searchMode).getQuantities();
     if(searchOwned != null && supplyDiffers(searchQuantities, now, consumableIds, searchAmmoCount)){
         searchQuantities = now;
-        observedQuantities = null;
+        observed = null;
         rerun();
     }
 }
@@ -645,8 +645,8 @@ static boolean gearOwnershipDiffers(Set<Integer> before, Set<Integer> now, Set<I
 }
 
 @Subscribe public void onRuneScapeProfileChanged(RuneScapeProfileChanged event){
-    profileGeneration++;
-    extensionShown = false;
+    profileEpoch++;
+    hosted = false;
     dropTarget();
     int generation = searchGeneration.incrementAndGet();
     runner.tabCache.clear();
@@ -655,8 +655,8 @@ static boolean gearOwnershipDiffers(Set<Integer> before, Set<Integer> now, Set<I
     // Loaded first: forgetting the search sends the account's items to an extension.
     ownedItems.load();
     forgetSearch();
-    lastRememberedLevels = null;
-    StoredItemsBridge bridge = storedItemsBridge;
+    savedLevels = null;
+    var bridge = storedItemsBridge;
     if(bridge != null) clientThread.invoke(bridge::reset);
     onPanel(p -> {
         if(generation == searchGeneration.get()){
@@ -678,9 +678,9 @@ static boolean gearOwnershipDiffers(Set<Integer> before, Set<Integer> now, Set<I
 }
 
 private void applyTheme(){
-    if(!themeQueued.compareAndSet(false, true)) return;
+    if(!retheming.compareAndSet(false, true)) return;
     // Cleared even without a panel, so a theme changed while it's closed still applies later.
-    invokeLater(() -> themeQueued.set(false));
+    invokeLater(() -> retheming.set(false));
     onPanel(p -> {
         Theme.setCustom(config.customTheme());
         Theme.use(config.theme());
@@ -690,12 +690,10 @@ private void applyTheme(){
 }
 
 @Subscribe public void onConfigChanged(ConfigChanged event){
-    String key = event.getKey();
+    var key = event.getKey();
     if(!GROUP.equals(event.getGroup()) || panel == null) return;
     // The account's settings, and what decides whether Tradeable only applies (mode and No GE are among them).
-    if(Arrays.asList(MODE_KEY, BUDGET_KEY, LOCKS_KEY, EXCLUDED_KEY, NO_GE_KEY,
-        TRADEABLE_ONLY_KEY).contains(key))
-        sendAccount(accountReplies);
+    if(ACCOUNT_KEYS.contains(key)) sendAccount();
     if(THEME_KEY.equals(key) || CUSTOM_THEME_KEY.equals(key)){
         applyTheme();
         return;
@@ -710,24 +708,18 @@ private void applyTheme(){
     if(event.getProfile() != null || key.startsWith("setupPick_") || SEEN_KEY.equals(key)
         || OLD_HIGHLIGHT_INVENTORY_KEY.equals(key))
         return;
-    // These still show in the panel (and count towards the Settings dot) when changed on RuneLite's page.
-    if(NO_SEARCH_KEYS.contains(key)){
-        onPanel(Sidebar::syncFromConfig);
-        return;
-    }
     // Kills per trip and food filling change only the trip's supplies, not the gear.
     boolean suppliesOnly = "killsPerTrip".equals(key) || "fillFood".equals(key);
     onPanel(p -> {
         p.syncFromConfig();
         if(suppliesOnly) p.refreshSupplies();
     });
-    if(!suppliesOnly) rerun();
+    if(!suppliesOnly && !NO_SEARCH_KEYS.contains(key)) rerun();
 }
 
 @Subscribe public void onMenuEntryAdded(MenuEntryAdded event){
     if(!config.showMenuOption() || event.getMenuEntry().getType() != MenuAction.EXAMINE_NPC) return;
-    var entry = event.getMenuEntry();
-    NPC npc = entry.getNpc();
+    var npc = event.getMenuEntry().getNpc();
     if(npc == null || !isAttackable(npc)) return;
     // Added alongside Examine (index -1 places it just above), so it is never the left-click option.
     client.getMenu().createMenuEntry(-1).setOption("Best setup").setTarget(event.getTarget())
@@ -740,7 +732,7 @@ private void applyTheme(){
  * says what shops sell this account (see {@link ShopStock#fromFieldGuide}). Malformed requests are ignored.
  */
 @Subscribe public void onPluginMessage(PluginMessage message){
-    String topic = message.getName();
+    var topic = message.getName();
     if(!GROUP.equals(message.getNamespace())){
         if("fieldguide".equals(message.getNamespace()) && "ready".equals(topic)) askFieldGuideForShops();
         return;
@@ -750,14 +742,10 @@ private void applyTheme(){
     if(Integer.valueOf(1).equals(data.get("version"))) onExtensionMessage(topic, data);
     if("shopAccess".equals(topic)){
         setFieldGuideShops(data);
-    } else if("lookup".equals(topic) && data.get("npc") instanceof Integer
-        && (data.get("name") == null || data.get("name") instanceof String)
-        && (data.get("level") == null || data.get("level") instanceof Integer)){
-        int id = (Integer) data.get("npc");
-        int level = data.get("level") == null ? 0 : (Integer) data.get("level");
-        String name = (String) data.get("name");
-        // No live NPC: the search plans the fight, as for a monster searched in the panel.
-        clientThread.invoke(() -> lookupNpc(id, name, level, null));
+    } else if("lookup".equals(topic)){
+        Object id=data.get("npc"), name=data.get("name"), level=data.get("level");
+        if(id instanceof Integer && (name == null || name instanceof String) && (level == null || level instanceof Integer))
+            clientThread.invoke(() -> lookupNpc((int) id, (String) name, level == null ? 0 : (int) level, null));
     }
 }
 
@@ -777,6 +765,7 @@ private void applyTheme(){
  * whether Tradeable only applies.
  * One extension at a time.
  */
+@SuppressWarnings("unchecked")
 private void onExtensionMessage(String name, Map<String,Object> data){
     Object id=data.get("id"), reply=data.get("reply");
     if("account".equals(name) && reply instanceof String){
@@ -793,21 +782,18 @@ private void onExtensionMessage(String name, Map<String,Object> data){
         host((String) id, data);
         return;
     }
-    Object entry = data.get("entry");
-    Object key=data.get("key"), value=data.get("value");
+    Object entry=data.get("entry"), key=data.get("key"), value=data.get("value");
     var worn = "layout".equals(name) ? itemIds(data.get("worn")) : null;
-    Object inventory = data.get("inventory");
-    Object item = data.get("item");
-    int profile = profileGeneration;
+    Object inventory=data.get("inventory"), item=data.get("item");
+    int profile = profileEpoch;
     onPanel(p -> {
-        if(profile != profileGeneration || !id.equals(extensionId)) return;
+        if(profile != profileEpoch || !id.equals(hostId)) return;
         // The hosted panel changed its components: theme them too.
         if("restyle".equals(name)) p.restyleExtension();
         if("offer".equals(name)) p.offer(entry instanceof String ? (String) entry : null);
-        if("icon".equals(name) && data.get("monster") instanceof String && data.get("to") instanceof Consumer){
-            @SuppressWarnings("unchecked")
-            Consumer<Image> to = (Consumer<Image>) data.get("to");
-            p.picture((String) data.get("monster"), to);
+        if("icon".equals(name)){
+            Object monster=data.get("monster"), to=data.get("to");
+            if(monster instanceof String && to instanceof Consumer) p.picture((String) monster, (Consumer<Image>) to);
         }
         if("set".equals(name) && value instanceof String && ((String) value).length() <= MAX_SETTING_LENGTH
             && (Arrays.asList("locks", "excluded", "excludedPrayers", "blockedSpells",
@@ -818,48 +804,55 @@ private void onExtensionMessage(String name, Map<String,Object> data){
         if("owned".equals(name) && item instanceof Integer)
             setManualOwned((Integer) item, Boolean.TRUE.equals(data.get("owned")));
         if("chooseLock".equals(name)){
-            Slot slot = slotNamed(data.get("slot"));
+            var slot = slotNamed(data.get("slot"));
             if(slot != null) p.showLockSearch(slot);
         }
-        if(worn != null && extensionShown && gameData != null
+        if(worn != null && hosted && gameData != null
             && data.get("worn") instanceof List && inventory instanceof List){
-            var outfit = new Outfit();
-            if(data.get("wornSlots") instanceof Map){
-                // Walked rather than looked up: a sorted map of other keys would throw on a String key.
-                ((Map<?,?>) data.get("wornSlots")).forEach((slotName, idInSlot) -> {
-                    Slot slot = slotNamed(slotName);
-                    if(slot != null && idInSlot instanceof Integer)
-                        outfit.set(slot, gameData.getItem(slot, (Integer) idInSlot));
-                });
-            } else {
-                // Older senders put loaded darts in inventory. A worn dart is the weapon.
-                for(int held : worn){
-                    Gear gear = gameData.getItem(Slot.WEAPON, held);
-                    if(gear == null) gear = gameData.findItem(held);
-                    if(gear != null) outfit.set(gear.getSlot(), gear);
-                }
-            }
-            var cells = new ArrayList<List<Integer>>();
-            for(Object cell : (List<?>) inventory){
-                var ids = itemIds(cell);
-                // A piece of gear brings its own variants.
-                Gear gear = ids.size() == 2 && ids.get(0) == 0 ? gameData.findItem(ids.get(1)) : null;
-                if(gear != null){
-                    ids = new ArrayList<>(bankItemIds(gear));
-                    ids.add(0,0);
-                }
-                cells.add(ids);
-            }
-            var preparation = new ArrayList<List<Integer>>();
-            for(Object cell : only(data.get("preparation"), valueCell -> valueCell instanceof List)){
-                List<Integer> ids = only(cell, n -> n instanceof Integer && (Integer) n > 0);
-                if(ids.size() > 1 && ids.get(0) <= 2) preparation.add(ids);
-            }
-            bank(new Setup(Combat.MELEE, outfit, Dps.ZERO, 0, 0, Set.of(), Set.of(), null, null), List.of(), List.of(), cells,
-                itemIds(data.get("specItems")), preparation,
-                data.get("phaseGear") instanceof List ? itemIds(data.get("phaseGear")) : null);
+            layout(data, worn, (List<?>) inventory);
         }
     });
+}
+
+/** Resolve the hosted plan's slots and inventory variants on the Swing thread. */
+private void layout(Map<String,Object> data, List<Integer> worn, List<?> inventory){
+    var outfit = new Outfit();
+    Object slots = data.get("wornSlots");
+    if(slots instanceof Map){
+        // Walked rather than looked up: a sorted map of other keys would throw on a String key.
+        ((Map<?,?>) slots).forEach((slotName, idInSlot) -> {
+            var slot = slotNamed(slotName);
+            if(slot != null && idInSlot instanceof Integer)
+                outfit.set(slot, gameData.getItem(slot, (Integer) idInSlot));
+        });
+    } else {
+        // Older senders put loaded darts in inventory. A worn dart is the weapon.
+        for(int held : worn){
+            var gear = gameData.getItem(Slot.WEAPON, held);
+            if(gear == null) gear = gameData.findItem(held);
+            if(gear != null) outfit.set(gear.getSlot(), gear);
+        }
+    }
+    var cells = new ArrayList<List<Integer>>();
+    for(Object cell : inventory){
+        var ids = itemIds(cell);
+        // A piece of gear brings its own variants.
+        var gear = ids.size() == 2 && ids.get(0) == 0 ? gameData.findItem(ids.get(1)) : null;
+        if(gear != null){
+            ids = bankItemIds(gear);
+            ids.add(0,0);
+        }
+        cells.add(ids);
+    }
+    var preparation = new ArrayList<List<Integer>>();
+    for(Object cell : only(data.get("preparation"), valueCell -> valueCell instanceof List)){
+        List<Integer> ids = only(cell, n -> n instanceof Integer && (Integer) n > 0);
+        if(ids.size() > 1 && ids.get(0) <= 2) preparation.add(ids);
+    }
+    Object phase = data.get("phaseGear");
+    bank(new Setup(Combat.MELEE, outfit, Dps.ZERO, 0, 0, Set.of(), Set.of(), null, null), List.of(), List.of(), cells,
+        itemIds(data.get("specItems")), preparation,
+        phase instanceof List ? itemIds(phase) : null);
 }
 
 /** Register or withdraw the hosted panel, ordered with account replies on the Swing thread. */
@@ -877,11 +870,11 @@ private void host(String id, Map<String,Object> data){
     }
     onPanel(p -> {
         // Only the hosted extension's withdrawal drops it, and its subscription with it: no other plugin can by naming it.
-        boolean replacing = extensionId != null && !extensionId.equals(id);
-        if(body == null && !id.equals(extensionId)) return;
+        boolean replacing = hostId != null && !hostId.equals(id);
+        if(body == null && !id.equals(hostId)) return;
         if(body == null || replacing){
-            accountReplies.remove(extensionId);
-            accountQueue.remove(extensionId);
+            accountReplies.remove(hostId);
+            outbox.remove(hostId);
         }
         if(replacing){
             p.resetExtension();
@@ -894,12 +887,14 @@ private void host(String id, Map<String,Object> data){
             eventBus.post(new PluginMessage(id, "hosted", Map.of("version", 1, "bankSections", true)));
         }
         p.host((String) title, (JComponent) body, body == null ? null : (JComponent) settings, targets, pictures);
-        extensionId = body == null ? null : id;
+        hostId = body == null ? null : id;
     });
 }
 
+private static final Slot[] SLOTS=Slot.values();
+
 private static Slot slotNamed(Object name){
-    for(Slot slot : Slot.values())
+    for(Slot slot : SLOTS)
         if(slot.name().equals(name)) return slot;
     return null;
 }
@@ -916,24 +911,26 @@ private static <T> List<T> only(Object list, Predicate<Object> test){
 }
 
 /** Tell the hosted extension its components were handed back. */
-private void unhost(){ eventBus.post(new PluginMessage(extensionId, "unhosted", Map.of("version", 1))); }
+private void unhost(){ eventBus.post(new PluginMessage(hostId, "unhosted", Map.of("version", 1))); }
 
 /** Swing thread: the extension's Version entry was picked or left; the bank drops, or takes back, the result's setup. */
 public void extensionSelected(boolean on){
-    extensionShown = on;
+    hosted = on;
     if(on) bank(null, List.of(), List.of(), null, List.of(), List.of(), null);
     else resultBank.run();
-    if(extensionId != null)
-        eventBus.post(new PluginMessage(extensionId, "selected", Map.of("version", 1, "selected", on)));
+    if(hostId != null)
+        eventBus.post(new PluginMessage(hostId, "selected", Map.of("version", 1, "selected", on)));
 }
 
 /** Swing thread: one of the extension's own search items was searched in place of a monster, or with null left. */
 public void searchExtension(String target){
-    if(!Objects.equals(target, extensionTarget)){
-        extensionTarget = target;
-        sendAccount(accountReplies);
+    if(!Objects.equals(target, hostTarget)){
+        hostTarget = target;
+        sendAccount();
     }
 }
+
+private void sendAccount(){ sendAccount(accountReplies); }
 
 /**
  * Send the owned items a search in the current mode reads, and the search settings, to the plugins subscribed to
@@ -941,21 +938,21 @@ public void searchExtension(String target){
  * before; there it leaves at once, as a searched target must reach the extension before its selection does.
  */
 private void sendAccount(Collection<String> to){
-    accountQueue.addAll(to);
+    outbox.addAll(to);
     if(SwingUtilities.isEventDispatchThread())
         postAccounts();
-    else if(accountQueued.compareAndSet(false, true))
+    else if(posting.compareAndSet(false, true))
         invokeLater(this::postAccounts);
 }
 
 /** Swing thread: post the queued account snapshots; dropped once the plugin has stopped. */
 private void postAccounts(){
-    accountQueued.set(false);
-    for(var queued = accountQueue.iterator(); queued.hasNext(); ){
-        String id = queued.next();
+    posting.set(false);
+    for(var queued = outbox.iterator(); queued.hasNext(); ){
+        var id = queued.next();
         queued.remove();
-        Summary searched = lastSearched;
-        String target = searched != null ? searched.getName() : extensionTarget;
+        var searched = lastSearched;
+        var target = searched != null ? searched.getName() : hostTarget;
         var shops = shopStock(config);
         if(panel != null)
             eventBus.post(new PluginMessage(id, "account", Map.of("version", 1,
@@ -983,12 +980,12 @@ private void lookupNpc(int id, String name, int level, NPC live){
     lookupTarget = live;
     onPanel(p -> {
         clientToolbar.openPanel(navButton);
-        Game data = gameData;
+        var data = gameData;
         if(data == null){
             p.showStatus("Game data is still loading, try again in a moment.");
             return;
         }
-        Summary match = data.matchNpc(id, name, level);
+        var match = data.matchNpc(id, name, level);
         if(live != null && followInExtension(data, id, match)) return;
         if(match == null){
             p.showSearch(name == null ? "" : Text.removeTags(name));
@@ -1002,10 +999,10 @@ private void lookupNpc(int id, String name, int level, NPC live){
 // ------------------------------------------------------------ search
 
 private boolean matchesTarget(NPC npc, Summary selected){
-    Game data = gameData;
+    var data = gameData;
     if(npc == null || data == null || selected == null || npc.getWorldView() == null
         || npc.getWorldView().npcs().byIndex(npc.getIndex()) != npc) return false;
-    Summary match = data.matchNpc(npc.getId(), npc.getName(), npc.getCombatLevel());
+    var match = data.matchNpc(npc.getId(), npc.getName(), npc.getCombatLevel());
     return match != null && match.getId() == selected.getId();
 }
 
@@ -1014,7 +1011,7 @@ private boolean matchesTarget(NPC npc, Summary selected){
  * delivered to the panel on the Swing thread. A new search cancels the previous one.
  */
 public void findBestSetup(Summary summary){
-    Game data = gameData;
+    var data = gameData;
     // Read with the data, on the Swing thread that publishes new data: a search of an earlier catalogue can
     // then never store under a newer one.
     long epoch = runner.tabCache.epoch();
@@ -1022,8 +1019,8 @@ public void findBestSetup(Summary summary){
     // Another target's task state says nothing of this one; the search below resolves it.
     searchedOnTask &= lastSearched != null && lastSearched.getName().equals(summary.getName());
     lastSearched = summary;
-    extensionTarget = null;
-    sendAccount(accountReplies);
+    hostTarget = null;
+    sendAccount();
     searchFailed = false;
     searchedLive = false;
     int generation = searchGeneration.incrementAndGet();
@@ -1044,34 +1041,35 @@ public void findBestSetup(Summary summary){
         int mining = known == null ? 99 : known.getMining();
         var prayerUnlocks = readPrayerUnlocks();
         Boolean kourendElite = readKourendEliteDiary();
+        var target = summary.getName();
         var detected = new HashMap<String,Object>();
-        var detectedNotes = new ArrayList<String>();
+        var notes = new ArrayList<String>();
         if(config.thrall() && !getExcludedSpellbooks().contains("arceuus")){
             // Thralls need A Kingdom Divided; logged out, the last known state is used.
-            Boolean kingdomDivided = readRemembered("kingdomDivided",
+            Boolean completed = readRemembered("kingdomDivided",
                 () -> Quest.A_KINGDOM_DIVIDED.getState(client) == QuestState.FINISHED);
-            detected.put("thrall", !Boolean.FALSE.equals(kingdomDivided));
-            if(kingdomDivided == null)
-                detectedNotes.add("Thralls: A Kingdom Divided is unknown until you log in; thralls are assumed available.");
-            else if(!kingdomDivided)
-                detectedNotes.add("Thralls: not added, because A Kingdom Divided isn't complete.");
+            detected.put("thrall", !Boolean.FALSE.equals(completed));
+            if(completed == null)
+                notes.add("Thralls: A Kingdom Divided is unknown until you log in; thralls are assumed available.");
+            else if(!completed)
+                notes.add("Thralls: not added, because A Kingdom Divided isn't complete.");
         }
-        NPC npc = matchingLiveTarget(summary);
+        var npc = matchingLiveTarget(summary);
         searchedLive = npc != null;
         var assignment = AccountFacts.task(client, configManager, gson);
-        WorldPoint taskLocation = npc != null ? npc.getWorldLocation()
+        WorldPoint liveLocation = npc == null ? null : npc.getWorldLocation();
+        WorldPoint taskLocation = npc != null ? liveLocation
             : AccountFacts.ready(client) && client.getLocalPlayer() != null
                 ? client.getLocalPlayer().getWorldLocation() : null;
         // A live target is checked where it stands; otherwise the search plans the assigned fight.
-        Boolean matched = npc != null ? AccountFacts.matches(assignment, summary.getName(), taskLocation)
-            : AccountFacts.matchesAssignment(assignment, summary.getName());
-        boolean karuulmDungeon = AccountFacts.karuulmSearch(assignment, summary.getName(),
-            npc == null ? null : npc.getWorldLocation(), taskLocation);
+        Boolean matched = npc != null ? AccountFacts.matches(assignment, target, taskLocation)
+            : AccountFacts.matchesAssignment(assignment, target);
+        boolean karuulmDungeon = AccountFacts.karuulmSearch(assignment, target, liveLocation, taskLocation);
         boolean onTask = config.taskMode().resolve(matched, false);
         detected.put("onSlayerTask", onTask);
         if(onTask != searchedOnTask){
             searchedOnTask = onTask;
-            sendAccount(accountReplies);
+            sendAccount();
         }
         // The task summary's hover text: one short line.
         String taskNote = config.taskMode() != AutoState.AUTO ? "Slayer task " + config.taskMode() + " (Fight override)."
@@ -1079,22 +1077,21 @@ public void findBestSetup(Summary summary){
             : !onTask ? "This target is off task."
             : npc == null && assignment.locationRestricted ? "On task, assuming the assigned location."
             : "Slayer task matched to this target.";
-        if(WildernessTargets.only(summary.getName())){
+        if(WildernessTargets.only(target)){
             detected.put("wilderness", true);
-            detectedNotes.add("Wilderness: on, because this target only appears in the Wilderness.");
+            notes.add("Wilderness: on, because this target only appears in the Wilderness.");
         }
         Boolean diary = AccountFacts.diary(client, configManager);
         detected.put("kandarinDiary", Boolean.TRUE.equals(diary));
-        if(diary == null) detectedNotes.add("Kandarin hard diary: unknown, so the enchanted bolt bonus isn't assumed.");
+        if(diary == null) notes.add("Kandarin hard diary: unknown, so the enchanted bolt bonus isn't assumed.");
         var liveRaid = liveRaid(npc, summary);
         searchedRaid = liveRaid.key();
         detected.putAll(liveRaid.values);
-        Map<String,Object> landed = liveSpecs == null ? emptyMap() : liveSpecs.overrides(summary.getName());
+        Map<String,Object> landed = liveSpecs == null ? emptyMap() : liveSpecs.overrides(target);
         detected.putAll(landed);
-        if(!landed.isEmpty()){
-            detectedNotes.add("Pre-fight preparation: specs landed on this target so far, in place of the Fight settings.");
-        }
-        Options assumptions = Assumptions.capture(config, detected);
+        if(!landed.isEmpty())
+            notes.add("Pre-fight preparation: specs landed on this target so far, in place of the Fight settings.");
+        var assumptions = Assumptions.capture(config, detected);
         onPanel(generation, p -> p.showAssumptions("Task: "
             + (matched == null && assumptions.taskMode() == AutoState.AUTO ? "unknown" : onTask ? "on" : "off")
             + (assumptions.taskMode() == AutoState.AUTO ? " (Auto)" : " (override)"), taskNote));
@@ -1111,7 +1108,7 @@ public void findBestSetup(Summary summary){
         var ownership = ownedItems.capture(mode);
         var owned = searchOwned = ownership.getIds();
         var quantities = searchQuantities = ownership.getQuantities();
-        observedQuantities = null;
+        observed = null;
         searchAmmoCount = config.ammoCount();
         // Rada's blessing 4 is an Elite diary reward, so owning it anywhere proves completion before the varbit
         // is seen, even when the search only uses carried items.
@@ -1121,13 +1118,13 @@ public void findBestSetup(Summary summary){
         var antifire = BoostAccess.antifire(mode, owned, SearchInputs.excluded(assumptions));
         if(antifire == Antifire.REGULAR && !owned.contains(antifire.getItemId()) && !owned.contains(antifire.getExtendedId())
             && mode != null && mode.isHeldOnly()){
-            detectedNotes.add("Antifire: none owned, so an antifire potion is assumed against dragonfire.");
+            notes.add("Antifire: none owned, so an antifire potion is assumed against dragonfire.");
         }
-        Options settled = Assumptions.capture(assumptions, Map.of("antifire", antifire));
+        var settled = Assumptions.capture(assumptions, Map.of("antifire", antifire));
         log.debug("Search snapshot held the client thread {} ms", (System.nanoTime()-began)/1_000_000);
         search = executor.submit(() -> runner.runSearch(data, summary, levels, rememberedLevels, prayerUnlocks,
             eliteDiary, karuulmDungeon, mining, quotes, geQuotes, shops, owned, quantities, generation, settled, liveRaid,
-            detectedNotes, epoch, false));
+            notes, epoch, false));
     }));
 }
 
@@ -1149,7 +1146,7 @@ private Runnable guarded(int generation, Runnable snapshot){
 
 /** Specs landed on a live target: refresh the open result if it is that target. */
 private void liveSpecsChanged(String target){
-    Summary last = lastSearched;
+    var last = lastSearched;
     if(last != null && LiveSpecs.sameTarget(target, last.getName())) rerun();
 }
 
@@ -1162,9 +1159,9 @@ private Remembered readLevels(){
 /** Persist the account's levels (null when logged out) for logged-out searches, once all have loaded and only when changed. */
 private void rememberLevels(Remembered levels){
     if(levels == null || !levels.complete()) return;
-    String value = levels.serialize();
-    if(!value.equals(lastRememberedLevels)){
-        lastRememberedLevels = value;
+    var value = levels.serialize();
+    if(!value.equals(savedLevels)){
+        savedLevels = value;
         configManager.setRSProfileConfiguration(GROUP, Remembered.CONFIG_KEY, value);
     }
 }
@@ -1197,7 +1194,7 @@ private Boolean readRemembered(String key, BooleanSupplier live){
         configManager.setRSProfileConfiguration(GROUP, key, complete);
         return complete;
     }
-    String remembered = configManager.getRSProfileConfiguration(GROUP, key);
+    var remembered = configManager.getRSProfileConfiguration(GROUP, key);
     return remembered == null ? null : Boolean.valueOf(remembered);
 }
 
@@ -1245,7 +1242,7 @@ public void setBankHighlightedSetup(Setup setup){ setBankHighlightedSetup(setup,
 /** Publish the displayed setup's equipment, loaded ammunition, spell runes, boosts and trip supplies to the bank. */
 public void setBankHighlightedSetup(Setup setup, List<Potion> potions, List<Supplies.Supply> supplies){
     resultBank = () -> bank(setup, potions, supplies, null, List.of(), List.of(), null);
-    if(!extensionShown) resultBank.run();
+    if(!hosted) resultBank.run();
 }
 
 private void bank(Setup setup, List<Potion> potions, List<Supplies.Supply> supplies, List<List<Integer>> inventory,
@@ -1255,11 +1252,12 @@ private void bank(Setup setup, List<Potion> potions, List<Supplies.Supply> suppl
     var other = new HashSet<Integer>();
     if(setup != null){
         var outfit = setup.getLoadout();
-        for(Slot slot : Slot.values()) highlight(gear, outfit.get(slot));
+        for(Slot slot : SLOTS) highlight(gear, outfit.get(slot));
         highlight(gear, outfit.getLoadedAmmo());
         var special = setup.getSpecial();
         if(special != null)
-            highlight(spec, special.getWeapon(), special.getOffhand(), special.getAmmo(), special.getLoadedAmmo());
+            for(var item : new Gear[]{special.getWeapon(),special.getOffhand(),special.getAmmo(),special.getLoadedAmmo()})
+                highlight(spec, item);
         var runes = Runes.required(setup);
         if(!runes.isEmpty()) other.addAll(Runes.POUCHES);
         for(int rune : runes){
@@ -1274,7 +1272,7 @@ private void bank(Setup setup, List<Potion> potions, List<Supplies.Supply> suppl
             for(var cell : inventory){
                 if(cell.size() > 1){
                     // Only gear cells can be special. Their variants inherit the primary item's role.
-                    Set<Integer> group = cell.get(0) != 0 ? other : specItems.contains(cell.get(1)) ? spec : gear;
+                    var group = cell.get(0) != 0 ? other : specItems.contains(cell.get(1)) ? spec : gear;
                     group.addAll(cell.subList(1, cell.size()));
                 }
             }
@@ -1317,7 +1315,7 @@ public void clearGearSearch(){
     cancelSearch(true);
     if(supplyRefresh != null) supplyRefresh.stop();
     forgetSearch();
-    activeSequence.incrementAndGet();
+    sequence.incrementAndGet();
     setBankHighlightedSetup(null);
     if(panel != null) panel.clearSearch();
 }
@@ -1325,18 +1323,17 @@ public void clearGearSearch(){
 /** Forget the latest search and the ownership and target it was computed with. */
 private void forgetSearch(){
     lastSearched = null;
-    extensionTarget = null;
+    hostTarget = null;
     searchedOnTask = false;
-    sendAccount(accountReplies);
+    sendAccount();
     searchOwned = null;
     searchQuantities = null;
-    observedQuantities = null;
+    observed = null;
     lookupTarget = null;
 }
 
-private void highlight(Set<Integer> ids, Gear... items){
-    for(Gear item : items)
-        if(item != null) ids.addAll(bankItemIds(item));
+private void highlight(Set<Integer> ids, Gear item){
+    if(item != null) ids.addAll(bankItemIds(item));
 }
 
 /**
@@ -1400,7 +1397,7 @@ public void clearForcedSpells(){ setConfig(FORCED_SPELLS_KEY, ""); }
 
 /** Returns combat spells ordered by spellbook, level, and name. */
 public List<Spell> getCombatSpells(){
-    Game data = gameData;
+    var data = gameData;
     if(data == null) return emptyList();
     return data.getSpells().stream().filter(spell -> spell.getMaxHit() > 0)
         .sorted(Comparator.comparingInt((Spell spell) -> spellbookOrder(spell.getSpellbook()))
@@ -1454,7 +1451,7 @@ public Set<String> getExcludedPrayers(){ return Unlocks.excluded(config == null 
 
 public void setPrayerExcluded(String name, boolean excluded){
     var names = getExcludedPrayers();
-    String key = name.toLowerCase(Locale.ROOT);
+    var key = name.toLowerCase(Locale.ROOT);
     if(excluded ? names.add(key) : names.remove(key))
         setConfig(EXCLUDED_PRAYERS_KEY, String.join(",", names));
 }
@@ -1470,7 +1467,7 @@ public void setManualOwned(int itemId, boolean owned){
     clientThread.invoke(() -> {
         ownedItems.setManual(itemId, owned);
         // A search sends the account itself; with an extension's own target shown there is none to re-run.
-        if(lastSearched == null) sendAccount(accountReplies);
+        if(lastSearched == null) sendAccount();
         // Owned items are per-account settings, which onConfigChanged ignores, so refresh the lists here.
         onPanel(Sidebar::onManualOwnedChanged);
         rerun();
@@ -1500,7 +1497,7 @@ public void lookUpInFieldGuide(int itemId){
  * requests into one search).
  */
 public void rerun(){
-    Summary last = lastSearched;
+    var last = lastSearched;
     if(last == null) return;
     int life=lifecycle.get(), generation=searchGeneration.get();
     invokeLater(() -> {
@@ -1514,22 +1511,22 @@ private void setFieldGuideShops(Map<String,Object> data){
     var shops = ShopStock.fromFieldGuide(data);
     shopMessage = shops == null ? Map.of() : Map.of("version", 1, "coins", Map.copyOf((Map<?,?>) data.get("coins")),
         "other", Map.copyOf((Map<?,?>) data.get("other")));
-    ShopStock before = fieldGuideShops;
-    fieldGuideShops = shops;
+    var before = stock;
+    stock = shops;
     if(!Objects.equals(before, shops)){
         onPanel(Sidebar::updateNoGe);
         if(config.noGe()){
-            sendAccount(accountReplies);
+            sendAccount();
             rerun();
         }
     }
 }
 
 /** Whether Field Guide has said what shops sell this account, which No GE needs. */
-public boolean hasShopAccess(){ return fieldGuideShops != null; }
+public boolean hasShopAccess(){ return stock != null; }
 
 /** No GE's shop stock when the search may buy (budget or best in slot) and Field Guide has answered, else null. */
-ShopStock shopStock(Options config){ return SearchRunner.shopStock(config, fieldGuideShops); }
+ShopStock shopStock(Options config){ return SearchRunner.shopStock(config, stock); }
 
 /**
  * Client thread only: each catalogue item's Grand Exchange price. Every read asks the client for each item's
@@ -1568,13 +1565,13 @@ Map<Integer,Long> snapshotPrices(Game data, ShopStock shops){
 
 /** What the latest No GE search prices this item in when no coin shop stocks it, e.g. "375 Tokkul"; else null. */
 public String shopCurrency(Gear item){
-    ShopStock shops = shopPrices;
+    var shops = shopPrices;
     return shops == null ? null : shops.otherPrice(item);
 }
 
 /** Whether the latest search priced shop-stocked items at their shop price (No GE). */
 public boolean shopPriced(Gear item){
-    ShopStock shops = shopPrices;
+    var shops = shopPrices;
     return shops != null && shops.stocks(item);
 }
 
@@ -1621,9 +1618,13 @@ private NPC matchingLiveTarget(Summary summary){
     if(!AccountFacts.ready(client)) return null;
     Player player = client.getLocalPlayer();
     if(player == null) return null;
-    NPC npc = player.getInteracting() instanceof NPC ? (NPC) player.getInteracting() : null;
-    if(!matchesTarget(npc, summary)) npc = lookupTarget;
-    return matchesTarget(npc, summary) && player.getWorldView() == npc.getWorldView()
+    var target = player.getInteracting();
+    var npc = target instanceof NPC ? (NPC) target : null;
+    if(!matchesTarget(npc, summary)){
+        npc = lookupTarget;
+        if(!matchesTarget(npc, summary)) return null;
+    }
+    return player.getWorldView() == npc.getWorldView()
         && npc.getHealthRatio() != 0 && player.getWorldArea().distanceTo(npc.getWorldArea()) <= 128 ? npc : null;
 }
 
@@ -1654,7 +1655,7 @@ public void openConfiguration(){
 
 /** Client thread: the bank button's bounds while the Getting started guide points at it. */
 Rectangle guideBankButton(){
-    Sidebar p = panel;
+    var p = panel;
     return p != null && bankButton != null && "bankButton".equals(p.guideTarget()) ? bankButton.bounds() : null;
 }
 

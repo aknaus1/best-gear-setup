@@ -7,6 +7,9 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Reuse optimizer branch state and combat calculations, and avoid copying unchanged spell filters.
+- Share gear suggestions, equipment interactions and theme painting across the sidebar.
+
 ## 1.1.7 (in progress)
 
 - Group alternatives by weapon and reuse the winning search branch.

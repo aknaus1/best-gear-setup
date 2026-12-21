@@ -211,11 +211,21 @@ public class ItemCostsTest
 	@Test
 	public void culinaromancerGlovesCostTheirChestPrice()
 	{
+		int[] ids = {
+			ItemID.HUNDRED_GAUNTLETS_LEVEL_1, ItemID.HUNDRED_GAUNTLETS_LEVEL_2,
+			ItemID.HUNDRED_GAUNTLETS_LEVEL_3, ItemID.HUNDRED_GAUNTLETS_LEVEL_4,
+			ItemID.HUNDRED_GAUNTLETS_LEVEL_5, ItemID.HUNDRED_GAUNTLETS_LEVEL_6,
+			ItemID.HUNDRED_GAUNTLETS_LEVEL_7, ItemID.HUNDRED_GAUNTLETS_LEVEL_8,
+			ItemID.HUNDRED_GAUNTLETS_LEVEL_9, ItemID.HUNDRED_GAUNTLETS_LEVEL_10
+		};
+		int[] prices = {65, 130, 325, 650, 1_300, 1_950, 3_250, 6_500, 130_000, 130_000};
+		for (int i = 0; i < ids.length; i++)
+		{
+			assertEquals("Glove tier " + (i + 1), prices[i], price(ids[i], 0));
+		}
 		Gear barrows = bundled.findItem(ItemID.HUNDRED_GAUNTLETS_LEVEL_10);
 		assertNotNull(barrows);
 		assertEquals(130_000, ItemCosts.price(barrows, id -> 0, NOT_TRADEABLE));
-		assertEquals(130_000, price(ItemID.HUNDRED_GAUNTLETS_LEVEL_9, 0));
-		assertEquals(6_500, price(ItemID.HUNDRED_GAUNTLETS_LEVEL_8, 0));
 		assertFalse("Still not buyable without the quest", ItemCosts.hasTradableComponents(ItemID.HUNDRED_GAUNTLETS_LEVEL_10));
 	}
 

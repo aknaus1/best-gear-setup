@@ -177,9 +177,12 @@ private static final int[] TOB_ENTRY_IDS=ids("tob entry"), COX_MAGIC_DEFENCE=ids
 
 private static void cox(Monster m, Settings s){
     boolean magicDefends = coxMagicIsDefensive(m);
-    int offence = highestScalingLevel(m.getAttackLevel(), m.getStrengthLevel(), m.getRangedLevel(),
-        magicDefends ? 1 : m.getMagicLevel());
-    int defence = highestScalingLevel(m.getDefenceLevel(), magicDefends ? m.getMagicLevel() : 1);
+    int magic = m.getMagicLevel();
+    int offence = max(max(m.getAttackLevel(), m.getStrengthLevel()), max(m.getRangedLevel(), 1));
+    int defence = max(1, m.getDefenceLevel());
+    if(magicDefends) defence = max(defence, magic);
+    else offence = max(offence, magic);
+    int party = clamp(s.getPartySize(), 1, 100);
     boolean guardian = guardian(m) || named(m, "guardian");
     int hp = guardian ? 151 + clamp(s.getPartyAverageMining(), 1, 99) : m.getHitpoints();
 
@@ -198,11 +201,11 @@ private static void cox(Monster m, Settings s){
         // Everything else scales with the party's highest levels and its size. The highest Hitpoints level
         // maps onto 55-99 for levels; the highest combat level (60-126) scales HP. Party-scaled offence and
         // defence are percentages by the number of extra party members.
-        int party=clamp(s.getPartySize(), 1, 100), extra=party - 1;
+        int extra=party-1, root=(int) sqrt(extra);
         int levelScale = clamp(55+44*s.getPartyMaxHitpoints()/99, 55, 99);
 
-        offence = (offence*levelScale/99)*(100+7*(int) sqrt(extra)+extra)/100;
-        defence = (defence*levelScale/99)*(100+(int) sqrt(extra)+extra*7/10)/100;
+        offence = (offence*levelScale/99)*(100+7*root+extra)/100;
+        defence = (defence*levelScale/99)*(100+root+extra*7/10)/100;
         hp = hp*hpScale/126;
         hp += hp*(party/2);
 
@@ -220,29 +223,21 @@ private static void cox(Monster m, Settings s){
         hp = clamp(hp,50,30_000);
     }
     m.setHitpoints(hp);
-    m.setAttackLevel(m.getAttackLevel() == 1 ? 1 : offence);
-    m.setStrengthLevel(m.getStrengthLevel() == 1 ? 1 : offence);
-    m.setRangedLevel(m.getRangedLevel() == 1 ? 1 : offence);
-    m.setDefenceLevel(m.getDefenceLevel() == 1 ? 1 : defence);
-    m.setMagicLevel(m.getMagicLevel() == 1 ? 1 : magicDefends ? defence : offence);
+    if(m.getAttackLevel() != 1) m.setAttackLevel(offence);
+    if(m.getStrengthLevel() != 1) m.setStrengthLevel(offence);
+    if(m.getRangedLevel() != 1) m.setRangedLevel(offence);
+    if(m.getDefenceLevel() != 1) m.setDefenceLevel(defence);
+    if(magic != 1) m.setMagicLevel(magicDefends ? defence : offence);
 
     if(olm(m)){
         // Olm's hitpoints replace the scaled value: a base per part plus a share per member, less three
         // members' worth for each extra phase (one per eight players). The mage hand's Magic is halved.
-        int party=clamp(s.getPartySize(), 1, 100), members=min(party-1, 50) - 3*(min(party,50)/8);
+        int members=min(party-1, 50) - 3*(min(party,50)/8);
         m.setHitpoints(olmHand(m) ? 600 + 300*members : 800 + 400*members);
         if(m.getLowerName().contains("mage hand") || !m.getLowerName().startsWith("great olm")
             && (m.getId() == 7550 || m.getId() == 7553))
             m.setMagicLevel(m.getMagicLevel()/2);
     }
-}
-
-/** The highest of the linked levels that are not 1, or 1 if all are. */
-private static int highestScalingLevel(int... levels){
-    int highest = 1;
-    for(int level : levels)
-        if(level != 1) highest = max(highest, level);
-    return highest;
 }
 
 /** Targets whose Magic level counts as a defensive level. */

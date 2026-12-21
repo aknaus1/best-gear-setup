@@ -10,12 +10,12 @@ public final class SpellFilter {
 
 public static final SpellFilter NONE=new SpellFilter(new LinkedHashSet<>(), new LinkedHashSet<>());
 
-private final Set<String> blocked;
-private final Set<String> forced;
+private final Set<String> blocked, forced;
 
+/** Take ownership of the two fresh, normalized sets. Only this class constructs filters. */
 private SpellFilter(Set<String> blocked, Set<String> forced){
-    this.blocked = Collections.unmodifiableSet(new LinkedHashSet<>(blocked));
-    this.forced = Collections.unmodifiableSet(new LinkedHashSet<>(forced));
+    this.blocked = Collections.unmodifiableSet(blocked);
+    this.forced = Collections.unmodifiableSet(forced);
 }
 
 public static SpellFilter of(Collection<String> blocked, Collection<String> forced){
@@ -38,37 +38,28 @@ public boolean allows(Spell spell){
 public boolean isEmpty(){ return blocked.isEmpty() && forced.isEmpty(); }
 
 public SpellFilter withRule(String name, SpellRule rule){
-    String normalized = normalize(name);
-    if(normalized.isEmpty()) return this;
-    Set<String> nextBlocked = new LinkedHashSet<>(blocked);
-    Set<String> nextForced = new LinkedHashSet<>(forced);
-    switch(Objects.requireNonNull(rule, "rule")){
-        case BLOCK:
-            nextBlocked.add(normalized);
-            nextForced.remove(normalized);
-            break;
-        case FORCE:
-            nextForced.add(normalized);
-            nextBlocked.remove(normalized);
-            break;
-        case ALLOW:
-            nextBlocked.remove(normalized);
-            nextForced.remove(normalized);
-            break;
-        default: throw new IllegalStateException("Unknown spell rule: " + rule);
-    }
-    return nextBlocked.equals(blocked) && nextForced.equals(forced) ? this : of(nextBlocked, nextForced);
+    name = normalize(name);
+    if(name.isEmpty()) return this;
+    Objects.requireNonNull(rule, "rule");
+    boolean block=rule == SpellRule.BLOCK, force=rule == SpellRule.FORCE;
+    if(blocked.contains(name) == block && forced.contains(name) == force) return this;
+    var nextBlocked = new LinkedHashSet<>(blocked);
+    var nextForced = new LinkedHashSet<>(forced);
+    if(block) nextBlocked.add(name);
+    else nextBlocked.remove(name);
+    if(force) nextForced.add(name);
+    else nextForced.remove(name);
+    return nextBlocked.isEmpty() && nextForced.isEmpty() ? NONE : new SpellFilter(nextBlocked, nextForced);
 }
 
 @Override public String toString(){ return "SpellFilter{blocked=" + blocked + ", forced=" + forced + '}'; }
 
 private static Set<String> names(Collection<String> source){
     Set<String> normalized = new LinkedHashSet<>();
-    if(source != null){
-        for(String name : source){
-            String value = normalize(name);
-            if(!value.isEmpty()) normalized.add(value);
-        }
+    if(source == null) return normalized;
+    for(String name : source){
+        String value = normalize(name);
+        if(!value.isEmpty()) normalized.add(value);
     }
     return normalized;
 }

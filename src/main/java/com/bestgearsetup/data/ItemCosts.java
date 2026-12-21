@@ -2,7 +2,8 @@ package com.bestgearsetup.data;
 
 import java.util.*;
 import java.util.function.*;
-import net.runelite.client.game.*;
+import net.runelite.client.game.ItemMapping;
+import static net.runelite.client.game.ItemVariationMapping.map;
 import static net.runelite.api.gameval.ItemID.*;
 
 /** Tradable components needed to acquire equipment, rather than its resale value. */
@@ -12,12 +13,7 @@ public final class ItemCosts {
  * Untradeables bought for coins from a shop, at their full price: the Culinaromancer's Chest gloves after all
  * Recipe for Disaster subquests, without the Lumbridge diary discount.
  */
-private static final Map<Integer,Long> SHOP_PRICES=Map.of(HUNDRED_GAUNTLETS_LEVEL_1,65L,
-    HUNDRED_GAUNTLETS_LEVEL_2,130L,HUNDRED_GAUNTLETS_LEVEL_3,325L,
-    HUNDRED_GAUNTLETS_LEVEL_4,650L,HUNDRED_GAUNTLETS_LEVEL_5,1_300L,
-    HUNDRED_GAUNTLETS_LEVEL_6,1_950L,HUNDRED_GAUNTLETS_LEVEL_7,3_250L,
-    HUNDRED_GAUNTLETS_LEVEL_8,6_500L,HUNDRED_GAUNTLETS_LEVEL_9,130_000L,
-    HUNDRED_GAUNTLETS_LEVEL_10,130_000L);
+private static final int[] GLOVE_PRICES={65,130,325,650,1300,1950,3250,6500,130000,130000};
 
 /**
  * Perdu's fee to repair untradeables that break on an unprotected PvP death, by item name, from the OSRS Wiki's
@@ -42,30 +38,29 @@ public static long pvpRepairCost(Gear item){
 public static Map<Integer,Long> components(int itemId){
     Map<Integer,Long> components = new HashMap<>();
     // The acquisition base: cosmetic variants sold separately can share a RuneLite family without sharing one.
-    int base=OwnershipRules.identity(itemId), family=ItemVariationMapping.map(itemId);
+    int base=OwnershipRules.identity(itemId), family=map(itemId);
     var mappings = mappings(itemId, base);
     if(mappings == null){
         components.put(base,1L);
     } else {
         for(var mapping : mappings){
             // Reward currencies have a cash-out value, but cannot be bought to acquire gear.
-            if(mapping.getTradeableItem() != GRACE
-                && mapping.getTradeableItem() != MOTHERLODE_NUGGET)
-                components.merge(mapping.getTradeableItem(), mapping.getQuantity(), Long::sum);
+            int id = mapping.getTradeableItem();
+            if(id != GRACE && id != MOTHERLODE_NUGGET) components.merge(id, mapping.getQuantity(), Long::sum);
         }
     }
 
-    if(family == ItemVariationMapping.map(BLOOD_AMULET)){
+    if(family == map(BLOOD_AMULET)){
         components.put(ENCHANTED_ONYX_AMULET,1L);
         components.put(BLOOD_SHARD,1L);
-    } else if(family == ItemVariationMapping.map(INFERNAL_DEFENDER)
-        || family == ItemVariationMapping.map(INFERNAL_DEFENDER_GHOMMAL_5)
-        || family == ItemVariationMapping.map(INFERNAL_DEFENDER_GHOMMAL_6)){
+    } else if(family == map(INFERNAL_DEFENDER)
+        || family == map(INFERNAL_DEFENDER_GHOMMAL_5)
+        || family == map(INFERNAL_DEFENDER_GHOMMAL_6)){
         components.remove(base);
         components.put(INFERNAL_DEFENDER_HILT,1L);
-    } else if(family == ItemVariationMapping.map(ABYSSAL_TENTACLE)){
+    } else if(family == map(ABYSSAL_TENTACLE)){
         components.put(ABYSSAL_WHIP,1L);
-    } else if(family == ItemVariationMapping.map(ECHO_BOOTS)){
+    } else if(family == map(ECHO_BOOTS)){
         components.put(ECHO_CRYSTAL,1L);
     }
     return Collections.unmodifiableMap(components);
@@ -97,7 +92,8 @@ public static final long UNKNOWN=-1;
 public static long price(Gear item, IntToLongFunction quote, IntPredicate tradeable){
     int base = OwnershipRules.identity(item.getId());
     boolean unmapped = mappings(item.getId(), base) == null;
-    long total = SHOP_PRICES.getOrDefault(base,0L);
+    int glove = base-HUNDRED_GAUNTLETS_LEVEL_1;
+    long total = glove >= 0 && glove < GLOVE_PRICES.length ? GLOVE_PRICES[glove] : 0;
     for(var component : components(item.getId()).entrySet()){
         int id = component.getKey();
         long price = quote.applyAsLong(id);
