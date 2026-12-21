@@ -4,6 +4,10 @@ This page explains how the calculator handles each sustained-attack mechanic, wh
 and how they're tested. It **doesn't claim that every OSRS mechanic, phase, item state or encounter
 rotation is implemented**. The gaps, and what it would take to close them, are listed at the end.
 
+The Java formatting and import cleanup preserves the existing formulas and evaluation order.
+The compiled calculator classes matched the previous implementation after ignoring debug information
+and constant pool order.
+
 ## Target evaluation
 
 Both plugins use the same style-to-class mapping, per-tab optimizer construction, prayer ranking and boost

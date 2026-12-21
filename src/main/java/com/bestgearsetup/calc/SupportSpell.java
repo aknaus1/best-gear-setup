@@ -1,68 +1,49 @@
 package com.bestgearsetup.calc;
 
 import com.bestgearsetup.data.Slot;
-import java.util.EnumSet;
-import java.util.Set;
+import java.util.*;
 
 /** Spells cast before or beside the attack whose effect a setup's DPS assumes. */
-public enum SupportSpell
-{
-	/** Mark of Darkness, boosting demonbane spells against demons. */
-	MARK_OF_DARKNESS,
-	/** Charge, boosting a god spell cast with the matching god cape. */
-	CHARGE,
-	/** The strongest thrall the player can cast, added as flat DPS; last so its Book of the dead follows the runes. */
-	THRALL;
+public enum SupportSpell {
+    /** Mark of Darkness, boosting demonbane spells against demons. */
+    MARK_OF_DARKNESS,
+    /** Charge, boosting a god spell cast with the matching god cape. */
+    CHARGE,
+    /** The strongest thrall the player can cast, added as flat DPS; last so its Book of the dead follows the runes. */
+    THRALL;
 
-	/** The support spells the calculator applies to this loadout in this context. */
-	static Set<SupportSpell> assumed(Outfit loadout, Context ctx)
-	{
-		Set<SupportSpell> spells = EnumSet.noneOf(SupportSpell.class);
-		if (markOfDarkness(loadout, ctx))
-		{
-			spells.add(MARK_OF_DARKNESS);
-		}
-		if (charge(loadout, ctx))
-		{
-			spells.add(CHARGE);
-		}
-		if (thrall(loadout, ctx))
-		{
-			spells.add(THRALL);
-		}
-		return spells;
-	}
+    /** The support spells the calculator applies to this loadout in this context. */
+    static Set<SupportSpell> assumed(Outfit loadout, Context ctx){
+        Set<SupportSpell> spells = EnumSet.noneOf(SupportSpell.class);
+        if(markOfDarkness(loadout, ctx)) spells.add(MARK_OF_DARKNESS);
+        if(charge(loadout, ctx)) spells.add(CHARGE);
+        if(thrall(loadout, ctx)) spells.add(THRALL);
+        return spells;
+    }
 
-	/**
-	 * Thralls need the Magic level, a thrall type that can damage the target and can't be cast while autocasting a
-	 * non-Arceuus spell.
-	 */
-	static boolean thrall(Outfit loadout, Context ctx)
-	{
-		boolean usable = loadout.getSpell() == null || "arceuus".equalsIgnoreCase(loadout.getSpell().getSpellbook());
-		return ctx.getThrall() != null && usable && ctx.thrallTarget();
-	}
+    /**
+     * Thralls need the Magic level, a thrall type that can damage the target and can't be cast while autocasting a
+     * non-Arceuus spell.
+     */
+    static boolean thrall(Outfit loadout, Context ctx){
+        boolean usable = loadout.getSpell() == null || "arceuus".equalsIgnoreCase(loadout.getSpell().getSpellbook());
+        return ctx.getThrall() != null && usable && ctx.thrallTarget();
+    }
 
-	static boolean demonbane(Outfit loadout, Context ctx)
-	{
-		return Mitigation.spell(loadout).contains("demonbane") && ctx.getMonster().hasAttribute("demon");
-	}
+    static boolean demonbane(Outfit loadout, Context ctx){
+        return Mitigation.spell(loadout).contains("demonbane") && ctx.getMonster().hasAttribute("demon");
+    }
 
-	static boolean markOfDarkness(Outfit loadout, Context ctx)
-	{
-		return ctx.getModifiers().isMarkOfDarkness() && demonbane(loadout, ctx);
-	}
+    static boolean markOfDarkness(Outfit loadout, Context ctx){
+        return ctx.getModifiers().isMarkOfDarkness() && demonbane(loadout, ctx);
+    }
 
-	static boolean charge(Outfit loadout, Context ctx)
-	{
-		if (!ctx.getModifiers().isCharge())
-		{
-			return false;
-		}
-		String spell = Mitigation.spell(loadout);
-		String god = spell.equals("saradomin strike") ? "saradomin" : spell.equals("claws of guthix") ? "guthix"
-			: spell.equals("flames of zamorak") ? "zamorak" : "";
-		String cape = Mitigation.lower(loadout.get(Slot.CAPE));
-		return !god.isEmpty() && cape.matches("(imbued )?" + god + "( max)? cape");
-	}
+    static boolean charge(Outfit loadout, Context ctx){
+        if(!ctx.getModifiers().isCharge()) return false;
+        String spell = Mitigation.spell(loadout);
+        String god = spell.equals("saradomin strike") ? "saradomin" : spell.equals("claws of guthix") ? "guthix"
+            : spell.equals("flames of zamorak") ? "zamorak" : "";
+        String cape = Mitigation.lower(loadout.get(Slot.CAPE));
+        return !god.isEmpty() && cape.matches("(imbued )?" + god + "( max)? cape");
+    }
 }

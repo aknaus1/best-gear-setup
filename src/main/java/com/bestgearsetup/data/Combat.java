@@ -1,8 +1,5 @@
 package com.bestgearsetup.data;
 
-public enum Combat
-{
-	MELEE,
-	RANGED,
-	MAGIC
+public enum Combat {
+    MELEE, RANGED, MAGIC
 }

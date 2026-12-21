@@ -1,52 +1,58 @@
-"""Estimate the comment-free size of src/main/java against the Plugin Hub's review cap.
+"""Estimate the Plugin Hub review size of production Java with indentation intact.
 
-The Plugin Hub reviews plugins under 200k tokens of comment-stripped src/main code. The tokenizer isn't
-available without third-party packages, so this counts characters and divides by a ratio measured on this
-repo, rounded down so the estimate errs high. Re-measure it if the code's style changes a lot.
-
-Two estimates are printed. Without leading indentation (3.77 characters per token) is the scale this repo's
-size work has tracked: over the cap fails. With indentation (3.51) is the stricter reading: over the cap
-only warns, since it isn't known that the hub counts indentation.
-
-  python .github/scripts/check_source_size.py
+The Hub's exact counting method is not public. Keep both local counts below 190,000
+to leave headroom under its 200,000-token automatic review threshold.
 """
 import pathlib
 import re
-import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-SOURCE = ROOT / "src/main/java"
-CHARS_PER_TOKEN = 3.77
-INDENTED_CHARS_PER_TOKEN = 3.51
-CAP_TOKENS = 200_000
-# String and char literals are kept whole, so a "//" inside one isn't taken for a comment.
-PARTS = re.compile(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|/\*.*?\*/|//[^\n]*', re.S)
+LIMIT = 190_000
+ENCODINGS = ("o200k_base", "cl100k_base")
+
+# Match Java 11 strings and characters first so their comment markers survive.
+PARTS = re.compile(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|//[^\n]*|/\*.*?\*/', re.S)
 
 
-def lines(text):
-    text = PARTS.sub(lambda m: m.group(0) if m.group(0)[0] in "\"'" else "", text)
-    return [line.rstrip() for line in text.splitlines() if line.strip()]
+def stripped(text):
+    def replace(match):
+        part = match[0]
+        if part[0] != "/":
+            return part
+        # Comments separate tokens. Keep the next line's indentation after a block comment.
+        return "\n" if "\n" in part else " "
+
+    code = PARTS.sub(replace, text)
+    return "\n".join(line.rstrip() for line in code.splitlines() if line.strip())
 
 
-def main():
-    chars = indented = 0
-    for path in sorted(SOURCE.rglob("*.java")):
-        kept = lines(path.read_text(encoding="utf-8"))
-        indented += len("\n".join(kept))
-        chars += len("\n".join(line.lstrip() for line in kept))
-    tokens = chars / CHARS_PER_TOKEN
-    strict = indented / INDENTED_CHARS_PER_TOKEN
-    print(f"src/main/java without comments: about {tokens:,.0f} of {CAP_TOKENS:,} tokens"
-          f" ({strict:,.0f} counting indentation)")
-    if tokens > CAP_TOKENS:
-        print(f"::error::src/main/java is about {tokens:,.0f} tokens, over the Plugin Hub's {CAP_TOKENS:,}")
-        sys.exit(1)
-    if tokens > 0.9 * CAP_TOKENS:
-        print(f"::warning::src/main/java is about {tokens:,.0f} tokens, within 10% of the Plugin Hub's {CAP_TOKENS:,}")
-    elif strict > CAP_TOKENS:
-        print(f"::warning::src/main/java is about {strict:,.0f} tokens if indentation counts,"
-              f" over the Plugin Hub's {CAP_TOKENS:,}")
+def check(root, get_encoding):
+    sources = {path.relative_to(root).as_posix(): stripped(path.read_text(encoding="utf-8"))
+               for path in sorted((root / "src/main/java").rglob("*.java"))}
+    if not sources:
+        raise SystemExit("No Java files found under src/main/java")
+
+    largest = 0
+    for name in ENCODINGS:
+        encoding = get_encoding(name)
+        # Count each file separately. Treat special-token spellings in source as ordinary text.
+        sizes = {path: len(encoding.encode_ordinary(code)) for path, code in sources.items()}
+        total = sum(sizes.values())
+        largest = max(largest, total)
+        print(f"{name}: {total:,} tokens")
+    print(f"Estimated review size with indentation: {largest:,} tokens (Hub threshold 200,000)")
+    if largest >= LIMIT:
+        raise SystemExit(f"::error::Reduce production Java by at least {largest - LIMIT + 1:,} tokens "
+                         f"to stay below {LIMIT:,}.")
+    remaining = LIMIT - 1 - largest
+    warning = "::warning::" if largest > 180_000 else ""
+    print(f"{warning}{remaining:,} tokens available below the {LIMIT:,} project limit.")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        import tiktoken
+    except ImportError:
+        raise SystemExit("Install the size checker dependency with "
+                         "python -m pip install -r .github/scripts/requirements.txt")
+    check(ROOT, tiktoken.get_encoding)

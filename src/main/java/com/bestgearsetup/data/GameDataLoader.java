@@ -2,8 +2,7 @@ package com.bestgearsetup.data;
 
 import com.google.gson.Gson;
 import java.io.IOException;
-import javax.inject.Inject;
-import javax.inject.Singleton;
+import javax.inject.*;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -12,24 +11,16 @@ import lombok.RequiredArgsConstructor;
  */
 @Singleton
 @RequiredArgsConstructor(onConstructor_ = @Inject)
-public class GameDataLoader
-{
-	private final Gson gson;
+public class GameDataLoader {
+    private final Gson gson;
 
-	/** Monsters, equipment, spells, prayers and potions. */
-	public Game loadGameData() throws IOException
-	{
-		return WikiData.get(gson).gameData(gson);
-	}
+    /** Monsters, equipment, spells, prayers and potions. */
+    public Game loadGameData() throws IOException { return WikiData.get(gson).gameData(gson); }
 
-	/** Full stats for the selected variant, as a copy the caller may adjust. */
-	public Monster getMonster(Summary summary) throws IOException
-	{
-		Monster monster = Monsters.get(gson).monster(summary.getName());
-		if (monster == null)
-		{
-			throw new IOException("No bundled Wiki data for " + summary.getName());
-		}
-		return monster;
-	}
+    /** Full stats for the selected variant, as a copy the caller may adjust. */
+    public Monster getMonster(Summary summary) throws IOException {
+        Monster monster = Monsters.get(gson).monster(summary.getName());
+        if(monster == null) throw new IOException("No bundled Wiki data for " + summary.getName());
+        return monster;
+    }
 }
