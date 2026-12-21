@@ -1,11 +1,14 @@
 package com.bestgearsetup.ui;
 
 import com.bestgearsetup.*;
+import com.bestgearsetup.data.Budget;
 import java.awt.*;
+import java.text.*;
 import java.util.*;
 import java.util.List;
 import java.util.function.*;
 import javax.swing.*;
+import javax.swing.text.NumberFormatter;
 import net.runelite.client.config.*;
 import net.runelite.client.ui.components.ColorJButton;
 import net.runelite.client.util.ColorUtil;
@@ -84,15 +87,27 @@ JPanel add(String key,SidebarSection section){
 		control=choice;
 		row=Sidebar.captioned(item.name(),choice,3,1);
 	} else if(type==String.class){
+		// Every text setting here is a GP amount. One that can't be read stays as typed, with the reason under it;
+		// a cleared box goes back to the setting's default.
 		var field=new JTextField();
 		Controls.field(field);
+		var error=PanelParts.small("Not an amount. Try 500k or 5m.",Sidebar.ERROR_COLOR);
+		error.setVisible(false);
 		Sidebar.onCommit(field,() -> {
-			if(!field.getText().equals(getter.apply(config))) save(item,field.getText());
+			var text=field.getText().isBlank() ? (String) getter.apply(DEFAULTS) : field.getText().trim();
+			error.setVisible(Budget.parse(text)<0);
+			if(error.isVisible()) return;
+			field.setText(text);
+			if(!text.equals(getter.apply(config))) save(item,text);
 		});
 		read=field::getText;
-		show=value -> field.setText((String) value);
+		show=value -> {
+			field.setText((String) value);
+			error.setVisible(false);
+		};
 		control=field;
 		row=Sidebar.captioned(item.name(),field,3,1);
+		row.add(error,BorderLayout.SOUTH);
 	} else if(type==Color.class){
 		var swatch=ThemeEditor.swatch();
 		swatch.addActionListener(e -> plugin.pickColor(swatch,swatch.getColor(),item.name(),
@@ -109,7 +124,21 @@ JPanel add(String key,SidebarSection section){
 		var spinner=new JSpinner(decimal ? new SpinnerNumberModel(0.0,min,max,0.1)
 			: new SpinnerNumberModel(min,min,max,1));
 		spinner.setEditor(new JSpinner.NumberEditor(spinner,decimal ? "0.0#" : "#"));
-		((JSpinner.DefaultEditor) spinner.getEditor()).getTextField().setColumns(spinnerColumns);
+		var text=((JSpinner.DefaultEditor) spinner.getEditor()).getTextField();
+		text.setColumns(spinnerColumns);
+		// Read to the end or not at all: the stock format takes the leading number of "1,000" or "50k" and saves that.
+		// A whole-number box stops at a decimal point, and a number outside the row's range is no number either.
+		var strict=new DecimalFormat(decimal ? "0.0#" : "#"){
+			@Override public Number parse(String typed,ParsePosition at){
+				var number=super.parse(typed,at);
+				// Checked here: the editor narrows to an int before its own range check, and not-a-number passes neither bound.
+				if(number==null || at.getIndex()<typed.length()
+					|| !(number.doubleValue()>=min && number.doubleValue()<=max)) at.setIndex(0);
+				return number;
+			}
+		};
+		strict.setParseIntegerOnly(!decimal);
+		((NumberFormatter) text.getFormatter()).setFormat(strict);
 		Controls.field(spinner);
 		spinner.addChangeListener(e -> save(item,decimal ? spinner.getValue()
 			: (Object) ((Number) spinner.getValue()).intValue()));

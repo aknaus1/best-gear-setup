@@ -15,7 +15,6 @@ LESSER("Lesser thrall",38,1),
 SUPERIOR("Superior thrall",57,2), GREATER("Greater thrall",76,3);
 
 private static final Thrall[] TIERS=values();
-private static final double ATTACK_SECONDS=2.4;
 
 /** Fights where thralls can't be resurrected but whose infobox doesn't mark the target immune (Wiki Thrall page). */
 private static final Names.NameList RESTRICTED_FIGHTS=Names.list("thrall-restricted fights");
@@ -34,7 +33,8 @@ public enum Type {
 }
 
 /** Flat DPS added to a setup. */
-public double getDps(){return maxHit/2.0/ATTACK_SECONDS;}
+// A thrall attacks every 2.4 seconds.
+public double getDps(){return maxHit/2.0/2.4;}
 
 /** This tier's thrall of the given type, e.g. "Greater ghostly thrall". */
 public String displayName(Type type){

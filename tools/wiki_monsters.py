@@ -83,6 +83,9 @@ ROLE_BY_ID = {
 # NPCs the Wiki documents on another NPC's page: they keep their own name and tags, so the page's name still
 # finds the boss (the quest's Strange Creature is on the Phantom Muspah page).
 OWN_PAGE_NAMES = {"Strange Creature"}
+# Pages whose versions are one NPC under different looks, with one id and the same stats (Ezekiel's swords take a
+# god's colours): only the default version is kept, under the page's name, so the picker doesn't offer four of one.
+ONE_NPC_PAGES = {"animated sword"}
 WARDEN_VERSIONS = {"active": "phase 2", "damaged": "phase 3", "enraged": "phase 3 enraged"}
 TOB_MODE_BY_ID = {**{i: "entry mode" for i in range(10830, 10837)}, **{i: "hard mode" for i in range(10847, 10854)}}
 # Nylocas Vasilias changes colour; each colour has its own NPC id and accepts one combat class.
@@ -130,9 +133,23 @@ def as_list(value):
     return value if isinstance(value, list) else [value]
 
 
+def style_names(value):
+    """The styles one infobox value names, without the markup the bucket leaves in: a citation's strip marker
+    (Araxxor's "<marker> Magic"), a line break between two styles (Vespula's "Ranged <br/> Typeless"), a link's
+    target before its text ("Typeless|Typeless Stab") and melee's own type in brackets ("Melee (Slash)")."""
+    names = []
+    for part in re.split(r"<br\s*/?>", re.sub(r"\x7f.*?\x7f", " ", str(value)), flags=re.IGNORECASE):
+        name = " ".join(part.split("|")[-1].split()).lower()
+        match = re.fullmatch(r"melee \((stab|slash|crush)\)", name)
+        name = match.group(1) if match else name
+        # "N/a" or "None" mark an NPC that doesn't attack (Xarth's corpses), not a style.
+        if name not in ("", "n/a", "none") and name not in names:
+            names.append(name)
+    return names
+
+
 def attack_styles(row):
-    # "N/a" or "None" mark an NPC that doesn't attack (Xarth's corpses), not a style.
-    styles = [s.strip() for s in as_list(row.get("attack_style")) if s and s.strip().lower() not in ("", "n/a", "none")]
+    styles = [name for value in as_list(row.get("attack_style")) if value for name in style_names(value)]
     labelled, plain = {}, None
     for hit in (str(h) for h in as_list(row.get("max_hit"))):
         match = re.match(r"\s*(\d[\d,]*)\s*(?:\((.*?)\))?", hit)
@@ -144,8 +161,7 @@ def attack_styles(row):
         elif plain is None:
             plain = value
     out = {}
-    for style in styles:
-        key = style.lower()
+    for key in styles:
         value = labelled.get(key)
         if value is None and key in ("stab", "slash", "crush"):
             value = labelled.get("melee")
@@ -257,6 +273,10 @@ def records(row, bosses):
     if row.get("name") in OWN_PAGE_NAMES:
         row = {**row, "page_name": row["name"]}
     page = row["page_name"].lower()
+    if page in ONE_NPC_PAGES:
+        if row.get("default_version") is None:
+            return []
+        version = None
     name = page + (f" ({version.lower()})" if version else "")
     if ids[0] in ROLE_BY_ID:
         name = ROLE_BY_ID[ids[0]]

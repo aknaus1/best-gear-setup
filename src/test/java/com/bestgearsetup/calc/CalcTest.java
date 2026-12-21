@@ -311,4 +311,37 @@ public class CalcTest
 		assertEquals(without.getDps() + perTick / 0.6, with.getDps(), 1e-9);
 		assertTrue(with.getMaxHitDetail().contains("burn"));
 	}
+
+	/** Percentages are whole-number steps: a level or base hit that lands exactly on one is never a fraction short. */
+	@Test
+	public void percentageBoostsLandOnExactWholeNumbers()
+	{
+		// Strength boosted to exactly 100 under a 15% prayer is 115, +3 aggressive +8 = 126.
+		// max = floor((126 * (137 + 64) + 320) / 640) = 40; an effective 114 would give 39.
+		Gear sword = weapon(1, "test sword", "slash sword", 4, "chop,slash,aggressive");
+		sword.setMeleeStr(137);
+		java.util.Map<com.bestgearsetup.data.Combat, com.bestgearsetup.data.OffensivePrayer> prayers =
+			new java.util.EnumMap<>(com.bestgearsetup.data.Combat.class);
+		prayers.put(com.bestgearsetup.data.Combat.MELEE, new com.bestgearsetup.data.OffensivePrayer("ultimate strength", 0, 15, 31, 70));
+		Context melee = new Context(monster(1, 0), MAXED, false, 99, 100, 99, 99, prayers, false);
+		assertEquals(40, Calc.calculate(meleeLoadout(sword, "chop,slash,aggressive"), melee).getMaxHit());
+
+		// Magic damage: base and total percentage pairs whose product is a whole number.
+		int[][] cases = {{25, 16, 29}, {45, 40, 63}, {50, 16, 58}, {50, 82, 91}, {24, 10, 26}};
+		for (int[] c : cases)
+		{
+			Gear staff = weapon(1381, "staff of fire", "staff", 5, "spell,magic,magic");
+			staff.setMagicStr(c[1]);
+			Spell spell = new Spell();
+			spell.setName("test spell");
+			spell.setSpellbook("standard");
+			spell.setMaxHit(c[0]);
+			Outfit cast = new Outfit();
+			cast.set(Slot.WEAPON, staff);
+			cast.setStyle(Style.parse("spell,magic,magic"));
+			cast.setSpell(spell);
+			Context ctx = TestFactories.combatContext(monster(1, 0), MAXED, false, false, null);
+			assertEquals(c[0] + " at " + c[1] + "%", c[2], Calc.calculate(cast, ctx).getMaxHit());
+		}
+	}
 }

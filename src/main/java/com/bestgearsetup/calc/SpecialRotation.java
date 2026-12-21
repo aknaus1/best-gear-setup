@@ -19,8 +19,6 @@ public final class SpecialRotation {
 /** Percent of special attack energy regenerated per second. */
 public static final double REGEN_PER_SECOND=10.0/30;
 static final int FULL_ENERGY=100;
-/** Iterations of the regenerated-opening fixed point (specs per kill depend on the kill time). */
-private static final int REGEN_ITERATIONS=8;
 
 private SpecialRotation(){}
 
@@ -90,7 +88,8 @@ public static Blend draining(Fight fight,SpecialAttack.Drain drain,int energy,in
 		// bar holds only so many specs, so energy regenerated beyond it is spent during the kill instead.
 		double interval=fight.spec(Specials.NONE).interval();
 		r=new double[]{hp/start.getPrimaryDps(),0};
-		for(int i=0; i<REGEN_ITERATIONS; i++){
+		// Eight iterations of the regenerated-opening fixed point (specs per kill depend on the kill time).
+		for(int i=0; i<8; i++){
 			double regenerated=regen*r[0], opening=min(capacity,regenerated/energy);
 			double excess=max(0,regenerated-capacity*energy);
 			double excessRate=excess/max(interval,r[0]-capacity*interval);

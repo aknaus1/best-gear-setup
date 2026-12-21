@@ -47,15 +47,6 @@ private static final double ALTERNATIVE_SHARE=0.03;
  * options, so an option skipped this way can't have changed which of the others wins a near tie.
  */
 private static final double BOUND_MARGIN=1e-6;
-/** Weight that makes the calc-mode metric dominate DPS, which only breaks ties. */
-private static final double PRIMARY_WEIGHT=1e6;
-/**
- * Relative change in a damage rate or the calc mode's figure below which a piece of equipment makes no meaningful
- * difference to a setup, so it isn't worth wearing or buying ({@link #prune}).
- */
-private static final double MIN_BENEFIT=1e-6;
-/** Share of your Hitpoints a target's max hit reaches to count as hitting hard ({@link #hardHitter}). */
-private static final double HARD_HIT_SHARE=0.25;
 
 /** Every defence bonus, summed. */
 private static final ToDoubleFunction<Gear> ALL_DEFENCES =
@@ -188,7 +179,8 @@ public List<Setup> optimize(Combat cls,BooleanSupplier cancelled,DoubleConsumer 
 		Exact origin=null;
 		for(int n=0; n<(refine ? group.size() : 1); n++){
 			Found tried=group.get(n);
-			Setup r=finish(tried.kit,cls);
+			// A copy: filling the found outfit itself would hide its empty slots from the passes below.
+			Setup r=finish(tried.kit.copy(),cls);
 			if(faster(r,kept)){
 				kept=r;
 				origin=tried.origin;
@@ -280,12 +272,13 @@ private List<ToDoubleFunction<Gear>> tieOrder(){
 
 /**
  * Whether one of the target's attacks that armour can block (not typeless, not dragonfire) hits at least
- * {@link #HARD_HIT_SHARE} of your Hitpoints.
+ * a quarter of your Hitpoints.
  */
 private boolean hardHitter(){
 	var attacks=monster.getAttackStyles();
 	return attacks!=null && attacks.entrySet().stream().anyMatch(e -> e.getValue()!=null && !e.getValue().isTypeless()
-		&& !e.getKey().equals("dragonfire") && e.getValue().getMaxHit()>=HARD_HIT_SHARE*levels.getHitpoints());
+		// A quarter of your Hitpoints is the share a target's max hit reaches to count as hitting hard.
+		&& !e.getKey().equals("dragonfire") && e.getValue().getMaxHit()>=0.25*levels.getHitpoints());
 }
 
 /**
@@ -1167,7 +1160,8 @@ private boolean protectedEquipment(Outfit l){
 private double metric(Dps r){
 	var mode=settings.getCalcMode();
 	if(mode==CalcMode.DPS) return r.getDps();
-	return mode==CalcMode.ACCURACY && r.getDps()<=0 ? 0 : primary(r)*PRIMARY_WEIGHT+r.getDps();
+	// The weight makes the calc-mode metric dominate DPS, which only breaks ties.
+	return mode==CalcMode.ACCURACY && r.getDps()<=0 ? 0 : primary(r)*1e6+r.getDps();
 }
 
 private double primary(Dps r){
@@ -1410,7 +1404,7 @@ private static boolean noWorse(Gear a,Gear b,int last){
 
 /**
  * Take off every piece that makes no meaningful difference to the setup: its ordinary attack's rates and calc-mode
- * figure, and the hit of the spec weapon the kill switches to ({@code spec}, null without one), are the same (within {@link #MIN_BENEFIT})
+ * figure, and the hit of the spec weapon the kill switches to ({@code spec}, null without one), are the same (within 1e-6)
  * with the slot empty. Such a piece was worn for a bonus that never paid off, e.g. strength short of the next max
  * hit, and would otherwise be carried or bought for nothing. Set pieces, salve and slayer
  * effects, protection the target demands and anything moving accuracy, max hit or speed all change a rate, so they
@@ -1464,7 +1458,9 @@ private boolean differs(Dps a,Dps b){
 		|| differs(primary(a),primary(b));
 }
 
-private static boolean differs(double a,double b){return abs(a-b)>MIN_BENEFIT*max(abs(a),abs(b));}
+// A relative change in a damage rate or the calc mode's figure below 1e-6 makes no meaningful difference to a setup,
+// so the piece of equipment behind it isn't worth wearing or buying ({@link #prune}).
+private static boolean differs(double a,double b){return abs(a-b)>1e-6*max(abs(a),abs(b));}
 
 // ------------------------------------------------------------ fill metrics
 

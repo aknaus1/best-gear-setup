@@ -51,11 +51,6 @@ import static java.util.Collections.*;
 )
 public class BestGearSetupPlugin extends Plugin implements SetupActions {
 
-/** Ticks without combat before an encounter ends, about ten seconds: longer than any attack or phase gap. */
-private static final int ENGAGEMENT_TICKS=16;
-private static final long PRICES_MILLIS=300_000;
-/** The longest setting value an extension may store: far above any real list of locks, items or spells. */
-private static final int MAX_SETTING_LENGTH=65_536;
 /** Search settings shared with hosted plans. */
 private static final List<String> ACCOUNT_KEYS=Arrays.asList(MODE_KEY,BUDGET_KEY,LOCKS_KEY,EXCLUDED_KEY,
 	NO_GE_KEY,TRADEABLE_ONLY_KEY);
@@ -274,8 +269,16 @@ private void askFieldGuideForShops(){
 	var bridge=storedItemsBridge;
 	storedItemsBridge=null;
 	eventBus.unregister(bridge);
-	// The bridge and settling ownership belong to the client thread.
-	clientThread.invoke(bridge::reset);
+	// The bridge, settling ownership and the price cache belong to the client thread.
+	clientThread.invoke(() -> {
+		bridge.reset();
+		// A quick restart may lose a fresh read to this, which only costs reading the prices again.
+		gePrices=null;
+		pricedGame=null;
+		// The last search's published prices go with it, here so a snapshot still running can't put them back after.
+		prices=emptyMap();
+		shopPrices=null;
+	});
 	if(partyBridge!=null){
 		eventBus.unregister(partyBridge);
 		partyBridge=null;
@@ -564,7 +567,8 @@ private void engage(NPC npc){
 /** Client thread: the NPC you are in combat with, or null once it has died or combat with it has lapsed. */
 private NPC engaged(){
 	var npc=opponent;
-	if(npc!=null && (npc.getHealthRatio()==0 || npc.isDead() || client.getTickCount()-engagedTick>ENGAGEMENT_TICKS))
+	// 16 ticks without combat end an encounter, about ten seconds: longer than any attack or phase gap.
+	if(npc!=null && (npc.getHealthRatio()==0 || npc.isDead() || client.getTickCount()-engagedTick>16))
 		opponent=null;
 	return opponent;
 }
@@ -771,7 +775,9 @@ private void onExtensionMessage(String name,Map<String,Object> data){
 	if("account".equals(name) && reply instanceof String){
 		// In order with the withdrawals below, so a restarted extension's new subscription outlasts its old withdrawal.
 		onPanel(p -> {
-			accountReplies.add((String) reply);
+			// At most 32, so a sender of ever-new ids can't grow it; one past the limit still gets this snapshot.
+			// The hosted extension always has a place, whatever filled the list before it.
+			if(accountReplies.size()<32 || reply.equals(hostId)) accountReplies.add((String) reply);
 			sendAccount(List.of((String) reply));
 		});
 		return;
@@ -795,7 +801,8 @@ private void onExtensionMessage(String name,Map<String,Object> data){
 			Object monster=data.get("monster"), to=data.get("to");
 			if(monster instanceof String && to instanceof Consumer) p.picture((String) monster,(Consumer<Image>) to);
 		}
-		if("set".equals(name) && value instanceof String && ((String) value).length()<=MAX_SETTING_LENGTH
+		// The longest value an extension may store is far above any real list of locks, items or spells.
+		if("set".equals(name) && value instanceof String && ((String) value).length()<=65_536
 			&& (Arrays.asList("locks","excluded","excludedPrayers","blockedSpells",
 				"forcedSpells",EXCLUDED_SPELLBOOKS_KEY).contains(key)
 			// Stored as the Assumptions checkbox stores it; its config change re-syncs the box and searches again.
@@ -835,6 +842,8 @@ private void layout(Map<String,Object> data,List<Integer> worn,List<?> inventory
 	}
 	var cells=new ArrayList<List<Integer>>();
 	for(Object cell : inventory){
+		// Past the last slot there is nothing to lay out or outline.
+		if(cells.size()==Supplies.INVENTORY_SLOTS) break;
 		var ids=itemIds(cell);
 		// A piece of gear brings its own variants.
 		var gear=ids.size()==2 && ids.get(0)==0 ? gameData.findItem(ids.get(1)) : null;
@@ -842,7 +851,8 @@ private void layout(Map<String,Object> data,List<Integer> worn,List<?> inventory
 			ids=bankItemIds(gear);
 			ids.add(0,0);
 		}
-		cells.add(ids);
+		// A cell of no known group is empty to the bank and to the outlines alike.
+		cells.add(ids.isEmpty() || ids.get(0)<0 || ids.get(0)>5 ? List.of() : ids);
 	}
 	var preparation=new ArrayList<List<Integer>>();
 	for(Object cell : only(data.get("preparation"),valueCell -> valueCell instanceof List)){
@@ -1539,7 +1549,8 @@ ShopStock shopStock(Options config){return SearchRunner.shopStock(config,stock);
  */
 Map<Integer,Long> gePrices(Game data){
 	long now=System.currentTimeMillis();
-	if(gePrices==null || data!=pricedGame || now-pricedAt>=PRICES_MILLIS){
+	// Prices are read again after five minutes.
+	if(gePrices==null || data!=pricedGame || now-pricedAt>=300_000){
 		var read=new HashMap<Integer,Long>();
 		for(Gear item : data.allItems())
 			read.computeIfAbsent(item.getId(),key -> ItemCosts.price(item,itemManager::getItemPrice,

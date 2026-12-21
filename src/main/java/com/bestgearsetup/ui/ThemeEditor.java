@@ -29,9 +29,6 @@ class ThemeEditor extends JPanel {
 /** The colours worth listing for each painter, each option's label and the text to check; see theme-editor.json. */
 private static final JsonObject GROUPS=Theme.EDITOR;
 private static final Random RANDOM=new Random();
-private static final int UNDO_STEPS=30;
-/** Text with less contrast than this against the middle of its fill is flagged; no built-in theme is. */
-private static final double READABLE=3;
 
 private final BestGearSetupPlugin plugin;
 private final Options config;
@@ -272,7 +269,8 @@ private static JsonObject custom(UnaryOperator<String> value){
 private void save(String json,String message){
 	if(!json.equals(config.customTheme()) || config.theme()!=Theme.CUSTOM){
 		history.push(new String[]{config.theme().name(),config.customTheme()});
-		if(history.size()>UNDO_STEPS) history.removeLast();
+		// Thirty undo steps.
+		if(history.size()>30) history.removeLast();
 	}
 	setCustom(json);
 	plugin.setConfig(Options.CUSTOM_THEME_KEY,json);
@@ -332,7 +330,7 @@ private void surprise(){
 	Theme from=choices[RANDOM.nextInt(choices.length-1)];
 	float turn=.15f+RANDOM.nextFloat()*.7f;
 	// Labels are words, not colours: the player's stay
-	Set<String> kept=new HashSet<>(Theme.LABELS);
+	var kept=new HashSet<>(Theme.LABELS);
 	for(String group : new String[]{"results","ribbon"})
 		kept.addAll(strings(GROUPS.getAsJsonArray(group)));
 	JsonObject next=custom(key -> {
@@ -353,7 +351,8 @@ private void surprise(){
  */
 static String hardToRead(Theme theme,Collection<String> groups){
 	String worst=null;
-	double least=READABLE;
+	// Text with less contrast than 3 against the middle of its fill is flagged; no built-in theme is.
+	double least=3;
 	var checks=GROUPS.getAsJsonObject("contrast");
 	for(String group : groups){
 		for(var check : checks.has(group) ? checks.getAsJsonArray(group) : new JsonArray()){

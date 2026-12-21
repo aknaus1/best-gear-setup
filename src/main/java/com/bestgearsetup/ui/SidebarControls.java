@@ -11,8 +11,6 @@ import static net.runelite.client.ui.FontManager.*;
 /** Extra styles for the monster picker, the Wiki link and the sidebar guide. */
 final class SidebarControls {
 
-/** Extra room above the banner's label for its band, which sits below its tails. */
-private static final int BANNER_PAD=2;
 
 private SidebarControls(){}
 
@@ -22,7 +20,8 @@ static void wiki(AbstractButton button){
 		String painter=Theme.style("wiki");
 		boolean ribbon=painter.equals("ribbon");
 		button.setFont(plain(ribbon ? getRunescapeBoldFont() : getRunescapeSmallFont()));
-		button.setMargin(ribbon ? new Insets(BANNER_PAD,10,0,10) : new Insets(1,6,1,6));
+		// Two extra pixels above the banner's label for its band, which sits below its tails.
+		button.setMargin(ribbon ? new Insets(2,10,0,10) : new Insets(1,6,1,6));
 		if(ribbon){
 			if(!(button.getUI() instanceof Ribbon)) button.setUI(new Ribbon());
 			button.repaint();

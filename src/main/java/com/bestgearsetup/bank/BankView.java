@@ -33,7 +33,6 @@ private static final int[] CELLS={1,8,9,10,16,17,18,25,32,33,34};
 private static final int POUCH_ROW=40, PREPOT_ROW=48, EXTRA_ROWS_START=64, ROW=36;
 /** A repeated entry's opacity, fainter than the stack it repeats. */
 private static final int COPY_OPACITY=100, GEAR=0, SPELL=1, BOOST=2, RESTORE=3, ANTI=4, FOOD=5;
-private static final int BANKTAB_POTIONSTORE=15;
 private final Client client;
 private final ItemManager itemManager;
 private final BankSearch bankSearch;
@@ -215,7 +214,8 @@ static final class Layout {
 }
 
 /** Whether the potion store is open; it must be closed by the player before the layout can show. */
-boolean isPotionStoreOpen(){return client.getVarbitValue(VarbitID.BANK_CURRENTTAB)==BANKTAB_POTIONSTORE;}
+// Tab 15 is the potion store.
+boolean isPotionStoreOpen(){return client.getVarbitValue(VarbitID.BANK_CURRENTTAB)==15;}
 
 /** Client thread: switch from any bank tab/search into a temporary equipment tab. */
 boolean show(){
@@ -328,7 +328,7 @@ private int arrangeItems(){
 	// (quantity 0) come after every real item and only fill a cell nothing withdrawable can, except a
 	// spell rune's own placeholder: the bank can't see a rune pouch, so it counts as owning the rune
 	// and keeps its cell ahead of combination runes.
-	List<Widget> ordered=new ArrayList<>(matches.keySet());
+	var ordered=new ArrayList<>(matches.keySet());
 	ordered.sort(Comparator.comparing((Widget w) -> isPlaceholder(w)
 			&& !(layout.groups.get(matches.get(w))==SPELL && layout.primary.contains(matches.get(w))))
 		.thenComparing((Widget w) -> !layout.primary.contains(matches.get(w)))

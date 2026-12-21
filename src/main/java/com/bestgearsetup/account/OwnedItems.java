@@ -245,7 +245,7 @@ public List<StoredLocation> getStoredLocations(){
 
 /** Where the item or one of its reviewed ownership equivalents is, for tooltips: "Bank", "POH: Toy Box"... */
 public Set<String> locations(int itemId,Collection<Integer> variants){
-	Set<Integer> ids=new HashSet<>(variants);
+	var ids=new HashSet<>(variants);
 	ids.add(itemId);
 	Set<String> names=new LinkedHashSet<>();
 	if(!disjoint(ids,worn.keySet())) names.add("Equipment");
@@ -258,7 +258,7 @@ public Set<String> locations(int itemId,Collection<Integer> variants){
 }
 
 private List<Map<Integer,Long>> containers(){
-	List<Map<Integer,Long>> containers=new ArrayList<>(Arrays.asList(bank,inventory,worn));
+	var containers=new ArrayList<>(Arrays.asList(bank,inventory,worn));
 	for(var location : getStoredLocations()) containers.add(location.getItems());
 	return containers;
 }

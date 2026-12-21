@@ -28,8 +28,6 @@ private static final int LIMIT=8;
 /** Each card's words, by its key. */
 private static final JsonObject CARDS=Names.load("/com/bestgearsetup/rule-cards.json");
 private static final Color OWNED_COLOR=new Color(0x6BD56B), REMOVE_COLOR=new Color(0xFF6B6B);
-/** Wrap width inside a card, whose padding leaves less room than the sidebar's full width. */
-private static final int CARD_HTML_WIDTH=140;
 /** An inventory item icon's size. */
 private static final Dimension ICON_SIZE=new Dimension(36,32);
 
@@ -85,14 +83,14 @@ ConstraintsPanel(BestGearSetupPlugin plugin,ItemManager images,SpriteCache sprit
 	spellbooks=accordion.create(Options.EXCLUDED_SPELLBOOKS_KEY,"Excluded spellbooks");
 	add(left(spellbooks));
 	allBooks.setName("excludeAllSpellbooks");
-	allBooks.setOpaque(false);
+	Sidebar.smallCheckBox(allBooks);
 	allBooks.setToolTipText("Toggle all spellbooks without changing individual spell rules");
 	allBooks.addActionListener(e -> plugin.setConfig(Options.EXCLUDED_SPELLBOOKS_KEY,
 		allBooks.isSelected() ? String.join(",",Options.SPELLBOOKS) : ""));
 	spellbooks.getContent().add(transparent(allBooks));
 	for(String book : Options.SPELLBOOKS){
 		var toggle=new JCheckBox(titleCase(book));
-		toggle.setOpaque(false);
+		Sidebar.smallCheckBox(toggle);
 		toggle.setToolTipText("Exclude "+toggle.getText()+" spells");
 		toggle.addActionListener(e -> plugin.setSpellbookExcluded(book,toggle.isSelected()));
 		books.put(book,toggle);
@@ -407,7 +405,8 @@ private static JLabel iconLabel(){
 }
 
 private static JLabel hint(String text){
-	return note(html(text,CARD_HTML_WIDTH),0,6);
+	// The wrap width inside a card, whose padding leaves less room than the sidebar's full width.
+	return note(html(text,140),0,6);
 }
 
 private static JLabel note(String text,int top,int bottom){

@@ -578,7 +578,8 @@ private static Dps magic(Outfit l,Gear weapon,Style style,Bonuses b,Context ctx,
 	if(vampyre(ctx) && named(l,RING,"efaritay's aid") && EncounterImmunities.silver(l))
 		aim+=15;
 	attack=attack*(100+aim)/100;
-	long peak=(long) floor(base*(1+damagePercent/100));
+	// In tenths of a percent, so a total like 16% on a base of 25 gives 29 rather than a fraction short of it.
+	long peak=floorDiv(base*(1000+round(damagePercent*10)),1000);
 	if(tier==TASK){
 		attack=attack*23/20;
 		peak=peak*23/20;
@@ -734,7 +735,8 @@ private static long arrowFormula(Outfit l,Context ctx){
 private static int effective(Context ctx,Combat cls,int level,boolean damage,int add){
 	var prayer=ctx.getPrayer(cls);
 	double percent=prayer==null ? 0 : damage ? prayer.getDamagePercent() : prayer.getAccuracyPercent();
-	return (int) floor(level*(1+percent/100))+add;
+	// Whole-number steps: 100 under a 15% prayer is 115, where 1.15 as a fraction falls just short of it.
+	return (int) floor(level*(100+percent)/100)+add;
 }
 
 private static final int NONE=0, AVARICE=1, SALVE=2, ENHANCED=3, TASK=4;

@@ -258,7 +258,8 @@ public class GuideTest
 				while (!"findButton".equals(panel.guideTarget())) { panel.tour.next.doClick(); }
 				panel.tour.next.doClick();
 				assertEquals(on ? "guideButton" : null, panel.guideTarget());
-				assertFalse("no link while Field Guide isn't on the Plugin Hub", panel.tour.link.isVisible());
+				assertEquals("its Plugin Hub page is offered while it's off", !on, panel.tour.link.isVisible());
+				if (!on) { assertEquals("Get Field Guide", panel.tour.link.getText()); }
 			}
 		});
 	}

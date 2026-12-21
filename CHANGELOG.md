@@ -9,6 +9,17 @@ the Plugin Hub.
 
 ## 1.1.7 (in progress)
 
+- A boosted level of exactly 100 under a 15% prayer is 115, not 114, and magic max hits such as a base of 25 with 16% magic damage are no longer one short: percentages are applied in whole-number steps.
+- An alternative setup's outfit is no longer filled in place while the search compares it, so a cheaper or tied version keeps its filled-slot marks.
+- Number boxes in Settings and Assumptions read what is typed to the end or not at all: `1,000` and `50k` used to save 1 and 50, and `2.9` in a whole-number box saved 2.
+- The GP boxes in Assumptions accept only amounts. Anything else stays as typed with the reason under it, a cleared box goes back to its default, and the search note about a bad saved value points at Assumptions.
+- The Excluded spellbooks tick boxes use the theme's check box style like every other.
+- Turning the plugin off releases the Grand Exchange and shop prices of the last search and the catalogue they were read for.
+- The list of account subscribers holds at most 32 ids besides the hosted extension, which can always subscribe; a request past that still gets its one answer.
+- An extension's inventory cells past the 28th, or of an unknown group, are no longer outlined in the inventory: the bank layout already left them out.
+- The tour's Raids and drains step flashes Raid scaling with Preparation, its Prayers and spells step covers Excluded spellbooks, and its Field Guide step links to the Plugin Hub page.
+- Monster data: Wiki markup is taken out of attack styles (Araxxor, Dusk, Vespula, Sanguidae, Xarth), and Animated sword is one entry instead of four identical ones. `tools/wiki_monsters.py` does both on the next refresh.
+- Internal: single-use numeric constants are written where they are used, with their notes, to keep the source under the size limit.
 - The monster search's open matches close on a click anywhere else in the panel or in the game, instead of staying over the controls below them.
 - Clicking a style's best setup again drops the weapon remembered for it, so later results open on whatever is then best.
 - An extension's owned mark is set or removed only by a Boolean `owned`; a missing or mistyped one no longer removes the mark.
