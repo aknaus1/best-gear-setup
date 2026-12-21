@@ -21,11 +21,13 @@ excluded or marked as owned too), or a prayer, spell or potion to exclude it, or
 
 - **Any monster or boss**, with versions and phases (Vorkath, Verzik, Yama and so on) in one search.
 - **Four modes:** *Owned items only*, *Inventory + equipped only*, *Owned + budget* (e.g. `50m`) and
-  *Best in slot*. **No GE** (with the Field Guide plugin) limits budget and best-in-slot searches to what shops
-  sell your account, at your price (Tokkul, tickets and other shop currencies cost no coins).
+  *Best in slot*. **Tradeable only** keeps Best in slot to gear you own or could buy, leaving out quest and
+  minigame rewards you don't have. **No GE** (with the Field Guide plugin) limits budget and best-in-slot
+  searches to what shops sell your account, at your price (Tokkul, tickets and other shop currencies cost no coins).
 - **A result per attack style** with DPS, max hit, accuracy, time to kill, kills per hour and the cost of
   anything you'd need to buy, plus the next-best alternatives.
-- **Allowed and Excluded spells** in Rules let you limit searches to the spells you choose or exclude spells.
+- **Allowed and Excluded spells** in Rules let you limit searches to the spells you choose or exclude spells,
+  and **Excluded spellbooks** leaves out a whole spellbook.
   Spells can be autocast or cast by hand with any weapon (spells that need their own staff, such as Iban Blast,
   only with it), and powered staves and salamanders can still compete.
 - **Runes per kill** estimate attack and support rune use, including runes supplied by your staff or tome,
@@ -48,7 +50,7 @@ excluded or marked as owned too), or a prayer, spell or potion to exclude it, or
 Everything else is in the sidebar too. **Assumptions** sets your HP, Slayer task, AoE, Wilderness, the trip
 (kills, spec energy and food), raid scaling and pre-fight defence reductions; its **Active encounter** option
 (off by default) searches the NPC you're fighting. **Rules** lists your locks,
-excluded items and prayers, spell rules and extra owned items, with a search to add more. **Settings** covers
+excluded items and prayers, spell rules and extra owned items, with a search to add more. **Settings** has a search box and covers
 search options, attack styles, equipment, experience filters, fill empty slots, combat boosts and display
 (the NPC right-click option, highlights and the panel theme).
 

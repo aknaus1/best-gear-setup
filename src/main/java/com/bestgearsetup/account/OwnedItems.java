@@ -136,7 +136,7 @@ public boolean onContainerChanged(int containerId,ItemContainer container){
 	} else if(containerId==WORN){
 		worn=ids;
 	} else {
-		Map<Integer,Map<Integer,Long>> next=new HashMap<>(storage);
+		var next=new HashMap<>(storage);
 		next.put(containerId,ids);
 		storage=next;
 	}
@@ -160,7 +160,7 @@ public Set<Integer> getManual(){return unmodifiableSet(manual);}
 public boolean isManual(int itemId){return manual.contains(itemId);}
 
 public void setManual(int itemId,boolean owned){
-	Set<Integer> next=new HashSet<>(manual);
+	var next=new HashSet<>(manual);
 	// No item has a negative or zero id.
 	if(owned ? itemId<=0 || !next.add(itemId) : !next.remove(itemId)) return;
 	manual=next;
@@ -228,7 +228,7 @@ synchronized boolean setStoredLocations(List<StoredLocation> locations,boolean c
  * those two once they have been seen here (all its POH storage but the spice rack is the costume room's).
  */
 public List<StoredLocation> getStoredLocations(){
-	Map<Integer,Map<Integer,Long>> seen=storage;
+	var seen=storage;
 	List<StoredLocation> all=new ArrayList<>();
 	if(!seen.getOrDefault(LOOTING_BAG,Map.of()).isEmpty())
 		all.add(new StoredLocation("carryable","Looting bag",seen.get(LOOTING_BAG)));
@@ -323,7 +323,7 @@ static long saturatedAdd(long a,long b){
 
 /** Exact holdings plus reviewed charge states; resale components are not separately held items. */
 public static Set<Integer> expand(Set<Integer> actual){
-	Set<Integer> all=new HashSet<>(actual);
+	var all=new HashSet<>(actual);
 	for(int id : actual){
 		for(int variant : ItemVariationMapping.getVariations(ItemVariationMapping.map(id))){
 			if(OwnershipRules.equivalent(id,variant) && ItemCosts.equivalent(id,variant))

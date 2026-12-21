@@ -181,15 +181,10 @@ private static boolean hasModel(NPCComposition npc){
 }
 
 /**
- * Paints a lit model, turned to show one side and seen from above by these angles, scaled to fit the icon; null
- * if it has no visible face.
+ * Client thread: copies what painting needs from the model, to paint it on any thread: lit, turned to show one side
+ * and seen from above by these angles, scaled to fit the icon; null if it has no visible face.
  */
-static BufferedImage render(Model model,int widthScale,int heightScale,double yaw,double pitch){
-	return read(model,widthScale,heightScale,yaw,pitch).get();
-}
-
-/** Client thread: copies what {@link #render} needs from the model, to paint it on any thread. */
-private static Supplier<BufferedImage> read(Model model,int widthScale,int heightScale,double yaw,double pitch){
+static Supplier<BufferedImage> read(Model model,int widthScale,int heightScale,double yaw,double pitch){
 	int count=model.getVerticesCount(), faces=model.getFaceCount();
 	var vx=Arrays.copyOf(model.getVerticesX(),count);
 	var vy=Arrays.copyOf(model.getVerticesY(),count);

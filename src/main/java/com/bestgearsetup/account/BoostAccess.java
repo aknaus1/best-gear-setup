@@ -9,8 +9,8 @@ import static net.runelite.api.gameval.ItemID.*;
 
 /**
  * Which stat boosts (potions, hearts) a search may assume when the potion choice is "best".
- * Owned items only uses boosts the player owns (Inventory + equipped only, those carried); Owned + budget adds anything tradeable (boosts are
- * not counted against the budget); Best in slot assumes every boost. Any dose counts as owning a
+ * Owned items only uses boosts the player owns (Inventory + equipped only, those carried); Owned + budget and Best in slot assume every
+ * boost, as potions and both hearts can be bought (boosts are not counted against the budget). Any dose counts as owning a
  * potion, and a divine potion counts as its ordinary version. Raid supplies (overloads, smelling salts) are handed
  * out inside the raid, so they need no ownership. Excluded items leave any of them out.
  */
@@ -36,19 +36,12 @@ private static final Map<Integer,List<Integer>> SAME_BOOST=Map.of(
 	_4DOSE1ATTACK,List.of(_4DOSECOMBAT),
 	STRENGTH4,List.of(_4DOSECOMBAT),
 	_4DOSECOMBAT,List.of(_4DOSE1ATTACK,STRENGTH4));
-/** Boosts that cannot be bought. */
-private static final Set<Integer> UNTRADEABLE=Set.of(IMBUED_HEART,SATURATED_HEART);
 
 private BoostAccess(){}
 
 /** @param owned owned item ids, expanded so that any dose of a potion includes its 4-dose id */
 public static Predicate<Potion> allowed(SearchMode mode,Set<Integer> owned){
-	switch(mode){
-		case OWNED_ONLY:
-		case INVENTORY_ONLY: return p -> p.isRaidSupply() || owns(p,owned);
-		case BUDGET: return p -> p.isRaidSupply() || !UNTRADEABLE.contains(p.getId()) || owns(p,owned);
-		default: return p -> true;
-	}
+	return mode.isHeldOnly() ? p -> p.isRaidSupply() || owns(p,owned) : p -> true;
 }
 
 /**
@@ -57,9 +50,8 @@ public static Predicate<Potion> allowed(SearchMode mode,Set<Integer> owned){
  * as a dragon fight without one has no setup at all.
  */
 public static Antifire antifire(SearchMode mode,Set<Integer> owned,Set<Integer> excluded){
-	boolean buys=mode==SearchMode.BUDGET || mode==SearchMode.UNLIMITED;
 	for(var potion : new Antifire[]{Antifire.SUPER,Antifire.REGULAR})
-		if(!excluded.contains(potion.getItemId()) && (buys || owned.contains(potion.getItemId())
+		if(!excluded.contains(potion.getItemId()) && (!mode.isHeldOnly() || owned.contains(potion.getItemId())
 			|| owned.contains(potion.getExtendedId())))
 			return potion;
 	return excluded.contains(Antifire.REGULAR.getItemId()) ? Antifire.NONE : Antifire.REGULAR;

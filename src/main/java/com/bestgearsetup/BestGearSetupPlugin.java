@@ -784,7 +784,7 @@ private void onExtensionMessage(String name,Map<String,Object> data){
 	}
 	Object entry=data.get("entry"), key=data.get("key"), value=data.get("value");
 	var worn="layout".equals(name) ? itemIds(data.get("worn")) : null;
-	Object inventory=data.get("inventory"), item=data.get("item");
+	Object inventory=data.get("inventory"), item=data.get("item"), owned=data.get("owned");
 	int profile=profileEpoch;
 	onPanel(p -> {
 		if(profile!=profileEpoch || !id.equals(hostId)) return;
@@ -801,8 +801,8 @@ private void onExtensionMessage(String name,Map<String,Object> data){
 			// Stored as the Assumptions checkbox stores it; its config change re-syncs the box and searches again.
 			|| ("coxChallengeMode".equals(key) || "thrall".equals(key)) && List.of("true","false").contains(value)))
 			setConfig((String) key,value);
-		if("owned".equals(name) && item instanceof Integer)
-			setManualOwned((Integer) item,Boolean.TRUE.equals(data.get("owned")));
+		if("owned".equals(name) && item instanceof Integer && owned instanceof Boolean)
+			setManualOwned((Integer) item,(Boolean) owned,profile);
 		if("chooseLock".equals(name)){
 			var slot=slotNamed(data.get("slot"));
 			if(slot!=null) p.showLockSearch(slot);
@@ -869,7 +869,8 @@ private void host(String id,Map<String,Object> data){
 		});
 	}
 	onPanel(p -> {
-		// Only the hosted extension's withdrawal drops it, and its subscription with it: no other plugin can by naming it.
+		// A withdrawal under another id leaves the hosted extension and its subscription alone. Ids are the sender's word:
+		// a cooperative protocol, not a boundary.
 		boolean replacing=hostId!=null && !hostId.equals(id);
 		if(body==null && !id.equals(hostId)) return;
 		if(body==null || replacing){
@@ -891,10 +892,8 @@ private void host(String id,Map<String,Object> data){
 	});
 }
 
-private static final Slot[] SLOTS=Slot.values();
-
 private static Slot slotNamed(Object name){
-	for(Slot slot : SLOTS)
+	for(Slot slot : Slot.values())
 		if(slot.name().equals(name)) return slot;
 	return null;
 }
@@ -1252,7 +1251,7 @@ private void bank(Setup setup,List<Potion> potions,List<Supplies.Supply> supplie
 	var other=new HashSet<Integer>();
 	if(setup!=null){
 		var outfit=setup.getLoadout();
-		for(Slot slot : SLOTS) highlight(gear,outfit.get(slot));
+		for(Slot slot : Slot.values()) highlight(gear,outfit.get(slot));
 		highlight(gear,outfit.getLoadedAmmo());
 		var special=setup.getSpecial();
 		if(special!=null)
@@ -1462,9 +1461,14 @@ public void clearExclusions(){setConfig(EXCLUDED_KEY,"");}
 
 @Override public boolean isManual(int id){return getOwnedItems().isManual(id);}
 
-public void setManualOwned(int itemId,boolean owned){
+public void setManualOwned(int itemId,boolean owned){setManualOwned(itemId,owned,profileEpoch);}
+
+/** @param profile the account's epoch when the mark was made, so one that waited across a switch is dropped */
+void setManualOwned(int itemId,boolean owned,int profile){
 	// Publish on the client thread, which settles ownership each tick from the same pending totals.
 	clientThread.invoke(() -> {
+		// The account changed while this waited: the mark was for the last one.
+		if(profile!=profileEpoch) return;
 		ownedItems.setManual(itemId,owned);
 		// A search sends the account itself; with an extension's own target shown there is none to re-run.
 		if(lastSearched==null) sendAccount();
@@ -1659,10 +1663,8 @@ Rectangle guideBankButton(){
 	return p!=null && bankButton!=null && "bankButton".equals(p.guideTarget()) ? bankButton.bounds() : null;
 }
 
-/** Saved setup choices for one monster variant in the current RuneLite profile. */
-public String setupPicks(String key){return setting(key);}
-
-private String setting(String key){return configManager==null ? null : configManager.getConfiguration(GROUP,key);}
+/** A stored setting of ours by key, such as the setup choices saved for one monster variant in this RuneLite profile. */
+public String setting(String key){return configManager==null ? null : configManager.getConfiguration(GROUP,key);}
 
 /** Persist a setting changed from the panel. */
 public void setConfig(String key,Object value){configManager.setConfiguration(GROUP,key,value);}

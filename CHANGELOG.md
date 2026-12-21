@@ -9,6 +9,14 @@ the Plugin Hub.
 
 ## 1.1.7 (in progress)
 
+- The monster search's open matches close on a click anywhere else in the panel or in the game, instead of staying over the controls below them.
+- Clicking a style's best setup again drops the weapon remembered for it, so later results open on whatever is then best.
+- An extension's owned mark is set or removed only by a Boolean `owned`; a missing or mistyped one no longer removes the mark.
+- An owned mark still waiting for the game's thread when the account changes is dropped instead of landing on the new account.
+- Owned + budget may assume an imbued or saturated heart, like any potion: both trade on the Grand Exchange, as Tradeable only already assumed.
+- Docs: mechanics.md describes Tradeable only, the earned gear that needs owning and the extension messages as they are now (`bankSections`, `npcId`, `specItems`, `preparation`, `phaseGear`, right-click Best setup), and says the extension id is cooperative, not a security boundary; the README lists Tradeable only, Excluded spellbooks and the Settings search.
+- Internal: the monster picture test paints through the same read the panel uses, and small simplifications keep the source under the size limit.
+
 - Skip status-effect work for ordinary attacks and reuse thrall tiers while scoring gear.
 - Reuse optimizer branch state and combat calculations, and avoid copying unchanged spell filters.
 - Share gear suggestions, equipment interactions and theme painting across the sidebar.
@@ -23,7 +31,7 @@ the Plugin Hub.
 - Share setup costs, stats and cards with Fights while keeping best-in-slot comparison and sidebar controls here.
 
 - Send the account snapshot to extensions from the Swing thread only, in order, so none keeps an older one, and to the hosted extension just before "hosted"; it now says whether Tradeable only applies, and is sent again when it changes (docs/mechanics.md).
-- Only the hosted extension's own withdrawal drops its account subscription, kept in order with a restart's new one; a snapshot still queued for it is dropped too.
+- A withdrawal under another id than the hosted extension's leaves it and its account subscription in place, kept in order with a restart's new one; a snapshot still queued for a withdrawn one is dropped too.
 - Ignore extension settings over 65,536 characters and owned marks for item ids of 0 or below.
 - A hosted layout whose worn slots aren't keyed by slot name keeps the rest of its layout.
 - A failed search without a message names the error instead of "null".
@@ -92,8 +100,6 @@ the Plugin Hub.
   facts, owned items and setting rows, Lombok constructors for the highlight overlays, and simpler loops.
 - An extension can set CoX Challenge Mode through the "set" message (`coxChallengeMode`, "true" or "false"); the
   mechanics notes also list the extension message's `icons` key.
-- CI checks the comment-free source size against the Plugin Hub's 200k-token cap: it fails over the cap without
-  indentation, and warns within 10% of it or when over it counting indentation.
 - Fixed a stutter when a search starts, most noticeable when picking up or dropping an item re-ran it mid-fight:
   the Grand Exchange prices are read on the game's thread once every few minutes instead of for every search
   (twice with No GE). A debug log line says how long each search's snapshot held that thread.
@@ -112,7 +118,7 @@ the Plugin Hub.
   supplies (runes, potions, food), the status line and the Boss phase picker are hidden while its entry is
   picked, and locks, exclusions, prayer and spell rules and owned marks changed in its section are stored as
   those changed in a result are.
-- An extension can add search items of its own to the monster search (`targets` in its offer), found by name or
+- An extension can add search items of its own to the monster search (`targets` in its `extension` message), found by name or
   by initials. One picked shows
   the extension's section in place of a result, and the account snapshot names it as the target.
 - The account snapshot also says whether the Slayer task setting puts the searched target on task, so an
@@ -122,7 +128,7 @@ the Plugin Hub.
   antifires beside other foods.
 - An extension's bank layout names each inventory slot, so its switches sit where they are clicked, and what each
   slot holds; this replaces the carried and supplies lists of its layout message.
-- Extensions: another plugin can show its panel in this side panel, with its own button and this panel's theme
+- Extensions: another plugin can show its panel in this side panel, with this panel's theme
   (applied again when it asks after a rebuild), and read the owned items a search in the current mode uses and
   the search settings, through plugin messages (see docs/mechanics.md).
 - Internal: the optimizer's spec weapon list, spec loadout and attack options are package-private, so code in

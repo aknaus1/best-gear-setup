@@ -44,7 +44,7 @@ public class MonsterIconsTest
 	{
 		// The same triangle twice: blue nearer the viewer (south, -z), red behind it, listed first.
 		Model model = model(new float[]{100, 100, 100, -100, -100, -100}, new int[]{RED, BLUE}, new int[]{-1, -1});
-		BufferedImage image = MonsterIcons.render(model, 128, 128, 0, 0);
+		BufferedImage image = MonsterIcons.read(model, 128, 128, 0, 0).get();
 		assertNotNull(image);
 		assertEquals(MonsterIcons.WIDTH, image.getWidth());
 		assertEquals(MonsterIcons.HEIGHT, image.getHeight());
@@ -70,7 +70,7 @@ public class MonsterIconsTest
 	public void hiddenFacesAreNotDrawn()
 	{
 		Model model = model(new float[6], new int[]{BLUE, RED}, new int[]{-2, -2});
-		assertNull(MonsterIcons.render(model, 128, 128, 0, 0));
+		assertNull(MonsterIcons.read(model, 128, 128, 0, 0).get());
 	}
 
 	/** One model draw serves everyone who asked, each told once on the Swing thread, and the picture is kept. */

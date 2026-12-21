@@ -14,6 +14,7 @@ import java.util.regex.*;
 import java.util.stream.Collectors;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
+import javax.swing.plaf.LayerUI;
 import javax.swing.plaf.basic.ComboPopup;
 import net.runelite.client.game.*;
 import net.runelite.client.ui.*;
@@ -169,7 +170,19 @@ public Sidebar(BestGearSetupPlugin plugin,Options config,ItemManager itemManager
 			else closeMatches();
 		}
 	});
-	var layer=new JLayer<>(cards);
+	var layer=new JLayer<>(cards,new LayerUI<>(){
+		/**
+		 * The open matches cover the controls below them, so a press anywhere else in the panel closes them, as
+		 * does the keyboard leaving a field (a click in the game).
+		 */
+		@Override public void eventDispatched(AWTEvent e,JLayer<? extends JPanel> on){
+			var at=(Component) e.getSource();
+			if(hasMatchesPanel() && (e.getID()==FocusEvent.FOCUS_LOST || e.getID()==MouseEvent.MOUSE_PRESSED && at!=noMatches
+				&& !SwingUtilities.isDescendingFrom(at,suggestions)
+				&& !SwingUtilities.isDescendingFrom(at,searchField))) closeMatches();
+		}
+	});
+	layer.setLayerEventMask(AWTEvent.MOUSE_EVENT_MASK | AWTEvent.FOCUS_EVENT_MASK);
 	layer.setGlassPane(tour);
 	add(layer);
 

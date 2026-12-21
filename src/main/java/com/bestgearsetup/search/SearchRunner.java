@@ -81,7 +81,7 @@ public void runSearch(Game data,Summary summary,Levels knownLevels,boolean remem
 		var settings=limits(config,shops,skipped).kourendEliteDiary(eliteDiary)
 			.karuulmDungeon(karuulmDungeon).build();
 		var prayers=TargetSearch.prayers(data,levels,Unlocks.allowed(prayerUnlocks,skipped));
-		Predicate<Potion> boosts=BoostAccess.allowed(settings.getMode(),owned)
+		var boosts=BoostAccess.allowed(settings.getMode(),owned)
 			.and(p -> !settings.getExcluded().contains(p.getId()));
 		var boosted=BoostAccess.boostedLevels(data,levels,monster,boosts);
 		var ctx=new Context(monster,levels,config.onSlayerTask(),

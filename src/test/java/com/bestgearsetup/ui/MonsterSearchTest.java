@@ -255,7 +255,32 @@ public class MonsterSearchTest
 			escape.actionPerformed(null);
 			assertEquals(0, panel.suggestions.getComponentCount());
 			assertFalse(escape.isEnabled());
+			// A press on a match or in the search box keeps them open; one anywhere else in the panel closes them,
+			// as does the keyboard leaving the search box.
+			@SuppressWarnings("unchecked")
+			javax.swing.JLayer<javax.swing.JPanel> layer = (javax.swing.JLayer<javax.swing.JPanel>) java.util.Arrays
+				.stream(panel.getComponents()).filter(c -> c instanceof javax.swing.JLayer).findFirst().get();
+			assertEquals(java.awt.AWTEvent.MOUSE_EVENT_MASK | java.awt.AWTEvent.FOCUS_EVENT_MASK, layer.getLayerEventMask());
+			panel.searchField.setText("gob");
+			layer.getUI().eventDispatched(press(panel.suggestions.getComponent(0)), layer);
+			layer.getUI().eventDispatched(press(panel.searchField), layer);
+			assertEquals(2, panel.suggestions.getComponentCount());
+			layer.getUI().eventDispatched(press(panel.statusLabel), layer);
+			assertEquals(0, panel.suggestions.getComponentCount());
+			panel.searchField.setText("gob");
+			layer.getUI().eventDispatched(new java.awt.event.FocusEvent(panel.searchField, java.awt.event.FocusEvent.FOCUS_LOST), layer);
+			assertEquals(0, panel.suggestions.getComponentCount());
+			panel.searchField.setText("zzz");
+			layer.getUI().eventDispatched(press(PanelInternals.named(panel, "noMatches")), layer);
+			assertTrue(PanelInternals.named(panel, "noMatches").isVisible());
+			layer.getUI().eventDispatched(press(panel.statusLabel), layer);
+			assertFalse(PanelInternals.named(panel, "noMatches").isVisible());
 		});
+	}
+
+	private static java.awt.event.MouseEvent press(java.awt.Component on)
+	{
+		return new java.awt.event.MouseEvent(on, java.awt.event.MouseEvent.MOUSE_PRESSED, 0, 0, 1, 1, 1, false);
 	}
 
 	/** A match and a Version entry start with the monster's picture, which arrives once it is drawn. */
