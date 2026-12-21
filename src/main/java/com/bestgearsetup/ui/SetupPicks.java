@@ -16,18 +16,16 @@ Style.Type latest;
 SetupPicks(BestGearSetupPlugin plugin,Monster target){
 	this.plugin=plugin;
 	key="setupPick_"+target.getId()+"_"+Integer.toHexString(target.getName().hashCode());
-	String saved=plugin.setupPicks(key);
+	String saved=plugin.setting(key);
 	if(saved==null) return;
 	for(String entry : saved.split(",")){
 		var pair=entry.split("=",2);
-		if(pair.length==2){
-			try {
-				var type=Style.Type.valueOf(pair[0]);
-				weapons.put(type,Integer.valueOf(pair[1]));
-				latest=type;
-			} catch(IllegalArgumentException ignored){
-				// Skip an obsolete style or invalid item id.
-			}
+		try {
+			var type=Style.Type.valueOf(pair[0]);
+			weapons.put(type,Integer.valueOf(pair[1]));
+			latest=type;
+		} catch(RuntimeException ignored){
+			// Skip an entry without an id, an obsolete style or an invalid item id.
 		}
 	}
 }

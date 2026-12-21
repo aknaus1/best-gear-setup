@@ -117,7 +117,7 @@ final void openInitial(Type kept){
 	var order=new ArrayList<>(results.getByType().keySet());
 	order.sort(Comparator.comparingDouble(t -> -dps(best(t))));
 
-	// A recalculation keeps the picked style; new results open on the best (first) one.
+	// A recalculation keeps the picked style; new results open on the last one picked, or else the best (first).
 	if(order.isEmpty()) return;
 	for(var lock : results.getLocks()) locks.put(lock.getSlot(),lock);
 	// Even rows: seven styles show as four and three, never six and a stray one.
@@ -817,7 +817,8 @@ private JPanel alternativeRow(Setup r,boolean current){
 	return pickRow(r.getLoadout().getWeapon(),fmt(dps(r))+" dps<br>"+costNote(r),current,
 		plan==null ? "Show this setup" : "Show setup; specs with "+itemName(plan.getWeapon()),
 		() -> {
-			onPick.accept(selectedType,weaponId(r));
+			// The best setup is no pick: -1 matches no weapon, so the style opens on its best again.
+			onPick.accept(selectedType,r==best(selectedType) ? -1 : weaponId(r));
 			select(selectedType,r);
 		});
 }

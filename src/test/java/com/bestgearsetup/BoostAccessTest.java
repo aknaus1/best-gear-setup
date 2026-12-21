@@ -152,11 +152,11 @@ public class BoostAccessTest
 	}
 
 	@Test
-	public void budgetBuysPotionsButNotHearts()
+	public void budgetBuysPotionsAndHearts()
 	{
+		// Both hearts trade on the Grand Exchange, so a budget search may assume them like any potion.
 		assertEquals("ranging potion", best("ranged", SearchMode.BUDGET));
-		assertEquals("forgotten brew", best("magic", SearchMode.BUDGET));
-		assertEquals("saturated heart", best("magic", SearchMode.BUDGET, ItemID.SATURATED_HEART));
+		assertEquals("saturated heart", best("magic", SearchMode.BUDGET));
 		assertEquals("saturated heart", best("magic", SearchMode.UNLIMITED));
 	}
 

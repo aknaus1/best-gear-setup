@@ -443,7 +443,7 @@ public class ResultViewTest
 		net.runelite.client.game.ItemManager images = mock(net.runelite.client.game.ItemManager.class);
 		when(images.getImage(org.mockito.ArgumentMatchers.anyInt())).thenReturn(mock(net.runelite.client.util.AsyncBufferedImage.class));
 		Map<String, String> profile = new java.util.HashMap<>();
-		when(plugin.setupPicks(any())).thenAnswer(call -> profile.get(call.getArgument(0)));
+		when(plugin.setting(any())).thenAnswer(call -> profile.get(call.getArgument(0)));
 		org.mockito.Mockito.doAnswer(call -> profile.put(call.getArgument(0), call.getArgument(1))).when(plugin).setConfig(any(), any());
 		SwingUtilities.invokeAndWait(() ->
 		{
@@ -467,6 +467,17 @@ public class ResultViewTest
 			new ResultView(missing, plugin, images, null, null, 0, restored.latest, restored.weapons, restored::save);
 			assertEquals(best(missing, Style.Type.CRUSH), highlighted(plugin));
 			assertEquals(Integer.valueOf(101), restored.weapons.get(Style.Type.CRUSH));
+			// Clicking the best row again drops the pick: later results open on whatever is then best.
+			ResultView again = new ResultView(results, plugin, images, null, null, 0, restored.latest, restored.weapons, restored::save);
+			String bestName = best(results, Style.Type.CRUSH).getLoadout().getWeapon().getName();
+			Component top = all(again).stream().filter(c -> c instanceof JLabel && bestName.equalsIgnoreCase(((JLabel) c).getText())
+				&& c.getParent().getMouseListeners().length > 0).findFirst().get().getParent();
+			top.dispatchEvent(new java.awt.event.MouseEvent(top, java.awt.event.MouseEvent.MOUSE_CLICKED, 0, 0, 1, 1, 1, false));
+			assertEquals(best(results, Style.Type.CRUSH), highlighted(plugin));
+			SetupPicks dropped = new SetupPicks(plugin, results.getMonster());
+			assertEquals(Style.Type.CRUSH, dropped.latest);
+			new ResultView(results, plugin, images, null, null, 0, dropped.latest, dropped.weapons, dropped::save);
+			assertEquals(best(results, Style.Type.CRUSH), highlighted(plugin));
 		});
 	}
 

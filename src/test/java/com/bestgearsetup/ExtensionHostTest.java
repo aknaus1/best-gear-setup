@@ -509,6 +509,14 @@ public class ExtensionHostTest
 		send(plugin, "owned", "version", 1, "id", "bestgearsetupfights", "item", -5, "owned", true);
 		send(plugin, "owned", "version", 1, "id", "bestgearsetupfights", "item", 0, "owned", true);
 		assertTrue(plugin.ownedItems.getManual().isEmpty());
+		// A mark is set or removed only by a real Boolean: a missing or mistyped one leaves it as it was.
+		send(plugin, "owned", "version", 1, "id", "bestgearsetupfights", "item", 4151, "owned", true);
+		assertTrue(plugin.ownedItems.isManual(4151));
+		send(plugin, "owned", "version", 1, "id", "bestgearsetupfights", "item", 4151);
+		send(plugin, "owned", "version", 1, "id", "bestgearsetupfights", "item", 4151, "owned", "false");
+		assertTrue(plugin.ownedItems.isManual(4151));
+		send(plugin, "owned", "version", 1, "id", "bestgearsetupfights", "item", 4151, "owned", false);
+		assertTrue(plugin.ownedItems.getManual().isEmpty());
 		// A phase's outfit outlines only its own gear; picking another version by hand gives the result's outlines back.
 		send(plugin, "layout", "version", 1, "id", "bestgearsetupfights", "worn", Arrays.asList(10828, 12926),
 			"inventory", Arrays.asList(Arrays.asList(0, 4151)), "phaseGear", List.of());
