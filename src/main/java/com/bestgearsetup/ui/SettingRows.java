@@ -195,7 +195,7 @@ private static JPanel inline(ConfigItem item,ConfigItemDescriptor descriptor,JCo
 	JPanel row=PanelParts.clearPanel(new BorderLayout(2,0));
 	Units units=descriptor.getUnits();
 	JLabel label=PanelParts.small(units==null ? item.name() : item.name()+" ("
-	   +units.value().trim()+")",Color.WHITE);
+		+ units.value().trim()+")",Color.WHITE);
 	label.setLabelFor(control);
 	label.setToolTipText(item.description());
 	row.add(label);

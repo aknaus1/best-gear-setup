@@ -202,7 +202,7 @@ private final class SlotBox extends JComponent {
 				where="Location: "+escape(locations.iterator().next())+(more>0 ? " +"+more : "");
 				// Always show at least the first location, even past the limit.
 				if(words(where)>room){
-					lines[0] += "<br>"+where;
+					lines[0]+="<br>"+where;
 					return tip(lines);
 				}
 			}

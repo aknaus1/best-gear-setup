@@ -103,7 +103,7 @@ static String tip(String... lines){
 		int count=words(line);
 		if(!kept.isEmpty() && words+count>TIP_WORDS) continue;
 		kept.add(line);
-		words += count;
+		words+=count;
 	}
 	if(kept.isEmpty()) return null;
 	return kept.size()==1 && !kept.get(0).contains("<") ? kept.get(0) : "<html>"+String.join("<br>",kept)+"</html>";

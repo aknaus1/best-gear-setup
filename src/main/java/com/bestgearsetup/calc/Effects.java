@@ -94,7 +94,7 @@ static long damage(Outfit l,Context ctx,long hit){
 	}
 	if(Rules.tormentedBonus(ctx.getMonster(),l)){
 		int speed=l.getSpell()!=null ? castSpeed(l) : Weapons.attackSpeed(l.getWeapon(),l.getStyle());
-		hit += Math.max(0,speed*speed-16);
+		hit+=Math.max(0,speed*speed-16);
 	}
 	if(seeking(l)){
 		// Seeking broad arrows raise successful hits to at least 3.

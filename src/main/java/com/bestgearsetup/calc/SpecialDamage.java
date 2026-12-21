@@ -21,13 +21,13 @@ static Dps melee(SpecialAttack s,Outfit l,Context ctx,Rule rule,double acc,
 	double accuracy=acc, interval=speed;
 	switch(s.getKind()){
 		case MULTI:
-			average *= s.getHits();
-			shown *= s.getHits();
+			average*=s.getHits();
+			shown*=s.getHits();
 			break;
 		case ABYSSAL_DAGGER:
 			// The second hit always lands when the first does.
 			average=acc*2*average(rule,l,ctx,min,max)+(1-acc)*rule.missDamage();
-			shown *= 2;
+			shown*=2;
 			break;
 		case DRAGON_CLAWS:
 		case BURNING_CLAWS: {
@@ -37,7 +37,7 @@ static Dps melee(SpecialAttack s,Outfit l,Context ctx,Rule rule,double acc,
 			shown=(int) claws[1];
 			accuracy=1-pow(1-acc,dragon ? 4 : 3);
 			if(!dragon)
-				average += burningClawDot(acc)*StatusEffects.burnFactor(l,ctx,Immunities.BURN_NORMAL);
+				average+=burningClawDot(acc)*StatusEffects.burnFactor(l,ctx,Immunities.BURN_NORMAL);
 			break;
 		}
 		case CRIMSON_KISTEN:
@@ -45,7 +45,7 @@ static Dps melee(SpecialAttack s,Outfit l,Context ctx,Rule rule,double acc,
 			for(int hits=1; hits<=4; hits++){
 				int ways=hits==4 ? 1 : hits==2 ? 6 : 4;
 				double chance=ways*pow(acc,hits)*pow(1-acc,4-hits);
-				average += chance*average(rule,l,ctx,
+				average+=chance*average(rule,l,ctx,
 					max*(50+20*hits)/100,max*(90+20*hits)/100);
 			}
 			shown=maximum(rule,l,ctx,max*170/100);
@@ -54,23 +54,23 @@ static Dps melee(SpecialAttack s,Outfit l,Context ctx,Rule rule,double acc,
 		case HALBERD:
 			if(m.getSize()>1){
 				double second=Rules.accuracy(m,l,HitChance.single(attack*3/4,defence));
-				average += single(rule,l,ctx,second,min,max);
-				shown *= 2;
+				average+=single(rule,l,ctx,second,min,max);
+				shown*=2;
 			}
 			break;
 		case SARADOMIN_SWORD: {
 			if(EncounterImmunities.classAllowed(m,Combat.MAGIC)){
 				// A guaranteed 1-16 magic hit follows a successful melee hit.
 				double magic=0;
-				for(int hit=1; hit<=16; hit++) magic += rule.mean(hit);
-				average += acc*magic/16;
-				shown += rule.maximum(16);
+				for(int hit=1; hit<=16; hit++) magic+=rule.mean(hit);
+				average+=acc*magic/16;
+				shown+=rule.maximum(16);
 			}
 			break;
 		}
 		case GRANITE_HAMMER:
 			average=acc*HitDamage.averageTransformed(rule,min,max,h -> damage(l,ctx,h)+5)
-			   +(1-acc)*rule.meanInaccurate(5);
+				+ (1-acc)*rule.meanInaccurate(5);
 			shown=rule.maximum(damage(l,ctx,max)+5);
 			break;
 		case SUNSPEAR:
@@ -87,7 +87,7 @@ static Dps melee(SpecialAttack s,Outfit l,Context ctx,Rule rule,double acc,
 			// Dual macuahuitl: the second half lands only after the first; the set shortens the attack.
 			long first=max/2, second=max-first;
 			average=single(rule,l,ctx,acc,min,max(min,first))
-			   +acc*single(rule,l,ctx,acc,min,max(min,second));
+				+ acc*single(rule,l,ctx,acc,min,max(min,second));
 			shown=maximum(rule,l,ctx,first)+maximum(rule,l,ctx,second);
 			interval=speed-(1-(1-acc)*(1-acc));
 			break;
@@ -95,7 +95,7 @@ static Dps melee(SpecialAttack s,Outfit l,Context ctx,Rule rule,double acc,
 		default: break;
 	}
 	if(s.getName().equals("Arkan blade"))
-		average += 10*acc*StatusEffects.burnFactor(l,ctx,Immunities.BURN_STRONG);
+		average+=10*acc*StatusEffects.burnFactor(l,ctx,Immunities.BURN_STRONG);
 	return finish(s,average,shown,accuracy,speed,interval,rule,null);
 }
 
@@ -144,7 +144,7 @@ static Dps ranged(SpecialAttack s,Outfit l,Context ctx,Rule rule,double acc,
 	}
 	if(s.getName().equals("Scorching bow")){
 		// Scorching shackles burn demons for 5 whether or not the arrow lands.
-		average += 5*StatusEffects.burnFactor(l,ctx,Immunities.BURN_NORMAL);
+		average+=5*StatusEffects.burnFactor(l,ctx,Immunities.BURN_NORMAL);
 	}
 	return finish(s,average,shown,accuracy,speed,speed,rule,extra);
 }
@@ -170,7 +170,7 @@ static double[] claws(Rule rule,double acc,long max,boolean dragon){
 	double miss=1;
 	for(int left=dragon ? 4 : 3; left>0; left--){
 		double chance=miss*acc;
-		miss *= 1-acc;
+		miss*=1-acc;
 		long low=max*left/4, high=low+max-(dragon ? 1 : 0);
 		if(high<low) continue;
 		double weight=chance/(high-low+1);
@@ -182,8 +182,8 @@ static double[] claws(Rule rule,double acc,long max,boolean dragon){
 				long hit=t;
 				for(int i=left; i>0; i--){
 					hit=i==1 ? hit+1 : hit/2;
-					mean += rule.mean(hit);
-					top += rule.maximum(hit);
+					mean+=rule.mean(hit);
+					top+=rule.maximum(hit);
 				}
 			} else {
 				// Burning barrage always has two equal splats, then a third:
@@ -193,14 +193,14 @@ static double[] claws(Rule rule,double acc,long max,boolean dragon){
 				mean=2*rule.mean(pair)+rule.mean(last);
 				top=2L*rule.maximum(pair)+rule.maximum(last);
 			}
-			total += weight*mean;
+			total+=weight*mean;
 			best=max(best,top);
 		}
 	}
 	// Every roll missed. Dragon claws: about 2/3 of the time two 1-damage splats. Burning claws: 40% one
 	// 1-damage splat, 40% two. These splats are inaccurate.
 	double missSplats=dragon ? 2.0/3*2 : 0.4+0.4*2;
-	total += miss*missSplats*rule.meanInaccurate(1);
+	total+=miss*missSplats*rule.meanInaccurate(1);
 	return new double[]{total,best};
 }
 
@@ -213,8 +213,8 @@ static double burningClawDot(double acc){
 	double total=0, miss=1;
 	for(int roll=1; roll<=3; roll++){
 		double chance=0.15*roll;
-		total += miss*acc*(30*chance-chance*chance);
-		miss *= 1-acc;
+		total+=miss*acc*(30*chance-chance*chance);
+		miss*=1-acc;
 	}
 	return total;
 }

@@ -75,7 +75,7 @@ static Result calculate(Outfit l,Context ctx,Mitigation.Rule rule,double accurac
 	}
 	double onHit=guaranteed ? 1 : chance;
 	double average=accuracy*(onHit*effectHit+(1-onHit)*normal)
-	   +(effectMiss>=0 ? (1-accuracy)*chance*effectMiss : 0);
+		+ (effectMiss>=0 ? (1-accuracy)*chance*effectMiss : 0);
 	double accurate=missBecomesAccurate ? accuracy+(1-accuracy)*chance : accuracy;
 	return new Result(average,Math.max(normalMax,effectMax),accurate,
 		String.format(java.util.Locale.ROOT,"%s: %s proc%s",ammo,

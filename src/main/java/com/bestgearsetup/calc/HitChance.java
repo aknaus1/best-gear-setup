@@ -60,9 +60,9 @@ private static long lowest(long maxRoll){return maxRoll>=0 ? 0 : min(0,maxRoll+2
 private static double sumClampedPowers(long from,long to,long cap,int power){
 	double total=0;
 	long rising=max(from,1), top=min(to,cap);
-	if(rising<=top) total += powerSum(top,power)-powerSum(rising-1,power);
+	if(rising<=top) total+=powerSum(top,power)-powerSum(rising-1,power);
 	long saturated=to-max(from,cap+1)+1;
-	if(saturated>0) total += saturated*pow(cap,power);
+	if(saturated>0) total+=saturated*pow(cap,power);
 	return total;
 }
 

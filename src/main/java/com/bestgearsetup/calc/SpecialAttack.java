@@ -97,7 +97,7 @@ long minimum(long unscaledMax){return unscaledMax*minimumPercent/100;}
 
 /** Apply the maximum-hit multipliers in order. */
 long scaleMax(long max){
-	for(int i=0; i+1<damage.length; i += 2) max=max*damage[i]/damage[i+1];
+	for(int i=0; i+1<damage.length; i+=2) max=max*damage[i]/damage[i+1];
 	return max;
 }
 

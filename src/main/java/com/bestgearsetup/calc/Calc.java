@@ -56,7 +56,7 @@ public static Dps calculate(Outfit kit,Context ctx){
 			int hp=max(1,(int) ceil(lower+(upper-lower)*NODES[i]));
 			Dps at=hp==health ? start : snapshot(kit,ctx.atTargetHp(hp));
 			if(at.getPrimaryDps()<=0) return StatusEffects.apply(kit,ctx,start);
-			seconds += WEIGHTS[i]*(upper-lower)/at.getPrimaryDps();
+			seconds+=WEIGHTS[i]*(upper-lower)/at.getPrimaryDps();
 		}
 		upper=lower;
 	}
@@ -139,7 +139,7 @@ private static Dps melee(Outfit l,Gear weapon,Style style,Bonuses b,Context ctx,
 	String name=lower(weapon);
 	int stacks=max(0,min(5,ctx.getModifiers().getSoulreaperStacks()));
 	if(name.startsWith("soulreaper axe") && spec==null)
-		power += ctx.getStrength()*stacks*6/100;
+		power+=ctx.getStrength()*stacks*6/100;
 	if(hasVoid(l,"void melee helm")){
 		precision=precision*11/10;
 		power=power*11/10;
@@ -166,7 +166,7 @@ private static Dps melee(Outfit l,Gear weapon,Style style,Bonuses b,Context ctx,
 	if(tzhaar(name) && named(l,HEAD,"obsidian helmet") && named(l,BODY,"obsidian platebody")
 		&& named(l,LEGS,"obsidian platelegs")){
 		attack=attack*11/10;
-		peak += base/10;
+		peak+=base/10;
 	}
 	if(name.startsWith("dragon hunter lance") && m.hasAttribute("dragon")){
 		attack=attack*6/5;
@@ -210,8 +210,8 @@ private static Dps melee(Outfit l,Gear weapon,Style style,Bonuses b,Context ctx,
 		attack=attack*13/10;
 		peak=peak*13/10;
 	}
-	if(name.equals("colossal blade")) peak += min(10,max(1,m.getSize())*2);
-	if(ratWeapon(weapon) && m.hasAttribute("rat")) peak += 10;
+	if(name.equals("colossal blade")) peak+=min(10,max(1,m.getSize())*2);
+	if(ratWeapon(weapon) && m.hasAttribute("rat")) peak+=10;
 	if(type==Style.Type.CRUSH){
 		int pieces=pieces(l,"inquisitor's great helm",1,"inquisitor's hauberk",2,"inquisitor's plateskirt",2);
 		attack=attack*(1000+pieces*5)/1000;
@@ -225,11 +225,11 @@ private static Dps melee(Outfit l,Gear weapon,Style style,Bonuses b,Context ctx,
 		switch(spec.getKind()){
 			case VOIDWAKER:
 				floor=peak/2;
-				peak += floor;
+				peak+=floor;
 				break;
 			case BLOOD_MOON:
 				floor=peak/4;
-				peak += floor;
+				peak+=floor;
 				break;
 			case SOULREAPER:
 				floor=peak*6*stacks/100;
@@ -267,9 +267,9 @@ private static Dps melee(Outfit l,Gear weapon,Style style,Bonuses b,Context ctx,
 		shown=0;
 		var sb=new StringBuilder();
 		for(int i=0; i<scythe; i++){
-			mean += single(rule,l,ctx,accuracy,i==0 ? minimum : 0,peak >> i);
-			int hitMax=maximum(rule,l,ctx,peak >> i);
-			shown += hitMax;
+			mean+=single(rule,l,ctx,accuracy,i==0 ? minimum : 0,peak>>i);
+			int hitMax=maximum(rule,l,ctx,peak>>i);
+			shown+=hitMax;
 			sb.append(i==0 ? "" : " + ").append(hitMax);
 		}
 		detail=scythe>1 ? sb.toString() : null;
@@ -296,7 +296,7 @@ private static Dps melee(Outfit l,Gear weapon,Style style,Bonuses b,Context ctx,
 		long first=peak/2, second=peak-first;
 		double secondAccuracy=name.equals("dual macuahuitl") ? accuracy*accuracy : accuracy;
 		mean=single(rule,l,ctx,accuracy,0,first)+secondAccuracy*average(rule,l,ctx,0,second)
-		   +(1-secondAccuracy)*rule.missDamage();
+			+ (1-secondAccuracy)*rule.missDamage();
 		int left=maximum(rule,l,ctx,first), right=maximum(rule,l,ctx,second);
 		shown=left+right;
 		detail=left+" + "+right;
@@ -338,7 +338,7 @@ private static Dps melee(Outfit l,Gear weapon,Style style,Bonuses b,Context ctx,
 			int additional=min(area-1,3-scythe);
 			double extra=0;
 			for(int i=scythe; i<scythe+additional; i++)
-				extra += accuracy*average(rule,l,ctx,0,peak >> i);
+				extra+=accuracy*average(rule,l,ctx,0,peak>>i);
 			if(additional>0) r=r.withAreaDamage(extra,0,1+additional);
 		}
 	}
@@ -397,25 +397,25 @@ private static Dps ranged(Outfit l,Gear weapon,Style style,Bonuses b,Context ctx
 	int extraDamage=taskDamage ? 15 : 0;
 	if(name.startsWith("dragon hunter crossbow") && m.hasAttribute("dragon")){
 		attack=attack*13/10;
-		extraDamage += 25;
+		extraDamage+=25;
 	}
 	if(name.startsWith("scorching bow") && m.hasAttribute("demon")){
 		int bonus=demonBonus(m,30);
 		attack=attack*(100+bonus)/100;
-		extraDamage += bonus;
+		extraDamage+=bonus;
 	}
 	if(wildernessWeapon(l,ctx)){
 		attack=attack*3/2;
-		extraDamage += 50;
+		extraDamage+=50;
 	}
 	peak=peak*(100+extraDamage)/100;
 	if(name.equals("ogre bow") || name.equals("comp ogre bow")) peak=arrowFormula(l,ctx);
 	if(name.equals("holy water")){
 		peak=baseHit(level+10L,weapon.getRangedStr());
 		peak=peak*(100+demonBonus(m,60))/100;
-		if(named(m,"nezikchened")) peak += 5;
+		if(named(m,"nezikchened")) peak+=5;
 	}
-	if(ratWeapon(weapon) && m.hasAttribute("rat")) peak += 10;
+	if(ratWeapon(weapon) && m.hasAttribute("rat")) peak+=10;
 	if(name.startsWith("tonalztics of ralos")) peak=peak*3/4;
 	long floor=0;
 	if(spec!=null){
@@ -425,7 +425,7 @@ private static Dps ranged(Outfit l,Gear weapon,Style style,Bonuses b,Context ctx
 				peak=arrowFormula(l,ctx);
 				break;
 			case WEBWEAVER:
-				peak -= peak*6/10;
+				peak-=peak*6/10;
 				break;
 			case DARK_BOW: {
 				boolean dragonArrows=lower(l.get(AMMO)).startsWith("dragon arrow");
@@ -455,7 +455,7 @@ private static Dps ranged(Outfit l,Gear weapon,Style style,Bonuses b,Context ctx
 	if(peak<=0) return Dps.ZERO;
 	if(phase(m,Phase.ROYAL_TITANS_OUT_OF_MELEE)){
 		// Ranged attacks are six times as accurate while the titan is out of melee range.
-		attack *= 6;
+		attack*=6;
 	}
 	long defence=defenceRoll(m,m.getDefenceLevel(),defBonus);
 	double accuracy=accuracy(m,l,HitChance.single(attack,defence));
@@ -472,13 +472,13 @@ private static Dps ranged(Outfit l,Gear weapon,Style style,Bonuses b,Context ctx
 	peak=maximum(rule,l,ctx,peak);
 	String detail=rule.detail;
 	if(name.startsWith("dark bow") || name.startsWith("tonalztics of ralos") && !name.contains("uncharged")){
-		mean *= 2;
+		mean*=2;
 		detail=join(peak+" + "+peak,detail);
-		peak *= 2;
+		peak*=2;
 	}
 	if(karil(l)){
-		mean += accuracy*0.25*HitDamage.average(rule,0,raw,h -> h/2);
-		peak += rule.maximum(raw/2);
+		mean+=accuracy*0.25*HitDamage.average(rule,0,raw,h -> h/2);
+		peak+=rule.maximum(raw/2);
 		detail="25% second hitsplat at half the first damage";
 	}
 	if(firesBolts(weapon)){
@@ -540,43 +540,43 @@ private static Dps magic(Outfit l,Gear weapon,Style style,Bonuses b,Context ctx,
 	Spell cast=l.getSpell();
 	String spell=spell(l), element=SpellRules.element(cast), book=cast==null ? null : cast.getSpellbook();
 	boolean standard="standard".equalsIgnoreCase(book), ancient="ancient".equalsIgnoreCase(book);
-	if(standard && spell.endsWith(" bolt") && named(l,HANDS,"chaos gauntlets")) base += 3;
+	if(standard && spell.endsWith(" bolt") && named(l,HANDS,"chaos gauntlets")) base+=3;
 	if(!element.isEmpty() && (named(l,NECK,"elemental amulet") || named(l,NECK,"amulet of "+element)))
-		base += 2;
-	if(SupportSpell.charge(l,ctx)) base += 10;
+		base+=2;
+	if(SupportSpell.charge(l,ctx)) base+=10;
 	var mods=ctx.getModifiers();
-	if(mods.getUnlocks().contains(element)) base += 2;
+	if(mods.getUnlocks().contains(element)) base+=2;
 
 	var prayer=ctx.getPrayer(MAGIC);
 	double damagePercent=prayer==null ? 0 : prayer.getDamagePercent();
 	int level=effective(ctx,MAGIC,magic,false,stanceBonus+9);
 	if(hasVoid(l,"void mage helm")){
 		level=level*29/20;
-		if(isEliteVoid(l)) damagePercent += 5;
+		if(isEliteVoid(l)) damagePercent+=5;
 	}
 
 	int magicBonus=b.magic;
 	double gear=b.magicStr;
 	if(ancient)
-		gear += pieces(l,"virtus mask",3,"virtus robe top",3,"virtus robe bottom",3);
+		gear+=pieces(l,"virtus mask",3,"virtus robe top",3,"virtus robe bottom",3);
 	if(isShadow(weapon) && !style.isAutocast()){
 		int factor=toa(m) ? 4 : 3;
-		magicBonus *= factor;
+		magicBonus*=factor;
 		gear=min(100,gear*factor);
 	}
-	damagePercent += gear;
+	damagePercent+=gear;
 
 	long attack=(long) level*(magicBonus+64), baseRoll=attack;
 	int aim=standard && (name.startsWith("smoke battlestaff") || name.startsWith("mystic smoke staff")) ? 10 : 0;
-	damagePercent += aim;
+	damagePercent+=aim;
 	// Salve and avarice are additive percentages for Magic; the imbued helmet still multiplies afterwards.
 	int tier=targetBonus(l,m,ctx,true);
 	int additive=tier==AVARICE ? mods.isForinthrySurge() ? 35 : 20
 		: tier==SALVE ? 15 : tier==ENHANCED ? 20 : 0;
-	aim += additive;
-	damagePercent += additive;
+	aim+=additive;
+	damagePercent+=additive;
 	if(vampyre(ctx) && named(l,RING,"efaritay's aid") && EncounterImmunities.silver(l))
-		aim += 15;
+		aim+=15;
 	attack=attack*(100+aim)/100;
 	long peak=(long) floor(base*(1+damagePercent/100));
 	if(tier==TASK){
@@ -589,7 +589,7 @@ private static Dps magic(Outfit l,Gear weapon,Style style,Bonuses b,Context ctx,
 	}
 	if(SupportSpell.demonbane(l,ctx)){
 		int bonus=mods.isMarkOfDarkness() ? 40 : 20;
-		if(name.startsWith("purging staff")) bonus *= 2;
+		if(name.startsWith("purging staff")) bonus*=2;
 		attack=attack*(100+demonBonus(m,bonus))/100;
 	}
 	if(wildernessWeapon(l,ctx)){
@@ -605,8 +605,8 @@ private static Dps magic(Outfit l,Gear weapon,Style style,Bonuses b,Context ctx,
 	}
 	if(!element.isEmpty() && element.equalsIgnoreCase(m.getWeaknessType())){
 		int weakness=max(0,m.getWeakness());
-		attack += baseRoll*weakness/100;
-		peak += (long) base*weakness/100;
+		attack+=baseRoll*weakness/100;
+		peak+=(long) base*weakness/100;
 	}
 	long minimum=mods.isSunfireRunes() && element.equals("fire") ? peak/10 : 0;
 	String shield=lower(l.get(SHIELD));
@@ -655,8 +655,8 @@ private static Dps magic(Outfit l,Gear weapon,Style style,Bonuses b,Context ctx,
 	}
 	if(name.startsWith("twinflame staff") && standard
 		&& (spell.endsWith(" bolt") || spell.endsWith(" blast") || spell.endsWith(" wave"))){
-		average += accuracy*HitDamage.averageTransformed(rule,minimum,peak,h -> max(1,h)*4/10);
-		shown += rule.maximum(peak*4/10);
+		average+=accuracy*HitDamage.averageTransformed(rule,minimum,peak,h -> max(1,h)*4/10);
+		shown+=rule.maximum(peak*4/10);
 	}
 	var r=result(average,shown,accuracy,speed,rule.detail);
 	int targets=min(9,ctx.getAoeTargets());
@@ -798,34 +798,34 @@ static final class Bonuses {
 		for(Slot slot : SLOTS){
 			Gear item=l.get(slot);
 			if(item==null) continue;
-			b.stab += item.getStabBonus();
-			b.slash += item.getSlashBonus();
-			b.crush += item.getCrushBonus();
-			b.magic += item.getMagicBonus();
-			b.meleeStr += item.getMeleeStr();
-			b.magicStr += item.getMagicStr();
+			b.stab+=item.getStabBonus();
+			b.slash+=item.getSlashBonus();
+			b.crush+=item.getCrushBonus();
+			b.magic+=item.getMagicBonus();
+			b.meleeStr+=item.getMeleeStr();
+			b.magicStr+=item.getMagicStr();
 			if(slot!=AMMO || firesAmmo){
-				b.ranged += item.getRangedBonus();
-				b.rangedStr += item.getRangedStr();
+				b.ranged+=item.getRangedBonus();
+				b.rangedStr+=item.getRangedStr();
 			}
 		}
 		Gear loaded=l.getLoadedAmmo();
-		if(loaded!=null && loadsAmmo(weapon)) b.rangedStr += loaded.getRangedStr();
+		if(loaded!=null && loadsAmmo(weapon)) b.rangedStr+=loaded.getRangedStr();
 		// A charged Dizana's quiver adds +10 ranged accuracy and +1 ranged strength to fired arrows and bolts.
 		Gear ammo=l.get(AMMO);
 		if(firesAmmo && ammo!=null && weapon.getAmmunition().contains(ammo.getCombatId())
 			&& QUIVERS.contains(lower(l.get(CAPE)))){
-			b.ranged += 10;
-			b.rangedStr += 1;
+			b.ranged+=10;
+			b.rangedStr+=1;
 		}
 		if(lower(weapon).contains("bulwark")){
 			int defence=0;
 			for(Slot slot : SLOTS){
 				Gear item=l.get(slot);
 				if(item!=null)
-					defence += item.getStabDef()+item.getSlashDef()+item.getCrushDef()+item.getRangedDef();
+					defence+=item.getStabDef()+item.getSlashDef()+item.getCrushDef()+item.getRangedDef();
 			}
-			b.meleeStr += max(0,(defence-800)/12-38);
+			b.meleeStr+=max(0,(defence-800)/12-38);
 		}
 		return b;
 	}

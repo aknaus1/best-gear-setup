@@ -222,9 +222,9 @@ private static Supplier<BufferedImage> read(Model model,int widthScale,int heigh
 		int shown=0;
 		double minX=Double.MAX_VALUE, maxX=-Double.MAX_VALUE, minY=Double.MAX_VALUE, maxY=-Double.MAX_VALUE;
 		for(int f=0; f<faces; f++){
-			if(c3[f]==-2 || alpha!=null && (alpha[f] & 0xFF)>=250) continue;
+			if(c3[f]==-2 || alpha!=null && (alpha[f]&0xFF)>=250) continue;
 			int bits=Float.floatToIntBits((float) -(z[a[f]]+z[b[f]]+z[c[f]]));
-			order[shown++]=(long) (bits ^ bits >> 31 & 0x7FFFFFFF) << 32 | f;
+			order[shown++]=(long) (bits ^ bits>>31&0x7FFFFFFF)<<32 | f;
 			for(int v : new int[]{a[f],b[f],c[f]}){
 				minX=min(minX,x[v]);
 				maxX=max(maxX,x[v]);
@@ -251,8 +251,8 @@ private static Supplier<BufferedImage> read(Model model,int widthScale,int heigh
 			// A textured face's lit colour is its lightness alone: drawn as a grey of that lightness.
 			int rgb=textured ? rgb(max(0,min(127,c1[f])))
 				: c3[f]==-1 ? rgb(c1[f]) : average(rgb(c1[f]),rgb(c2[f]),rgb(c3[f]));
-			int opacity=alpha==null ? 255 : 255-(alpha[f] & 0xFF);
-			g.setColor(new Color(opacity << 24 | rgb,true));
+			int opacity=alpha==null ? 255 : 255-(alpha[f]&0xFF);
+			g.setColor(new Color(opacity<<24 | rgb,true));
 			triangle.reset();
 			triangle.moveTo(left+x[a[f]]*scale,top+y[a[f]]*scale);
 			triangle.lineTo(left+x[b[f]]*scale,top+y[b[f]]*scale);
@@ -270,12 +270,12 @@ private static Supplier<BufferedImage> read(Model model,int widthScale,int heigh
 				int sa=0, sr=0, sg=0, sb=0;
 				for(int d=0; d<SUPER*SUPER; d++){
 					int p=px[(iy*SUPER+d/SUPER)*width+ix*SUPER+d%SUPER], o=p >>> 24;
-					sa += o;
-					sr += (p >> 16 & 0xFF)*o;
-					sg += (p >> 8 & 0xFF)*o;
-					sb += (p & 0xFF)*o;
+					sa+=o;
+					sr+=(p>>16&0xFF)*o;
+					sg+=(p>>8&0xFF)*o;
+					sb+=(p&0xFF)*o;
 				}
-				icon.setRGB(ix,iy,sa==0 ? 0 : sa/(SUPER*SUPER) << 24 | sr/sa << 16 | sg/sa << 8 | sb/sa);
+				icon.setRGB(ix,iy,sa==0 ? 0 : sa/(SUPER*SUPER)<<24 | sr/sa<<16 | sg/sa<<8 | sb/sa);
 			}
 		}
 		return icon;
@@ -284,11 +284,11 @@ private static Supplier<BufferedImage> read(Model model,int widthScale,int heigh
 
 /** The game's 16-bit colour (6 bits hue, 3 saturation, 7 lightness) as RGB, as its palette builds it. */
 static int rgb(int hsl){
-	double hue=(hsl >> 10 & 63)/64.0+0.0078125, saturation=(hsl >> 7 & 7)/8.0+0.0625;
-	double lightness=(hsl & 127)/128.0;
+	double hue=(hsl>>10&63)/64.0+0.0078125, saturation=(hsl>>7&7)/8.0+0.0625;
+	double lightness=(hsl&127)/128.0;
 	double q=lightness<0.5 ? lightness*(1+saturation) : lightness+saturation-lightness*saturation;
 	double p=2*lightness-q;
-	return channel(p,q,hue+1/3.0) << 16 | channel(p,q,hue) << 8 | channel(p,q,hue-1/3.0);
+	return channel(p,q,hue+1/3.0)<<16 | channel(p,q,hue)<<8 | channel(p,q,hue-1/3.0);
 }
 
 private static int channel(double p,double q,double t){
@@ -300,8 +300,8 @@ private static int channel(double p,double q,double t){
 
 private static int average(int x,int y,int z){
 	int mean=0;
-	for(int shift=0; shift<24; shift += 8)
-		mean |= ((x >> shift & 0xFF)+(y >> shift & 0xFF)+(z >> shift & 0xFF))/3 << shift;
+	for(int shift=0; shift<24; shift+=8)
+		mean |= ((x>>shift&0xFF)+(y>>shift&0xFF)+(z>>shift&0xFF))/3<<shift;
 	return mean;
 }
 }

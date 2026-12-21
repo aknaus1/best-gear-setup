@@ -340,7 +340,7 @@ private static JTextField textFieldIn(Container container){
 /** A caption above a control. */
 static JLabel caption(String text){return PanelParts.small(text,LIGHT_GRAY_COLOR);}
 
-static String hex(Color color){return String.format("#%06X",color.getRGB() & 0xFFFFFF);}
+static String hex(Color color){return String.format("#%06X",color.getRGB()&0xFFFFFF);}
 
 /**
  * A card or box in the theme's frame: flat fills it and outlines it in {@code rim}; chamfer cuts its corners,
@@ -542,11 +542,11 @@ static class Forged extends BasicButtonUI {
 		press=still ? pressTo : approach(press,pressTo,STEP/70f);
 		if(still) sweep=-1;
 		if(sweep>=0){
-			sweep += STEP/650f;
+			sweep+=STEP/650f;
 			if(sweep>1) sweep=-1;
 		}
 		boolean moving=live && hover>0 && !still;
-		if(moving) phase += STEP;
+		if(moving) phase+=STEP;
 		if(hover==hoverTo && press==pressTo && sweep<0 && !moving) timer.stop();
 		button.repaint();
 	}
@@ -737,8 +737,8 @@ static class Forged extends BasicButtonUI {
 				float y=random.nextBoolean() ? 1 : h-2;
 				vein.moveTo(x,y);
 				for(int step=0; step<5; step++){
-					x += random.nextFloat()*12-6;
-					y += (y<h/2f ? 1 : -1)*(random.nextFloat()*h/4f);
+					x+=random.nextFloat()*12-6;
+					y+=(y<h/2f ? 1 : -1)*(random.nextFloat()*h/4f);
 					vein.lineTo(x,y);
 				}
 				cracks.add(vein);
@@ -783,7 +783,7 @@ static class Forged extends BasicButtonUI {
 
 	static Color alpha(int rgb,float a){
 		int opacity=(int) (max(0,min(1,a))*255);
-		return new Color(opacity << 24 | rgb & 0xFFFFFF,true);
+		return new Color(opacity<<24 | rgb&0xFFFFFF,true);
 	}
 
 	static Color white(float a){return alpha(0xFFFFFF,a);}

@@ -121,7 +121,7 @@ private static void toa(Monster m,Settings s){
 	int hp=core ? 4500 : m.getHitpoints();
 	int raidLevel=clamp(s.getToaRaidLevel(),0,600);
 	int raidPercent=core ? raidLevel/10 : raidLevel*2/5;
-	hp += hp*raidPercent/100;
+	hp+=hp*raidPercent/100;
 	int path=clamp(s.getToaPathLevel(),0,6);
 	if(toaPath(m) && path>=1){
 		int pathPercent=8+5*(path-1);
@@ -206,7 +206,7 @@ private static void cox(Monster m,Settings s){
 		offence=(offence*levelScale/99)*(100+7*root+extra)/100;
 		defence=(defence*levelScale/99)*(100+root+extra*7/10)/100;
 		hp=hp*hpScale/126;
-		hp += hp*(party/2);
+		hp+=hp*(party/2);
 
 		if(s.isCoxChallengeMode()){
 			// Challenge Mode: +50% to everything, except that Tekton's defence gains 20% (35% from four players)

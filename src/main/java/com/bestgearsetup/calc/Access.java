@@ -154,7 +154,7 @@ public String unusableReason(Gear item){
 	if(settings.getMode().isHeldOnly()){
 		boolean carried=settings.getMode()==SearchMode.INVENTORY_ONLY;
 		return owns(item) ? "you have "+heldQuantity(item)+" of the "+settings.getAmmoCount()
-		   +" requested (Ammo quantity) and the search uses "+(carried ? "carried" : "owned")+" items only"
+			+ " requested (Ammo quantity) and the search uses "+(carried ? "carried" : "owned")+" items only"
 			: carried ? "it isn't in your inventory or equipment and the search uses carried items only"
 			: "you don't own it and the search uses owned items only";
 	}
@@ -240,8 +240,8 @@ public static long heldQuantity(int id,List<Integer> variants,IntToLongFunction 
 /** Total GP for everything in the setup the player does not own. */
 public long cost(Outfit l){
 	long total=0;
-	for(Slot s : SLOTS) total += itemCost(l.get(s));
-	total += ammoCost(l.getLoadedAmmo());
+	for(Slot s : SLOTS) total+=itemCost(l.get(s));
+	total+=ammoCost(l.getLoadedAmmo());
 	return total;
 }
 
@@ -312,7 +312,7 @@ private static long lost(long[] values,int kept){
 	long lost=0;
 	for(int i=max(0,kept); i<values.length; i++){
 		if(values[i]==Long.MAX_VALUE) return Long.MAX_VALUE;
-		lost += values[i];
+		lost+=values[i];
 	}
 	return lost;
 }

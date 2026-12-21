@@ -137,7 +137,7 @@ static final class Step implements Icon {
 		g2.setFont(getRunescapeSmallFont());
 		var metrics=g2.getFontMetrics();
 		g2.drawString(number,x+(16-metrics.stringWidth(number))/2,y
-		   +(15-metrics.getHeight())/2+metrics.getAscent());
+			+ (15-metrics.getHeight())/2+metrics.getAscent());
 		g2.dispose();
 	}
 

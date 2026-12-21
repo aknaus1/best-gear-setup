@@ -110,7 +110,7 @@ public void load(){
  */
 public boolean onContainerChanged(int containerId,ItemContainer container){
 	// Like Dude, Where's My Stuff?, take the costume room with or without the flag of another player's container.
-	if((containerId & 0x7FFF)==POH_COSTUMES) containerId=POH_COSTUMES;
+	if((containerId&0x7FFF)==POH_COSTUMES) containerId=POH_COSTUMES;
 	String key=KEYS.get(containerId);
 	if(key==null) return false;
 

@@ -98,7 +98,7 @@ public static long price(Gear item,IntToLongFunction quote,IntPredicate tradeabl
 		int id=component.getKey();
 		long price=quote.applyAsLong(id);
 		if(price>0)
-			total += price*component.getValue();
+			total+=price*component.getValue();
 		else if(!unmapped || id!=base || item.isTradeable() || tradeable.test(id))
 			return UNKNOWN;
 	}

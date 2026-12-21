@@ -70,9 +70,9 @@ public static String note(List<Need> needs){
 		(need.getItems().isEmpty() ? missing : gods).add(Game.titleCase(need.getGod()));
 	gods.addAll(missing);
 	return "God Wars Dungeon: followers attack unless you wear an item of their god, so this trip needs one item each of "
-	   +String.join(", ",gods)+": a setup wearing one is covered, otherwise it carries one to wear on the way in."
-	   +(missing.isEmpty() ? "" : " No usable "+String.join(" or ",missing)
-	   +" item (not owned, excluded or not wearable), so none is planned.");
+		+ String.join(", ",gods)+": a setup wearing one is covered, otherwise it carries one to wear on the way in."
+		+ (missing.isEmpty() ? "" : " No usable "+String.join(" or ",missing)
+		+ " item (not owned, excluded or not wearable), so none is planned.");
 }
 
 @Value

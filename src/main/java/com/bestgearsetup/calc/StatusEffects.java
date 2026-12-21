@@ -73,14 +73,14 @@ static Sources sources(Outfit l,Context ctx,double accuracy){
 	double toxic=serpentine ? 1 : 0.25;
 	if(poisoned && cls!=Combat.MAGIC){
 		boolean melee=cls==Combat.MELEE;
-		miss *= 1-accuracy/(melee ? 4 : 8);
+		miss*=1-accuracy/(melee ? 4 : 8);
 		severity=max(0,option.getSeverity()-(melee ? 0 : 14));
 	}
 	switch(cls){
 		case MELEE:
 			int own=w.startsWith("abyssal tentacle") ? 20 : w.equals("swamp lizard") ? 30 : 0;
 			if(own>0){
-				miss *= 1-accuracy/4;
+				miss*=1-accuracy/4;
 				severity=max(severity,own);
 			}
 			if(w.startsWith("toxic staff of the dead"))
@@ -94,7 +94,7 @@ static Sources sources(Outfit l,Context ctx,double accuracy){
 				&& (ammo.equals("emerald bolts (e)") || ammo.equals("emerald dragon bolts (e)"))){
 				// Magical Poison: 55% of successful hits, not reduced like other ranged poison.
 				double chance=min(1,0.55*(ctx.getModifiers().isKandarinDiary() ? 1.1 : 1));
-				miss *= 1-accuracy*chance;
+				miss*=1-accuracy*chance;
 				severity=max(severity,w.startsWith("zaryte crossbow") ? 27 : 25);
 			}
 			if(w.startsWith("toxic blowpipe")) venom=toxic;
@@ -104,7 +104,7 @@ static Sources sources(Outfit l,Context ctx,double accuracy){
 			if(spell.startsWith("smoke ")){
 				int base=spell.endsWith("rush") || spell.endsWith("burst") ? 10 : 20;
 				// Every ancient sceptre raises Ancient Magicks effects by 10%.
-				miss *= 1-accuracy/8;
+				miss*=1-accuracy/8;
 				severity=max(severity,w.contains("ancient sceptre") ? base*11/10 : base);
 			}
 			if(w.startsWith("trident of the swamp") || w.startsWith("toxic staff of the dead") && l.getSpell()!=null)
@@ -239,15 +239,15 @@ static final class Fight {
 			double elapsed=t-i*speed;
 			if(elapsed<0) break;
 			if(venom>1e-9){
-				total += venom*phaseAverage(elapsed,POISON_INTERVAL,Fight::venomCumulative);
-				venom *= 1-s.venomChance;
+				total+=venom*phaseAverage(elapsed,POISON_INTERVAL,Fight::venomCumulative);
+				venom*=1-s.venomChance;
 			}
 			if(poison>1e-9){
-				total += poison*phaseAverage(elapsed,POISON_INTERVAL,this::poisonCumulative);
-				poison *= 1-s.poisonChance;
+				total+=poison*phaseAverage(elapsed,POISON_INTERVAL,this::poisonCumulative);
+				poison*=1-s.poisonChance;
 			}
 			if(burn>0)
-				total += burn*phaseAverage(elapsed,BURN_INTERVAL,n -> min(BURN_HITS,n));
+				total+=burn*phaseAverage(elapsed,BURN_INTERVAL,n -> min(BURN_HITS,n));
 		}
 		return total;
 	}
@@ -260,7 +260,7 @@ static final class Fight {
 			// Each poison hit's expected damage once refreshes have reached their stationary pattern.
 			double hit=0;
 			for(int k=0; k<=s.poisonSeverity; k++)
-				hit += refresh*pow(1-refresh,k)*poisonHit(s.poisonSeverity-k);
+				hit+=refresh*pow(1-refresh,k)*poisonHit(s.poisonSeverity-k);
 			poison=hit/POISON_INTERVAL;
 		}
 		return venom+poison+s.burnChance/speed*BURN_HITS*s.burnFactor*burnCap;
@@ -272,11 +272,11 @@ static final class Fight {
 		if(mean<=0) return 1;
 		double p=exp(-mean), capped=0, below=0;
 		for(int n=0; n<BURN_STACKS; n++){
-			capped += n*p;
-			below += p;
-			p *= mean/(n+1);
+			capped+=n*p;
+			below+=p;
+			p*=mean/(n+1);
 		}
-		capped += BURN_STACKS*(1-below);
+		capped+=BURN_STACKS*(1-below);
 		return capped/mean;
 	}
 
@@ -287,7 +287,7 @@ static final class Fight {
 	private static double phaseAverage(double elapsed,int interval,java.util.function.IntToDoubleFunction cumulative){
 		int e=(int) elapsed, whole=e/interval, rest=e%interval;
 		return (rest*cumulative.applyAsDouble(whole+1)+(interval-rest)*cumulative.applyAsDouble(whole))
-		   /interval;
+			/ interval;
 	}
 
 	/** Venom dealt by its first n hits: 6, 8, ... capped at 20. */
@@ -309,8 +309,8 @@ static final class Fight {
 			int hit=poisonHit(s0-(j-1));
 			double expected=refreshPrefix+noRefresh*hit;
 			poisonCumulative.add(poisonCumulative.get(j-1)+expected);
-			refreshPrefix += refresh*noRefresh*hit;
-			noRefresh *= 1-refresh;
+			refreshPrefix+=refresh*noRefresh*hit;
+			noRefresh*=1-refresh;
 		}
 		return poisonCumulative.get(n);
 	}

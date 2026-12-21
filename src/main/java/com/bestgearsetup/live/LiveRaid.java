@@ -38,7 +38,7 @@ public static LiveRaid read(Client client,Summary summary){
 		live.maxCombat=client.getVarbitValue(RAIDS_CLIENT_HIGHESTCOMBAT);
 	} else if(raid==Scaling.Raid.TOA && client.getVarbitValue(TOA_CLIENT_PARTYSTATUS)>0){
 		for(int id : new int[]{TOA_CLIENT_P0,TOA_CLIENT_P1,TOA_CLIENT_P2,TOA_CLIENT_P3,
-			TOA_CLIENT_P4,TOA_CLIENT_P5,TOA_CLIENT_P6,TOA_CLIENT_P7}){ size += client.getVarbitValue(id)>0 ? 1 : 0; }
+			TOA_CLIENT_P4,TOA_CLIENT_P5,TOA_CLIENT_P6,TOA_CLIENT_P7}){ size+=client.getVarbitValue(id)>0 ? 1 : 0; }
 		live.values.put("toaRaidLevel",Math.max(0,Math.min(600,client.getVarbitValue(TOA_CLIENT_RAID_LEVEL))));
 		String name=summary.getName().toLowerCase(Locale.ROOT);
 		int path=name.contains("zebak") ? TOA_CLIENT_CRONDIS_LEVEL : name.contains("kephri") ? TOA_CLIENT_SCABARAS_LEVEL
@@ -47,7 +47,7 @@ public static LiveRaid read(Client client,Summary summary){
 	} else if((raid==Scaling.Raid.TOB || raid==Scaling.Raid.TOB_ENTRY)
 		&& client.getVarbitValue(TOB_CLIENT_PARTYSTATUS)>0){
 		for(int id : new int[]{TOB_CLIENT_P0,TOB_CLIENT_P1,TOB_CLIENT_P2,TOB_CLIENT_P3,TOB_CLIENT_P4}){
-			size += client.getVarbitValue(id)>0 ? 1 : 0;
+			size+=client.getVarbitValue(id)>0 ? 1 : 0;
 		}
 	}
 	if(size>=1 && size<=100){

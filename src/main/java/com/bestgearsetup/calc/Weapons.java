@@ -59,7 +59,7 @@ public static boolean consumedPerAttack(Gear item){
  */
 public static int attackSpeed(Gear weapon,Style style){
 	return weapon.getAttackSpeed()-(style.getStance().equals("rapid") ? 1 : 0)
-	   -(style.getName().equals("smash") && lower(weapon).startsWith("obligator") ? 2 : 0);
+		- (style.getName().equals("smash") && lower(weapon).startsWith("obligator") ? 2 : 0);
 }
 
 /**

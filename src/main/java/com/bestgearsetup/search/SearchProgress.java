@@ -45,7 +45,7 @@ void complete(){offer(100);}
 
 int percent(){
 	long sum=0;
-	for(int i=0; i<tabs.length(); i++) sum += tabs.get(i);
+	for(int i=0; i<tabs.length(); i++) sum+=tabs.get(i);
 	return (int) (sum/tabs.length()/100);
 }
 

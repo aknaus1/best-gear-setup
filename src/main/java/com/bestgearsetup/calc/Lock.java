@@ -29,7 +29,7 @@ public static Lock fill(){return new Lock(Kind.FILL,0);}
 public static String format(Map<Slot,Lock> locks){
 	var out=new StringJoiner(",");
 	locks.forEach((slot,l) -> out.add(slot.name()+":"
-	   +(l.kind==Kind.ITEM ? String.valueOf(l.itemId) : l.kind.name().toLowerCase())));
+		+ (l.kind==Kind.ITEM ? String.valueOf(l.itemId) : l.kind.name().toLowerCase())));
 	return out.toString();
 }
 

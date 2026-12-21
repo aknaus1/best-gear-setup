@@ -45,14 +45,14 @@ public static String dragonfire(Monster monster,Limits settings){
 	if(!applies(monster)) return null;
 	String base="Fire protection required: "+(settings.getAntifire()==Antifire.NONE
 		? "no antifire (excluded in Rules)" : settings.getAntifire().toString())
-	   +(settings.isProtectMagic() ? " + Protect from Magic (requires 37 Prayer). " : ". ");
+		+ (settings.isProtectMagic() ? " + Protect from Magic (requires 37 Prayer). " : ". ");
 	String n=name(monster);
 	String key=wyvern(monster) ? "wyvern" : n.startsWith("vorkath") ? "vorkath"
 		: n.startsWith("king black dragon") ? "king black dragon"
 		: n.startsWith("galvek") || n.startsWith("elvarg") ? "quest dragon" : null;
 	if(key!=null) return base+Mitigation.note(key);
 	return (base+(metal(monster) ? "Metal dragons and drakes ignore Protect from Magic. " : "")
-	   +(n.contains("brutal") ? "Brutal dragons also have a separate magic attack." : "")).trim();
+		+ (n.contains("brutal") ? "Brutal dragons also have a separate magic attack." : "")).trim();
 }
 
 /** A summary for the search notes, or null when the standard state is selected. */

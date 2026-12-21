@@ -109,7 +109,7 @@ ConstraintsPanel(BestGearSetupPlugin plugin,ItemManager images,SpriteCache sprit
 	owned.addSearch(() -> suggestItems(owned,plugin.getOwnedItems().getManual()));
 
 	JLabel more=Controls.caption(html("Persistent preferences (equipment, styles, experience and fill slots) are in "
-	   +"<b>Settings</b>."));
+		+ "<b>Settings</b>."));
 	more.setBorder(new EmptyBorder(2,2,0,0));
 	add(left(more));
 }

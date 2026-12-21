@@ -45,7 +45,7 @@ public Specials landed(SpecialAttack.Drain drain,int damage){
 /** Emberlight and arclight hits: each drains its share of the base level plus one. */
 private int lights(int level,boolean demon){
 	return max(0,emberlight)*(level*(demon ? 15 : 5)/100+1)
-	   +max(0,arclight)*(level*(demon ? 10 : 5)/100+1);
+		+ max(0,arclight)*(level*(demon ? 10 : 5)/100+1);
 }
 
 public boolean isAny(){
@@ -69,7 +69,7 @@ public Monster apply(Monster base){
 	if(vulnerability) def=max(floor,def*(tomeOfWater ? 85 : 90)/100);
 	for(int i=0; i<elderMaul; i++) def=max(floor,def-def*35/100);
 	for(int i=0; i<dragonWarhammer; i++) def=max(floor,def-def*30/100);
-	def -= lights(base.getDefenceLevel(),demon)+max(0,tonalztics)*(base.getMagicLevel()/8);
+	def-=lights(base.getDefenceLevel(),demon)+max(0,tonalztics)*(base.getMagicLevel()/8);
 	int att=base.getAttackLevel()-lights(base.getAttackLevel(),demon);
 	int str=base.getStrengthLevel()-lights(base.getStrengthLevel(),demon);
 	def=max(floor,def);
@@ -79,14 +79,14 @@ public Monster apply(Monster base){
 
 	// Bandos godsword: Defence first, then Strength, (Prayer, not tracked), Attack, Magic.
 	int bgs=bandosGodswordDamage, d=min(bgs,max(0,def-floor));
-	def -= d;
+	def-=d;
 	bgs=def>0 ? 0 : bgs-d;
 	int s=min(bgs,max(0,str));
-	str -= s;
-	bgs -= s;
+	str-=s;
+	bgs-=s;
 	int a=min(bgs,max(0,att));
-	att -= a;
-	bgs -= a;
+	att-=a;
+	bgs-=a;
 	magic=max(0,magic-bgs);
 
 	m.setDefenceLevel(def);

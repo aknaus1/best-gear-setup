@@ -85,7 +85,7 @@ static String lockConflict(Monster monster,Limits settings,Slot slot,Gear item){
 	for(Rule rule : rules(monster,settings)){
 		if(rule.slot==slot && !rule.satisfiedBy(item))
 			return monster.getDisplayName()+" requires "+rule.items+" in the "
-			   +slot.getDisplayName().toLowerCase(Locale.ROOT)+" slot";
+				+ slot.getDisplayName().toLowerCase(Locale.ROOT)+" slot";
 	}
 	return null;
 }
@@ -96,9 +96,9 @@ public static List<String> notes(Monster monster,Limits settings){
 	List<String> notes=new ArrayList<>();
 	for(Rule rule : rules(monster,settings))
 		notes.add("Required equipment: every setup wears "+rule.items+" ("
-		   +rule.slot.getDisplayName().toLowerCase(Locale.ROOT)+"), on or off task"
-		   +(rule.slot==Slot.SHIELD ? ", so two-handed weapons are excluded." : ".")
-		   +(rule.karuulm ? " The Elite Kourend & Kebos Diary removes the boots requirement." : ""));
+			+ rule.slot.getDisplayName().toLowerCase(Locale.ROOT)+"), on or off task"
+			+ (rule.slot==Slot.SHIELD ? ", so two-handed weapons are excluded." : ".")
+			+ (rule.karuulm ? " The Elite Kourend & Kebos Diary removes the boots requirement." : ""));
 	if(inKaruulm(monster,settings) && settings.isKourendEliteDiary())
 		notes.add(Mitigation.note("karuulm diary"));
 	if(WYRMS.matches(name) && !inKaruulm(monster,settings)) notes.add(Mitigation.note("wyrms"));

@@ -80,11 +80,11 @@ public static double killSeconds(Setup setup,SearchResults results){
 public static double prayerPerKill(Setup setup,SearchResults results){
 	OffensivePrayer offensive=results.getPrayers()==null ? null : results.getPrayers().get(setup.getCombatClass());
 	int drain=(needsOverhead(setup,results) ? PROTECTION_DRAIN : 0)
-	   +(offensive==null ? 0 : DRAIN_EFFECTS.getOrDefault(offensive.getName().toLowerCase(Locale.ROOT),0));
+		+ (offensive==null ? 0 : DRAIN_EFFECTS.getOrDefault(offensive.getName().toLowerCase(Locale.ROOT),0));
 	int bonus=0;
 	for(Slot slot : Slot.values()){
 		var item=setup.getLoadout().get(slot);
-		if(item!=null) bonus += item.getPrayerBonus();
+		if(item!=null) bonus+=item.getPrayerBonus();
 	}
 	double seconds=killSeconds(setup,results);
 	return Double.isFinite(seconds) ? seconds*drain/((2.0*bonus+BASE_RESISTANCE)*0.6) : 0;
@@ -276,7 +276,7 @@ private static List<Integer> doses(int... fourDoses){
 /** Slots taken before food: a spec switch's items, a rune pouch and spell items beyond its three, and each bottle. */
 public static int usedSlots(Setup setup,List<Supply> supplies){
 	int used=supplies.stream().mapToInt(Supply::getCount).sum(), spellItems=Runes.required(setup).size();
-	if(spellItems>0) used += 1+max(0,spellItems-3);
+	if(spellItems>0) used+=1+max(0,spellItems-3);
 	var special=setup.getSpecial();
 	if(special==null || !special.isSwitch(setup.getLoadout())) return used;
 	if(special.getWeapon()!=null && special.getWeapon()!=setup.getLoadout().getWeapon()) used++;
@@ -306,7 +306,7 @@ static void addFood(List<Supply> out,int free,IntPredicate owns,boolean combo){
 	int karambwans=mix && combo && owns.test(TBWT_COOKED_KARAMBWAN) ? free/MIX_SHARE : 0;
 	int restores=0;
 	for(var s : out)
-		if(s.name.equals(SUPER_RESTORE) || s.name.equals(SANFEW)) restores += s.count;
+		if(s.name.equals(SUPER_RESTORE) || s.name.equals(SANFEW)) restores+=s.count;
 	var brewIds=BoostAccess.doseIds(_4DOSEPOTIONOFSARADOMIN);
 	int brews=mix && brewIds.stream().anyMatch(owns::test) ? min(free/MIX_SHARE,restores) : 0;
 	out.add(new Supply(main,ids,free-karambwans-brews));

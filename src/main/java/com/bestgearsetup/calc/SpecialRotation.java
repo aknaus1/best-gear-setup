@@ -100,8 +100,8 @@ public static Blend draining(Fight fight,SpecialAttack.Drain drain,int energy,in
 			r=kill.path(whole,Specials.NONE,hp);
 			if(fraction>0){
 				var more=kill.path(whole+1,Specials.NONE,hp);
-				r[0] += fraction*(more[0]-r[0]);
-				r[1] += fraction*(more[1]-r[1]);
+				r[0]+=fraction*(more[0]-r[0]);
+				r[1]+=fraction*(more[1]-r[1]);
 			}
 		}
 	}
@@ -141,7 +141,7 @@ private static final class DrainKill {
 	}
 
 	private static double[] prepend(double seconds,double[] rest){
-		rest[0] += seconds;
+		rest[0]+=seconds;
 		rest[1]++;
 		return rest;
 	}

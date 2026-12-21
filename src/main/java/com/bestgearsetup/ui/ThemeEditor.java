@@ -62,7 +62,7 @@ ThemeEditor(BestGearSetupPlugin plugin,Options config){
 	this.config=config;
 	clearColumn(this);
 	add(spaced(caption(html("Edits the Custom theme. Export copies it as text to share; Import reads one "
-	   +"from the clipboard.",170))));
+		+ "from the clipboard.",170))));
 
 	for(Theme theme : Theme.values()){
 		if(theme!=Theme.CUSTOM) base.addItem(theme);
@@ -361,9 +361,9 @@ static String hardToRead(Theme theme,Collection<String> groups){
 			var fill=new int[3];
 			for(int i=1; i<keys.size(); i++){
 				Color part=Color.decode(theme.get(keys.get(i).getAsString()));
-				fill[0] += part.getRed();
-				fill[1] += part.getGreen();
-				fill[2] += part.getBlue();
+				fill[0]+=part.getRed();
+				fill[1]+=part.getGreen();
+				fill[2]+=part.getBlue();
 			}
 			int parts=keys.size()-1;
 			double text=luminance(Color.decode(theme.get(keys.get(0).getAsString())));
@@ -384,7 +384,7 @@ private static double luminance(Color color){
 	double[] weights={.2126,.7152,.0722};
 	double sum=.05;
 	for(int i=0; i<3; i++)
-		sum += weights[i]*(rgb[i]<=.03928 ? rgb[i]/12.92 : Math.pow((rgb[i]+.055)/1.055,2.4));
+		sum+=weights[i]*(rgb[i]<=.03928 ? rgb[i]/12.92 : Math.pow((rgb[i]+.055)/1.055,2.4));
 	return sum;
 }
 

@@ -390,7 +390,7 @@ private Game prepareGameData(Game data){
 				id -> client.getItemDefinition(id).isTradeable());
 			int raised=0;
 			for(Gear item : prepared.allItems())
-				raised += EquipmentRequirements.get().resolve(item,client.getItemDefinition(item.getId()))
+				raised+=EquipmentRequirements.get().resolve(item,client.getItemDefinition(item.getId()))
 					.raise(item) ? 1 : 0;
 			log.debug("Live cache raised wear levels on {} items",raised);
 			read.complete(prepared);
@@ -662,7 +662,7 @@ static boolean gearOwnershipDiffers(Set<Integer> before,Set<Integer> now,Set<Int
 		if(generation==searchGeneration.get()){
 			p.resetExtension();
 			p.clearResults("Account changed. Click "+Theme.text("searchLabel")
-			   +" to use this account's levels and items.");
+				+ " to use this account's levels and items.");
 		}
 		p.syncFromConfig();
 		p.updateOwnedStatus();
@@ -1093,8 +1093,8 @@ public void findBestSetup(Summary summary){
 			notes.add("Pre-fight preparation: specs landed on this target so far, in place of the Fight settings.");
 		var assumptions=Assumptions.capture(config,detected);
 		onPanel(generation,p -> p.showAssumptions("Task: "
-		   +(matched==null && assumptions.taskMode()==AutoState.AUTO ? "unknown" : onTask ? "on" : "off")
-		   +(assumptions.taskMode()==AutoState.AUTO ? " (Auto)" : " (override)"),taskNote));
+			+ (matched==null && assumptions.taskMode()==AutoState.AUTO ? "unknown" : onTask ? "on" : "off")
+			+ (assumptions.taskMode()==AutoState.AUTO ? " (Auto)" : " (override)"),taskNote));
 		// ItemManager prices must be read on the client thread; snapshot them for the search and UI.
 		var shops=shopStock(assumptions);
 		var quotes=snapshotPrices(data,shops);

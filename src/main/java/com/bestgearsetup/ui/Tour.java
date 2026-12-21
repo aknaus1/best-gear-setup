@@ -139,7 +139,7 @@ void relabel(){
 private void go(int to,int step){
 	while(to>0 && to<STEPS.size()-1
 		&& (!available(field(to,"target")) || field(to,"unless")!=null && plugin.pluginOn(field(to,"unless"))))
-		to += step;
+		to+=step;
 	page=to;
 	count.setText((page+1)+" / "+STEPS.size());
 	// The first step offers a way out to anyone who doesn't want a tour; later ones step back.

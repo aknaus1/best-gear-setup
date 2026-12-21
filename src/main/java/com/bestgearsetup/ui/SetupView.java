@@ -537,7 +537,7 @@ private static String overheadText(Overheads.Advice advice){
 	var excluded=new StringJoiner(" and ");
 	for(var prayer : advice.getExcluded()) excluded.add(prayer.toString());
 	return "<b>Overhead: "+escape(summary)+"</b>"+escape(note)
-	   +(excluded.length()==0 ? "" : "<br>"+escape(excluded.toString())+" excluded in Rules.");
+		+ (excluded.length()==0 ? "" : "<br>"+escape(excluded.toString())+" excluded in Rules.");
 }
 
 /** Shows only the box's first (DPS) line until it is clicked; another click hides the rest again. */
@@ -576,7 +576,7 @@ static String duration(double seconds){
 private static String runeEntries(Map<Integer,Double> counts,boolean sunfire){
 	var names=new StringJoiner(", ");
 	counts.forEach((id,count) -> names.add((count<.05 ? "<0.1" : tenth(count))+" "
-	   +(sunfire && id==FIRERUNE ? "fire/sunfire" : RuneUse.runeName(id))));
+		+ (sunfire && id==FIRERUNE ? "fire/sunfire" : RuneUse.runeName(id))));
 	return names.toString();
 }
 
@@ -597,13 +597,13 @@ private JPanel specBox(SpecialPlan plan,Outfit worn){
 	String uses=newWeapon ? "switch" : plan.getOffhand()!=null ? "add off-hand" : "same weapon";
 	var spec=plan.getSpec();
 	var label=stat(tint("#FF9F40",escape(titleCase(special.getName())))
-	   +" spec ("+special.getEnergy()+"%)"
-	   +"<br>~"+tenth(plan.getSpecsPerKill())+" per kill, "+uses
-	   +"<br>Max "+spec.getMaxHit()+(special.getKind()==SpecialAttack.Kind.ZORYA ? " total" : "")
-	   +", "+tenth(spec.getAccuracy()*100)+"% acc");
+		+ " spec ("+special.getEnergy()+"%)"
+		+ "<br>~"+tenth(plan.getSpecsPerKill())+" per kill, "+uses
+		+ "<br>Max "+spec.getMaxHit()+(special.getKind()==SpecialAttack.Kind.ZORYA ? " total" : "")
+		+ ", "+tenth(spec.getAccuracy()*100)+"% acc");
 	// The label already shows energy, specs per kill, max hit and accuracy; the icons show the spec weapon.
 	box.setToolTipText("Without specs: "+fmt(plan.getOrdinary().getDps())+" DPS"
-	   +(newWeapon ? "; switch weapons for it" : ""));
+		+ (newWeapon ? "; switch weapons for it" : ""));
 	box.add(label);
 	return box;
 }
@@ -638,8 +638,8 @@ JPanel costBox(Outfit l,SpecialPlan special){
 		long units=ammo ? max(0,ammoCount) : 1;
 		long ownedUnits=!held ? 0 : ammo ? min(units,plugin.heldQuantity(item)) : 1;
 		if(ItemCosts.isKnown(price)){
-			total += price*units;
-			ownedValue += price*ownedUnits;
+			total+=price*units;
+			ownedValue+=price*ownedUnits;
 		} else {
 			if(ownedUnits<units) unpriced++;
 			if(plan) continue;
@@ -657,16 +657,16 @@ JPanel costBox(Outfit l,SpecialPlan special){
 	String owned=hex(color("owned"));
 	String priceColor=buy==0 && unpriced==0 && (plan || other.isEmpty()) ? "#FFFFFF" : "#FFD24D";
 	var label=centredStat("Cost: "+tint(owned,Budget.format(total))+unknown
-	   +" (own "+tint(owned,Budget.format(ownedValue))+")<br>To buy: "
-	   +tint(priceColor,Budget.format(buy)+(plan ? "" : elsewhere))+unknown+(plan ? elsewhere : ""));
+		+ " (own "+tint(owned,Budget.format(ownedValue))+")<br>To buy: "
+		+ tint(priceColor,Budget.format(buy)+(plan ? "" : elsewhere))+unknown+(plan ? elsewhere : ""));
 	label.setToolTipText((plan ? "The fight's gear, worn and carried. " : "")
-	   +"Cost minus owned = to buy; "+(unpriced>0 ? "unpriced left out"
+		+ "Cost minus owned = to buy; "+(unpriced>0 ? "unpriced left out"
 		: ammoCount>0 ? "ammo x"+ammoCount+" included" : "ammo not counted"));
 	box.add(label);
 	if(results.getDeathRisk()!=null){
 		long risk=results.getDeathRisk().applyAsLong(selected);
 		var line=centredStat("Risk: "+tint("#FFD24D",risk==Long.MAX_VALUE ? "unknown" : Budget.format(risk))
-		   +" lost on death");
+			+ " lost on death");
 		line.setName("wildernessRisk");
 		line.setToolTipText("Value plus repair fees, minus items kept on death");
 		box.add(line,SOUTH);
@@ -766,7 +766,7 @@ private void addPotions(JPanel boosts,List<Potion> potions){
 	Supply cure=Supplies.cure(selected,target(),plugin.getExcluded()::contains);
 	if(cure!=null)
 		boosts.add(boostIcon(cure.getIds().get(0),cure.getName()," (the target "
-		   +("venom".equals(target().getPoisons()) ? "envenoms" : "poisons")+" you)","cureIcon"));
+			+ ("venom".equals(target().getPoisons()) ? "envenoms" : "poisons")+" you)","cureIcon"));
 }
 
 /**

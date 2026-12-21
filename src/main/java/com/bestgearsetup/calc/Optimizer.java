@@ -258,7 +258,7 @@ private static double worn(Outfit l,ToDoubleFunction<Gear> bonus){
 	double total=0;
 	for(Slot slot : SLOTS){
 		Gear item=l.get(slot);
-		total += item==null ? 0 : bonus.applyAsDouble(item);
+		total+=item==null ? 0 : bonus.applyAsDouble(item);
 	}
 	return total;
 }
@@ -602,7 +602,7 @@ private void solveAround(Outfit base,List<Slot> free,Pools choices,List<Option> 
 private static String optionKey(Outfit trial){
 	Spell spell=trial.getSpell();
 	return trial.getStyle().getType()+"/"+(spell==null ? "-" : spell.getSpellbook()+"/"+SpellRules.element(spell)
-	   +"/"+spell(trial).endsWith(" bolt"))+"/"+named(trial,AMMO,"crystal blessing");
+		+ "/"+spell(trial).endsWith(" bolt"))+"/"+named(trial,AMMO,"crystal blessing");
 }
 
 /** One winner per weapon and the branches still close enough to challenge it with specials. */
@@ -998,7 +998,7 @@ private List<Partial> loadouts(Outfit l,List<Slot> plainSlots,Pools pools,int[] 
 				if(item!=null && !access.expensive(item))
 					losable[i]=max(losable[i],access.riskValue(item));
 			}
-			losable[i] += losable[i+1];
+			losable[i]+=losable[i+1];
 		}
 		for(int k=0; leads && k<stats.length; k++){
 			if(stats[k]<=ABOVE) continue;
@@ -1027,7 +1027,7 @@ private List<Partial> loadouts(Outfit l,List<Slot> plainSlots,Pools pools,int[] 
 				}
 				var t=p.stats.clone();
 				for(int k=0; k<stats.length; k++){
-					t[k] += stat(stats[k],item);
+					t[k]+=stat(stats[k],item);
 					if(stats[k]>ABOVE && t[k]+low[filled][k]>=1) t[k]=1-low[filled][k];
 					else if(stats[k]>ABOVE && t[k]+high[filled][k]<=-1)
 						t[k]=-1-high[filled][k];
@@ -1277,7 +1277,7 @@ private Specced special(Outfit worn,Combat cls,Dps ordinary,long wornCost,double
 				Gear offhand=held.get(SHIELD)==worn.get(SHIELD) ? null : held.get(SHIELD);
 				Gear specAmmo=held.get(AMMO)==worn.get(AMMO) ? null : held.get(AMMO);
 				int unpriced=same ? 0 : (access.unpriced(weapon) ? 1 : 0)+(access.unpriced(held.getLoadedAmmo()) ? 1 : 0);
-				unpriced += (access.unpriced(offhand) ? 1 : 0)+(access.unpriced(specAmmo) ? 1 : 0);
+				unpriced+=(access.unpriced(offhand) ? 1 : 0)+(access.unpriced(specAmmo) ? 1 : 0);
 				best=new Specced(new SpecialPlan(weapon,offhand,specAmmo,o.style,o.spell,
 					held.getLoadedAmmo(),spec,opening,ordinary,drained,blend.getSpecsPerKill(),extra,unpriced),
 					blend.getResult(),worn);
@@ -1494,12 +1494,12 @@ private ToDoubleFunction<Gear> targetDefenceMetric(){
 			double weight=a.getWeighting()>0 ? a.getWeighting() : 1;
 			int type=k.contains("stab") ? 0 : k.contains("slash") ? 1 : k.contains("crush") || k.equals("melee") ? 2
 				: k.contains("magic") || k.contains("mage") ? 3 : k.contains("range") ? 4 : -1;
-			if(type>=0) w[type] += weight;
+			if(type>=0) w[type]+=weight;
 		}
 	}
 	if(Arrays.stream(w).sum()<=0) return ALL_DEFENCES;
 	return i -> w[0]*i.getStabDef()+w[1]*i.getSlashDef()+w[2]*i.getCrushDef()
-	   +w[3]*i.getMagicDef()+w[4]*i.getRangedDef();
+		+ w[3]*i.getMagicDef()+w[4]*i.getRangedDef();
 }
 
 // ------------------------------------------------------------ candidates

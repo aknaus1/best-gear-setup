@@ -58,7 +58,7 @@ private static void load(String key,Map<String,Map<Integer,Integer>> spells){
 	for(var entry : Names.rows(key)){
 		var row=entry.getAsJsonArray();
 		Map<Integer,Integer> cost=new LinkedHashMap<>();
-		for(int i=1; i<row.size(); i += 2)
+		for(int i=1; i<row.size(); i+=2)
 			cost.put(rune(row.get(i).getAsString()),row.get(i+1).getAsInt());
 		spells.put(row.get(0).getAsString(),unmodifiableMap(cost));
 	}

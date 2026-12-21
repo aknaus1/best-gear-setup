@@ -385,7 +385,7 @@ private int extraRows(List<Widget> items,Map<Widget,Integer> matches,int top,int
 	int at=0, previous=-1;
 	for(Widget item : items){
 		int type=doses ? ItemVariationMapping.map(matches.get(item)) : 0;
-		if(type!=previous && at%width!=0) at += width-at%width;
+		if(type!=previous && at%width!=0) at+=width-at%width;
 		place(item,(top+at/width)*8+column+at%width);
 		previous=type;
 		at++;

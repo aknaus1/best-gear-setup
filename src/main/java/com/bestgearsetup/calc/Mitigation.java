@@ -279,12 +279,12 @@ static final class Rule {
 		double sum=0;
 		if(reroll){
 			for(long rerolled=offset; rerolled<=limit; rerolled++)
-				sum += finish(rerolled,armour);
+				sum+=finish(rerolled,armour);
 			return sum/(limit-offset+1.0);
 		}
 		if(!outputMinimum && flatArmour==0 && !pillar) return cappedMean(hit);
 		for(long cap=offset; cap<=offset+limit; cap++)
-			sum += finish(min(hit,cap),armour);
+			sum+=finish(min(hit,cap),armour);
 		return sum/(limit+1.0);
 	}
 
@@ -310,7 +310,7 @@ static final class Rule {
 		if(minimum>=0 && maximum<sums.length-1)
 			return (sums[(int) maximum+1]-sums[(int) minimum])/(maximum-minimum+1.0);
 		double sum=0;
-		for(long hit=minimum; hit<=maximum; hit++) sum += mean(hit);
+		for(long hit=minimum; hit<=maximum; hit++) sum+=mean(hit);
 		return sum/(maximum-minimum+1.0);
 	}
 }

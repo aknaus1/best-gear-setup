@@ -1013,7 +1013,7 @@ public void clearResults(String message){
 private static List<String> blockedLocks(SearchResults found){
 	return found.getLocks().stream().filter(LockStatus::isBlocking)
 		.map(lock -> lock.getSlot().getDisplayName()+" lock can't be used: "
-		   +lock.getProblem()+". Remove it under Gear.")
+			+ lock.getProblem()+". Remove it under Gear.")
 		.collect(Collectors.toList());
 }
 
@@ -1039,14 +1039,14 @@ public void showResults(SearchResults found){
 	var locks=blockedLocks(found);
 	if(!locks.isEmpty()){
 		var message=locks.size()==1 ? escape(locks.get(0)) : "Multiple locks cannot be used. See Search details.";
-		status += empty ? " "+message : "<br><font color='#FF6B6B'>"+message+"</font>";
+		status+=empty ? " "+message : "<br><font color='#FF6B6B'>"+message+"</font>";
 	} else if(empty){
-		status += config.mode()==SearchMode.OWNED_ONLY && !plugin.getOwnedItems().isBankKnown()
+		status+=config.mode()==SearchMode.OWNED_ONLY && !plugin.getOwnedItems().isBankKnown()
 			? " Open your bank once so the plugin can see what you own."
 			: config.mode()==SearchMode.INVENTORY_ONLY
 			? " Only your inventory and worn equipment are used; withdraw gear or change the mode."
 			: " Check locks, excluded items"
-		   +(config.excludedSpellbooks().isEmpty() && SpellFilter.parse(config.blockedSpells(),
+			+ (config.excludedSpellbooks().isEmpty() && SpellFilter.parse(config.blockedSpells(),
 				config.forcedSpells()).isEmpty()
 				? "" : ", spell rules")+" and style / experience filters.";
 	}
@@ -1055,7 +1055,7 @@ public void showResults(SearchResults found){
 	var issues=new ArrayList<>(new LinkedHashSet<>(found.getWarnings()));
 	if(!levels.isEmpty()){
 		if(empty) issues.add(levels);
-		else status += "<br>"+levels;
+		else status+="<br>"+levels;
 	}
 	setStatus(status,empty);
 
@@ -1103,7 +1103,7 @@ private static String lines(List<String> lines){
 private static String targetSummary(SearchResults found){
 	int defence=found.getMonster().getDefenceLevel();
 	String line="Defence: <b>"+defence+"</b>"
-	   +(defence==found.getBaseDefence() ? "" : " ("+found.getBaseDefence()+" before drains)");
+		+ (defence==found.getBaseDefence() ? "" : " ("+found.getBaseDefence()+" before drains)");
 	return found.getRaidScaling()==null ? line : escape(found.getRaidScaling())+"<br>"+line;
 }
 
@@ -1189,7 +1189,7 @@ private void commitBudget(){
 	if(gp<0){
 		budgetField.setText(config.budget());
 		budgetError.setText(html("\""+escape(text.trim())+"\" isn't an amount. Use gp, or k / m / b such as"
-		   +" 750k, 50m or 1.2b. Kept "+escape(config.budget())+"."));
+			+ " 750k, 50m or 1.2b. Kept "+escape(config.budget())+"."));
 		budgetError.setVisible(true);
 		revalidate();
 		return;

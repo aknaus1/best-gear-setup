@@ -50,6 +50,6 @@ public boolean isManualCast(){return this==MANUAL_CAST;}
 
 @Override public String toString(){
 	return Game.titleCase(name)+" ("+Game.titleCase(type.name().toLowerCase(Locale.ROOT))
-	   +", "+Game.titleCase(stance)+")";
+		+ ", "+Game.titleCase(stance)+")";
 }
 }

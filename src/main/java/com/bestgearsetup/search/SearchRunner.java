@@ -319,7 +319,7 @@ private List<String> describeSearch(Monster unscaled,Monster base,Monster draine
 	List<String> notes=new ArrayList<>();
 	if(settings.isWildernessRiskLimited()){
 		notes.add("Wilderness limit: at most "+settings.getMaxExpensiveItems()+" equipped or spec items worth "
-		   +Budget.format(settings.getExpensiveItemThreshold())+" GP or more each"+(settings.getMaxTotalRisk()>0
+			+ Budget.format(settings.getExpensiveItemThreshold())+" GP or more each"+(settings.getMaxTotalRisk()>0
 			? ", and at most "+Budget.format(settings.getMaxTotalRisk())+" GP lost on death with the rest." : "."));
 		if(Budget.parse(config.maxTotalRisk())<0)
 			notes.add(0,"Invalid max total risk: no total limit applies. Enter an amount such as 5m, or 0 for none, in Fight.");
@@ -333,7 +333,7 @@ private List<String> describeSearch(Monster unscaled,Monster base,Monster draine
 		notes.add("Vardorvis: Defence and Strength follow his HP; DPS is averaged over the fight.");
 	if(base.getWeakness()>0)
 		notes.add("Elemental weakness: "+base.getWeaknessType()+" +"+base.getWeakness()
-		   +"% base accuracy and damage.");
+			+ "% base accuracy and damage.");
 	if(base.hasAttribute("demon"))
 		notes.add(markOfDarkness(settings) ? "Demonbane spells assume Mark of Darkness is active."
 			: "Mark of Darkness is excluded, so demonbane spells get only their base demon accuracy bonus.");
@@ -353,7 +353,7 @@ private List<String> describeSearch(Monster unscaled,Monster base,Monster draine
 		notes.add("Thralls: none added, because no thrall's combat style can damage this target.");
 	} else if(thrallType!=Thrall.Type.GHOSTLY){
 		notes.add("Thralls: a "+thrallType.getLabel()+" thrall is assumed, because this target is immune to "
-		   +(thrallType==Thrall.Type.SKELETAL ? "magic." : "magic and ranged."));
+			+ (thrallType==Thrall.Type.SKELETAL ? "magic." : "magic and ranged."));
 	}
 	if(drained.getMagicLevel()!=base.getMagicLevel() || drained.getDefMagic()!=base.getDefMagic())
 		notes.add(String.format("After specials: Magic %d -> %d, magic defence %d -> %d.",
@@ -375,8 +375,8 @@ static String spellFilterNote(SpellFilter filter,List<Spell> castable){
 	if(filter.isEmpty() || !castable.isEmpty()) return null;
 	if(!filter.getForced().isEmpty())
 		return "Spells: none of the allowed spells ("
-		   +filter.getForced().stream().map(Game::titleCase).collect(joining(", "))
-		   +") can be cast here; check your Magic level and the target.";
+			+ filter.getForced().stream().map(Game::titleCase).collect(joining(", "))
+			+ ") can be cast here; check your Magic level and the target.";
 	return "Spells: every spell you could cast here is excluded.";
 }
 
@@ -385,7 +385,7 @@ static String staffBoundNote(SpellFilter filter,List<Spell> castable,List<Setup>
 	if(filter.getForced().isEmpty() || castable.isEmpty() || !castable.stream().allMatch(SpellRules::staffBound)
 		|| magic.stream().anyMatch(r -> r.getLoadout().getSpell()!=null)) return null;
 	return "Spells: "+castable.stream().map(Spell::toString).collect(joining(", "))
-	   +" can only be cast with the right staff wielded, and none is available to this search.";
+		+ " can only be cast with the right staff wielded, and none is available to this search.";
 }
 
 public static long price(Map<Integer,Long> quotes,Gear item){
@@ -400,7 +400,7 @@ static String unpricedNote(Game data,Map<Integer,Long> quotes,Limits settings){
 	for(Gear item : data.allItems())
 		if(!ItemCosts.isKnown(price(quotes,item))) unpriced.add(item.getId());
 	return unpriced.isEmpty() ? null : unpriced.size()+" item(s) have no current Grand Exchange price, so the"
-	   +" budget search only uses them if owned. Prices load after login; search again if this is unexpected.";
+		+ " budget search only uses them if owned. Prices load after login; search again if this is unexpected.";
 }
 
 public static ShopStock shopStock(Options config,ShopStock fieldGuide){

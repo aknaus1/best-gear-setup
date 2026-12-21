@@ -24,7 +24,7 @@ static double bestOf(Mitigation.Rule rule,long max,int rolls,LongUnaryOperator t
 	double sum=0, below=0;
 	for(long hit=0; hit<=max; hit++){
 		double atMost=Math.pow((hit+1)/(max+1.0),rolls);
-		sum += (atMost-below)*rule.mean(Math.max(1,transform.applyAsLong(hit)));
+		sum+=(atMost-below)*rule.mean(Math.max(1,transform.applyAsLong(hit)));
 		below=atMost;
 	}
 	return sum;
@@ -32,7 +32,7 @@ static double bestOf(Mitigation.Rule rule,long max,int rolls,LongUnaryOperator t
 
 static double averageTransformed(Mitigation.Rule rule,long min,long max,LongUnaryOperator transform){
 	double sum=0;
-	for(long hit=min; hit<=max; hit++) sum += rule.mean(transform.applyAsLong(hit));
+	for(long hit=min; hit<=max; hit++) sum+=rule.mean(transform.applyAsLong(hit));
 	return sum/(max-min+1.0);
 }
 }
