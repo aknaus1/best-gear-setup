@@ -517,6 +517,73 @@ public class BankViewTest
 	}
 
 	@Test
+	public void packedKarambwansAlsoWithdrawFromTheFoodRowBelowTheInventory() throws Exception
+	{
+		int cooked = ItemID.TBWT_COOKED_KARAMBWAN;
+		Fixture bank = new Fixture(ItemID.SHARK, ItemID.MANTARAY, cooked,
+			ItemID._4DOSEPOTIONOFSARADOMIN, ItemID._3DOSEPOTIONOFSARADOMIN);
+		bank.items[6].widget.setItemQuantity(14);
+		bank.items[6].widget.setAction(0, "Withdraw-1");
+		bank.view.setSelection(setup(Slot.WEAPON, item(12926)), List.of(), BankView::itemIds, List.of(
+			new Supplies.Supply("Manta ray", List.of(ItemID.MANTARAY, ItemID.SHARK), 2),
+			new Supplies.Supply("Cooked karambwan", List.of(cooked), 2),
+			new Supplies.Supply("Saradomin brew", BoostAccess.doseIds(ItemID._4DOSEPOTIONOFSARADOMIN), 1)));
+		assertTrue(bank.view.show());
+		assertCell(bank, 5, 4);
+		assertCell(bank, 6, 6);
+		assertCell(bank, 7, 12);
+		assertEquals(ItemID.MANTARAY, bank.spares[1].widget.getItemId());
+		assertEquals(cooked, bank.spares[2].widget.getItemId());
+		assertEquals(0, bank.spares[2].widget.getOriginalY());
+		// Shark and karambwan share a row, with the spare brew dose below them.
+		assertCell(bank, 4, 68);
+		assertCell(bank, 8, 76);
+		Widget spare = bank.spares[0].widget;
+		assertEquals(cooked, spare.getItemId());
+		assertEquals(14, spare.getItemQuantity());
+		assertEquals(291, spare.getOriginalX());
+		assertEquals(288, spare.getOriginalY());
+		assertEquals("Withdraw-1", spare.getActions()[0]);
+		MenuEntry withdraw = mock(MenuEntry.class);
+		when(withdraw.getOption()).thenReturn("Withdraw-1");
+		when(withdraw.getParam0()).thenReturn(bank.spares[0].value("Index"));
+		when(withdraw.getParam1()).thenReturn(InterfaceID.Bankmain.ITEMS);
+		bank.view.onMenuOptionClicked(new MenuOptionClicked(withdraw));
+		verify(withdraw).setParam0(6);
+		// Emptying the real stack removes both copies. The manta ray can reuse the first spare slot.
+		bank.items[6].widget.setItemQuantity(0);
+		bank.rebuild();
+		assertEquals(ItemID.MANTARAY, spare.getItemId());
+		assertTrue(bank.spares[1].widget.isSelfHidden());
+		assertTrue(bank.spares[2].widget.isSelfHidden());
+	}
+
+	@Test
+	public void karambwanFoodRowUsesTheLastSpareSlotButNeverATabHeading() throws Exception
+	{
+		int cooked = ItemID.TBWT_COOKED_KARAMBWAN;
+		Fixture bank = new Fixture(ItemID.SHARK, cooked);
+		Widget[] children = bank.container.widget.getChildren();
+		// Move the heading up to leave just one spare slot.
+		children[bank.items.length + 1] = bank.heading.widget;
+		bank.view.setSelection(setup(Slot.WEAPON, item(12926)), List.of(), BankView::itemIds, List.of(
+			new Supplies.Supply("Shark", List.of(ItemID.SHARK), 3),
+			new Supplies.Supply("Cooked karambwan", List.of(cooked), 2)));
+		assertTrue(bank.view.show());
+		assertCell(bank, 5, 7);
+		assertEquals(cooked, bank.spares[0].widget.getItemId());
+		assertEquals(288, bank.spares[0].widget.getOriginalY());
+		assertEquals(9 * 36, bank.container.widget.getScrollHeight());
+		assertTrue(bank.spares[2].widget.isSelfHidden());
+		// No spare slots. The real stack stays in the inventory with no empty food row.
+		children[bank.items.length] = bank.heading.widget;
+		bank.rebuild();
+		assertCell(bank, 5, 7);
+		assertEquals(-1, bank.heading.widget.getItemId());
+		assertEquals(7 * 36, bank.container.widget.getScrollHeight());
+	}
+
+	@Test
 	public void spareBrewDosesStartBelowFoodAndKarambwansEvenWithoutAFourDoseBottle() throws Exception
 	{
 		Fixture bank = new Fixture(ItemID.SHARK, ItemID.MANTARAY, ItemID.TBWT_COOKED_KARAMBWAN,
@@ -531,6 +598,8 @@ public class BankViewTest
 		assertCell(bank, 6, 69);
 		assertCell(bank, 7, 76);
 		assertCell(bank, 9, 77);
+		assertEquals("An unpacked karambwan already has a food cell and needs no copy",
+			ItemID.MANTARAY, bank.spares[0].widget.getItemId());
 	}
 
 	@Test

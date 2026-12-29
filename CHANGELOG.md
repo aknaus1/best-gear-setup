@@ -7,6 +7,9 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Tab and Shift+Tab reach Gear source, No GE, Tradeable only and Use my GP when shown and enabled.
+- Show cooked karambwans with the food below the bank layout's inventory even when packed for combo eating.
+
 ## 1.1.7 (in progress)
 
 - Prefer bosses among monster name prefixes, so Enter on blood selects Blood Moon. Tab moves from Search monsters to Version when shown, and typing closes the version list.

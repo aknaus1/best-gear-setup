@@ -285,7 +285,6 @@ public Sidebar(BestGearSetupPlugin plugin,Options config,ItemManager itemManager
 
 	var settings=new JPanel();
 	column(settings);
-	modeBox.setFocusable(false);
 	modeBox.setName("mode");
 	field(modeBox);
 	var modeLabel=captionFor("Gear source",modeBox);
@@ -315,7 +314,6 @@ public Sidebar(BestGearSetupPlugin plugin,Options config,ItemManager itemManager
 	secondary(useGpButton);
 	label(useGpButton,"gpLabel");
 	useGpButton.setMargin(new Insets(1,6,1,6));
-	useGpButton.setFocusable(false);
 	useGpButton.addActionListener(e -> {
 		// As if the player typed their coins, rounded down to what the field shows so it never exceeds them.
 		budgetField.setText(String.valueOf(Budget.floorShown(plugin.getOwnedItems().coins())));
@@ -410,7 +408,6 @@ public Sidebar(BestGearSetupPlugin plugin,Options config,ItemManager itemManager
 
 private JCheckBox filter(JCheckBox box,String key,String hint){
 	smallCheckBox(box);
-	box.setFocusable(false);
 	box.setAlignmentX(LEFT_ALIGNMENT);
 	box.setToolTipText(hint);
 	box.addActionListener(e -> {

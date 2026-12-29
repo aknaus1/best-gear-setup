@@ -7,11 +7,13 @@ import com.bestgearsetup.Options;
 import com.bestgearsetup.BestGearSetupPlugin;
 import com.bestgearsetup.account.OwnedItems;
 import com.bestgearsetup.calc.Lock;
+import com.bestgearsetup.calc.SearchMode;
 import com.bestgearsetup.data.Phase;
 import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.GameDataLoader;
 import com.bestgearsetup.data.Summary;
 import com.bestgearsetup.data.Slot;
+import java.awt.Component;
 import java.awt.Image;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
@@ -40,9 +42,11 @@ public class MonsterSearchTest
 
 	private final List<Summary> searched = new ArrayList<>();
 	private final Map<String, Object> saved = new HashMap<>();
+	private boolean shopAccess;
 
 	private final BestGearSetupPlugin plugin = new BestGearSetupPlugin()
 	{
+		@Override public boolean hasShopAccess() { return shopAccess; }
 		@Override public void clearGearSearch() {}
 		@Override public void searchExtension(String target) {}
 		@Override public void extensionSelected(boolean on) {}
@@ -194,7 +198,7 @@ public class MonsterSearchTest
 	}
 
 	@Test
-	public void tabFromSearchReachesVersionWhenVisible() throws Exception
+	public void tabFollowsVisibleMonsterAndGearSourceControlsInBothDirections() throws Exception
 	{
 		// Swing's layout comparator needs a parent Window, even when never shown.
 		org.junit.Assume.assumeFalse(java.awt.GraphicsEnvironment.isHeadless());
@@ -216,18 +220,49 @@ public class MonsterSearchTest
 				window.pack();
 				panel.setSize(242, 800);
 				panel.setFocusCycleRoot(true);
-				layout(panel);
-				var traversal = new javax.swing.LayoutFocusTraversalPolicy();
-				assertEquals(panel.versionBox, traversal.getComponentAfter(panel, text(panel.searchField)));
-				assertEquals(text(panel.searchField), traversal.getComponentBefore(panel, panel.versionBox));
+				var search = text(panel.searchField);
+				var assumptions = Sidebar.named(panel, "fightEditorButton");
+				panel.modeBox.setSelectedItem(SearchMode.UNLIMITED);
+				assertTabOrder(panel, search, panel.versionBox, panel.phaseBox, panel.modeBox, panel.tradeableBox, assumptions);
+
+				shopAccess = true;
+				panel.updateNoGe();
+				assertTabOrder(panel, panel.modeBox, panel.noGeBox, panel.tradeableBox, assumptions);
+				panel.noGeBox.doClick();
+				assertTabOrder(panel, panel.modeBox, panel.noGeBox, assumptions);
+				panel.noGeBox.doClick();
+
+				panel.modeBox.setSelectedItem(SearchMode.BUDGET);
+				panel.useGpButton.setEnabled(true);
+				assertTabOrder(panel, panel.modeBox, panel.noGeBox, panel.budgetField, panel.useGpButton, assumptions);
+				panel.useGpButton.setEnabled(false);
+				assertTabOrder(panel, panel.budgetField, assumptions);
+
 				panel.clearSearch();
-				assertFalse(panel.versionBox == traversal.getComponentAfter(panel, text(panel.searchField)));
+				for (SearchMode mode : List.of(SearchMode.OWNED_ONLY, SearchMode.INVENTORY_ONLY))
+				{
+					panel.modeBox.setSelectedItem(mode);
+					assertTabOrder(panel, search, panel.modeBox, assumptions);
+				}
 			}
 			finally
 			{
 				window.dispose();
 			}
 		});
+	}
+
+	private static void assertTabOrder(Sidebar panel, Component... controls)
+	{
+		layout(panel);
+		var traversal = new javax.swing.LayoutFocusTraversalPolicy();
+		for (int i = 1; i < controls.length; i++)
+		{
+			Component from = controls[i - 1];
+			Component to = controls[i];
+			assertEquals("Tab", to, traversal.getComponentAfter(panel, from));
+			assertEquals("Shift+Tab", from, traversal.getComponentBefore(panel, to));
+		}
 	}
 
 	private static javax.swing.JTextField text(java.awt.Container in)
