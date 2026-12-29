@@ -68,19 +68,12 @@ public List<MonsterGroup> searchMonsterGroups(String query,int limit,boolean bos
 	// Exact, prefix and substring matches.
 	List<List<MonsterGroup>> ranked=Arrays.asList(new ArrayList<>(),new ArrayList<>(),new ArrayList<>());
 	for(var group : bossesOnly ? bossGroups : groups){
-		int rank=matchRank(group.getName(),q);
-		for(Summary variant : group.getVariants())
-			rank=Math.min(rank,matchRank(variant.getName(),q));
+		int rank=group.matchRank(q);
 		if(rank<ranked.size()) ranked.get(rank).add(group);
 	}
-	List<MonsterGroup> out=new ArrayList<>();
-	ranked.forEach(out::addAll);
-	return out.size()>limit ? new ArrayList<>(out.subList(0,limit)) : out;
-}
-
-/** 0 for an exact match, 1 for a prefix, 2 for a substring, 3 for none. */
-private static int matchRank(String name,String q){
-	return name.equals(q) ? 0 : name.startsWith(q) ? 1 : name.contains(q) ? 2 : 3;
+	// Prefer a boss among equally close prefixes (Blood Moon before Blood Blamish Snail).
+	ranked.get(1).sort(Comparator.comparing(MonsterGroup::isBoss).reversed());
+	return ranked.stream().flatMap(List::stream).limit(limit).collect(java.util.stream.Collectors.toList());
 }
 
 /**

@@ -517,6 +517,23 @@ public class BankViewTest
 	}
 
 	@Test
+	public void spareBrewDosesStartBelowFoodAndKarambwansEvenWithoutAFourDoseBottle() throws Exception
+	{
+		Fixture bank = new Fixture(ItemID.SHARK, ItemID.MANTARAY, ItemID.TBWT_COOKED_KARAMBWAN,
+			ItemID._2DOSEPOTIONOFSARADOMIN, ItemID._3DOSEPOTIONOFSARADOMIN, ItemID._1DOSEPOTIONOFSARADOMIN);
+		bank.view.setSelection(setup(Slot.WEAPON, item(12926)), List.of(), BankView::itemIds, List.of(
+			new Supplies.Supply("Manta ray", List.of(ItemID.MANTARAY, ItemID.SHARK, ItemID.TBWT_COOKED_KARAMBWAN), 27),
+			new Supplies.Supply("Saradomin brew", BoostAccess.doseIds(ItemID._4DOSEPOTIONOFSARADOMIN), 1)));
+		assertTrue(bank.view.show());
+		assertCell(bank, 5, 4);
+		assertCell(bank, 8, 55);
+		assertCell(bank, 4, 68);
+		assertCell(bank, 6, 69);
+		assertCell(bank, 7, 76);
+		assertCell(bank, 9, 77);
+	}
+
+	@Test
 	public void alternativesStackIndependentlyInTwoBlocksUnderTheLayout() throws Exception
 	{
 		// Items 4 to 6 are the trip's own; the rest are other doses, potions and foods the bank also holds.

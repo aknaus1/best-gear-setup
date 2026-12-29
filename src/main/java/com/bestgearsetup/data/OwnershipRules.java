@@ -48,6 +48,8 @@ private static final class Rules {
 		} catch(IOException e){
 			throw new UncheckedIOException(e);
 		}
+		// Zero-stat hilts are absent from the equipment snapshot, but each tier is a separate unlock.
+		for(int hilt : Gear.HILTS.values()) equipmentFamilies.add(ItemVariationMapping.map(hilt));
 		// Reviewed charge states sharing their base's identity; ornament blowpipes keep their own.
 		for(var row : Names.rows("ownership charge groups")){
 			var ids=row.getAsJsonArray();
@@ -102,7 +104,7 @@ public static List<Integer> upgradeBases(int id){return RULES.get().bases.getOrD
 
 /** Every earned upgrade base, which a search's ownership must track like gear. */
 public static Set<Integer> upgradeBaseIds(){
-	Set<Integer> ids=new HashSet<>();
+	Set<Integer> ids=new HashSet<>(Gear.HILTS.values());
 	RULES.get().bases.values().forEach(ids::addAll);
 	return ids;
 }

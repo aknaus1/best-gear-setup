@@ -18,6 +18,26 @@ private static final Names.NameList LEAGUE_EQUIPMENT=Names.list("league equipmen
 private static final Names.NameList MAIN_GAME_DEADMAN=Names.list("main-game deadman item ids");
 private static final Names.NameList BLIGHTED_DEADMAN=Names.list("blighted deadman item ids");
 
+static final Map<String,Integer> HILTS=Names.exact("defender hilts");
+private static final Set<Integer> KITS=new HashSet<>();
+static {
+	Names.rows("kitted items").forEach(id -> KITS.add(id.getAsInt()));
+}
+
+/** A decorated version, including those listed separately in the snapshot. */
+public boolean isKitted(){return KITS.contains(id);}
+
+/** Account items relevant to the unrestricted comparison, even in carried-only mode. */
+public static Set<Integer> decorations(Set<Integer> owned){
+	var ids=new HashSet<>(KITS);
+	ids.addAll(HILTS.values());
+	ids.retainAll(owned);
+	return ids;
+}
+
+/** The matching Ghommal hilt for this defender, or null. */
+public Integer hilt(){return HILTS.get(String.valueOf(id));}
+
 private int id;
 private String name;
 /** Original snapshot identity for stat-identical cosmetics whose display name has a prefix. */

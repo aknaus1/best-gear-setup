@@ -23,8 +23,6 @@ import static net.runelite.api.gameval.ItemID.*;
 public final class Supplies {
 
 static final String SUPER_RESTORE="Super restore", SANFEW="Sanfew serum";
-/** Drain effect of a protection prayer, kept on beside the offensive prayer (Wiki: Prayer). */
-static final int PROTECTION_DRAIN=12;
 private static final Map<String,Integer> DRAIN_EFFECTS=Names.exact("prayer drain");
 /** Doses per item of boosts that aren't four-dose bottles. */
 private static final Map<String,Integer> BOOST_DOSES=Names.exact("boost doses");
@@ -33,10 +31,6 @@ private static final JsonArray FOODS=Names.rows("trip foods");
 /** Wave and challenge fights (Fight Caves, Inferno, Colosseum, Gauntlet), where one run is the trip. */
 private static final Names.NameList ONE_RUN=Names.list("one-run fights");
 public static final int INVENTORY_SLOTS=28;
-/** Fewest free slots that get a mix of foods; fewer hold the main food alone. */
-static final int MIX_SLOTS=4;
-/** Karambwans and brews each take at most one in this many free slots, so most of the mix stays one-bite food. */
-static final int MIX_SHARE=4;
 /** A max hit from which karambwans are mixed in for combo eating: one hit can outdo a shark's 20 healing. */
 static final int COMBO_MAX_HIT=20;
 /** Food packed in case of a mistake when protection blocks every attack, instead of filling the inventory. */
@@ -44,7 +38,7 @@ static final int EMERGENCY_FOOD=3;
 /** Attack styles a protection from melee blocks, magical and ranged melee included (Wiki). */
 private static final Set<String> MELEE_STYLES=Set.of("crush","slash","stab","melee","magical melee",
 	"ranged melee");
-/** Most other owned foods the bank layout offers in the main food's place. */
+/** Most other owned foods the bank layout offers besides the combo food. */
 static final int ALTERNATIVES=3;
 
 private Supplies(){}
@@ -76,8 +70,9 @@ public static double killSeconds(Setup setup,SearchResults results){
  * never ends.
  */
 public static double prayerPerKill(Setup setup,SearchResults results){
-	OffensivePrayer offensive=results.getPrayers()==null ? null : results.getPrayers().get(setup.getCombatClass());
-	int drain=(needsOverhead(setup,results) ? PROTECTION_DRAIN : 0)
+	var offensive=results.getPrayers()==null ? null : results.getPrayers().get(setup.getCombatClass());
+	// Protection prayer contributes 12 alongside the offensive prayer (Wiki: Prayer).
+	int drain=(needsOverhead(setup,results) ? 12 : 0)
 		+ (offensive==null ? 0 : DRAIN_EFFECTS.getOrDefault(offensive.getName().toLowerCase(Locale.ROOT),0));
 	int bonus=0;
 	for(Slot slot : Slot.values()){
@@ -117,7 +112,7 @@ public static boolean takes(Potion potion,Monster monster){
  */
 public static List<Supply> plan(Setup setup,SearchResults results,List<Potion> potions,int kills,
 	boolean food,IntPredicate owns,Antifire antifire,IntPredicate excluded){
-	List<Supply> out=new ArrayList<>();
+	var out=new ArrayList<Supply>();
 	Monster target=setup==null ? null : results.getMonster();
 	if(target==null || Scaling.raid(target)!=Scaling.Raid.NONE) return out;
 	Levels levels=results.getLevels()==null ? Levels.maxed() : results.getLevels();
@@ -129,15 +124,14 @@ public static List<Supply> plan(Setup setup,SearchResults results,List<Potion> p
 				boostBottles(potion,level(levels,potion.getSkill()),seconds)));
 	// A dose of antifire lasts 6 minutes, of super antifire 3 (Wiki); the extended potion is its alternative.
 	if(antifire!=Antifire.NONE && Dragonfire.takesPotion(target)){
-		boolean superPotion=antifire==Antifire.SUPER;
-		int doses=Double.isFinite(seconds) ? max(1,(int) ceil(seconds/(superPotion ? 180 : 360))) : 1;
-		out.add(new Supply(antifire.toString(),superPotion ? doses(_4DOSE3ANTIDRAGON,_4DOSE4ANTIDRAGON)
-			: doses(_4DOSE1ANTIDRAGON,_4DOSE2ANTIDRAGON),(doses+3)/4));
+		int duration=antifire==Antifire.SUPER ? 180 : 360;
+		int doses=Double.isFinite(seconds) ? max(1,(int) ceil(seconds/duration)) : 1;
+		out.add(new Supply(antifire.toString(),doses(antifire.getItemId(),antifire.getExtendedId()),(doses+3)/4));
 	}
 	addRestores(out,prayerPerKill(setup,results)*kills,levels.getPrayer(),owns);
 	Supply cure=cure(setup,target,excluded);
 	if(cure!=null) out.add(cure);
-	List<Gear> godItems=new ArrayList<>();
+	var godItems=new ArrayList<Gear>();
 	for(var need : results.getGodItems()){
 		Supply godItem=need.supply(setup,godItems);
 		if(godItem!=null) out.add(godItem);
@@ -160,7 +154,7 @@ public static Supply cure(Setup setup,Monster monster,IntPredicate excluded){
 		return null;
 	// Anti-venom+, then extended anti-venom+.
 	var antivenom=doses(ANTIVENOM_4,EXTENDED_ANTIVENOM_4);
-	Map<String,List<Integer>> bottles=new LinkedHashMap<>();
+	var bottles=new LinkedHashMap<String,List<Integer>>();
 	if("venom".equals(monster.getPoisons())){
 		bottles.put("Anti-venom+",antivenom);
 		bottles.put("Anti-venom",doses(ANTIVENOM4));
@@ -170,10 +164,10 @@ public static Supply cure(Setup setup,Monster monster,IntPredicate excluded){
 		bottles.put("Anti-venom+",antivenom);
 	}
 	String name=null;
-	List<Integer> ids=new ArrayList<>();
+	var ids=new ArrayList<Integer>();
 	for(var bottle : bottles.entrySet()){
 		if(!excluded.test(bottle.getValue().get(0))){
-			name=name==null ? bottle.getKey() : name;
+			if(name==null) name=bottle.getKey();
 			ids.addAll(bottle.getValue());
 		}
 	}
@@ -267,7 +261,7 @@ static void addRestores(List<Supply> out,double points,int level,IntPredicate ow
 }
 
 private static List<Integer> doses(int... fourDoses){
-	List<Integer> ids=new ArrayList<>();
+	var ids=new ArrayList<Integer>();
 	for(int fourDose : fourDoses) ids.addAll(BoostAccess.doseIds(fourDose));
 	return ids;
 }
@@ -276,41 +270,48 @@ private static List<Integer> doses(int... fourDoses){
 public static int usedSlots(Setup setup,List<Supply> supplies){
 	int used=supplies.stream().mapToInt(Supply::getCount).sum(), spellItems=Runes.required(setup).size();
 	if(spellItems>0) used+=1+max(0,spellItems-3);
-	var special=setup.getSpecial();
-	if(special==null || !special.isSwitch(setup.getLoadout())) return used;
-	if(special.getWeapon()!=null && special.getWeapon()!=setup.getLoadout().getWeapon()) used++;
-	if(special.getOffhand()!=null) used++;
-	return special.getAmmo()==null ? used : used+1;
+	return used+switches(setup).size();
+}
+
+/** Special attack items in bank order. Loaded darts occupy no inventory slot. */
+public static List<Gear> switches(Setup setup){
+	var spec=setup.getSpecial();
+	if(spec==null) return List.of();
+	return Stream.of(spec.getWeapon()==setup.getLoadout().getWeapon() ? null : spec.getWeapon(),
+		spec.getOffhand(),spec.getAmmo()).filter(Objects::nonNull).collect(Collectors.toList());
 }
 
 /**
  * Food for {@code free} slots: the best one-bite food the player owns (sharks if none), with up to
- * {@link #ALTERNATIVES} other owned foods the bank may show in its place. With {@link #MIX_SLOTS} or more free,
- * up to one in {@link #MIX_SHARE} slots each of owned cooked karambwans, eaten in the same tick ({@code combo}: only
+ * {@link #ALTERNATIVES} other owned foods plus any unpacked karambwans as alternatives. With four or more free,
+ * up to one in four slots each of owned cooked karambwans, eaten in the same tick ({@code combo}: only
  * against a target hitting {@link #COMBO_MAX_HIT} or more), and owned Saradomin brews, at most one per super restore
  * bottle, which restores the stats a brew drains.
  */
 static void addFood(List<Supply> out,int free,IntPredicate owns,boolean combo){
 	if(free<=0) return;
 	String main="Shark";
-	List<Integer> ids=new ArrayList<>();
-	for(var row : FOODS){
-		int id=row.getAsJsonArray().get(1).getAsInt();
-		if(id==TBWT_COOKED_KARAMBWAN || !owns.test(id) || ids.size()>ALTERNATIVES) continue;
-		if(ids.isEmpty()) main=row.getAsJsonArray().get(0).getAsString();
+	int cooked=TBWT_COOKED_KARAMBWAN;
+	var ids=new ArrayList<Integer>();
+	for(var entry : FOODS){
+		var row=entry.getAsJsonArray();
+		int id=row.get(1).getAsInt();
+		if(id==cooked || !owns.test(id) || ids.size()>ALTERNATIVES) continue;
+		if(ids.isEmpty()) main=row.get(0).getAsString();
 		ids.add(id);
 	}
 	if(ids.isEmpty()) ids.add(SHARK);
-	boolean mix=free>=MIX_SLOTS;
-	int karambwans=mix && combo && owns.test(TBWT_COOKED_KARAMBWAN) ? free/MIX_SHARE : 0;
+	int share=free/4;
+	boolean hasCombo=owns.test(cooked);
+	int combos=combo && hasCombo ? share : 0;
+	if(hasCombo && combos==0) ids.add(cooked);
 	int restores=0;
 	for(var s : out)
 		if(s.name.equals(SUPER_RESTORE) || s.name.equals(SANFEW)) restores+=s.count;
 	var brewIds=BoostAccess.doseIds(_4DOSEPOTIONOFSARADOMIN);
-	int brews=mix && brewIds.stream().anyMatch(owns::test) ? min(free/MIX_SHARE,restores) : 0;
-	out.add(new Supply(main,ids,free-karambwans-brews));
-	if(karambwans>0)
-		out.add(new Supply("Cooked karambwan",Collections.singletonList(TBWT_COOKED_KARAMBWAN),karambwans));
+	int brews=share>0 && brewIds.stream().anyMatch(owns::test) ? min(share,restores) : 0;
+	out.add(new Supply(main,ids,free-combos-brews));
+	if(combos>0) out.add(new Supply("Cooked karambwan",List.of(cooked),combos));
 	if(brews>0) out.add(new Supply("Saradomin brew",brewIds,brews));
 }
 

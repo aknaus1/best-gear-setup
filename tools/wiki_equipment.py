@@ -15,6 +15,7 @@ pass through the curated family rules in tools/equipment_requirements.py.
 Output: src/main/resources/com/bestgearsetup/wiki-gamedata.json.gz, in the plugin's equipment/weapon/
 spell/prayer/potion JSON schema.
 
+  python tools/wiki_equipment.py --decorations-only  # reapply base wear requirements offline
   python tools/wiki_equipment.py            # cached downloads in build/combat-reference
   python tools/wiki_equipment.py --refresh  # download again (set BGS_WIKI_CONTACT; see tools/wiki_api.py)
 """
@@ -704,12 +705,35 @@ def build(refresh):
                          "item pages (CC BY-NC-SA 3.0); game cache item parameters; curated tables",
                "retrievedUtc": retrieved, "weapons": weapons, "equipment": equipment, "spells": spells,
                "prayers": prayers, "potions": potions}
-    text = json.dumps(payload, separators=(",", ":"), sort_keys=True)
-    wiki_api.write_atomic(OUT, gzip.compress(text.encode("utf-8")), "wb")
+    apply_decoration_requirements(payload, provenance)
+    write_snapshot(payload)
     (CACHE / "wiki-equipment-provenance.json").write_text(json.dumps(provenance, indent=1), encoding="utf-8")
     print(f"Wiki game data: {len(weapons)} weapons, {sum(len(v) for v in equipment.values())} other items, "
           f"{len(spells)} spells; {OUT.stat().st_size} bytes")
     return payload, provenance
+
+
+# Separately listed decorations whose names or RuneLite families miss the suffix-based inheritance above.
+# Keep the base level gates even when only the plain version has a cache or Wiki requirement.
+def apply_decoration_requirements(payload, provenance=None):
+    bases = {29804: 29801, 27550: 22322, 27552: 22322, 25918: 21012,
+             12419: 6918, 12457: 6918, 12420: 6916, 12458: 6916, 12421: 6924, 12459: 6924}
+    for group in [payload["weapons"], *payload["equipment"].values()]:
+        items = {item["id"]: item for item in group}
+        for variant, base in bases.items():
+            if variant not in items:
+                continue
+            item, source = items[variant], items[base]
+            for key, level in source.items():
+                if key.endswith("Req") and item[key] < level:
+                    item[key] = level
+                    if provenance is not None:
+                        provenance[variant]["sources"].append(f"{key} from {source['name']}")
+
+
+def write_snapshot(payload):
+    text = json.dumps(payload, separators=(",", ":"), sort_keys=True)
+    wiki_api.write_atomic(OUT, gzip.compress(text.encode("utf-8"), mtime=0), "wb")
 
 
 # Versions that are the item's usual working state keep the plain name when two rows share it.
@@ -751,9 +775,17 @@ def autocasters(title, book, weapons):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--refresh", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--refresh", action="store_true")
+    mode.add_argument("--decorations-only", action="store_true",
+                      help="reapply base wear requirements to the existing snapshot offline")
     args = parser.parse_args()
-    build(args.refresh)
+    if args.decorations_only:
+        payload = json.loads(gzip.decompress(OUT.read_bytes()))
+        apply_decoration_requirements(payload)
+        write_snapshot(payload)
+    else:
+        build(args.refresh)
 
 
 if __name__ == "__main__":

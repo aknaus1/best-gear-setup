@@ -39,13 +39,19 @@ private final Map<Integer,Long> riskValues=new HashMap<>();
 private final Map<Gear,List<Integer>> ownershipVariants=new IdentityHashMap<>();
 private final Map<Gear,Boolean> ownedItems=new IdentityHashMap<>();
 
-boolean usable(Gear item){return equipmentAllowed(item) && levels.canEquip(item) && available(item);}
+boolean usable(Gear item){return levels.canEquip(item) && available(item);}
 
 boolean equipmentAllowed(Gear item){return disallowedReason(item)==null;}
 
-/** Why the search's equipment rules leave the item out, whatever the player's levels and items, or null if they don't. */
+/** Equipment rules shared by searches, explicit locks and what-if swaps. */
 private String disallowedReason(Gear item){
 	if(settings.getExcluded().contains(item.getId())) return "you excluded it";
+	if(item.isKitted() && !owns(item)){
+		// Unrestricted Best in slot assumes the Avernic, but never the achievement tier.
+		var hilt=item.hilt();
+		if(hilt==null || !owned.test(hilt) || settings.getMode()!=SearchMode.UNLIMITED
+			|| settings.isTradeableOnly() || settings.getShopStock()!=null) return "you do not own this decoration";
+	}
 	if(!Rules.equipmentAllowed(monster,item)) return "it can't be used against "+monster.getDisplayName();
 	if(!settings.isMembersItems() && item.isMembers()) return "members equipment is turned off";
 	if(!settings.isDmmItems() && item.isDmmEquipment()) return "DMM equipment is turned off";
@@ -78,19 +84,21 @@ private List<Integer> ownershipVariants(Gear item){
 		: ownershipVariants.computeIfAbsent(item,Gear::getOwnershipVariants);
 }
 
-boolean available(Gear item){
+boolean available(Gear item){return equipmentAllowed(item) && obtainable(item);}
+
+private boolean obtainable(Gear item){
 	// Best in slot has no limit: untradeables and every diary tier are assumed obtainable. With No GE, it has
 	// whatever a shop stocks, in any currency.
 	if(settings.getMode()==SearchMode.UNLIMITED)
 		return settings.getShopStock()!=null ? settings.getShopStock().stocks(item)
-			: !settings.isTradeableOnly() || owns(item) || buyable(item);
+			: !settings.isTradeableOnly() || owns(item) || purchasable(item);
 	if(owns(item) && ammoShortfall(item)==0) return true;
 	if(settings.getMode().isHeldOnly()){
 		// The player chose to wear a locked item, so an owned-only search uses it even when it isn't held.
 		// It still costs what buying it would (itemCost), so the result shows the price to pay.
 		return item.getSlot()!=null && lockedItem(item.getSlot())==item;
 	}
-	if(!buyable(item)) return false;
+	if(!purchasable(item)) return false;
 	// An unpriced purchase cannot be shown to fit a budget; uncounted ammunition needs no price. Only items
 	// used up per attack (ammo-slot ammunition, blowpipe darts, thrown weapons) are ammunition here: armour and
 	// reusable weapons with ranged bonuses are still bought once and need a price.
@@ -104,15 +112,13 @@ Gear lockedItem(Slot slot){
 	return lock==null || lock.getKind()!=Lock.Kind.ITEM ? null : data.getItem(slot,lock.getItemId());
 }
 
-/** Bought rather than earned: never a diary reward, which needs its diary tier. */
-private boolean buyable(Gear item){return !DiaryRewards.isReward(item.getId()) && purchasable(item);}
-
 /**
  * Tradeable, or bought through tradable components (a charged staff, a demonic weapon's synapse, an
  * imbued ring). Other untradeables (fire capes, quest gear) count in owned modes only when owned. With No GE,
  * only what a shop stocks, tradeable or not (Void Knight equipment for points); earned gear still needs owning.
  */
 private boolean purchasable(Gear item){
+	if(DiaryRewards.isReward(item.getId())) return false;
 	var shops=settings.getShopStock();
 	if(OwnershipRules.requiresOwnership(item.getId()) || item.isEarnedCosmetic()){
 		// Earned gear is bought only as a reviewed upgrade of an earned item the player owns (an Avernic defender's
@@ -124,7 +130,7 @@ private boolean purchasable(Gear item){
 
 /** Earned gear whose reviewed upgrade the player could buy onto an owned base, priced or not. */
 private boolean upgradable(Gear item){
-	return (OwnershipRules.requiresOwnership(item.getId()) || item.isEarnedCosmetic()) && settings.getShopStock()==null
+	return settings.getShopStock()==null
 		&& OwnershipRules.upgradeBases(item.getId()).stream().anyMatch(this::ownsItem);
 }
 
@@ -140,7 +146,7 @@ public String unusableReason(Gear item){
 	if(disallowed!=null) return disallowed;
 	String missing=levels.missingRequirements(item);
 	if(missing!=null) return "it needs "+missing;
-	if(available(item)) return null;
+	if(obtainable(item)) return null;
 	if(settings.getShopStock()!=null && !settings.getShopStock().stocks(item))
 		return "no shop stocks it (No GE)";
 	// Only a missing price stops an upgrade of an owned earned base.

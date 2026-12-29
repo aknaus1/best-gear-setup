@@ -209,21 +209,13 @@ public static String familyName(String name){
 /** Case-insensitive substring search over equipment names, one entry per item id, in one slot (null for every slot). */
 public List<Gear> searchItems(String query,int limit,Slot only){
 	String q=query==null ? "" : query.toLowerCase(Locale.ROOT).trim();
-	List<Gear> prefix=new ArrayList<>();
-	List<Gear> contains=new ArrayList<>();
-	if(q.isEmpty()) return prefix;
-	Set<Integer> seen=new HashSet<>();
-	for(Slot slot : only==null ? Slot.values() : new Slot[]{only}){
-		for(Gear item : itemsBySlot.get(slot)){
-			String n=item.getName();
-			if(!n.contains(q) || !seen.add(item.getId())) continue;
-			(n.startsWith(q) ? prefix : contains).add(item);
-		}
-	}
-	prefix.sort(Comparator.comparing(Gear::getName));
-	contains.sort(Comparator.comparing(Gear::getName));
-	prefix.addAll(contains);
-	return prefix.size()>limit ? new ArrayList<>(prefix.subList(0,limit)) : prefix;
+	if(q.isEmpty()) return new ArrayList<>();
+	var seen=new HashSet<Integer>();
+	var matches=new ArrayList<Gear>();
+	for(var item : only==null ? allItems() : getItems(only))
+		if(item.getName().contains(q) && seen.add(item.getId())) matches.add(item);
+	matches.sort(Comparator.comparing((Gear g) -> !g.getName().startsWith(q)).thenComparing(Gear::getName));
+	return matches.size()>limit ? new ArrayList<>(matches.subList(0,limit)) : matches;
 }
 
 public List<OffensivePrayer> getPrayers(Combat combatClass){

@@ -1671,7 +1671,7 @@ private boolean outranked(Gear item,List<Gear> pool){
 
 /**
  * Of two exact duplicates: the one held, then a catalogue item over a cosmetic copy, then the newer catalogue
- * item, so kitted and upgraded versions (Masori assembler over Ava's assembler) win over the base.
+ * item. Only eligible versions participate, so unowned decorations do not displace their base.
  */
 private boolean preferredDuplicate(Gear a,Gear b){
 	return preferred(a,b,true);

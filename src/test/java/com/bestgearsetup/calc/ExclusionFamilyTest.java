@@ -74,11 +74,11 @@ public class ExclusionFamilyTest
 			.resultsPerClass(40).antifire(Antifire.SUPER).protectMagic(false).spellbooks(Collections.emptySet()).build();
 
 		Optimizer onlyBase = com.bestgearsetup.calc.Optimizers.of(data, ctx, base.toBuilder().excluded(Collections.singleton(crossbow.getId()))
-			.build(), id -> false, item -> 1L);
+			.build(), id -> id == crossbowB.getId(), item -> 1L);
 		assertNull(onlyBase.getAccess().unusableReason(crossbowB));
 
 		Set<Integer> family = ids(data.variantFamily(crossbow));
-		Optimizer whole = com.bestgearsetup.calc.Optimizers.of(data, ctx, base.toBuilder().excluded(family).build(), id -> false, item -> 1L);
+		Optimizer whole = com.bestgearsetup.calc.Optimizers.of(data, ctx, base.toBuilder().excluded(family).build(), id -> id == crossbowB.getId(), item -> 1L);
 		assertEquals("you excluded it", whole.getAccess().unusableReason(crossbowB));
 		for (Setup r : whole.optimize(Combat.RANGED, () -> false, done -> { }))
 		{

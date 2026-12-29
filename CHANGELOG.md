@@ -9,6 +9,10 @@ the Plugin Hub.
 
 ## 1.1.7 (in progress)
 
+- Prefer bosses among monster name prefixes, so Enter on blood selects Blood Moon. Tab moves from Search monsters to Version when shown, and typing closes the version list.
+- Recommend plain gear until the decorated version is owned. Best in slot also accepts the matching Ghommal hilt for an Avernic defender. Both colours of the amulet of rancour require 90 Hitpoints. Decorated infinity robes, black dragon hunter crossbows and Ghommal defenders keep the base level requirements.
+- Show owned karambwans with other food choices when not packed separately. Spare brew doses start below the other foods.
+
 - A boosted level of exactly 100 under a 15% prayer is 115, not 114, and magic max hits such as a base of 25 with 16% magic damage are no longer one short: percentages are applied in whole-number steps.
 - An alternative setup's outfit is no longer filled in place while the search compares it, so a cheaper or tied version keeps its filled-slot marks.
 - Number boxes in Settings and Assumptions read what is typed to the end or not at all: `1,000` and `50k` used to save 1 and 50, and `2.9` in a whole-number box saved 2.
@@ -54,7 +58,7 @@ the Plugin Hub.
 - Drop waiting picture callbacks when the plugin stops, and pictures still being painted then.
 - Draw pictures in the open Version list as they arrive, without waiting for the pointer.
 - Match fight and raid names from the start of their words, and let a monster whose name matches more closely come first and take Enter, so blood finds Blood Moon.
-- Tradeable only keeps untradeables you own. Owning an earned base lets a search buy its upgrade: an Avernic defender's hilt for your dragon defender, the other parts for your bonecrusher, the kit for your dragon defender (t). Owning a trimmed or locked dragon defender counts.
+- Tradeable only keeps untradeables you own. Owning an earned base lets a search buy its upgrade: an Avernic defender's hilt for your dragon defender, or the other parts for your bonecrusher. Owning a trimmed or locked dragon defender counts.
 
 - Add a Tradeable only box under Best in slot that leaves out gear you can't buy, such as quest and minigame rewards. Gear bought through tradeable parts stays.
 - Owned + budget no longer buys an Avernic defender for its hilt alone, or ornamented earned gear such as a dragon defender (t) for its kit alone. Ring of suffering (ri), the bonecrusher necklace, (bh) gear, emberlight, mutagen helms, coloured dragon hunter crossbows, Gauntlet crystal armour and raid and Bounty Hunter ornaments need owning too.
