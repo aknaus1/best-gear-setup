@@ -7,14 +7,13 @@ the Plugin Hub.
 
 ## Unreleased
 
+## 1.1.7 (in progress)
+
 - Plan Zalcano with a pickaxe, mining equipment, tephra and mining hit estimates, and a light inventory.
 - Explain mechanic-only targets and inactive boss forms in place of combat setups.
 - Offer Best setup on Zalcano even when the action is Mine.
 - Document the boss catalogue audit and the skilling plan.
 - Share item tables, bank layout and settings helpers to keep the plugin within its source limit.
-
-## 1.1.7 (in progress)
-
 - Tab and Shift+Tab reach Gear source, No GE, Tradeable only and Use my GP when shown and enabled.
 - Show cooked karambwans with the food below the bank layout's inventory even when packed for combo eating.
 - Prefer bosses among monster name prefixes, so Enter on blood selects Blood Moon. Tab moves from Search monsters to Version when shown, and typing closes the version list.
