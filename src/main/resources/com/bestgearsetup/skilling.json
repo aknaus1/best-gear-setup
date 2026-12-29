@@ -15,38 +15,42 @@
     "This Warden is invulnerable. Select a vulnerable phase to plan combat gear.": [11763, 11764]
   },
   "method": "Complete Song of the Elves. Mine glowing rocks, refine tephra at the furnace and imbue it at the altar. Throw it from blue sigils to break the armour, then mine Zalcano. Repeat when she rises. Protection prayers do not reduce her damage.",
-  "_tools": "Tiers in descending mining performance. Each row lists name, Mining to use, Attack to wield, mining hit bonus, eligible item ids. Owned versions take priority within a tier. Only the first tool of a tier is a shopping target.",
+  "_tools": "Tiers in descending mining performance, owned choices first within a tier. Each row lists name, Mining to use, Attack to wield, mining hit bonus, whether to suggest acquiring it, and equivalent item ids.",
   "tools": [
     [
-      ["Crystal pickaxe", 71, 70, 2, 23680]
+      ["Crystal pickaxe", 71, 70, 2, true, 23680]
     ],
     [
-      ["Dragon pickaxe", 61, 60, 1, 11920, 12797, 23677, 25376, 30351],
-      ["Infernal pickaxe", 61, 60, 1, 13243, 13244, 25063, 25369, 30345, 30346],
-      ["3rd age pickaxe", 61, 65, 1, 20014],
-      ["Crystal pickaxe (inactive)", 71, 70, 1, 23682]
+      ["Dragon pickaxe (or)", 61, 60, 1, false, 23677],
+      ["Dragon pickaxe (or)", 61, 60, 1, false, 25376],
+      ["Dragon pickaxe (or)", 61, 60, 1, false, 30351],
+      ["Dragon pickaxe (kit)", 61, 60, 1, false, 12797],
+      ["Dragon pickaxe", 61, 60, 1, true, 11920],
+      ["Infernal pickaxe", 61, 60, 1, false, 13243, 13244, 25063, 25369, 30345, 30346],
+      ["3rd age pickaxe", 61, 65, 1, false, 20014],
+      ["Crystal pickaxe (inactive)", 71, 70, 1, false, 23682]
     ],
     [
-      ["Rune pickaxe", 41, 40, 0, 1275],
-      ["Gilded pickaxe", 41, 40, 0, 23276]
+      ["Rune pickaxe", 41, 40, 0, true, 1275],
+      ["Gilded pickaxe", 41, 40, 0, false, 23276]
     ],
     [
-      ["Adamant pickaxe", 31, 30, 0, 1271]
+      ["Adamant pickaxe", 31, 30, 0, true, 1271]
     ],
     [
-      ["Mithril pickaxe", 21, 20, 0, 1273]
+      ["Mithril pickaxe", 21, 20, 0, true, 1273]
     ],
     [
-      ["Black pickaxe", 11, 10, 0, 12297]
+      ["Black pickaxe", 11, 10, 0, true, 12297]
     ],
     [
-      ["Steel pickaxe", 6, 5, 0, 1269]
+      ["Steel pickaxe", 6, 5, 0, true, 1269]
     ],
     [
-      ["Iron pickaxe", 1, 1, 0, 1267]
+      ["Iron pickaxe", 1, 1, 0, true, 1267]
     ],
     [
-      ["Bronze pickaxe", 1, 1, 0, 1265]
+      ["Bronze pickaxe", 1, 1, 0, true, 1265]
     ]
   ],
   "_wear": "Within each slot prefer owned mining bonuses and run energy gear. Graceful and prospector pieces include their colour variants.",

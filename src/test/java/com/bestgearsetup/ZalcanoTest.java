@@ -63,14 +63,14 @@ public class ZalcanoTest
 			for (var item : tier.getAsJsonArray())
 			{
 				var row = item.getAsJsonArray();
-				for (int i = 4; i < row.size(); i++) actual.add(row.get(i).getAsInt());
+				for (int i = 5; i < row.size(); i++) actual.add(row.get(i).getAsInt());
 			}
 		}
 		data.getAsJsonObject("wear").entrySet().forEach(slot ->
 			slot.getValue().getAsJsonObject().entrySet().forEach(item -> actual.add(item.getValue().getAsInt())));
 		assertEquals(List.of(
-			ItemID.CRYSTAL_PICKAXE, ItemID.DRAGON_PICKAXE, ItemID.DRAGON_PICKAXE_PRETTY,
-			ItemID.ZALCANO_PICKAXE, ItemID.TRAILBLAZER_PICKAXE_NO_INFERNAL, ItemID.TRAILBLAZER_RELOADED_PICKAXE_NO_INFERNAL,
+			ItemID.CRYSTAL_PICKAXE, ItemID.ZALCANO_PICKAXE, ItemID.TRAILBLAZER_PICKAXE_NO_INFERNAL,
+			ItemID.TRAILBLAZER_RELOADED_PICKAXE_NO_INFERNAL, ItemID.DRAGON_PICKAXE_PRETTY, ItemID.DRAGON_PICKAXE,
 			ItemID.INFERNAL_PICKAXE, ItemID.INFERNAL_PICKAXE_EMPTY, ItemID.TRAILBLAZER_PICKAXE,
 			ItemID.TRAILBLAZER_PICKAXE_EMPTY, ItemID.TRAILBLAZER_RELOADED_PICKAXE, ItemID.TRAILBLAZER_RELOADED_PICKAXE_EMPTY,
 			ItemID._3A_PICKAXE, ItemID.CRYSTAL_PICKAXE_INACTIVE, ItemID.RUNE_PICKAXE,
@@ -119,6 +119,57 @@ public class ZalcanoTest
 			assertFalse(Zalcano.GUIDES.containsKey(id));
 			assertFalse(Zalcano.applies(id));
 		}
+	}
+
+	@Test
+	public void dragonOrnamentsKeepTheirNameAndExactIdEvenWithAPlainCopy()
+	{
+		for (int id : List.of(ItemID.DRAGON_PICKAXE_PRETTY, ItemID.ZALCANO_PICKAXE,
+			ItemID.TRAILBLAZER_PICKAXE_NO_INFERNAL, ItemID.TRAILBLAZER_RELOADED_PICKAXE_NO_INFERNAL))
+		{
+			String label = id == ItemID.DRAGON_PICKAXE_PRETTY ? "Dragon pickaxe (kit)" : "Dragon pickaxe (or)";
+			for (var held : List.of(Set.of(id), Set.of(DRAGON, id)))
+			{
+				for (var mode : List.of(SearchMode.OWNED_ONLY, SearchMode.INVENTORY_ONLY, SearchMode.BUDGET))
+				{
+					var worn = plan(mode, held, 95, 60);
+					assertEquals(id, worn.worn.getWeapon().getId());
+					assertEquals(label, worn.worn.getWeapon().getName());
+					var bank = com.bestgearsetup.bank.BankView.cellsFor(
+						BestGearSetupPlugin.bankSetup(worn.worn), List.of(), worn.pack);
+					assertTrue(bank.containsKey(id));
+					assertFalse(bank.containsKey(DRAGON));
+					assertTrue(worn.estimate.contains("Pickaxe 34"));
+					var carried = plan(mode, held, 95, 59).pack.get(0);
+					assertEquals(List.of(id), carried.getIds());
+					assertEquals(label, carried.getName());
+				}
+			}
+			var options = Assumptions.capture(DEFAULT, Map.of("mode", SearchMode.UNLIMITED, "tradeableOnly", true));
+			var result = new Zalcano(game, options, null, Map.of(), Set.of(id), 99, 99, 70, 77);
+			assertEquals(id, result.worn.getWeapon().getId());
+			assertEquals(label, result.worn.getWeapon().getName());
+			assertTrue(plan(SearchMode.OWNED_ONLY, Set.of(DRAGON), 95, 60).inputs.contains(id));
+		}
+	}
+
+	@Test
+	public void dragonKitsAloneDoNotCountAndOnlyPlainToolsAreSuggestedForPurchase()
+	{
+		var kits = Set.of(ItemID.DRAGON_PICKAXE_UPGRADE_KIT, ItemID.ZALCANO_PICKAXE_KIT, ItemID.WBR_DRAGON_PICKAXE_BROKEN);
+		assertNull(plan(SearchMode.OWNED_ONLY, kits, 95, 60).worn.getWeapon());
+		var result = plan(SearchMode.UNLIMITED, kits, 70, 60);
+		assertEquals(DRAGON, result.worn.getWeapon().getId());
+		assertEquals("Dragon pickaxe (get)", result.worn.getWeapon().getName());
+		var options = Assumptions.capture(DEFAULT, Map.of("mode", SearchMode.OWNED_ONLY,
+			"excluded", String.valueOf(ItemID.ZALCANO_PICKAXE)));
+		var held = Set.of(ItemID.ZALCANO_PICKAXE, DRAGON);
+		result = new Zalcano(game, options, null, Map.of(), held, 95, 60, 70, 77);
+		assertEquals(DRAGON, result.worn.getWeapon().getId());
+		assertEquals("Dragon pickaxe", result.worn.getWeapon().getName());
+		var other = ItemID.TRAILBLAZER_PICKAXE_NO_INFERNAL;
+		result = new Zalcano(game, options, null, Map.of(), Set.of(other, ItemID.ZALCANO_PICKAXE), 95, 60, 70, 77);
+		assertEquals(other, result.worn.getWeapon().getId());
 	}
 
 	@Test

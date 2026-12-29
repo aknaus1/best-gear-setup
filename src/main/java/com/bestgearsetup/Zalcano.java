@@ -60,9 +60,9 @@ Zalcano(Game game,Options config,ShopStock shops,Map<Integer,Long> prices,Set<In
 		for(var entry : tier.getAsJsonArray()){
 			var row=entry.getAsJsonArray();
 			if(mining<row.get(1).getAsInt()) continue;
-			int bonus=row.get(3).getAsInt(), base=row.get(4).getAsInt();
+			int bonus=row.get(3).getAsInt(), base=row.get(5).getAsInt();
 			int id=base;
-			for(int i=4; i<row.size(); i++){
+			for(int i=5; i<row.size(); i++){
 				int variant=row.get(i).getAsInt();
 				inputs.add(variant);
 				if(held.contains(variant) && !excluded.contains(variant)){
@@ -73,7 +73,7 @@ Zalcano(Game game,Options config,ShopStock shops,Map<Integer,Long> prices,Set<In
 			if(excluded.contains(base)) continue;
 			boolean missing=!held.contains(id);
 			if(missing){
-				if(mode.isHeldOnly() || entry!=tier.getAsJsonArray().get(0)) continue;
+				if(mode.isHeldOnly() || !row.get(4).getAsBoolean()) continue;
 				var item=game.findItem(id);
 				if(item==null || !(best && id==ItemID.CRYSTAL_PICKAXE
 					|| (shops!=null ? shops.stocks(item) : item.isTradeable()))) continue;
