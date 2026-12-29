@@ -7,10 +7,9 @@ the Plugin Hub.
 
 ## Unreleased
 
-- Prefer owned dragon pickaxe ornaments at Zalcano and show the decorated tool in the worn or carried setup.
-
 ## 1.1.7 (in progress)
 
+- Prefer owned dragon pickaxe ornaments at Zalcano and show the decorated tool in the worn or carried setup.
 - Keep the mining plan steady while processing tephra and retain active gear during inactive forms.
 - Plan Zalcano with a pickaxe, mining equipment, tephra and mining hit estimates, and a light inventory.
 - Explain mechanic-only targets and inactive boss forms in place of combat setups.
