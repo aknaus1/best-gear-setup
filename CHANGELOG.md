@@ -9,6 +9,8 @@ the Plugin Hub.
 
 ## 1.1.7 (in progress)
 
+- Tab and Shift+Tab reach Gear source, No GE, Tradeable only and Use my GP when shown and enabled.
+- Show cooked karambwans with the food below the bank layout's inventory even when packed for combo eating.
 - Prefer bosses among monster name prefixes, so Enter on blood selects Blood Moon. Tab moves from Search monsters to Version when shown, and typing closes the version list.
 - Recommend plain gear until the decorated version is owned. Best in slot also accepts the matching Ghommal hilt for an Avernic defender. Both colours of the amulet of rancour require 90 Hitpoints. Decorated infinity robes, black dragon hunter crossbows and Ghommal defenders keep the base level requirements.
 - Show owned karambwans with other food choices when not packed separately. Spare brew doses start below the other foods.

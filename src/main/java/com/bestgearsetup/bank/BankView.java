@@ -341,6 +341,21 @@ private int arrangeItems(){
 		}
 	}
 	missing=empty;
+	// Like Bank Tags layouts, repeat real stacks only in unused bank slots before the tab headings.
+	// The game builds their menus and a click points back to the real stack.
+	var items=client.getItemContainer(InventoryID.BANK);
+	var spares=Arrays.stream(children).skip(items==null ? children.length : items.size())
+		.takeWhile(w -> w!=null && w.getOriginalHeight()==BankTagsPlugin.BANK_ITEM_HEIGHT).iterator();
+	// Keep packed karambwans in the food row even when there's only one spare bank slot.
+	int cooked=TBWT_COOKED_KARAMBWAN;
+	var combo=placed.get(layout.cells.getOrDefault(cooked,-1));
+	if(combo!=null && combo.getItemId()==cooked && !isPlaceholder(combo) && spares.hasNext())
+		extras.get(FOOD).add(copy(spares.next(),combo));
+	for(var repeat : layout.repeats.entrySet()){
+		var source=placed.get(repeat.getValue());
+		if(source!=null && !isPlaceholder(source) && spares.hasNext())
+			place(copy(spares.next(),source),repeat.getKey());
+	}
 	// Alternatives start below the inventory, any second pre-pot row and any overflow from long trips.
 	int rows=lastCell/8+1, start=Math.max(EXTRA_ROWS_START/8,rows);
 	int left=extraRows(extras.get(BOOST),matches,start,0,3,true);
@@ -350,17 +365,6 @@ private int arrangeItems(){
 	right=extraRows(extras.get(BREW),matches,right,4,4,false);
 	int end=extraRows(extras.get(GEAR),matches,Math.max(left,right),0,8,false);
 	end=extraRows(extras.get(SPELL),matches,end,0,8,false);
-	// Like Bank Tags layouts, an item carried more than once is repeated in the bank's unused slots after its
-	// real stacks: the game builds their menus, and a click is pointed at the real stack. A full bank has none.
-	var items=client.getItemContainer(InventoryID.BANK);
-	int spare=items==null ? children.length : items.size();
-	for(var repeat : layout.repeats.entrySet()){
-		// Stop at the first tab heading after the bank's spare slots.
-		if(spare>=children.length || children[spare]==null
-			|| children[spare].getOriginalHeight()!=BankTagsPlugin.BANK_ITEM_HEIGHT) break;
-		var source=placed.get(repeat.getValue());
-		if(source!=null && !isPlaceholder(source)) copy(children[spare++],source,repeat.getKey());
-	}
 	bank.setScrollHeight((end>start ? end : rows)*ROW);
 	bank.setScrollY(Math.max(0,Math.min(bank.getScrollY(),bank.getScrollHeight()-bank.getHeight())));
 	client.setVarcIntValue(VarClientID.BANK_SCROLLPOS,bank.getScrollY());
@@ -404,7 +408,7 @@ public Widget itemArea(){
 	return !active || bank==null || bank.isHidden() ? null : bank;
 }
 
-private void copy(Widget copy,Widget source,int cell){
+private Widget copy(Widget copy,Widget source){
 	copy.setOriginalWidth(source.getOriginalWidth());
 	copy.setItemId(source.getItemId());
 	copy.setItemQuantity(source.getItemQuantity());
@@ -416,8 +420,8 @@ private void copy(Widget copy,Widget source,int cell){
 	for(int i=actions==null ? -1 : actions.length-1; i>=0; i--)
 		if(actions[i]!=null) copy.setAction(i,actions[i]);
 	copies.put(copy,source);
-	place(copy,cell);
 	copy.setHidden(false);
+	return copy;
 }
 
 private static boolean isPlaceholder(Widget item){return item.getItemQuantity()<=0;}

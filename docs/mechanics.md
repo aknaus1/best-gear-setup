@@ -235,8 +235,10 @@ This page covers what the plugin assumes and what it enforces. For installation 
     spare slots, fainter, and withdrawing it takes from the real stack. A full bank has no spare slots.
   - Each cell shows its own item if you have it (the basic rune, the 4-dose potion, the exact gear piece).
     Spare boosts, cures and antifires sit on the left by type, highest dose first.
-    Extra prayer restores and food sit on the right. Spare gear and spell items follow
-    below. Alternatives fill the main cell only when its own item is missing.
+    Extra prayer restores and food sit on the right, with spare brew doses below the food.
+    When the inventory includes cooked karambwans, the first spare bank slot shows a second,
+    withdrawable copy in the food row. A full bank shows just the inventory stack.
+    Spare gear and spell items follow below. Alternatives fill the main cell only when its own item is missing.
   - When a cell has nothing left to withdraw, its item's placeholder stays in the cell, so withdrawing
     gear doesn't empty the layout. A real item (such as another variant or dose) still takes the cell
     ahead of a placeholder, and spare placeholders aren't shown in the extra rows.
