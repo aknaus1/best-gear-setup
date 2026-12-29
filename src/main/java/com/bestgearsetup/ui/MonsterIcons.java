@@ -13,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
 import net.runelite.client.callback.ClientThread;
 import static java.lang.Math.*;
+import static java.util.Arrays.copyOf;
 
 /**
  * Monster pictures drawn from the game's own models, as {@code ItemManager} gives items theirs: the client has no
@@ -20,16 +21,16 @@ import static java.lang.Math.*;
  * to front on a pool thread, away from the game's frames.
  */
 @Slf4j
+@lombok.RequiredArgsConstructor(access=lombok.AccessLevel.PACKAGE)
 public final class MonsterIcons {
 
 public static final int WIDTH=22, HEIGHT=20;
 /** Drawn this many times larger, then scaled down, for smooth edges. */
-private static final int SUPER=3, MARGIN=SUPER;
-private static final double YAW=toRadians(25), PITCH=toRadians(12), BRIGHTNESS=0.8;
+private static final int SUPER=3;
 /** Frames a model may take to load before it counts as having none. */
 private static final int TRIES=100, KEPT=400;
 /** A monster without a model: it has no picture. */
-private static final BufferedImage NONE=new BufferedImage(1,1,BufferedImage.TYPE_INT_ARGB);
+private static final BufferedImage NONE=image(1,1);
 private static final Supplier<BufferedImage> MISSING=() -> NONE;
 
 private final Client client;
@@ -46,12 +47,6 @@ private final AtomicBoolean running=new AtomicBoolean();
 private volatile boolean stopped;
 
 public MonsterIcons(Client client,ClientThread clientThread){ this(client,clientThread,ForkJoinPool.commonPool()); }
-
-MonsterIcons(Client client,ClientThread clientThread,Executor painter){
-	this.client=client;
-	this.clientThread=clientThread;
-	this.painter=painter;
-}
 
 /**
  * EDT: the monster's picture, or null while it isn't drawn; {@code onReady} then runs on the EDT once it is, and
@@ -125,7 +120,8 @@ private void finish(int id,BufferedImage image){
 		var ready=waiting.remove(id);
 		drawn.put(id,image);
 		if(drawn.size()>KEPT) drawn.remove(drawn.keySet().iterator().next());
-		for(Runnable run : image==NONE || ready==null ? Set.<Runnable>of() : ready){
+		if(image==NONE || ready==null) return;
+		for(var run : ready){
 			// One failing (another plugin's, through the icon message) still leaves the others their picture.
 			try {
 				run.run();
@@ -156,7 +152,7 @@ private Supplier<BufferedImage> draw(int id){
 	}
 	// The light the game gives NPCs.
 	Model model=data.light(64,850,-30,-50,-30);
-	return read(model,npc.getWidthScale(),npc.getHeightScale(),YAW,PITCH);
+	return read(model,npc.getWidthScale(),npc.getHeightScale(),toRadians(25),toRadians(12));
 }
 
 /** The composition itself, or for an NPC that changes form, its current form or else the first with a model. */
@@ -186,17 +182,17 @@ private static boolean hasModel(NPCComposition npc){
  */
 static Supplier<BufferedImage> read(Model model,int widthScale,int heightScale,double yaw,double pitch){
 	int count=model.getVerticesCount(), faces=model.getFaceCount();
-	var vx=Arrays.copyOf(model.getVerticesX(),count);
-	var vy=Arrays.copyOf(model.getVerticesY(),count);
-	var vz=Arrays.copyOf(model.getVerticesZ(),count);
-	var a=Arrays.copyOf(model.getFaceIndices1(),faces);
-	var b=Arrays.copyOf(model.getFaceIndices2(),faces);
-	var c=Arrays.copyOf(model.getFaceIndices3(),faces);
-	var c1=Arrays.copyOf(model.getFaceColors1(),faces);
-	var c2=Arrays.copyOf(model.getFaceColors2(),faces);
-	var c3=Arrays.copyOf(model.getFaceColors3(),faces);
-	byte[] alpha=model.getFaceTransparencies()==null ? null : Arrays.copyOf(model.getFaceTransparencies(),faces);
-	short[] textures=model.getFaceTextures()==null ? null : Arrays.copyOf(model.getFaceTextures(),faces);
+	var vx=copyOf(model.getVerticesX(),count);
+	var vy=copyOf(model.getVerticesY(),count);
+	var vz=copyOf(model.getVerticesZ(),count);
+	var a=copyOf(model.getFaceIndices1(),faces);
+	var b=copyOf(model.getFaceIndices2(),faces);
+	var c=copyOf(model.getFaceIndices3(),faces);
+	var c1=copyOf(model.getFaceColors1(),faces);
+	var c2=copyOf(model.getFaceColors2(),faces);
+	var c3=copyOf(model.getFaceColors3(),faces);
+	byte[] alpha=model.getFaceTransparencies()==null ? null : copyOf(model.getFaceTransparencies(),faces);
+	short[] textures=model.getFaceTextures()==null ? null : copyOf(model.getFaceTextures(),faces);
 	return () -> {
 		double wide=widthScale>0 ? widthScale/128.0 : 1;
 		double tall=heightScale>0 ? heightScale/128.0 : 1;
@@ -231,12 +227,13 @@ static Supplier<BufferedImage> read(Model model,int widthScale,int heightScale,d
 		Arrays.sort(order,0,shown);
 
 		int width=WIDTH*SUPER, height=HEIGHT*SUPER;
-		double scale=min((width-2*MARGIN)/max(1,maxX-minX),
-			(height-2*MARGIN)/max(1,maxY-minY));
+		// Keep a one-pixel margin after downscaling.
+		double scale=min((width-2*SUPER)/max(1,maxX-minX),
+			(height-2*SUPER)/max(1,maxY-minY));
 		double left=(width-(maxX-minX)*scale)/2-minX*scale;
 		double top=(height-(maxY-minY)*scale)/2-minY*scale;
 
-		var big=new BufferedImage(width,height,BufferedImage.TYPE_INT_ARGB);
+		var big=image(width,height);
 		var g=big.createGraphics();
 		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
 		var triangle=new Path2D.Double();
@@ -259,7 +256,7 @@ static Supplier<BufferedImage> read(Model model,int widthScale,int heightScale,d
 
 		// Each icon pixel the alpha-weighted mean of its SUPER x SUPER block, so edges don't darken.
 		var px=big.getRGB(0,0,width,height,null,0,width);
-		var icon=new BufferedImage(WIDTH,HEIGHT,BufferedImage.TYPE_INT_ARGB);
+		var icon=image(WIDTH,HEIGHT);
 		for(int iy=0; iy<HEIGHT; iy++){
 			for(int ix=0; ix<WIDTH; ix++){
 				int sa=0, sr=0, sg=0, sb=0;
@@ -277,6 +274,8 @@ static Supplier<BufferedImage> read(Model model,int widthScale,int heightScale,d
 	};
 }
 
+private static BufferedImage image(int w,int h){return new BufferedImage(w,h,BufferedImage.TYPE_INT_ARGB);}
+
 /** The game's 16-bit colour (6 bits hue, 3 saturation, 7 lightness) as RGB, as its palette builds it. */
 static int rgb(int hsl){
 	double hue=(hsl>>10&63)/64.0+0.0078125, saturation=(hsl>>7&7)/8.0+0.0625;
@@ -290,7 +289,7 @@ private static int channel(double p,double q,double t){
 	t=t<0 ? t+1 : t>1 ? t-1 : t;
 	double v=t<1/6.0 ? p+(q-p)*6*t : t<0.5 ? q : t<2/3.0 ? p+(q-p)*(2/3.0-t)*6
 		: p;
-	return (int) min(255,round(pow(max(0,v),BRIGHTNESS)*256));
+	return (int) min(255,round(pow(max(0,v),0.8)*256));
 }
 
 private static int average(int x,int y,int z){

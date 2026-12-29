@@ -46,7 +46,7 @@ public boolean stocks(Gear item){return price(item)>=0;}
 /** Cheapest coin price; 0 when only other currencies buy it, -1 when no shop stocks it. */
 public long price(Gear item){
 	long best=-1;
-	for(int id : ids(item)){
+	for(int id : item.allIds()){
 		Long coin=coins.get(id);
 		if(coin!=null && (best<0 || coin<best)) best=coin;
 	}
@@ -56,17 +56,11 @@ public long price(Gear item){
 /** What a stocked item no coin shop sells costs instead, e.g. "375 Tokkul"; null otherwise. */
 public String otherPrice(Gear item){
 	String found=null;
-	for(int id : ids(item)){
+	for(int id : item.allIds()){
 		if(coins.containsKey(id)) return null;
 		found=found!=null ? found : other.get(id);
 	}
 	return found;
 }
 
-private static Set<Integer> ids(Gear item){
-	Set<Integer> ids=new LinkedHashSet<>();
-	ids.add(item.getId());
-	ids.addAll(item.getVariants());
-	return ids;
-}
 }

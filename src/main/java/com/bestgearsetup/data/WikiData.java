@@ -16,7 +16,6 @@ import lombok.*;
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class WikiData {
 
-private static final String RESOURCE="/com/bestgearsetup/wiki-gamedata.json.gz";
 private static volatile WikiData instance;
 
 /** The shared bundled equipment catalogue, without monsters; callers must not modify it. */
@@ -38,23 +37,16 @@ private static final class Snapshot {
 public static WikiData loaded(){return instance;}
 
 public static WikiData get(Gson gson) throws IOException {
-	WikiData loaded=instance;
-	if(loaded==null){
-		synchronized(WikiData.class){
-			loaded=instance;
-			if(loaded==null){
-				loaded=load(gson);
-				instance=loaded;
-			}
-		}
-	}
-	return loaded;
+	var loaded=instance;
+	return loaded==null ? load(gson) : loaded;
 }
 
-private static WikiData load(Gson gson) throws IOException {
-	return read(gson,RESOURCE,Snapshot.class,"equipment",root -> new WikiData(new Game(
+private static synchronized WikiData load(Gson gson) throws IOException {
+	if(instance!=null) return instance;
+	instance=read(gson,"/com/bestgearsetup/wiki-gamedata.json.gz",Snapshot.class,"equipment",root -> new WikiData(new Game(
 		Collections.emptyList(),root.equipment,root.weapons,root.spells,root.prayers,root.potions),
 		date(root.retrievedUtc)));
+	return instance;
 }
 
 /**

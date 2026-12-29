@@ -4,7 +4,6 @@ import com.bestgearsetup.*;
 import com.google.gson.*;
 import java.awt.*;
 import java.awt.datatransfer.*;
-import java.awt.event.ActionListener;
 import java.util.*;
 import java.util.List;
 import java.util.function.UnaryOperator;
@@ -26,8 +25,6 @@ import static com.bestgearsetup.ui.Theme.*;
  */
 class ThemeEditor extends JPanel {
 
-/** The colours worth listing for each painter, each option's label and the text to check; see theme-editor.json. */
-private static final JsonObject GROUPS=Theme.EDITOR;
 private static final Random RANDOM=new Random();
 
 private final BestGearSetupPlugin plugin;
@@ -35,11 +32,10 @@ private final Options config;
 private final JComboBox<Theme> base=new JComboBox<>();
 private final Map<String,JComboBox<String>> painters=new LinkedHashMap<>();
 private final JCheckBox everyUse=new JCheckBox("Change every use of a colour");
-private final JPanel colours=new JPanel();
+private final JPanel colors=new JPanel();
 private final Map<String,ColorJButton> swatches=new LinkedHashMap<>();
 /** Each button label's field, by theme key, under the Button labels heading. */
 private final Map<String,JTextField> labels=new LinkedHashMap<>();
-private final JPanel labelRows=new JPanel();
 /** The colour groups shown open; all start closed. */
 private final Set<String> open=new HashSet<>();
 private final JLabel contrast=new JLabel(), status=new JLabel(" ");
@@ -58,49 +54,43 @@ ThemeEditor(BestGearSetupPlugin plugin,Options config){
 	this.plugin=plugin;
 	this.config=config;
 	clearColumn(this);
-	add(spaced(caption(html("Edits the Custom theme. Export copies it as text to share; Import reads one "
-		+ "from the clipboard.",170))));
+	row(caption(html("Edits the Custom theme. Export copies it as text to share; Import reads one "
+		+ "from the clipboard.",170)));
 
-	for(Theme theme : Theme.values()){
-		if(theme!=Theme.CUSTOM) base.addItem(theme);
-	}
+	for(var theme : Theme.values()) if(theme!=CUSTOM) base.addItem(theme);
 	field(base);
-	JButton start=button("Start from","Replace Custom with a copy of this theme",
+	var start=button("Start from","Replace Custom with a copy of this theme",
 		() -> save(keepLabels(ThemeTransfer.export((Theme) base.getSelectedItem())),
 			"Started from "+base.getSelectedItem()));
 	secondary(start);
-	add(spaced(pair(base,start)));
+	row(pair(base,start));
 
-	for(var option : Theme.CHOICES.entrySet()){
-		String key=option.getKey();
-		var choice=new JComboBox<>(strings(option.getValue().getAsJsonArray()).toArray(new String[0]));
+	for(var option : CHOICES.entrySet()){
+		var key=option.getKey();
+		var choice=new JComboBox<>(strings(option.getValue().getAsJsonArray()).toArray(String[]::new));
 		field(choice);
-		choice.setRenderer(new DefaultListCellRenderer(){
-			@Override
-			public Component getListCellRendererComponent(JList<?> list,Object value,int index,boolean selected,
-				boolean focused){
-				return super.getListCellRendererComponent(list,label(String.valueOf(value)),index,selected,focused);
-			}
-		});
+		var renderer=new DefaultListCellRenderer();
+		choice.setRenderer((list,value,index,selected,focused) -> renderer.getListCellRendererComponent(
+			list,label(String.valueOf(value)),index,selected,focused));
 		choice.addActionListener(e -> {
 			if(!syncing) set(List.of(key),(String) choice.getSelectedItem());
 		});
 		painters.put(key,choice);
-		add(captioned(GROUPS.getAsJsonObject("names").get(key).getAsString(),choice,0,6));
+		add(captioned(nameOf(key),choice,0,6));
 	}
 
-	add(spaced(caption("Preview")));
-	add(spaced(samples()));
+	row(caption("Preview"));
+	row(samples());
 	smallCheckBox(everyUse);
 	everyUse.setFocusable(false);
 	everyUse.setToolTipText("Also recolour every part that has the picked colour");
-	add(spaced(everyUse));
-	clearColumn(colours);
-	add(spaced(colours));
-	add(spaced(contrast));
+	row(everyUse);
+	clearColumn(colors);
+	row(colors);
+	row(contrast);
 	addLabels();
 
-	JPanel actions=clearPanel(new GridLayout(2,2,4,4));
+	var actions=clearPanel(new GridLayout(2,2,4,4));
 	for(JButton action : new JButton[]{button("Export","Copy the Custom theme to the clipboard",this::exportTheme),
 		button("Import","Use a theme copied to the clipboard",this::importTheme),
 		button("Surprise me","A random theme in new colours",this::surprise),
@@ -109,10 +99,10 @@ ThemeEditor(BestGearSetupPlugin plugin,Options config){
 		action.setMargin(new Insets(3,0,3,0));
 		actions.add(action);
 	}
-	add(spaced(actions));
+	row(actions);
 	setSmall(status,ColorScheme.LIGHT_GRAY_COLOR);
 	ghost(undo);
-	add(spaced(pair(status,undo)));
+	row(pair(status,undo));
 	refresh();
 }
 
@@ -120,19 +110,19 @@ ThemeEditor(BestGearSetupPlugin plugin,Options config){
 void refresh(){
 	syncing=true;
 	try {
-		Theme from=source();
+		var from=source();
 		if(config.theme()!=shownTheme){
 			// Start from follows the panel's theme, but a theme picked in it stays picked while the panel is on Custom
 			shownTheme=config.theme();
-			if(shownTheme!=Theme.CUSTOM) base.setSelectedItem(shownTheme);
-			if(from==Theme.CUSTOM && shownTheme!=Theme.CUSTOM)
+			if(shownTheme!=CUSTOM) base.setSelectedItem(shownTheme);
+			if(from==CUSTOM && shownTheme!=CUSTOM)
 				say("The panel shows "+shownTheme+"; a change here switches it to Custom");
 		}
 		painters.forEach((key,choice) -> choice.setSelectedItem(from.get(key)));
 		var groups=List.of("panel","cards","results","details",from.get("primary"),from.get("secondary"),
 			from.get("wiki"));
 		if(!groups.equals(shownGroups)) rebuildColours(groups);
-		swatches.forEach((key,swatch) -> show(swatch,from.get(key)));
+		swatches.forEach((key,chip) -> showColor(chip,Color.decode(from.get(key))));
 		labels.forEach((key,field) -> {
 			if(!field.isFocusOwner()) field.setText(from.get(key));
 		});
@@ -155,7 +145,7 @@ private String state(){return config.theme()+config.customTheme();}
 
 /** Custom, or the panel's theme until Custom is first saved: what the editor shows and changes start from. */
 private Theme source(){
-	return config.theme()!=Theme.CUSTOM && config.customTheme().isEmpty() ? config.theme() : Theme.CUSTOM;
+	return config.theme()!=CUSTOM && config.customTheme().isEmpty() ? config.theme() : CUSTOM;
 }
 
 /** A colour appears under the first group that uses it. Check contrast only in groups that contribute rows. */
@@ -163,64 +153,67 @@ private void rebuildColours(List<String> groups){
 	shownGroups=groups;
 	contrastGroups.clear();
 	Set<String> listed=new HashSet<>();
-	colours.removeAll();
+	colors.removeAll();
 	swatches.clear();
-	var names=GROUPS.getAsJsonObject("names");
 	for(String group : groups){
-		var keys=strings(GROUPS.getAsJsonArray(group));
+		var keys=strings(EDITOR.getAsJsonArray(group));
 		keys.removeIf(key -> !listed.add(key));
 		if(keys.isEmpty()) continue;
 		contrastGroups.add(group);
 		boolean shown=open.contains(group);
-		colours.add(spaced(heading(names.has(group) ? names.get(group).getAsString() : label(group)+" painter",shown,
-			(shown ? "Hide" : "Show")+" these colours",e -> {
-				if(!open.remove(group)) open.add(group);
-				shownGroups=null;
-				refresh();
-			})));
+		colors.add(padded(heading(nameOf(group),shown,() -> {
+			if(!open.remove(group)) open.add(group);
+			shownGroups=null;
+			refresh();
+		}),0,6));
 		if(shown) keys.forEach(this::addColour);
 	}
-	restyle(colours);
-	colours.revalidate();
+	restyle(colors);
+	colors.revalidate();
+}
+
+private static String nameOf(String key){
+	var name=EDITOR.getAsJsonObject("names").get(key);
+	return name==null ? label(key)+" painter" : name.getAsString();
 }
 
 static ColorJButton swatch(){
-	var swatch=new ColorJButton("",Color.BLACK);
-	swatch.setFocusable(false);
-	swatch.setFont(FontManager.getRunescapeSmallFont());
-	return swatch;
+	var chip=new ColorJButton("",Color.BLACK);
+	chip.setFocusable(false);
+	chip.setFont(FontManager.getRunescapeSmallFont());
+	return chip;
 }
 
 private void addColour(String key){
 	String label=label(key);
-	var swatch=swatch();
-	swatch.setPreferredSize(new Dimension(84,18));
-	swatch.setToolTipText("Pick the "+label.toLowerCase(Locale.ROOT));
-	swatch.addActionListener(e -> {
+	var chip=swatch();
+	chip.setPreferredSize(new Dimension(84,18));
+	chip.setToolTipText("Pick the "+label.toLowerCase(Locale.ROOT));
+	chip.addActionListener(e -> {
 		List<String> keys=everyUse.isSelected() ? uses(key) : List.of(key);
-		plugin.pickColor(swatch,swatch.getColor(),label,color -> preview(swatch,keys,color),
+		plugin.pickColor(chip,chip.getColor(),label,color -> preview(chip,keys,color),
 			color -> picked(keys,hex(color)));
 	});
-	swatches.put(key,swatch);
-	colours.add(spaced(pair(small(label,Color.WHITE),swatch)));
+	swatches.put(key,chip);
+	colors.add(padded(pair(small(label,Color.WHITE),chip),0,6));
 }
 
 /** Every key with the same colour as {@code key}, found as the picker opens so the picked colour can't add more. */
 private List<String> uses(String key){
-	Theme from=source();
+	var from=source();
 	List<String> keys=new ArrayList<>();
-	for(String other : Theme.CLASSIC.data().keySet()){
-		if(!Theme.LABELS.contains(other) && from.get(other).equalsIgnoreCase(from.get(key)))
+	for(String other : CLASSIC.data().keySet()){
+		if(!LABELS.contains(other) && from.get(other).equalsIgnoreCase(from.get(key)))
 			keys.add(other);
 	}
 	return keys;
 }
 
 /** Shows a colour being picked on the panel in Custom before it is saved, without rebuilding the results. */
-private void preview(ColorJButton swatch,List<String> keys,Color color){
-	swatch.setColor(color);
+private void preview(ColorJButton chip,List<String> keys,Color color){
+	chip.setColor(color);
 	setCustom(with(keys,hex(color)).toString());
-	use(Theme.CUSTOM);
+	use(CUSTOM);
 	repaintPanel();
 }
 
@@ -238,8 +231,8 @@ private void picked(List<String> keys,String value){
 }
 
 private void repaintPanel(){
-	Container sidebar=SwingUtilities.getAncestorOfClass(Sidebar.class,this);
-	Container root=sidebar==null ? this : sidebar;
+	var root=SwingUtilities.getAncestorOfClass(Sidebar.class,this);
+	if(root==null) root=this;
 	restyle(root);
 	root.repaint();
 }
@@ -250,14 +243,14 @@ private void set(List<String> keys,String value){
 
 /** The theme being edited with {@code keys} set to {@code value}, as Custom. */
 private JsonObject with(List<String> keys,String value){
-	Theme from=source();
+	var from=source();
 	return custom(key -> keys.contains(key) ? value : from.get(key));
 }
 
 /** A Custom theme giving each key the value {@code value} names, listing only those that differ from Classic. */
 private static JsonObject custom(UnaryOperator<String> value){
 	var next=new JsonObject();
-	for(var entry : Theme.CLASSIC.data().entrySet()){
+	for(var entry : CLASSIC.data().entrySet()){
 		String key=entry.getKey(), current=value.apply(key);
 		if(!key.equals("_comment") && !current.equals(entry.getValue().getAsString()))
 			next.addProperty(key,current);
@@ -267,14 +260,14 @@ private static JsonObject custom(UnaryOperator<String> value){
 
 /** Saves Custom and shows it, keeping what it replaces for Undo; the configuration change repaints the panel. */
 private void save(String json,String message){
-	if(!json.equals(config.customTheme()) || config.theme()!=Theme.CUSTOM){
+	if(!json.equals(config.customTheme()) || config.theme()!=CUSTOM){
 		history.push(new String[]{config.theme().name(),config.customTheme()});
 		// Thirty undo steps.
 		if(history.size()>30) history.removeLast();
 	}
 	setCustom(json);
 	plugin.setConfig(Options.CUSTOM_THEME_KEY,json);
-	if(config.theme()!=Theme.CUSTOM) plugin.setConfig(Options.THEME_KEY,Theme.CUSTOM);
+	if(config.theme()!=CUSTOM) plugin.setConfig(Options.THEME_KEY,CUSTOM);
 	written=state();
 	say(message);
 	refresh();
@@ -318,7 +311,7 @@ private void importTheme(){
 		return;
 	}
 	setCustom(text);
-	save(ThemeTransfer.export(Theme.CUSTOM),"Imported into Custom");
+	save(ThemeTransfer.export(CUSTOM),"Imported into Custom");
 }
 
 /**
@@ -330,11 +323,11 @@ private void surprise(){
 	Theme from=choices[RANDOM.nextInt(choices.length-1)];
 	float turn=.15f+RANDOM.nextFloat()*.7f;
 	// Labels are words, not colours: the player's stay
-	var kept=new HashSet<>(Theme.LABELS);
+	var kept=new HashSet<>(LABELS);
 	for(String group : new String[]{"results","ribbon"})
-		kept.addAll(strings(GROUPS.getAsJsonArray(group)));
+		kept.addAll(strings(EDITOR.getAsJsonArray(group)));
 	JsonObject next=custom(key -> {
-		String value=Theme.LABELS.contains(key) ? source().get(key) : from.get(key);
+		String value=LABELS.contains(key) ? source().get(key) : from.get(key);
 		if(value.startsWith("#") && !kept.contains(key)){
 			Color color=Color.decode(value);
 			var hsb=Color.RGBtoHSB(color.getRed(),color.getGreen(),color.getBlue(),null);
@@ -353,9 +346,10 @@ static String hardToRead(Theme theme,Collection<String> groups){
 	String worst=null;
 	// Text with less contrast than 3 against the middle of its fill is flagged; no built-in theme is.
 	double least=3;
-	var checks=GROUPS.getAsJsonObject("contrast");
+	var checks=EDITOR.getAsJsonObject("contrast");
 	for(String group : groups){
-		for(var check : checks.has(group) ? checks.getAsJsonArray(group) : new JsonArray()){
+		if(!checks.has(group)) continue;
+		for(var check : checks.getAsJsonArray(group)){
 			var keys=check.getAsJsonArray();
 			var fill=new int[3];
 			for(int i=1; i<keys.size(); i++){
@@ -389,11 +383,11 @@ private static double luminance(Color color){
 
 /** The main, ordinary and Wiki buttons and the result boxes, which Settings hides, in the panel's theme. */
 private static JPanel samples(){
-	JPanel samples=clearPanel(new BorderLayout(0,4));
+	var samples=clearPanel(new BorderLayout(0,4));
 	var main=new JButton("Main button");
 	primary(main);
 	samples.add(main,BorderLayout.NORTH);
-	JPanel boxes=clearPanel(new GridLayout(1,0,3,0));
+	var boxes=clearPanel(new GridLayout(1,0,3,0));
 	boxes.add(box("DPS","dpsEdge","text"));
 	boxes.add(box("Spec","specEdge","text"));
 	boxes.add(box("Owned","costEdge","owned"));
@@ -424,12 +418,13 @@ private static JLabel box(String text,String edge,String colour){
 
 /** The Button labels heading and, opened, a field for each label under the usual words it replaces. */
 private void addLabels(){
+	var labelRows=new JPanel();
 	clearColumn(labelRows);
 	var toggle=disclosure("Button labels",labelRows,this);
 	toggle.setToolTipText("Change the words on the panel's buttons");
-	add(spaced(toggle));
-	for(String key : Theme.LABELS){
-		String usual=Theme.CLASSIC.get(key);
+	row(toggle);
+	for(String key : LABELS){
+		String usual=CLASSIC.get(key);
 		var field=new JTextField();
 		field(field);
 		field.setToolTipText("Leave empty for "+usual);
@@ -437,13 +432,13 @@ private void addLabels(){
 		labels.put(key,field);
 		labelRows.add(captioned(usual,field,0,6));
 	}
-	add(spaced(labelRows));
+	row(labelRows);
 }
 
 /** Saves a button's words from its field; empty puts back the usual words, and a label that can't be used is refused. */
 private void relabel(String key,JTextField field){
 	String text=field.getText().trim();
-	String value=text.isEmpty() ? Theme.CLASSIC.get(key) : text;
+	String value=text.isEmpty() ? CLASSIC.get(key) : text;
 	String problem=problem(key,new JsonPrimitive(value));
 	if(problem!=null)
 		say(problem);
@@ -455,7 +450,7 @@ private void relabel(String key,JTextField field){
 /** {@code json} with the labels the editor shows, so a new look keeps the player's words. */
 private String keepLabels(String json){
 	var next=parse(json);
-	for(String key : Theme.LABELS) next.addProperty(key,source().get(key));
+	for(String key : LABELS) next.addProperty(key,source().get(key));
 	return next.toString();
 }
 
@@ -468,21 +463,19 @@ static String label(String key){
 /** Shows a message under the buttons, wrapped beside Undo. */
 private void say(String message){status.setText(message==null ? " " : html(message,130));}
 
-private static void show(ColorJButton swatch,String hex){
-	swatch.setColor(Color.decode(hex));
-	swatch.setText(hex.toUpperCase(Locale.ROOT));
+static void showColor(ColorJButton chip,Color color){
+	chip.setColor(color);
+	chip.setText(hex(color));
 }
 
 /** A heading with a chevron, open while {@code shown}, that shows or hides what it heads. */
-private static JButton heading(String text,boolean shown,String tip,ActionListener toggle){
-	var heading=new JButton(text);
+private static JButton heading(String text,boolean shown,Runnable toggle){
+	var heading=button(text,(shown ? "Hide" : "Show")+" these colours",toggle);
 	ghost(heading);
 	heading.setIcon(Chevron.fold(shown));
 	heading.setIconTextGap(6);
-	heading.setToolTipText(tip);
-	heading.addActionListener(toggle);
 	return heading;
 }
 
-private static JPanel spaced(JComponent row){return padded(row,0,6);}
+private void row(JComponent c){add(padded(c,0,6));}
 }

@@ -26,23 +26,17 @@ private static final class Rules {
 	private final Map<Integer,Integer> states=new HashMap<>();
 	private final Set<Integer> equipmentFamilies=new HashSet<>();
 	private final Set<Integer> earned=new HashSet<>();
-	private final Map<Integer,List<Integer>> bases=new HashMap<>();
+	private final Map<Integer,List<Integer>> bases=Names.relatedIds("earned upgrade bases");
 
 	Rules(){
 		try {
 			// The cached catalogue the plugin also loads: no second parse, monster list or deep copy.
-			Game data=catalogue().getEquipment();
-			for(Gear item : data.allItems()){
-				equipmentFamilies.add(ItemVariationMapping.map(item.getId()));
-				for(int variant : item.getVariants())
-					equipmentFamilies.add(ItemVariationMapping.map(variant));
-				if(CHARGE_STATES.matches(item.getName())){
-					states.put(item.getId(),item.getId());
-					for(int variant : item.getVariants()) states.put(variant,item.getId());
-				}
-				if(EARNED.matches(item.getName())){
-					earned.add(item.getId());
-					earned.addAll(item.getVariants());
+			for(Gear item : catalogue().getEquipment().allItems()){
+				boolean charge=CHARGE_STATES.matches(item.getName()), upgrade=EARNED.matches(item.getName());
+				for(int id : item.allIds()){
+					equipmentFamilies.add(ItemVariationMapping.map(id));
+					if(charge) states.put(id,item.getId());
+					if(upgrade) earned.add(id);
 				}
 			}
 		} catch(IOException e){
@@ -51,16 +45,10 @@ private static final class Rules {
 		// Zero-stat hilts are absent from the equipment snapshot, but each tier is a separate unlock.
 		for(int hilt : Gear.HILTS.values()) equipmentFamilies.add(ItemVariationMapping.map(hilt));
 		// Reviewed charge states sharing their base's identity; ornament blowpipes keep their own.
-		for(var row : Names.rows("ownership charge groups")){
-			var ids=row.getAsJsonArray();
-			int base=ids.get(0).getAsInt();
-			for(var id : ids) states.put(id.getAsInt(),base);
-		}
-		for(var row : Names.rows("earned upgrade bases")){
-			List<Integer> ids=new ArrayList<>();
-			row.getAsJsonArray().forEach(id -> ids.add(id.getAsInt()));
-			bases.put(ids.get(0),ids.subList(1,ids.size()));
-		}
+		Names.relatedIds("ownership charge groups").forEach((base,ids) -> {
+			states.put(base,base);
+			ids.forEach(id -> states.put(id,base));
+		});
 	}
 }
 

@@ -1,5 +1,6 @@
 package com.bestgearsetup.account;
 
+import com.bestgearsetup.data.Names;
 import java.util.*;
 import java.util.function.Predicate;
 import net.runelite.api.Client;
@@ -16,11 +17,7 @@ public final class Unlocks {
 public static final String CONFIG_KEY="prayerUnlocks";
 
 /** Unlocks recorded as a varbit set to 1. */
-private static final Map<Integer,String> FLAGS=Map.of(PRAYER_RIGOUR_UNLOCKED,"rigour",
-	PRAYER_AUGURY_UNLOCKED,"augury",PRAYER_DEADEYE_UNLOCKED,"deadeye",
-	PRAYER_MYSTIC_VIGOUR_UNLOCKED,"mystic vigour",PRAYER_ZEAL_UNLOCKED,"zeal",
-	TFA_MOTE_AIR_UNLOCKED,"air",TFA_MOTE_WATER_UNLOCKED,"water",
-	TFA_MOTE_EARTH_UNLOCKED,"earth",TFA_MOTE_FIRE_UNLOCKED,"fire");
+private static final Map<String,Integer> FLAGS=Names.exact("unlock flags");
 /** Every unlock, which an account seen before its first login is assumed to have. */
 public static final Set<String> GATED=gated();
 
@@ -28,11 +25,11 @@ private Unlocks(){}
 
 /** Whether a varbit records one of the unlocks. */
 public static boolean isUnlockVarbit(int varbitId){
-	return varbitId==KR_KNIGHTWAVES_STATE || FLAGS.containsKey(varbitId);
+	return varbitId==KR_KNIGHTWAVES_STATE || FLAGS.containsValue(varbitId);
 }
 
 private static Set<String> gated(){
-	var gated=new TreeSet<>(FLAGS.values());
+	var gated=new TreeSet<>(FLAGS.keySet());
 	gated.addAll(List.of("piety","chivalry"));
 	return Collections.unmodifiableSet(gated);
 }
@@ -45,7 +42,7 @@ public static Set<String> read(Client client){
 		unlocked.add("chivalry");
 		unlocked.add("piety");
 	}
-	FLAGS.forEach((varbit,name) -> {
+	FLAGS.forEach((name,varbit) -> {
 		if(client.getVarbitValue(varbit)==1) unlocked.add(name);
 	});
 	return unlocked;

@@ -3,6 +3,7 @@ package com.bestgearsetup.ui;
 import com.bestgearsetup.*;
 import com.bestgearsetup.calc.*;
 import com.bestgearsetup.data.*;
+import com.bestgearsetup.supplies.Supplies;
 import com.bestgearsetup.ui.SidebarSection.Accordion;
 import java.awt.*;
 import java.awt.event.*;
@@ -974,7 +975,7 @@ private void showPhases(Summary monster){
 	var phases=new DefaultComboBoxModel<Phase>();
 	phases.addElement(Phase.STANDARD);
 	if(monster!=null){
-		Monster target=FightOptionsPanel.targetOf(monster);
+		Monster target=monster.asMonster();
 		for(Phase phase : Phase.values()){
 			if(phase!=Phase.STANDARD && EncounterPhases.applies(target,phase))
 				phases.addElement(phase);
@@ -1011,6 +1012,27 @@ public void clearResults(String message){
 	plugin.setBankHighlightedSetup(null);
 	showStatus(message);
 	removeResults();
+	redraw(resultsPanel);
+}
+
+/** Show both stages together, without combat tabs or a trip-length calculation. */
+public void showZalcano(Zalcano plan){
+	clearResults(Zalcano.METHOD);
+	plugin.setBankHighlightedSetup(BestGearSetupPlugin.bankSetup(plan.worn),List.of(),plan.pack);
+	resultsPanel.add(left(heading("Estimated max hits")));
+	resultsPanel.add(left(small(html(plan.estimate),Color.WHITE)));
+	resultsPanel.add(spacer(6));
+	resultsPanel.add(left(heading("Suggested kit")));
+	for(Slot slot : Slot.values()){
+		var item=plan.worn.get(slot);
+		if(item==null) continue;
+		var label=small(item.getName(),Color.WHITE);
+		itemManager.getImage(item.getId()).addTo(label);
+		resultsPanel.add(left(label));
+	}
+	resultsPanel.add(spacer(6));
+	resultsPanel.add(left(small(html("<b>Pack</b> "+Supplies.summary(plan.pack)),Color.WHITE)));
+	resultsPanel.add(left(caption(html("Leave room for tephra. Charge celestial jewellery for extra ore."))));
 	redraw(resultsPanel);
 }
 

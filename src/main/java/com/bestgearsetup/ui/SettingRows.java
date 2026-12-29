@@ -10,8 +10,7 @@ import java.util.function.*;
 import javax.swing.*;
 import javax.swing.text.NumberFormatter;
 import net.runelite.client.config.*;
-import net.runelite.client.ui.components.ColorJButton;
-import net.runelite.client.util.ColorUtil;
+import static com.bestgearsetup.ui.ThemeEditor.showColor;
 
 /**
  * Editor rows for config items. Names, descriptions, types, ranges and units come from the
@@ -109,26 +108,28 @@ JPanel add(String key,SidebarSection section){
 		row=Sidebar.captioned(item.name(),field,3,1);
 		row.add(error,BorderLayout.SOUTH);
 	} else if(type==Color.class){
-		var swatch=ThemeEditor.swatch();
-		swatch.addActionListener(e -> plugin.pickColor(swatch,swatch.getColor(),item.name(),
-			color -> showColor(swatch,color),color -> save(item,color)));
-		read=swatch::getColor;
-		show=value -> showColor(swatch,(Color) value);
-		control=swatch;
-		row=inline(item,descriptor,swatch);
+		var chip=ThemeEditor.swatch();
+		chip.addActionListener(e -> plugin.pickColor(chip,chip.getColor(),item.name(),
+			color -> showColor(chip,color),color -> save(item,color)));
+		read=chip::getColor;
+		show=value -> showColor(chip,(Color) value);
+		control=chip;
+		row=inline(item,descriptor,chip);
 	} else {
 		boolean decimal=type==double.class;
-		Range range=descriptor.getRange();
+		var range=descriptor.getRange();
 		int min=range==null ? 0 : range.min();
 		int max=range==null ? Integer.MAX_VALUE : range.max();
+		var pattern=decimal ? "0.0#" : "#";
 		var spinner=new JSpinner(decimal ? new SpinnerNumberModel(0.0,min,max,0.1)
 			: new SpinnerNumberModel(min,min,max,1));
-		spinner.setEditor(new JSpinner.NumberEditor(spinner,decimal ? "0.0#" : "#"));
-		var text=((JSpinner.DefaultEditor) spinner.getEditor()).getTextField();
+		var editor=new JSpinner.NumberEditor(spinner,pattern);
+		spinner.setEditor(editor);
+		var text=editor.getTextField();
 		text.setColumns(spinnerColumns);
 		// Read to the end or not at all: the stock format takes the leading number of "1,000" or "50k" and saves that.
 		// A whole-number box stops at a decimal point, and a number outside the row's range is no number either.
-		var strict=new DecimalFormat(decimal ? "0.0#" : "#"){
+		var strict=new DecimalFormat(pattern){
 			@Override public Number parse(String typed,ParsePosition at){
 				var number=super.parse(typed,at);
 				// Checked here: the editor narrows to an int before its own range check, and not-a-number passes neither bound.
@@ -214,16 +215,11 @@ private void save(ConfigItem item,Object value){
 	}
 }
 
-private static void showColor(ColorJButton swatch,Color color){
-	swatch.setColor(color);
-	swatch.setText("#"+ColorUtil.colorToHexCode(color).toUpperCase(Locale.ROOT));
-}
-
-/** A label beside a compact control such as a spinner or color swatch. */
+/** A label beside a compact control such as a spinner or color chip. */
 private static JPanel inline(ConfigItem item,ConfigItemDescriptor descriptor,JComponent control){
-	JPanel row=PanelParts.clearPanel(new BorderLayout(2,0));
-	Units units=descriptor.getUnits();
-	JLabel label=PanelParts.small(units==null ? item.name() : item.name()+" ("
+	var row=PanelParts.clearPanel(new BorderLayout(2,0));
+	var units=descriptor.getUnits();
+	var label=PanelParts.small(units==null ? item.name() : item.name()+" ("
 		+ units.value().trim()+")",Color.WHITE);
 	label.setLabelFor(control);
 	label.setToolTipText(item.description());

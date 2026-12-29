@@ -38,6 +38,35 @@ import org.junit.Test;
 public class ActiveEncounterTest
 {
 	@Test
+	public void temporaryInvulnerabilityDoesNotReplaceTheActiveSetup() throws Exception
+	{
+		var head = monster(14009, "the hueycoatl (head)");
+		var shield = monster(14011, "the hueycoatl (shielded)");
+		var f = new Fixture(head, shield);
+		f.shown(head);
+		NPC npc = f.npc(head.getId(), "The Hueycoatl");
+		f.engage(npc);
+		when(npc.getId()).thenReturn(shield.getId());
+		f.tick();
+		verify(f.plugin.panel, never()).selectMonster(any(), anyBoolean());
+		f.plugin.clientToolbar = mock(ClientToolbar.class);
+		f.bestSetup(npc);
+		verify(f.plugin.panel).selectMonster(shield, true);
+	}
+
+	@Test
+	public void weakenedZalcanoOffersBestSetupWithOnlyAMineAction() throws Exception
+	{
+		var target = monster(net.runelite.api.gameval.NpcID.ZALCANO_WEAK, "zalcano (weakened)");
+		Fixture f = new Fixture(target);
+		f.plugin.clientToolbar = mock(ClientToolbar.class);
+		var npc = f.npc(target.getId(), "Zalcano");
+		when(npc.getTransformedComposition().getActions()).thenReturn(new String[]{"Mine"});
+		f.bestSetup(npc);
+		verify(f.plugin.panel).selectMonster(target, true);
+	}
+
+	@Test
 	public void visibleFightGetsFirstChoiceEvenForTheOriginalLiveTarget() throws Exception
 	{
 		Summary add = monster(201, "add");

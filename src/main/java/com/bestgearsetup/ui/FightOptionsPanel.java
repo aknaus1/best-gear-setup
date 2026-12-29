@@ -7,7 +7,6 @@ import com.bestgearsetup.data.*;
 import com.bestgearsetup.supplies.*;
 import com.google.gson.*;
 import java.util.*;
-import java.util.stream.Collectors;
 import javax.swing.*;
 import net.runelite.client.config.ConfigItemDescriptor;
 
@@ -49,7 +48,7 @@ FightOptionsPanel(BestGearSetupPlugin plugin,Options config,Collection<ConfigIte
 /** Match the encounter rules used by the calculation, without changing saved assumptions. */
 void setTarget(Summary summary){
 	plan=Raid.NONE;
-	target=summary==null ? new Monster() : targetOf(summary);
+	target=summary==null ? new Monster() : summary.asMonster();
 	refresh();
 }
 
@@ -57,19 +56,6 @@ void setTarget(Summary summary){
 void setRaid(String name){
 	plan=RAIDS.getOrDefault(name.toLowerCase(Locale.ROOT),Raid.NONE);
 	updateVisibility();
-}
-
-/** The id, name and tags the encounter rules read, without loading the variant's full stats. */
-static Monster targetOf(Summary summary){
-	var target=new Monster();
-	target.setId(summary.getId());
-	target.setName(summary.getName());
-	target.setAttributes(summary.getAttributes().stream().map(name -> {
-		var attribute=new Monster.Attribute();
-		attribute.setName(name);
-		return attribute;
-	}).collect(Collectors.toList()));
-	return target;
 }
 
 /** Dims the options this target or the options above them leave unused; every option stays in view. */

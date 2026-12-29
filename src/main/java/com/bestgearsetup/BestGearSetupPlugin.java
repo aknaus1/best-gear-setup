@@ -141,7 +141,7 @@ volatile Set<Integer> gearIds=emptySet();
 /** Last levels written to the profile; client thread only. */
 private String savedLevels;
 /** Ownership the latest search was computed with; null when no results depend on it. */
-volatile Set<Integer> searchOwned, searchKits=emptySet();
+volatile Set<Integer> searchOwned, searchKits=emptySet(), miningInputs=emptySet();
 /** The latest search's mode: Inventory + equipped uses carried gear for results and all decorations for comparison. */
 volatile SearchMode searchMode;
 /** Stack sizes and ammo quantity the latest search was computed with. */
@@ -490,6 +490,7 @@ private void followCombat(){
 	var data=gameData;
 	if(data==null) return;
 	// Remembered even without a match, so an NPC missing from the data isn't looked up every tick.
+	boolean transformed=activeTarget==npc;
 	activeTarget=npc;
 	int npcId=npc.getId();
 	activeId=npcId;
@@ -499,7 +500,9 @@ private void followCombat(){
 	// Either way a selection still queued for an earlier target is dropped.
 	int request=sequence.incrementAndGet();
 	// A changed raid level, party or path level makes the shown results stale.
-	boolean same=match!=null && showsSameType(match) && liveRaid(npc,match).key().equals(searchedRaid);
+	// Keep the current setup through an inactive form. Explicit searches still show its instructions.
+	boolean same=match!=null && (transformed && Zalcano.GUIDES.containsKey(match.getId())
+		|| showsSameType(match) && liveRaid(npc,match).key().equals(searchedRaid));
 	if(same && !hosted) return;
 	onPanel(p -> {
 		// Offer even a return to the original target, but keep reusable results if the extension ignores it.
@@ -596,9 +599,15 @@ private void settleOwnedItems(boolean locationsChanged){
  */
 void invalidateIfOwnershipChanged(){
 	var before=searchOwned;
-	if(before==null || lastSearched==null) return;
+	var target=lastSearched;
+	if(before==null || target==null) return;
 	var ownership=ownedItems.capture(searchMode);
 	var now=ownership.getIds();
+	var quantities=ownership.getQuantities();
+	if(Zalcano.applies(target.getId())){
+		if(gearOwnershipDiffers(searchQuantities.keySet(),quantities.keySet(),miningInputs)) rerun();
+		return;
+	}
 	if(before!=now && gearOwnershipDiffers(before,now,gearIds)
 		|| searchMode==SearchMode.INVENTORY_ONLY && !searchKits.equals(Gear.decorations(ownedItems.snapshot()))){
 		searchOwned=now;
@@ -607,7 +616,6 @@ void invalidateIfOwnershipChanged(){
 	}
 	// Compare with the last observed supply, not the search's: unrelated container events (food, potions)
 	// must not keep pushing back the refresh of a stack that has already settled.
-	var quantities=ownership.getQuantities();
 	var previous=observed;
 	if(supplyDiffers(previous!=null ? previous : searchQuantities,quantities,consumableIds,searchAmmoCount)){
 		observed=quantities;
@@ -714,7 +722,9 @@ private void applyTheme(){
 		|| OLD_HIGHLIGHT_INVENTORY_KEY.equals(key))
 		return;
 	// Kills per trip and food filling change only the trip's supplies, not the gear.
-	boolean suppliesOnly="killsPerTrip".equals(key) || "fillFood".equals(key);
+	var target=lastSearched;
+	boolean suppliesOnly="killsPerTrip".equals(key) || "fillFood".equals(key)
+		&& (target==null || !Zalcano.applies(target.getId()));
 	onPanel(p -> {
 		p.syncFromConfig();
 		if(suppliesOnly) p.refreshSupplies();
@@ -725,7 +735,7 @@ private void applyTheme(){
 @Subscribe public void onMenuEntryAdded(MenuEntryAdded event){
 	if(!config.showMenuOption() || event.getMenuEntry().getType()!=MenuAction.EXAMINE_NPC) return;
 	var npc=event.getMenuEntry().getNpc();
-	if(npc==null || !isAttackable(npc)) return;
+	if(npc==null || !isAttackable(npc) && !Zalcano.applies(npc.getId())) return;
 	// Added alongside Examine (index -1 places it just above), so it is never the left-click option.
 	client.getMenu().createMenuEntry(-1).setOption("Best setup").setTarget(event.getTarget())
 		.setIdentifier(event.getIdentifier()).setType(MenuAction.RUNELITE)
@@ -861,7 +871,7 @@ private void layout(Map<String,Object> data,List<Integer> worn,List<?> inventory
 		if(ids.size()>1 && ids.get(0)<=2) preparation.add(ids);
 	}
 	Object phase=data.get("phaseGear");
-	bank(new Setup(Combat.MELEE,outfit,Dps.ZERO,0,0,Set.of(),Set.of(),null,null),List.of(),List.of(),cells,
+	bank(bankSetup(outfit),List.of(),List.of(),cells,
 		itemIds(data.get("specItems")),preparation,
 		phase instanceof List ? itemIds(phase) : null);
 }
@@ -1049,6 +1059,34 @@ public void findBestSetup(Summary summary){
 		boolean rememberedLevels=live==null && known!=null;
 		Levels levels=known==null ? null : known.getLevels();
 		int mining=known==null ? 99 : known.getMining();
+		var npc=matchingLiveTarget(summary);
+		searchedLive=npc!=null;
+		var liveRaid=liveRaid(npc,summary);
+		searchedRaid=liveRaid.key();
+		var guide=Zalcano.GUIDES.get(summary.getId());
+		if(guide!=null){
+			searchOwned=null;
+			onPanel(generation,p -> p.clearResults(guide));
+			return;
+		}
+		// Ownership is fixed for the whole search; later gear changes invalidate the results instead.
+		var mode=searchMode=config.mode();
+		var ownership=ownedItems.capture(mode);
+		var owned=searchOwned=ownership.getIds();
+		var kits=searchKits=Gear.decorations(ownedItems.snapshot());
+		var quantities=searchQuantities=ownership.getQuantities();
+		observed=null;
+		searchAmmoCount=config.ammoCount();
+		if(Zalcano.applies(summary.getId())){
+			var shops=shopStock(config);
+			var plan=new Zalcano(data,config,shops,mode==SearchMode.BUDGET ? snapshotPrices(data,shops) : Map.of(),
+				quantities.keySet(),
+				mining,levels==null ? 99 : levels.getAttack(),live==null ? 0 : client.getRealSkillLevel(Skill.SMITHING),
+				live==null ? 0 : client.getRealSkillLevel(Skill.RUNECRAFT));
+			miningInputs=plan.inputs;
+			onPanel(generation,p -> p.showZalcano(plan));
+			return;
+		}
 		var prayerUnlocks=readPrayerUnlocks();
 		Boolean kourendElite=readKourendEliteDiary();
 		var target=summary.getName();
@@ -1064,8 +1102,6 @@ public void findBestSetup(Summary summary){
 			else if(!completed)
 				notes.add("Thralls: not added, because A Kingdom Divided isn't complete.");
 		}
-		var npc=matchingLiveTarget(summary);
-		searchedLive=npc!=null;
 		var assignment=AccountFacts.task(client,configManager,gson);
 		WorldPoint liveLocation=npc==null ? null : npc.getWorldLocation();
 		WorldPoint taskLocation=npc!=null ? liveLocation
@@ -1094,8 +1130,6 @@ public void findBestSetup(Summary summary){
 		Boolean diary=AccountFacts.diary(client,configManager);
 		detected.put("kandarinDiary",Boolean.TRUE.equals(diary));
 		if(diary==null) notes.add("Kandarin hard diary: unknown, so the enchanted bolt bonus isn't assumed.");
-		var liveRaid=liveRaid(npc,summary);
-		searchedRaid=liveRaid.key();
 		detected.putAll(liveRaid.values);
 		Map<String,Object> landed=liveSpecs==null ? emptyMap() : liveSpecs.overrides(target);
 		detected.putAll(landed);
@@ -1112,15 +1146,6 @@ public void findBestSetup(Summary summary){
 		var geQuotes=gePrices(data);
 		prices=quotes;
 		shopPrices=shops;
-		// Ownership is fixed for the whole search; later gear changes invalidate the results instead.
-		var mode=assumptions.mode();
-		searchMode=mode;
-		var ownership=ownedItems.capture(mode);
-		var owned=searchOwned=ownership.getIds();
-		var kits=searchKits=Gear.decorations(ownedItems.snapshot());
-		var quantities=searchQuantities=ownership.getQuantities();
-		observed=null;
-		searchAmmoCount=config.ammoCount();
 		// Rada's blessing 4 is an Elite diary reward, so owning it anywhere proves completion before the varbit
 		// is seen, even when the search only uses carried items.
 		Boolean eliteDiary=kourendElite==null && ownedItems.snapshot().contains(ItemID.ZEAH_BLESSING_ELITE)
@@ -1254,6 +1279,11 @@ public void setBankHighlightedSetup(Setup setup){setBankHighlightedSetup(setup,e
 public void setBankHighlightedSetup(Setup setup,List<Potion> potions,List<Supplies.Supply> supplies){
 	resultBank=() -> bank(setup,potions,supplies,null,List.of(),List.of(),null);
 	if(!hosted) resultBank.run();
+}
+
+/** A layout without a combat calculation, for hosted plans and Zalcano. */
+public static Setup bankSetup(Outfit outfit){
+	return new Setup(Combat.MELEE,outfit,Dps.ZERO,0,0,Set.of(),Set.of(),null,null);
 }
 
 private void bank(Setup setup,List<Potion> potions,List<Supplies.Supply> supplies,List<List<Integer>> inventory,

@@ -4,6 +4,9 @@ This page explains how the calculator handles each sustained-attack mechanic, wh
 and how they're tested. It **doesn't claim that every OSRS mechanic, phase, item state or encounter
 rotation is implemented**. The gaps, and what it would take to close them, are listed at the end.
 
+See the [boss audit](boss-audit.md) for versions that skip this calculator and the
+[skilling plan](mechanics.md#skilling-and-encounter-specific-results) for Zalcano.
+
 The [amulet of rancour](https://oldschool.runescape.wiki/w/Amulet_of_rancour) and its recolour both
 require 90 Hitpoints. The [Avernic defender](https://oldschool.runescape.wiki/w/Avernic_defender)
 and its Ghommal variants require 70 Attack and Defence. [Ghommal's hilt](https://oldschool.runescape.wiki/w/Ghommal%27s_hilt)

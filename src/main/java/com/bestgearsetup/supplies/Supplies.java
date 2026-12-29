@@ -288,7 +288,7 @@ public static List<Gear> switches(Setup setup){
  * against a target hitting {@link #COMBO_MAX_HIT} or more), and owned Saradomin brews, at most one per super restore
  * bottle, which restores the stats a brew drains.
  */
-static void addFood(List<Supply> out,int free,IntPredicate owns,boolean combo){
+public static void addFood(List<Supply> out,int free,IntPredicate owns,boolean combo){
 	if(free<=0) return;
 	String main="Shark";
 	int cooked=TBWT_COOKED_KARAMBWAN;

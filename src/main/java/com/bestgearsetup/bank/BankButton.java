@@ -1,7 +1,6 @@
 package com.bestgearsetup.bank;
 
 import java.awt.Rectangle;
-import java.util.Arrays;
 import lombok.RequiredArgsConstructor;
 import net.runelite.api.*;
 import net.runelite.api.events.*;
@@ -16,12 +15,15 @@ import net.runelite.client.eventbus.Subscribe;
 public class BankButton {
 
 // Quest Helper's button geometry: a 25px square at x=408, with its icon inset by 3px.
-private static final int QUEST_HELPER_X=408, Y=5, SIZE=25, ICON_INSET=3;
+private static final int X=408, Y=5, SIZE=25, INSET=3;
+private static final int BUTTON=SpriteID.Miscgraphics3.UNKNOWN_BUTTON_SQUARE_SMALL;
 private final Client client;
 private final ClientThread clientThread;
 private final BankView view;
 private Widget parent, background, icon;
-private boolean enabled, lastSelected, lastAvailable;
+private boolean enabled;
+/** Last displayed state, or null when the button is hidden. */
+private Boolean lastSelected;
 /** Runs when the player opens the gear layout with this button. */
 public Runnable onLayout=() -> {};
 
@@ -52,45 +54,43 @@ private void update(){
 	if(!enabled) return;
 	Widget bank=client.getWidget(InterfaceID.Bankmain.UNIVERSE);
 	if(bank==null || bank.isHidden()) return;
-	boolean selected=view.isActive(), available=view.hasSelection();
-	if(!available){
+	if(!view.hasSelection()){
 		hide();
-		lastAvailable=false;
 		return;
 	}
-	boolean created=parent!=bank || background==null;
-	if(created){
+	if(parent!=bank || background==null){
 		remove();
 		parent=bank;
-		background=graphic(SIZE,SpriteID.Miscgraphics3.UNKNOWN_BUTTON_SQUARE_SMALL);
+		background=graphic(SIZE,BUTTON);
 		background.setName("<col=ff981f>Best Gear Setup</col>");
 		background.setHasListener(true);
 		background.setOnOpListener((JavaScriptCallback) event -> {
 			int op=event.getOp();
 			clientThread.invokeLater(() -> activate(op));
 		});
-		icon=graphic(SIZE-2*ICON_INSET,SpriteID.ICON_SWORDS);
+		icon=graphic(SIZE-2*INSET,SpriteID.ICON_SWORDS);
 	}
 	// Take Quest Helper's slot by the Close button, or sit just right of its button while it's shown.
 	// A one-pixel gap: the bank's Close button sits just right of Quest Helper's.
-	place(questHelperShown(bank) ? QUEST_HELPER_X+SIZE+1 : QUEST_HELPER_X);
-	if(created || selected!=lastSelected || available!=lastAvailable){
-		background.setSpriteId(selected ? SpriteID.Miscgraphics3.UNKNOWN_BUTTON_SQUARE_SMALL_SELECTED
-			: SpriteID.Miscgraphics3.UNKNOWN_BUTTON_SQUARE_SMALL);
+	int x=X;
+	var children=bank.getChildren();
+	if(children!=null)
+		for(var child : children)
+			if(child!=null && "quest-helper".equals(child.getName()) && !child.isSelfHidden()){
+				x+=SIZE+1;
+				break;
+			}
+	place(x);
+	boolean selected=view.isActive();
+	if(lastSelected==null || selected!=lastSelected){
+		background.setSpriteId(selected ? SpriteID.Miscgraphics3.UNKNOWN_BUTTON_SQUARE_SMALL_SELECTED : BUTTON);
 		background.setHidden(false);
 		icon.setHidden(false);
 		background.clearActions();
 		background.setAction(0,selected ? "Show all items" : "Gear layout");
 		background.revalidate();
 		lastSelected=selected;
-		lastAvailable=available;
 	}
-}
-
-private boolean questHelperShown(Widget bank){
-	var children=bank.getChildren();
-	return children!=null && Arrays.stream(children)
-		.anyMatch(child -> child!=null && "quest-helper".equals(child.getName()) && !child.isSelfHidden());
 }
 
 private void place(int x){
@@ -98,8 +98,8 @@ private void place(int x){
 	background.setOriginalX(x);
 	background.setOriginalY(Y);
 	background.revalidate();
-	icon.setOriginalX(x+ICON_INSET);
-	icon.setOriginalY(Y+ICON_INSET);
+	icon.setOriginalX(x+INSET);
+	icon.setOriginalY(Y+INSET);
 	icon.revalidate();
 }
 
@@ -132,6 +132,7 @@ private void activate(int op){
 public Rectangle bounds(){return background==null || background.isHidden() ? null : background.getBounds();}
 
 private void hide(){
+	lastSelected=null;
 	if(background!=null){
 		background.setHidden(true);
 		background.clearActions();

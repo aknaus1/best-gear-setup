@@ -16,20 +16,9 @@ public boolean raidDetected;
 /** The values a search reads, compared by value. */
 public List<Object> key(){return Arrays.asList(values,maxCombat);}
 
-static Monster target(Summary summary){
-	Monster target=new Monster();
-	target.setId(summary.getId()); target.setName(summary.getName());
-	List<Monster.Attribute> attrs=new ArrayList<>();
-	for(String name : summary.getAttributes()){
-		var attribute=new Monster.Attribute(); attribute.setName(name); attrs.add(attribute);
-	}
-	target.setAttributes(attrs);
-	return target;
-}
-
 public static LiveRaid read(Client client,Summary summary){
 	var live=new LiveRaid();
-	var raid=Scaling.raid(target(summary));
+	var raid=Scaling.raid(summary.asMonster());
 	int size=0;
 	if(raid==Scaling.Raid.COX && client.getVarbitValue(RAIDS_CLIENT_INDUNGEON)==1){
 		size=client.getVarbitValue(RAIDS_CLIENT_PARTYSIZE_SCALED);

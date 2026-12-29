@@ -5,7 +5,6 @@ import java.awt.font.TextAttribute;
 import java.util.*;
 import java.util.stream.Collectors;
 import javax.swing.*;
-import javax.swing.border.EmptyBorder;
 import net.runelite.client.config.*;
 import net.runelite.client.ui.components.IconTextField;
 import static com.bestgearsetup.ui.PanelParts.*;
@@ -16,9 +15,8 @@ import static com.bestgearsetup.ui.PanelParts.*;
  */
 class SettingsPanel extends JPanel {
 
-
 private final SettingRows rows;
-private final ThemeEditor themeEditor;
+private final ThemeEditor theme;
 private final IconTextField search=new IconTextField();
 private final JLabel noMatches=new JLabel("No matching settings");
 private final Map<JComponent,String> keywords=new LinkedHashMap<>();
@@ -41,7 +39,6 @@ SettingsPanel(BestGearSetupPlugin plugin,Options config,ConfigDescriptor descrip
 	// One section open at a time, as in the Fight editor, keeps the list short enough to scan.
 	var sections=descriptor.getSections().stream()
 		.sorted(Comparator.comparingInt(ConfigSectionDescriptor::position)).collect(Collectors.toList());
-	SidebarSection first=null;
 	for(var section : sections){
 		var group=accordion.create(section.key(),section.name());
 		group.setToolTip(section.getSection().description());
@@ -50,45 +47,44 @@ SettingsPanel(BestGearSetupPlugin plugin,Options config,ConfigDescriptor descrip
 		if(group.getContent().getComponentCount()>0){
 			add(left(group));
 			expansion.put(group,false);
-			first=first==null ? group : first;
 		}
 	}
+	if(!expansion.isEmpty()) expansion.keySet().iterator().next().setExpanded(true);
 	var custom=accordion.create("themeEditor","Custom theme");
 	custom.setToolTip("Make, export and import your own theme");
-	themeEditor=new ThemeEditor(plugin,config);
-	custom.getContent().add(themeEditor);
-	keywords.put(themeEditor,"custom theme make export import your own theme");
+	theme=new ThemeEditor(plugin,config);
+	custom.getContent().add(theme);
+	keywords.put(theme,"custom theme make export import your own theme");
 	expansion.put(custom,false);
 	add(left(custom));
 	noMatches.setName("settingsNoMatches");
 	noMatches.setVisible(false);
 	add(noMatches);
-	if(first!=null) first.setExpanded(true);
 
 	// Underlined with a hand cursor, so the quiet text reads as a link before it is hovered.
-	var runeLite=Sidebar.button("Open in RuneLite settings","Same settings on RuneLite's config page, with reset",
+	var link=Sidebar.button("Open in RuneLite settings","Same settings on RuneLite's config page, with reset",
 		plugin::openConfiguration);
-	runeLite.setName("openRuneLiteSettings");
-	Controls.ghost(runeLite);
-	runeLite.setFont(runeLite.getFont().deriveFont(Map.of(TextAttribute.UNDERLINE,
+	link.setName("openRuneLiteSettings");
+	Controls.ghost(link);
+	link.setFont(link.getFont().deriveFont(Map.of(TextAttribute.UNDERLINE,
 		TextAttribute.UNDERLINE_ON)));
-	hand(runeLite);
-	JPanel link=left(runeLite);
-	link.setBorder(new EmptyBorder(6,0,0,0));
-	add(link);
+	hand(link);
+	var row=left(link);
+	row.setBorder(new javax.swing.border.EmptyBorder(6,0,0,0));
+	add(row);
 	Controls.search(search,0,"Search settings",this::filter);
 	refresh();
 }
 
 private JPanel searchableRow(ConfigItemDescriptor item,SidebarSection group,String section){
-	JPanel row=rows.add(item.key(),group);
+	var row=rows.add(item.key(),group);
 	keywords.put(row,(item.name()+" "+item.getItem().description()+" "+section)
 		.toLowerCase(Locale.ROOT));
 	return row;
 }
 
 private void filter(){
-	String query=search.getText().strip().toLowerCase(Locale.ROOT);
+	var query=search.getText().strip().toLowerCase(Locale.ROOT);
 	boolean filtering=!query.isEmpty();
 	if(!searching && !filtering) return;
 	if(!searching)
@@ -111,7 +107,7 @@ private void filter(){
 /** Show the saved values; called when configuration changes anywhere. */
 void refresh(){
 	rows.refresh();
-	themeEditor.refresh();
+	theme.refresh();
 	summarise();
 }
 
