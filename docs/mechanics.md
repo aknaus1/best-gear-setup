@@ -107,9 +107,9 @@ This page covers what the plugin assumes and what it enforces. For installation 
   is only used once the next tick sees the same total. Moving gear therefore doesn't search again, even when
   its two updates land on consecutive ticks, and a real gain or loss updates the results one game tick (0.6
   seconds) later than it otherwise would.
-- Decorated equipment also counts as its base item, including Twisted ancestral. Ornament kits that can be
-  removed and traded are tracked separately and included in the price of getting the item. Owning only the
-  base item or only the kit doesn't give you a paid upgrade for free.
+- Searches and slot swaps use plain equipment until you own the decorated version. Unrestricted Best in
+  slot also accepts Ghommal's hilt 5 or 6 for the matching Avernic defender. Both colours of the amulet
+  of rancour require 90 Hitpoints. Only the plain amulet can be bought on the Grand Exchange.
 - **Four modes**
   - *Owned items only*: only gear you already have.
   - *Inventory + equipped only*: only what you're carrying right now, in your inventory or worn. Your bank,
@@ -117,7 +117,7 @@ This page covers what the plugin assumes and what it enforces. For installation 
     fight. It works without opening your bank, and withdrawing or dropping gear runs the search again.
   - *Owned + budget*: your gear plus anything you can buy within the budget (e.g. `50m`).
     Untradeable items are only used if you own them, unless they can be bought as tradeable components.
-  - *Best in slot*: no limits, including untradeables you don't own and every diary tier. Its **Tradeable
+  - *Best in slot* assumes every diary tier and allows unowned gear subject to the decoration rule above. Its **Tradeable
     only** box leaves out gear you can't buy: it keeps what you own plus what *Owned + budget* could buy. The
     box is hidden and ignored while **No GE** is on, which limits the search to shop stock instead.
 - The **Equipment** settings switch Members, DMM, Beta and BH equipment on or off independently.
@@ -132,7 +132,7 @@ This page covers what the plugin assumes and what it enforces. For installation 
   crossbows, Gauntlet crystal armour and raid and Bounty Hunter ornaments. The exception is an earned upgrade
   onto an earned base you own, which is bought for its other parts when they all have a price: the Avernic
   defender's hilt for a dragon defender (trimmed or locked counts), the bonecrusher necklace's parts for a
-  bonecrusher, and the kit for a dragon defender (t).
+  bonecrusher.
   Costs cover the equipment and any upgrade components it uses up. Crystal shards, corruption fees,
   weapon charges and ongoing upkeep aren't included. Because this gear can be bought, budget searches may
   buy it (including Tumeken's shadow, the Sanguinesti staff, tridents and the tormented-synapse weapons
@@ -617,9 +617,8 @@ The plugin has its own DPS calculator (using OSRS Wiki formulas) and optimiser. 
 bundled snapshots: 3,194 monster variants (`tools/wiki_monsters.py`) and about 1,900 pieces of equipment
 along with the spell, prayer and potion tables (`tools/wiki_equipment.py`). Copies with identical stats
 (charges, ornament kits, locked, poisoned, degraded and NMZ versions, recolours) are merged into one entry,
-and owning any of them counts. Separate items that are still equal in everything the search scores (the
-Masori assembler and Ava's assembler, say) are settled by the one you hold, then the newer, kitted or
-upgraded item. League-only, Grid Master, beta, Last Man Standing and PvP Arena items are
+then distinct variants are expanded using the game cache. Only reviewed equivalents share ownership.
+Ties between eligible copies favour the one you hold, then the original catalogue entry and then newer IDs. League-only, Grid Master, beta, Last Man Standing and PvP Arena items are
 left out (League reward-shop cosmetics of main-game items, such as the soulreaper axe (o), are kept), and
 Deadman and Bounty Hunter gear is hidden behind its setting.
 See [the bundled data notes](equipment-requirements.md) for how the snapshots are built.

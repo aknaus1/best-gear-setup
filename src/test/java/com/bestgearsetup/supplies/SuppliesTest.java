@@ -254,10 +254,23 @@ public class SuppliesTest
 		supplies.add(new Supplies.Supply(Supplies.SUPER_RESTORE, Collections.singletonList(ItemID._4DOSE2RESTORE), 3));
 		Supplies.addFood(supplies, 20, owns, true);
 		assertEquals("3 Super restore, 12 Anglerfish, 5 Cooked karambwan, 3 Saradomin brew", Supplies.summary(supplies));
+		assertEquals("The packed karambwans need their own bank cell", List.of(ItemID.ANGLERFISH), supplies.get(1).getIds());
 		// Without a super restore no brew is packed, and three free slots hold the main food alone.
 		List<Supplies.Supply> noRestore = new ArrayList<>();
 		Supplies.addFood(noRestore, 3, owns, true);
 		assertEquals("3 Anglerfish", Supplies.summary(noRestore));
+		assertEquals(List.of(ItemID.ANGLERFISH, ItemID.TBWT_COOKED_KARAMBWAN), noRestore.get(0).getIds());
+	}
+
+	@Test
+	public void karambwansRemainAvailableAlongsideAllThreeOtherFoodsWhenComboEatingIsUnneeded()
+	{
+		List<Supplies.Supply> supplies = new ArrayList<>();
+		Supplies.addFood(supplies, 28, id -> true, false);
+		assertEquals("28 Anglerfish", Supplies.summary(supplies));
+		List<Integer> foods = supplies.get(0).getIds();
+		assertEquals(5, foods.size());
+		assertEquals(ItemID.TBWT_COOKED_KARAMBWAN, (int) foods.get(4));
 	}
 
 	@Test

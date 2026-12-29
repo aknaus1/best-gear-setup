@@ -180,10 +180,9 @@ public void runSearch(Game data,Summary summary,Levels knownLevels,boolean remem
 		if(!byType.isEmpty() && (settings.getMode()!=SearchMode.UNLIMITED || settings.getShopStock()!=null
 			|| settings.isTradeableOnly())){
 			// Then, on the same task, so it never delays these results and a newer search cancels it: the plain
-			// Best in slot search the style tabs compare with. Ownership only breaks ties there, so it is
-			// searched without any, and its cached tabs survive gear changes.
+			// Best in slot search the style tabs compare with. Keep the same ownership for decorations and ties.
 			runSearch(data,summary,knownLevels,rememberedLevels,prayerUnlocks,kourendElite,karuulmDungeon,mining,
-				geQuotes,geQuotes,null,emptySet(),emptyMap(),
+				geQuotes,geQuotes,null,owned,quantities,
 					generation,bestInSlot(config),liveRaid,
 				detectedNotes,epoch,true);
 		}

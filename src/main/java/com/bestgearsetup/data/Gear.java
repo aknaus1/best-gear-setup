@@ -18,6 +18,14 @@ private static final Names.NameList LEAGUE_EQUIPMENT=Names.list("league equipmen
 private static final Names.NameList MAIN_GAME_DEADMAN=Names.list("main-game deadman item ids");
 private static final Names.NameList BLIGHTED_DEADMAN=Names.list("blighted deadman item ids");
 
+private static final Set<Integer> KITS=new HashSet<>();
+static {
+	Names.rows("kitted items").forEach(id -> KITS.add(id.getAsInt()));
+}
+
+/** A decorated version, including those listed separately in the snapshot. */
+public boolean isKitted(){return KITS.contains(id);}
+
 private int id;
 private String name;
 /** Original snapshot identity for stat-identical cosmetics whose display name has a prefix. */

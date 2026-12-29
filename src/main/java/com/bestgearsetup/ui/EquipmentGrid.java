@@ -214,6 +214,7 @@ private final class SlotBox extends JComponent {
 	/** Ornamented, kitted or recoloured copies that fight the same; owned ones first, as any can be worn instead. */
 	private String variants(){
 		var others=CosmeticVariants.others(plugin.getGameData(),item);
+		others.removeIf(g -> g.isKitted() && !plugin.owns(g));
 		if(others.isEmpty()) return "";
 		String more=others.size()>1 ? " and "+(others.size()-1)+" more" : "";
 		for(var copy : others)

@@ -68,9 +68,9 @@ public class DuplicateItemTieTest
 	}
 
 	@Test
-	public void kittedVersionWinsAnExactTie()
+	public void kittedVersionWinsAnExactTieOnlyWhenOwned()
 	{
-		assertEquals(masori, cape(SearchMode.UNLIMITED, id -> false));
+		assertEquals(avas, cape(SearchMode.UNLIMITED, id -> false));
 		assertEquals(masori, cape(SearchMode.UNLIMITED, id -> true));
 		assertEquals(masori, cape(SearchMode.OWNED_ONLY, id -> true));
 	}

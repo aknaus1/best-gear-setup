@@ -73,6 +73,13 @@ private void addItem(Slot slot,Gear item){
 	Gear existing=item==null ? null : byId.get(item.getId());
 	if(item==null || isExcluded(item) || existing!=null && existing.getName().equals(item.getName()))
 		return;
+	// The snapshot omits the wear gates on these separately catalogued cosmetics.
+	int id=item.getId();
+	if(id==29804) item.setHitpointsReq(Math.max(90,item.getHitpointsReq()));
+	if(id>=27550 && id<=27553){
+		item.setAttackReq(Math.max(70,item.getAttackReq()));
+		item.setDefenceReq(Math.max(70,item.getDefenceReq()));
+	}
 	item.setSlot(slot);
 	itemsBySlot.get(slot).add(item);
 	byId.putIfAbsent(item.getId(),item);

@@ -71,6 +71,8 @@ public class SearchInputsTest
 		assertFalse(SearchInputs.gearIds(data).contains(ItemID.COINS));
 		// Owning a bonecrusher lets a search buy the bonecrusher necklace, so it changes the key like gear.
 		assertTrue(SearchInputs.gearIds(data).contains(13116));
+		assertTrue(SearchInputs.gearIds(data).contains(ItemID.CA_OFFHAND_MASTER));
+		assertTrue(SearchInputs.gearIds(data).contains(ItemID.CA_OFFHAND_GRANDMASTER));
 		assertTrue(SearchInputs.consumableIds(data).contains(ARROW));
 	}
 
@@ -335,10 +337,11 @@ public class SearchInputsTest
 		settings.remove("currentHitpoints");
 		search(plugin, target, settings);
 		assertEquals(12, searched[0]);
-		// A Best in slot search is compared with nothing; it keeps ownership, so it doesn't reuse the comparison's tab.
+		// Match the comparison's super antifire as well as its ownership to reuse the tab.
+		settings.put("antifire", Antifire.SUPER);
 		settings.put("mode", SearchMode.UNLIMITED);
 		search(plugin, target, settings);
-		assertEquals(13, searched[0]);
+		assertEquals(12, searched[0]);
 		SwingUtilities.invokeAndWait(() -> { });
 		verify(plugin.panel, times(6)).showResults(any());
 		verify(plugin.panel, times(5)).showBestInSlot(any(), any());
@@ -425,7 +428,7 @@ public class SearchInputsTest
 		assertEquals(Arrays.asList("tab", "swaps", "tab", "dropped"), order);
 	}
 
-	/** The Best in slot comparison has one key for every gear source, No GE or not: Best in slot's, without ownership. */
+	/** The Best in slot comparison has one key for every gear source, No GE or not: Best in slot's, at the same ownership. */
 	@Test
 	public void bestInSlotComparisonKeyIgnoresGearSourceAndNoGe()
 	{

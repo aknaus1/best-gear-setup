@@ -186,6 +186,11 @@ public Sidebar(BestGearSetupPlugin plugin,Options config,ItemManager itemManager
 	add(layer);
 
 	search(searchField,PANEL_WIDTH-16,"Search monsters...",this::updateSuggestions);
+	// One tab stop for the whole search box, so Tab goes straight to Version past the clear icon.
+	searchField.setFocusTraversalPolicyProvider(true);
+	searchField.setFocusTraversalPolicy(new LayoutFocusTraversalPolicy(){
+		@Override protected boolean accept(Component c){return c instanceof JTextField && super.accept(c);}
+	});
 	searchField.setName("search");
 	searchField.setEnabled(false);
 	searchField.addActionListener(e -> {
@@ -555,7 +560,6 @@ static JLabel heading(String text){
 
 /** A captioned drop-down, hidden until the target offers a choice. */
 private static JPanel choiceRow(JPanel row,JComboBox<?> box,String caption,String tooltip){
-	box.setFocusable(false);
 	field(box);
 	box.setToolTipText(tooltip);
 	row.add(captionFor(caption,box),NORTH);
@@ -930,17 +934,13 @@ List<Object> matches(int limit){
 	List<MonsterGroup> monsters=data==null ? List.of() : data.searchMonsterGroups(query,
 		limit,filterBadge.isVisible());
 	if(query.isEmpty() || targets.isEmpty()) return new ArrayList<>(monsters);
-	int best=3;
-	if(!monsters.isEmpty()){
-		var group=monsters.get(0);
-		best=rank(group.getName(),query);
-		for(var variant : group.getVariants()) best=Math.min(best,rank(variant.getName(),query));
-	}
+	int best=monsters.isEmpty() ? 3 : monsters.get(0).matchRank(query);
 	var first=new ArrayList<Object>();
 	var after=new ArrayList<Object>();
 	for(String target : targets){
 		var name=target.toLowerCase(Locale.ROOT);
-		int rank=name.replaceAll("\\s*(\\S)\\S*","$1").startsWith(query) ? 1 : rank(name,query);
+		int rank=name.equals(query) ? 0 : name.startsWith(query)
+			|| name.replaceAll("\\s*(\\S)\\S*","$1").startsWith(query) ? 1 : 2;
 		if(rank==2 && !(query.matches(".*\\w.*") && Arrays.stream(query.split("\\W+")).allMatch(word ->
 			Arrays.stream(name.split("\\W+")).anyMatch(part -> part.startsWith(word))))) continue;
 		(rank<=best ? first : after).add(target);
@@ -948,12 +948,6 @@ List<Object> matches(int limit){
 	first.addAll(monsters);
 	first.addAll(after);
 	return first;
-}
-
-/** 0 for an exact name, 1 for one starting with the text, 2 otherwise. */
-private static int rank(String name,String query){
-	var lower=name.toLowerCase(Locale.ROOT);
-	return lower.equals(query) ? 0 : lower.startsWith(query) ? 1 : 2;
 }
 
 private void showVersions(MonsterGroup group,Summary monster){
@@ -1217,6 +1211,7 @@ private void commitBudget(){
 }
 
 private void updateSuggestions(){
+	versionBox.hidePopup();
 	suggestions.removeAll();
 	var query=searchField.getText();
 	// At most ten matches.

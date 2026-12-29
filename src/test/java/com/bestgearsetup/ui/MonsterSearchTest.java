@@ -9,6 +9,7 @@ import com.bestgearsetup.account.OwnedItems;
 import com.bestgearsetup.calc.Lock;
 import com.bestgearsetup.data.Phase;
 import com.bestgearsetup.data.Game;
+import com.bestgearsetup.data.GameDataLoader;
 import com.bestgearsetup.data.Summary;
 import com.bestgearsetup.data.Slot;
 import java.awt.Image;
@@ -29,6 +30,7 @@ import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import net.runelite.client.ui.components.IconTextField;
+import net.runelite.http.api.RuneLiteAPI;
 import org.junit.Test;
 
 public class MonsterSearchTest
@@ -170,6 +172,61 @@ public class MonsterSearchTest
 			text(panel.searchField).postActionEvent();
 			assertEquals(List.of(moon), searched);
 			assertTrue(opened.isEmpty());
+		});
+	}
+
+	@Test
+	public void bloodOpensBloodMoonFromTheFullCatalog() throws Exception
+	{
+		Game data = new GameDataLoader(RuneLiteAPI.GSON).loadGameData();
+		SwingUtilities.invokeAndWait(() ->
+		{
+			Sidebar panel = new Sidebar(plugin, new Options() {}, null, null, null);
+			panel.onDataLoaded(data);
+			panel.searchField.setText("blood");
+			assertEquals("Blood Moon", panel.matches(10).get(0).toString());
+			text(panel.searchField).postActionEvent();
+			assertEquals("Blood Moon", searched.get(0).getDisplayName());
+			panel.searchField.setText("blood blamish snail");
+			text(panel.searchField).postActionEvent();
+			assertEquals("Blood Blamish Snail", panel.searchField.getText());
+		});
+	}
+
+	@Test
+	public void tabFromSearchReachesVersionWhenVisible() throws Exception
+	{
+		// Swing's layout comparator needs a parent Window, even when never shown.
+		org.junit.Assume.assumeFalse(java.awt.GraphicsEnvironment.isHeadless());
+		Summary first = summary("abyssal sire (phase 1)", 350, true);
+		Summary second = summary("abyssal sire (phase 2)", 350, true);
+		Game data = new Game(List.of(first, second), Map.of(), List.of(), List.of(), Map.of(), Map.of());
+		SwingUtilities.invokeAndWait(() ->
+		{
+			Sidebar panel = new Sidebar(plugin, new Options() {}, null, null, null)
+			{
+				@Override public boolean isShowing() { return true; }
+			};
+			panel.onDataLoaded(data);
+			panel.selectMonster(first, false);
+			var window = new javax.swing.JWindow();
+			try
+			{
+				window.add(panel);
+				window.pack();
+				panel.setSize(242, 800);
+				panel.setFocusCycleRoot(true);
+				layout(panel);
+				var traversal = new javax.swing.LayoutFocusTraversalPolicy();
+				assertEquals(panel.versionBox, traversal.getComponentAfter(panel, text(panel.searchField)));
+				assertEquals(text(panel.searchField), traversal.getComponentBefore(panel, panel.versionBox));
+				panel.clearSearch();
+				assertFalse(panel.versionBox == traversal.getComponentAfter(panel, text(panel.searchField)));
+			}
+			finally
+			{
+				window.dispose();
+			}
 		});
 	}
 
@@ -398,13 +455,24 @@ public class MonsterSearchTest
 			assertTrue(versionRow.isVisible());
 			assertEquals(2, versions.getItemCount());
 			assertEquals(phase1, versions.getSelectedItem());
+			assertTrue(versions.isFocusable());
 
 			versions.setSelectedItem(phase2);
 			assertEquals(Arrays.asList(phase1, phase2), searched);
 			assertEquals("Abyssal Sire", search.getText());
 
 			// Single-version monsters have nothing to pick.
+			// Stand in for a native popup so the overlap check also runs headless.
+			versions.setUI(new javax.swing.plaf.basic.BasicComboBoxUI()
+			{
+				private boolean open;
+				@Override public void setPopupVisible(JComboBox<?> box, boolean visible) { open = visible; }
+				@Override public boolean isPopupVisible(JComboBox<?> box) { return open; }
+			});
+			versions.showPopup();
+			assertTrue(versions.isPopupVisible());
 			search.setText("goblin");
+			assertFalse(versions.isPopupVisible());
 			click(suggestions.getComponent(0));
 			assertFalse(versionRow.isVisible());
 			assertEquals("Goblin", search.getText());

@@ -7,6 +7,10 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Prefer bosses among monster name prefixes, so Enter on blood selects Blood Moon. Tab moves from Search monsters to Version when shown, and typing closes the version list.
+- Recommend plain gear until the decorated version is owned. Best in slot also accepts the matching Ghommal hilt for an Avernic defender. Both colours of the amulet of rancour require 90 Hitpoints.
+- Show owned karambwans with other food choices when not packed separately. Spare brew doses start below the other foods.
+
 ## 1.1.7 (in progress)
 
 - A boosted level of exactly 100 under a 15% prayer is 115, not 114, and magic max hits such as a base of 25 with 16% magic damage are no longer one short: percentages are applied in whole-number steps.

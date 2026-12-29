@@ -4,6 +4,12 @@ This page explains how the calculator handles each sustained-attack mechanic, wh
 and how they're tested. It **doesn't claim that every OSRS mechanic, phase, item state or encounter
 rotation is implemented**. The gaps, and what it would take to close them, are listed at the end.
 
+The [amulet of rancour](https://oldschool.runescape.wiki/w/Amulet_of_rancour) and its recolour both
+require 90 Hitpoints. The [Avernic defender](https://oldschool.runescape.wiki/w/Avernic_defender)
+and its Ghommal variants require 70 Attack and Defence. [Ghommal's hilt](https://oldschool.runescape.wiki/w/Ghommal%27s_hilt)
+5 and 6 permit the corresponding decoration in unrestricted Best in slot. The other reviewed kit IDs
+require ownership even for a Best in slot comparison. These rules affect eligibility only.
+
 The Java formatting and import cleanup preserves the existing formulas and evaluation order.
 The compiled calculator classes matched the previous implementation after ignoring debug information
 and constant pool order.

@@ -147,12 +147,12 @@ public class TradeableOnlyTest
 			.antifire(Antifire.SUPER).protectMagic(false).spellbooks(Collections.singleton("standard")).build();
 		Access tradeable = Optimizers.of(expanded, ctx, settings, id -> false, item -> 1_000L).getAccess();
 		assertFalse(tradeable.available(trimmed));
-		// Owning the dragon defender, the kit is all there is to buy; other earned cosmetics still need owning.
+		// A dragon defender alone never grants its trimmed decoration.
 		Set<Integer> defender = Collections.singleton(12954);
 		Access owner = Optimizers.of(expanded, ctx, settings, defender::contains, item -> 1_000L).getAccess();
-		assertTrue(owner.available(trimmed));
+		assertFalse(owner.available(trimmed));
 		for (Gear item : expanded.allItems())
-			if (item.isEarnedCosmetic() && item.getId() != 19722)
+			if (item.isEarnedCosmetic())
 				assertFalse(item.getName(), owner.available(item));
 		for (Gear item : expanded.allItems())
 		{
@@ -165,6 +165,60 @@ public class TradeableOnlyTest
 		assertNotNull(holy);
 		assertFalse(tradeable.available(holy));
 		assertTrue(tradeable.available(expanded.findItem(22323)));
+	}
+
+	@Test
+	public void unrestrictedSearchRequiresTheDecorationOrMatchingHilt()
+	{
+		Gear five = data.findItem(27550);
+		Gear six = data.findItem(27552);
+		Access plain = access(SearchMode.UNLIMITED, false, null, Set.of());
+		assertTrue(plain.usable(data.findItem(22322)));
+		assertFalse(plain.usable(five));
+		assertFalse(plain.equipmentAllowed(six));
+		assertFalse(plain.usable(data.findItem(27253)));
+		assertTrue(plain.usable(data.findItem(27251)));
+		assertTrue(access(SearchMode.UNLIMITED, false, null, Set.of(25934)).usable(five));
+		assertFalse(access(SearchMode.UNLIMITED, false, null, Set.of(25934)).usable(six));
+		assertTrue(access(SearchMode.UNLIMITED, false, null, Set.of(25936)).usable(six));
+		assertFalse(access(SearchMode.UNLIMITED, true, null, Set.of(25936)).usable(six));
+		assertTrue(access(SearchMode.UNLIMITED, true, null, Set.of(27552)).usable(six));
+		assertEquals(70, six.getAttackReq());
+		assertEquals(70, five.getDefenceReq());
+		Game expanded = data.withMonsters(GSON, data.getMonsters());
+		expanded.addVariantItems(GSON, id -> "variant " + id, id -> false);
+		for (int id : new int[]{19722, 20366, 24666, 25731, 27246, 27553, 33335})
+		{
+			Gear copy = expanded.findItem(id);
+			assertNotNull("variant " + id, copy);
+			assertTrue(copy.getName(), copy.isKitted());
+			assertFalse(plain.equipmentAllowed(copy));
+			assertTrue(access(SearchMode.UNLIMITED, false, null, Set.of(id)).equipmentAllowed(copy));
+		}
+	}
+
+	@Test
+	public void zulrahMeleeRespectsRancourHitpointsAndOwnership() throws Exception
+	{
+		Monster zulrah = Monsters.get(GSON).monster(data.searchMonsterGroups("zulrah", 1, true).get(0).getPrimary().getName());
+		assertTrue(data.findItem(29801).isTradeable());
+		for (int hp : new int[]{89, 90})
+		{
+			Levels levels = new Levels(99, 99, 99, 99, 99, 99, hp, 99);
+			assertEquals(hp >= 90, levels.canEquip(data.findItem(29804)));
+			Context fight = TestFactories.combatContext(zulrah, levels, false, true, TestData.piety());
+			for (boolean tradeable : new boolean[]{false, true})
+			{
+				Limits settings = Limits.builder().mode(SearchMode.UNLIMITED).tradeableOnly(tradeable)
+					.spellbooks(Set.of("standard")).build();
+				TargetSearch search = new TargetSearch(settings, s -> Optimizers.of(data, fight, s, id -> false, item -> 1000L));
+				for (Style.Type type : new Style.Type[]{Style.Type.STAB, Style.Type.SLASH})
+				{
+					Gear neck = search.search(type, () -> false, done -> { }).get(0).getLoadout().get(Slot.NECK);
+					assertEquals(type + " at " + hp + " HP, Tradeable only " + tradeable, hp >= 90 ? 29801 : 19553, neck.getId());
+				}
+			}
+		}
 	}
 
 	@Test

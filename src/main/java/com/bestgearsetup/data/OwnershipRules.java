@@ -102,7 +102,7 @@ public static List<Integer> upgradeBases(int id){return RULES.get().bases.getOrD
 
 /** Every earned upgrade base, which a search's ownership must track like gear. */
 public static Set<Integer> upgradeBaseIds(){
-	Set<Integer> ids=new HashSet<>();
+	Set<Integer> ids=new HashSet<>(List.of(25934,25936)); // Ghommal hilts 5 and 6
 	RULES.get().bases.values().forEach(ids::addAll);
 	return ids;
 }

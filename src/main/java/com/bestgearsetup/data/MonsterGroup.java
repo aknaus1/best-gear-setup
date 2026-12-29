@@ -56,6 +56,17 @@ public String getDisplayName(){return Game.titleCase(name);}
 
 public boolean isBoss(){return variants.stream().anyMatch(Summary::isBoss);}
 
+/** Best lower-case match across the group and its variants: exact, prefix, substring or none. */
+public int matchRank(String query){
+	int best=rank(name,query);
+	for(var variant : variants) best=Math.min(best,rank(variant.getName(),query));
+	return best;
+}
+
+private static int rank(String name,String q){
+	return name.equals(q) ? 0 : name.startsWith(q) ? 1 : name.contains(q) ? 2 : 3;
+}
+
 public boolean contains(Summary monster){return variants.contains(monster);}
 
 public int getMinCombatLevel(){return variants.stream().mapToInt(Summary::getCombatLevel).min().orElse(0);}
