@@ -2,7 +2,6 @@ package com.bestgearsetup.data;
 
 import com.google.common.collect.Iterables;
 import java.util.*;
-import java.util.stream.Stream;
 import lombok.Getter;
 
 /** The monster picker and NPC indexes for one immutable game snapshot. */
@@ -17,8 +16,8 @@ private final List<MonsterGroup> bossGroups=new ArrayList<>();
 
 MonsterCatalog(List<Summary> source){
 	monsters=Collections.unmodifiableList(new ArrayList<>(source));
-	Map<String,List<Summary>> byBase=new LinkedHashMap<>();
-	Map<String,List<Summary>> bossesByBase=new LinkedHashMap<>();
+	var byBase=new LinkedHashMap<String,List<Summary>>();
+	var bossesByBase=new LinkedHashMap<String,List<Summary>>();
 	for(Summary m : this.monsters){
 		for(int id : m.getIds()) monstersById.putIfAbsent(id,m);
 		String base=MonsterGroup.baseName(m.getName());
@@ -39,21 +38,21 @@ public Summary matchNpc(int npcId,String npcName,int combatLevel){
 	if(byId!=null) return byId;
 	if(npcName==null) return null;
 	String name=npcName.toLowerCase(Locale.ROOT).trim();
-	var normal=new Summary[4];
-	var special=new Summary[4];
+	String prefix=name+" (";
+	Summary best=null;
+	int bestRank=Integer.MAX_VALUE;
 	for(Summary m : monsters){
 		String n=m.getName();
-		int tier;
-		if(n.equals(name))
-			tier=m.getCombatLevel()==combatLevel ? 0 : 2;
-		else if(n.startsWith(name+" ("))
-			tier=m.getCombatLevel()==combatLevel ? 1 : 3;
-		else
-			continue;
-		Summary[] candidates=MonsterGroup.specialVersion(n) ? special : normal;
-		if(candidates[tier]==null) candidates[tier]=m;
+		boolean exact=n.equals(name);
+		if(!exact && !n.startsWith(prefix)) continue;
+		// Prefer a normal version, then a matching level, then an exact name. Keep bundle order on ties.
+		int rank=(MonsterGroup.specialVersion(n) ? 4 : 0)+(m.getCombatLevel()==combatLevel ? 0 : 2)+(exact ? 0 : 1);
+		if(rank<bestRank){
+			best=m;
+			bestRank=rank;
+		}
 	}
-	return Stream.of(normal,special).flatMap(Arrays::stream).filter(Objects::nonNull).findFirst().orElse(null);
+	return best;
 }
 
 /**

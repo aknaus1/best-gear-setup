@@ -97,6 +97,14 @@ public List<String> getStyles(){return styles==null ? Collections.emptyList() : 
 
 public List<Integer> getVariants(){return variants==null ? Collections.emptyList() : variants;}
 
+/** Every folded id, starting with this item's own id. */
+Set<Integer> allIds(){
+	var ids=new LinkedHashSet<Integer>();
+	ids.add(id);
+	ids.addAll(getVariants());
+	return ids;
+}
+
 /** Catalogue folding alone is not evidence that a cosmetic or earned upgrade is owned. */
 public List<Integer> getOwnershipVariants(){
 	return getVariants().stream().filter(variant -> variant==id || OwnershipRules.equivalent(id,variant)

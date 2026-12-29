@@ -4,7 +4,6 @@ import com.google.gson.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
-import lombok.*;
 
 /**
  * Item and monster name lists and name-keyed values bundled in name-lists.json, matched against lower-case names.
@@ -54,6 +53,18 @@ public static JsonArray rows(String key){
 	return rows.getAsJsonArray();
 }
 
+/** Item id rows, each keyed by its first id with the rest in the order given. */
+public static Map<Integer,List<Integer>> relatedIds(String key){
+	var groups=new HashMap<Integer,List<Integer>>();
+	for(var row : rows(key)){
+		var ids=new ArrayList<Integer>();
+		row.getAsJsonArray().forEach(id -> ids.add(id.getAsInt()));
+		int first=ids.remove(0);
+		groups.put(first,ids);
+	}
+	return groups;
+}
+
 /** Whole numbers keyed by exact name, for lookups too frequent for a pattern table. */
 public static Map<String,Integer> exact(String key){
 	Map<String,Integer> values=new HashMap<>();
@@ -63,14 +74,14 @@ public static Map<String,Integer> exact(String key){
 }
 
 /** The named table of pattern to whole number, tried in order. */
-public static NameTable table(String key){return table(object(key));}
+public static NameTable table(String key){return new NameTable(object(key));}
 
 /** A group of tables under one name, keyed like "attack reach" by weapon subcategory. */
 public static Map<String,NameTable> tables(String key){
-	Map<String,NameTable> tables=new HashMap<>();
+	var tables=new HashMap<String,NameTable>();
 	for(var entry : object(key).entrySet()){
 		if(entry.getValue().isJsonObject())
-			tables.put(entry.getKey(),table(entry.getValue().getAsJsonObject()));
+			tables.put(entry.getKey(),new NameTable(entry.getValue().getAsJsonObject()));
 	}
 	return tables;
 }
@@ -82,18 +93,6 @@ private static JsonObject object(String key){
 	return table.getAsJsonObject();
 }
 
-private static NameTable table(JsonObject table){
-	List<NameList> patterns=new ArrayList<>();
-	List<Integer> values=new ArrayList<>();
-	for(var entry : table.entrySet()){
-		if(!entry.getKey().startsWith("_")){
-			patterns.add(NameList.of(entry.getKey()));
-			values.add(entry.getValue().getAsInt());
-		}
-	}
-	return new NameTable(patterns,values);
-}
-
 /** Names matched by exact name or by pattern. */
 public static final class NameList {
 	private final Set<String> exact=new HashSet<>();
@@ -102,12 +101,6 @@ public static final class NameList {
 	public static NameList of(JsonElement patterns){
 		var list=new NameList();
 		for(var pattern : patterns.getAsJsonArray()) list.add(pattern.getAsString());
-		return list;
-	}
-
-	static NameList of(String pattern){
-		var list=new NameList();
-		list.add(pattern);
 		return list;
 	}
 
@@ -143,10 +136,19 @@ public static final class NameList {
 }
 
 /** Whole numbers keyed by name pattern; the first matching pattern gives the value. */
-@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public static final class NameTable {
-	private final List<NameList> patterns;
-	private final List<Integer> values;
+	private final List<NameList> patterns=new ArrayList<>();
+	private final List<Integer> values=new ArrayList<>();
+
+	private NameTable(JsonObject table){
+		for(var entry : table.entrySet()){
+			if(entry.getKey().startsWith("_")) continue;
+			var pattern=new NameList();
+			pattern.add(entry.getKey());
+			patterns.add(pattern);
+			values.add(entry.getValue().getAsInt());
+		}
+	}
 
 	public int get(String name,int fallback){
 		for(int i=0; i<patterns.size(); i++)

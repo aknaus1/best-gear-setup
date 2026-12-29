@@ -7,6 +7,7 @@ import com.google.gson.JsonElement;
 import java.util.*;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.SpriteID;
+import net.runelite.api.gameval.VarbitID;
 import org.junit.Test;
 
 /**
@@ -114,6 +115,48 @@ public class GamevalTablesTest
 		group(ItemID.TOME_OF_FIRE_UNCHARGED, ItemID.TOME_OF_FIRE);
 		group(ItemID.TOME_OF_WATER_UNCHARGED, ItemID.TOME_OF_WATER);
 		group(ItemID.TOME_OF_EARTH_UNCHARGED, ItemID.TOME_OF_EARTH);
+	}
+
+	@Test
+	public void potionTablesMatchFourDoseIds()
+	{
+		assertEquals(Map.of(
+			String.valueOf(ItemID._4DOSE2COMBAT), ItemID._4DOSEDIVINECOMBAT,
+			String.valueOf(ItemID._4DOSE2ATTACK), ItemID._4DOSEDIVINEATTACK,
+			String.valueOf(ItemID._4DOSE2STRENGTH), ItemID._4DOSEDIVINESTRENGTH,
+			String.valueOf(ItemID._4DOSERANGERSPOTION), ItemID._4DOSEDIVINERANGE,
+			String.valueOf(ItemID._4DOSE1MAGIC), ItemID._4DOSEDIVINEMAGIC,
+			String.valueOf(ItemID._4DOSEBATTLEMAGE), ItemID._4DOSEDIVINEBATTLEMAGE,
+			String.valueOf(ItemID._4DOSEBASTION), ItemID._4DOSEDIVINEBASTION), Names.exact("divine potions"));
+		assertEquals(Map.of(
+			ItemID._4DOSE2ATTACK, List.of(ItemID._4DOSE2COMBAT),
+			ItemID._4DOSE2STRENGTH, List.of(ItemID._4DOSE2COMBAT),
+			ItemID._4DOSE2COMBAT, List.of(ItemID._4DOSE2ATTACK, ItemID._4DOSE2STRENGTH),
+			ItemID._4DOSE1ATTACK, List.of(ItemID._4DOSECOMBAT),
+			ItemID.STRENGTH4, List.of(ItemID._4DOSECOMBAT),
+			ItemID._4DOSECOMBAT, List.of(ItemID._4DOSE1ATTACK, ItemID.STRENGTH4)), Names.relatedIds("same boost"));
+	}
+
+	@Test
+	public void unlockFlagsAndDiaryRewardsMatchGamevalIds()
+	{
+		assertEquals(Map.of(
+			"rigour", VarbitID.PRAYER_RIGOUR_UNLOCKED,
+			"augury", VarbitID.PRAYER_AUGURY_UNLOCKED,
+			"deadeye", VarbitID.PRAYER_DEADEYE_UNLOCKED,
+			"mystic vigour", VarbitID.PRAYER_MYSTIC_VIGOUR_UNLOCKED,
+			"zeal", VarbitID.PRAYER_ZEAL_UNLOCKED,
+			"air", VarbitID.TFA_MOTE_AIR_UNLOCKED,
+			"water", VarbitID.TFA_MOTE_WATER_UNLOCKED,
+			"earth", VarbitID.TFA_MOTE_EARTH_UNLOCKED,
+			"fire", VarbitID.TFA_MOTE_FIRE_UNLOCKED), Names.exact("unlock flags"));
+		List<Integer> rewards = new ArrayList<>();
+		Names.rows("elite diary rewards").forEach(id -> rewards.add(id.getAsInt()));
+		assertEquals(List.of(ItemID.ZEAH_BLESSING_ELITE, ItemID.ATJUN_GLOVES_ELITE,
+			ItemID.VARROCK_ARMOUR_ELITE, ItemID.WILDERNESS_SWORD_ELITE, ItemID.MORYTANIA_LEGS_ELITE,
+			ItemID.FALADOR_SHIELD_ELITE, ItemID.ARDY_CAPE_ELITE, ItemID.LUMBRIDGE_RING_ELITE,
+			ItemID.FREMENNIK_BOOTS_ELITE, ItemID.DESERT_AMULET_ELITE, ItemID.SEERS_HEADBAND_ELITE,
+			ItemID.WESTERN_BANNER_ELITE), rewards);
 	}
 
 	@Test

@@ -198,6 +198,22 @@
     "wild pie": 2, "black warlock": 1, "ruby harvest": 1, "sapphire glacialis": 1, "lizardkicker": 1,
     "wizard's mind bomb": 1, "mature wizard's mind bomb": 1
   },
+  "_unlock flags": "A value of 1 in these varbits unlocks an offensive prayer or marks a broken elemental fragment in the Fractured Archive.",
+  "unlock flags": {
+    "rigour": 5451, "augury": 5452, "deadeye": 16097, "mystic vigour": 16098, "zeal": 16578,
+    "air": 16435, "water": 16437, "earth": 16434, "fire": 16436
+  },
+  "_elite diary rewards": "One item per diary family. Check each tier separately for ownership. GamevalTablesTest pins these ids, unlock flags and the potion tables to the RuneLite constants.",
+  "elite diary rewards": [22947, 13103, 13107, 13111, 13115, 13120, 13124, 13128, 13132, 13136, 13140, 13144],
+  "_divine potions": "Ordinary four-dose potion id to divine four-dose id.",
+  "divine potions": {
+    "12695": 23685, "2436": 23697, "2440": 23709, "2444": 23733, "3040": 23745, "22449": 24623, "22461": 24635
+  },
+  "_same boost": "Four-dose potion id followed by its alternatives. A combat potion covers both attack and strength.",
+  "same boost": [
+    [2436, 12695], [2440, 12695], [12695, 2436, 2440],
+    [2428, 9739], [113, 9739], [9739, 2428, 113]
+  ],
   "_trip foods": "One-bite foods a trip fills its free inventory slots with, as [name, item id], best heal at 99 Hitpoints first. Anglerfish leads as it can heal above the maximum; a cooked karambwan (3144) is packed beside another food for combo eating.",
   "trip foods": [
     ["Anglerfish", 13441], ["Manta ray", 391], ["Dark crab", 11936], ["Tuna potato", 7060], ["Sea turtle", 397], ["Shark", 385],
