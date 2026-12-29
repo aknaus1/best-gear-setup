@@ -596,9 +596,14 @@ private void settleOwnedItems(boolean locationsChanged){
  */
 void invalidateIfOwnershipChanged(){
 	var before=searchOwned;
-	if(before==null || lastSearched==null) return;
+	var target=lastSearched;
+	if(before==null || target==null) return;
 	var ownership=ownedItems.capture(searchMode);
 	var now=ownership.getIds();
+	if(Zalcano.applies(target.getId())){
+		if(!ownership.getQuantities().keySet().equals(searchQuantities.keySet())) rerun();
+		return;
+	}
 	if(before!=now && gearOwnershipDiffers(before,now,gearIds)
 		|| searchMode==SearchMode.INVENTORY_ONLY && !searchKits.equals(Gear.decorations(ownedItems.snapshot()))){
 		searchOwned=now;
@@ -714,7 +719,9 @@ private void applyTheme(){
 		|| OLD_HIGHLIGHT_INVENTORY_KEY.equals(key))
 		return;
 	// Kills per trip and food filling change only the trip's supplies, not the gear.
-	boolean suppliesOnly="killsPerTrip".equals(key) || "fillFood".equals(key);
+	var target=lastSearched;
+	boolean suppliesOnly="killsPerTrip".equals(key) || "fillFood".equals(key)
+		&& (target==null || !Zalcano.applies(target.getId()));
 	onPanel(p -> {
 		p.syncFromConfig();
 		if(suppliesOnly) p.refreshSupplies();
@@ -725,7 +732,7 @@ private void applyTheme(){
 @Subscribe public void onMenuEntryAdded(MenuEntryAdded event){
 	if(!config.showMenuOption() || event.getMenuEntry().getType()!=MenuAction.EXAMINE_NPC) return;
 	var npc=event.getMenuEntry().getNpc();
-	if(npc==null || !isAttackable(npc)) return;
+	if(npc==null || !isAttackable(npc) && !Zalcano.applies(npc.getId())) return;
 	// Added alongside Examine (index -1 places it just above), so it is never the left-click option.
 	client.getMenu().createMenuEntry(-1).setOption("Best setup").setTarget(event.getTarget())
 		.setIdentifier(event.getIdentifier()).setType(MenuAction.RUNELITE)
@@ -1049,6 +1056,34 @@ public void findBestSetup(Summary summary){
 		boolean rememberedLevels=live==null && known!=null;
 		Levels levels=known==null ? null : known.getLevels();
 		int mining=known==null ? 99 : known.getMining();
+		var npc=matchingLiveTarget(summary);
+		searchedLive=npc!=null;
+		var liveRaid=liveRaid(npc,summary);
+		searchedRaid=liveRaid.key();
+		var guide=Zalcano.GUIDES.get(summary.getId());
+		if(guide!=null){
+			searchOwned=null;
+			onPanel(generation,p -> p.clearResults(guide));
+			return;
+		}
+		// Ownership is fixed for the whole search; later gear changes invalidate the results instead.
+		var mode=config.mode();
+		searchMode=mode;
+		var ownership=ownedItems.capture(mode);
+		var owned=searchOwned=ownership.getIds();
+		var kits=searchKits=Gear.decorations(ownedItems.snapshot());
+		var quantities=searchQuantities=ownership.getQuantities();
+		observed=null;
+		searchAmmoCount=config.ammoCount();
+		if(Zalcano.applies(summary.getId())){
+			var shops=shopStock(config);
+			var costs=mode==SearchMode.BUDGET ? snapshotPrices(data,shops) : Map.<Integer,Long>of();
+			var plan=new Zalcano(data,config,shops,costs,quantities.keySet(),
+				mining,levels==null ? 99 : levels.getAttack(),live==null ? 0 : client.getRealSkillLevel(Skill.SMITHING),
+				live==null ? 0 : client.getRealSkillLevel(Skill.RUNECRAFT));
+			onPanel(generation,p -> p.showZalcano(plan));
+			return;
+		}
 		var prayerUnlocks=readPrayerUnlocks();
 		Boolean kourendElite=readKourendEliteDiary();
 		var target=summary.getName();
@@ -1064,8 +1099,6 @@ public void findBestSetup(Summary summary){
 			else if(!completed)
 				notes.add("Thralls: not added, because A Kingdom Divided isn't complete.");
 		}
-		var npc=matchingLiveTarget(summary);
-		searchedLive=npc!=null;
 		var assignment=AccountFacts.task(client,configManager,gson);
 		WorldPoint liveLocation=npc==null ? null : npc.getWorldLocation();
 		WorldPoint taskLocation=npc!=null ? liveLocation
@@ -1094,8 +1127,6 @@ public void findBestSetup(Summary summary){
 		Boolean diary=AccountFacts.diary(client,configManager);
 		detected.put("kandarinDiary",Boolean.TRUE.equals(diary));
 		if(diary==null) notes.add("Kandarin hard diary: unknown, so the enchanted bolt bonus isn't assumed.");
-		var liveRaid=liveRaid(npc,summary);
-		searchedRaid=liveRaid.key();
 		detected.putAll(liveRaid.values);
 		Map<String,Object> landed=liveSpecs==null ? emptyMap() : liveSpecs.overrides(target);
 		detected.putAll(landed);
@@ -1112,15 +1143,6 @@ public void findBestSetup(Summary summary){
 		var geQuotes=gePrices(data);
 		prices=quotes;
 		shopPrices=shops;
-		// Ownership is fixed for the whole search; later gear changes invalidate the results instead.
-		var mode=assumptions.mode();
-		searchMode=mode;
-		var ownership=ownedItems.capture(mode);
-		var owned=searchOwned=ownership.getIds();
-		var kits=searchKits=Gear.decorations(ownedItems.snapshot());
-		var quantities=searchQuantities=ownership.getQuantities();
-		observed=null;
-		searchAmmoCount=config.ammoCount();
 		// Rada's blessing 4 is an Elite diary reward, so owning it anywhere proves completion before the varbit
 		// is seen, even when the search only uses carried items.
 		Boolean eliteDiary=kourendElite==null && ownedItems.snapshot().contains(ItemID.ZEAH_BLESSING_ELITE)

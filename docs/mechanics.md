@@ -3,6 +3,31 @@
 This page covers what the plugin assumes and what it enforces. For installation and a quick tour, see the
 [README](../README.md). For the calculation audit, sources and known gaps, see [COMBAT_AUDIT.md](COMBAT_AUDIT.md).
 
+## Skilling and encounter-specific results
+
+Both versions of [Zalcano](https://oldschool.runescape.wiki/w/Zalcano) show one plan. Access assumes
+Song of the Elves. Mine the glowing formations, refine the tephra at the furnace and imbue it at
+the altar. Throw it from a blue sigil to break the armour. Use the pickaxe on the weakened boss.
+
+- The tephra estimate uses 5 + (Smithing + Runecraft) / 14. The fractional part represents a
+  chance to gain one more point. Blue sigils increase the maximum by 50%. These two skills
+  come from the logged-in account. The pickaxe estimate uses base Mining, saved when available
+  or 99 for a new offline profile. The base hit rises from 30 to 31, 32 and 33 at 75, 85 and
+  95 Mining. Dragon-tier tools add one and the charged [crystal pickaxe](https://oldschool.runescape.wiki/w/Crystal_pickaxe)
+  adds two. Neither number predicts kills per hour.
+- Gear source and exclusions apply. Only a pickaxe is priced against the gear budget.
+  At equal mining speed an owned tool takes priority. Low Attack puts the tool in the pack.
+  Unrestricted Best in slot can suggest earned gear. Items to acquire are marked "(get)".
+  Varrock armour and charged celestial jewellery can yield extra tephra. Other slots favour
+  Graceful for run energy with Prospector pieces as an XP alternative.
+- The [strategy guide](https://oldschool.runescape.wiki/w/Zalcano/Strategies) informs the kit.
+  A suggested starting inventory of one stamina potion and four food leaves at least 22 free
+  spaces. Turning off Fill inventory with food omits the food. Adjust supplies for your team.
+  Combat locks, prayers, styles, boosts and kills per trip do not enter this plan.
+
+Other [mechanic-only targets and inactive forms](boss-audit.md) show instructions for the selected
+version. Selecting a fightable version restores the ordinary search.
+
 ## Items, ownership and prices
 
 - **Owned items**: the plugin remembers your bank (once you've opened it), inventory, worn equipment, looting

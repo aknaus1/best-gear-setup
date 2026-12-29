@@ -1,6 +1,7 @@
 package com.bestgearsetup.data;
 
 import java.util.*;
+import java.util.stream.Collectors;
 import lombok.Data;
 
 /**
@@ -22,6 +23,19 @@ public List<Integer> getIds(){return ids==null || ids.isEmpty() ? Collections.si
 public List<String> getAttributes(){return attributes==null ? Collections.emptyList() : attributes;}
 
 public String getName(){return name==null ? "" : name;}
+
+/** The id, name and tags the encounter rules read, without loading the variant's full stats. */
+public Monster asMonster(){
+	var target=new Monster();
+	target.setId(getId());
+	target.setName(getName());
+	target.setAttributes(getAttributes().stream().map(name -> {
+		var attribute=new Monster.Attribute();
+		attribute.setName(name);
+		return attribute;
+	}).collect(Collectors.toList()));
+	return target;
+}
 
 /** Name with each word capitalised, for display. */
 public String getDisplayName(){return Game.titleCase(getName());}

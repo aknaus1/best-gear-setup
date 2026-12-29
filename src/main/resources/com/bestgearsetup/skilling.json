@@ -1,0 +1,62 @@
+{
+  "_notes": "Non-combat picker forms, grouped by instruction. Keys are the primary NPC ids in the monster snapshot.",
+  "guides": {
+    "Throw imbued tephra at the golem to stop it restoring Zalcano's armour. Select Zalcano for the mining setup.": [9051],
+    "Clear the other Penance creatures, then use the egg launcher to fire omega eggs at the Queen. Weapons cannot damage her.": [5775],
+    "The Defender lures runners to the traps with bait and repairs the traps.": [1669, 5749, 5750, 5751, 5752, 5753, 5754, 5755, 5756],
+    "The Healer uses the called poisoned food on Penance Healers.": [1670, 5767, 5768, 5769, 5770, 5771, 5772, 5773, 5774],
+    "Wake Duke with Arder-musca poison or mushroom powder. Choose an Awake version for combat gear.": [12166, 12193],
+    "Duke is already defeated. Choose an Awake version for combat gear.": [12192, 12196],
+    "Disturb the whirlpool first. Select an emerged version for combat gear.": [493, 496, 5534],
+    "The head is shielded. Select the Tail version to plan the attack that breaks the shield.": [14011],
+    "The tail is broken. Choose the Head version for combat gear.": [14015],
+    "The Hueycoatl is already defeated. Select the Head or Tail version for combat gear.": [14012],
+    "Carry at least six gold ores to weaken the avatar. Choose level 125 or 75 for combat gear.": [1227, 1230, 1233],
+    "This Warden is invulnerable. Select a vulnerable phase to plan combat gear.": [11763, 11764]
+  },
+  "method": "Complete Song of the Elves. Mine glowing rocks, refine tephra at the furnace and imbue it at the altar. Throw it from blue sigils to break the armour, then mine Zalcano. Repeat when she rises. Protection prayers do not reduce her damage.",
+  "_tools": "Tiers in descending mining performance. Each row lists name, Mining to use, Attack to wield, mining hit bonus, eligible item ids. Owned versions take priority within a tier. Only the first tool of a tier is a shopping target.",
+  "tools": [
+    [
+      ["Crystal pickaxe", 71, 70, 2, 23680]
+    ],
+    [
+      ["Dragon pickaxe", 61, 60, 1, 11920, 12797, 23677, 25376, 30351],
+      ["Infernal pickaxe", 61, 60, 1, 13243, 13244, 25063, 25369, 30345, 30346],
+      ["3rd age pickaxe", 61, 65, 1, 20014],
+      ["Crystal pickaxe (inactive)", 71, 70, 1, 23682]
+    ],
+    [
+      ["Rune pickaxe", 41, 40, 0, 1275],
+      ["Gilded pickaxe", 41, 40, 0, 23276]
+    ],
+    [
+      ["Adamant pickaxe", 31, 30, 0, 1271]
+    ],
+    [
+      ["Mithril pickaxe", 21, 20, 0, 1273]
+    ],
+    [
+      ["Black pickaxe", 11, 10, 0, 12297]
+    ],
+    [
+      ["Steel pickaxe", 6, 5, 0, 1269]
+    ],
+    [
+      ["Iron pickaxe", 1, 1, 0, 1267]
+    ],
+    [
+      ["Bronze pickaxe", 1, 1, 0, 1265]
+    ]
+  ],
+  "_wear": "Within each slot prefer owned mining bonuses and run energy gear. Graceful and prospector pieces include their colour variants.",
+  "wear": {
+    "BODY": {"Varrock armour 4":13107,"Varrock armour 3":13106,"Varrock armour 2":13105,"Varrock armour 1":13104,"Graceful top":11854,"Prospector jacket":12014,"Golden prospector jacket":25551},
+    "RING": {"Celestial signet":25545,"Celestial ring":25541,"Celestial signet (empty)":25543,"Celestial ring (empty)":25539},
+    "HEAD": {"Graceful hood":11850,"Prospector helmet":12013,"Golden prospector helmet":25549},
+    "CAPE": {"Graceful cape":11852},
+    "LEGS": {"Graceful legs":11856,"Prospector legs":12015,"Golden prospector legs":25553},
+    "HANDS": {"Graceful gloves":11858},
+    "FEET": {"Graceful boots":11860,"Prospector boots":12016,"Golden prospector boots":25555}
+  }
+}

@@ -38,6 +38,18 @@ import org.junit.Test;
 public class ActiveEncounterTest
 {
 	@Test
+	public void weakenedZalcanoOffersBestSetupWithOnlyAMineAction() throws Exception
+	{
+		var target = monster(net.runelite.api.gameval.NpcID.ZALCANO_WEAK, "zalcano (weakened)");
+		Fixture f = new Fixture(target);
+		f.plugin.clientToolbar = mock(ClientToolbar.class);
+		var npc = f.npc(target.getId(), "Zalcano");
+		when(npc.getTransformedComposition().getActions()).thenReturn(new String[]{"Mine"});
+		f.bestSetup(npc);
+		verify(f.plugin.panel).selectMonster(target, true);
+	}
+
+	@Test
 	public void visibleFightGetsFirstChoiceEvenForTheOriginalLiveTarget() throws Exception
 	{
 		Summary add = monster(201, "add");
