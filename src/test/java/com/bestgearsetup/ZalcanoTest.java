@@ -1,5 +1,6 @@
 package com.bestgearsetup;
 
+import com.bestgearsetup.account.AccountInternals;
 import com.bestgearsetup.account.OwnedItems;
 import com.bestgearsetup.calc.SearchMode;
 import com.bestgearsetup.data.Game;
@@ -175,6 +176,34 @@ public class ZalcanoTest
 		assertEquals(RUNE, new Zalcano(game, tradable, shops, prices, Set.of(), 99, 99, 0, 0).worn.getWeapon().getId());
 		var exclude = Assumptions.capture(tradable, Map.of("excluded", String.valueOf(DRAGON)));
 		assertEquals(RUNE, new Zalcano(game, exclude, null, prices, Set.of(DRAGON), 99, 99, 0, 0).worn.getWeapon().getId());
+	}
+
+	@Test
+	public void onlyRelevantItemChangesRebuildThePlan()
+	{
+		var plugin = spy(new BestGearSetupPlugin());
+		doNothing().when(plugin).rerun();
+		plugin.lastSearched = game.matchNpc(NpcID.ZALCANO, null, 0);
+		plugin.searchMode = SearchMode.OWNED_ONLY;
+		plugin.ownedItems = new OwnedItems(null, null);
+		plugin.searchQuantities = Map.of(RUNE, 1L);
+		plugin.searchOwned = Set.of(RUNE);
+		plugin.miningInputs = plan(plugin.searchMode, plugin.searchOwned, 99, 99).inputs;
+		for (int id : List.of(ItemID.ZALCANO_ORE, ItemID.ZALCANO_REFINED_ORE, ItemID.ZALCANO_IMBUED_ORE,
+			ItemID._4DOSESTAMINA, ItemID.COINS))
+		{
+			AccountInternals.setInventory(plugin.ownedItems, Map.of(RUNE, 1L, id, 1L));
+			plugin.ownedItems.rebuild();
+			plugin.invalidateIfOwnershipChanged();
+		}
+		verify(plugin, never()).rerun();
+		for (int id : List.of(CRYSTAL, DRAGON, ItemID.ZEAH_GRACEFUL_HOOD_ARCEUUS, ItemID.SHARK))
+		{
+			AccountInternals.setInventory(plugin.ownedItems, Map.of(RUNE, 1L, id, 1L));
+			plugin.ownedItems.rebuild();
+			plugin.invalidateIfOwnershipChanged();
+		}
+		verify(plugin, times(4)).rerun();
 	}
 
 	@Test

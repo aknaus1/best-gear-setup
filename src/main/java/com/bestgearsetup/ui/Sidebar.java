@@ -1018,23 +1018,20 @@ public void clearResults(String message){
 /** Show both stages together, without combat tabs or a trip-length calculation. */
 public void showZalcano(Zalcano plan){
 	clearResults(Zalcano.METHOD);
-	plugin.setBankHighlightedSetup(plan.equipment(),List.of(),plan.pack);
+	plugin.setBankHighlightedSetup(BestGearSetupPlugin.bankSetup(plan.worn),List.of(),plan.pack);
 	resultsPanel.add(left(heading("Estimated max hits")));
 	resultsPanel.add(left(small(html(plan.estimate),Color.WHITE)));
 	resultsPanel.add(spacer(6));
-	boolean first=true;
+	resultsPanel.add(left(heading("Suggested kit")));
 	for(Slot slot : Slot.values()){
 		var item=plan.worn.get(slot);
 		if(item==null) continue;
-		if(first) resultsPanel.add(left(heading("Wear")));
-		first=false;
 		var label=small(item.getName(),Color.WHITE);
 		itemManager.getImage(item.getId()).addTo(label);
 		resultsPanel.add(left(label));
 	}
 	resultsPanel.add(spacer(6));
-	resultsPanel.add(left(heading("Suggested inventory")));
-	resultsPanel.add(left(small(html(Supplies.summary(plan.pack)),Color.WHITE)));
+	resultsPanel.add(left(small(html("<b>Pack</b> "+Supplies.summary(plan.pack)),Color.WHITE)));
 	resultsPanel.add(left(caption(html("Leave room for tephra. Charge celestial jewellery for extra ore."))));
 	redraw(resultsPanel);
 }

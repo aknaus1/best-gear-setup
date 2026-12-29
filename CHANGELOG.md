@@ -7,6 +7,8 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Keep the mining plan steady while processing tephra and retain active gear during inactive forms.
+
 ## 1.1.7 (in progress)
 
 - Plan Zalcano with a pickaxe, mining equipment, tephra and mining hit estimates, and a light inventory.

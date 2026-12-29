@@ -26,7 +26,9 @@ the altar. Throw it from a blue sigil to break the armour. Use the pickaxe on th
   Combat locks, prayers, styles, boosts and kills per trip do not enter this plan.
 
 Other [mechanic-only targets and inactive forms](boss-audit.md) show instructions for the selected
-version. Selecting a fightable version restores the ordinary search.
+version. Selecting a fightable version restores the ordinary search. If the NPC you are already
+fighting changes to a guide-only form, Active encounter keeps your current setup. An explicit
+lookup still opens the guide. Mining and processing tephra leave the Zalcano plan in place.
 
 ## Items, ownership and prices
 

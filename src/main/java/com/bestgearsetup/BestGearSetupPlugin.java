@@ -141,7 +141,7 @@ volatile Set<Integer> gearIds=emptySet();
 /** Last levels written to the profile; client thread only. */
 private String savedLevels;
 /** Ownership the latest search was computed with; null when no results depend on it. */
-volatile Set<Integer> searchOwned, searchKits=emptySet();
+volatile Set<Integer> searchOwned, searchKits=emptySet(), miningInputs=emptySet();
 /** The latest search's mode: Inventory + equipped uses carried gear for results and all decorations for comparison. */
 volatile SearchMode searchMode;
 /** Stack sizes and ammo quantity the latest search was computed with. */
@@ -490,6 +490,7 @@ private void followCombat(){
 	var data=gameData;
 	if(data==null) return;
 	// Remembered even without a match, so an NPC missing from the data isn't looked up every tick.
+	boolean transformed=activeTarget==npc;
 	activeTarget=npc;
 	int npcId=npc.getId();
 	activeId=npcId;
@@ -499,7 +500,9 @@ private void followCombat(){
 	// Either way a selection still queued for an earlier target is dropped.
 	int request=sequence.incrementAndGet();
 	// A changed raid level, party or path level makes the shown results stale.
-	boolean same=match!=null && showsSameType(match) && liveRaid(npc,match).key().equals(searchedRaid);
+	// Keep the current setup through an inactive form. Explicit searches still show its instructions.
+	boolean same=match!=null && (transformed && Zalcano.GUIDES.containsKey(match.getId())
+		|| showsSameType(match) && liveRaid(npc,match).key().equals(searchedRaid));
 	if(same && !hosted) return;
 	onPanel(p -> {
 		// Offer even a return to the original target, but keep reusable results if the extension ignores it.
@@ -600,8 +603,9 @@ void invalidateIfOwnershipChanged(){
 	if(before==null || target==null) return;
 	var ownership=ownedItems.capture(searchMode);
 	var now=ownership.getIds();
+	var quantities=ownership.getQuantities();
 	if(Zalcano.applies(target.getId())){
-		if(!ownership.getQuantities().keySet().equals(searchQuantities.keySet())) rerun();
+		if(gearOwnershipDiffers(searchQuantities.keySet(),quantities.keySet(),miningInputs)) rerun();
 		return;
 	}
 	if(before!=now && gearOwnershipDiffers(before,now,gearIds)
@@ -612,7 +616,6 @@ void invalidateIfOwnershipChanged(){
 	}
 	// Compare with the last observed supply, not the search's: unrelated container events (food, potions)
 	// must not keep pushing back the refresh of a stack that has already settled.
-	var quantities=ownership.getQuantities();
 	var previous=observed;
 	if(supplyDiffers(previous!=null ? previous : searchQuantities,quantities,consumableIds,searchAmmoCount)){
 		observed=quantities;
@@ -868,7 +871,7 @@ private void layout(Map<String,Object> data,List<Integer> worn,List<?> inventory
 		if(ids.size()>1 && ids.get(0)<=2) preparation.add(ids);
 	}
 	Object phase=data.get("phaseGear");
-	bank(new Setup(Combat.MELEE,outfit,Dps.ZERO,0,0,Set.of(),Set.of(),null,null),List.of(),List.of(),cells,
+	bank(bankSetup(outfit),List.of(),List.of(),cells,
 		itemIds(data.get("specItems")),preparation,
 		phase instanceof List ? itemIds(phase) : null);
 }
@@ -1067,8 +1070,7 @@ public void findBestSetup(Summary summary){
 			return;
 		}
 		// Ownership is fixed for the whole search; later gear changes invalidate the results instead.
-		var mode=config.mode();
-		searchMode=mode;
+		var mode=searchMode=config.mode();
 		var ownership=ownedItems.capture(mode);
 		var owned=searchOwned=ownership.getIds();
 		var kits=searchKits=Gear.decorations(ownedItems.snapshot());
@@ -1077,10 +1079,11 @@ public void findBestSetup(Summary summary){
 		searchAmmoCount=config.ammoCount();
 		if(Zalcano.applies(summary.getId())){
 			var shops=shopStock(config);
-			var costs=mode==SearchMode.BUDGET ? snapshotPrices(data,shops) : Map.<Integer,Long>of();
-			var plan=new Zalcano(data,config,shops,costs,quantities.keySet(),
+			var plan=new Zalcano(data,config,shops,mode==SearchMode.BUDGET ? snapshotPrices(data,shops) : Map.of(),
+				quantities.keySet(),
 				mining,levels==null ? 99 : levels.getAttack(),live==null ? 0 : client.getRealSkillLevel(Skill.SMITHING),
 				live==null ? 0 : client.getRealSkillLevel(Skill.RUNECRAFT));
+			miningInputs=plan.inputs;
 			onPanel(generation,p -> p.showZalcano(plan));
 			return;
 		}
@@ -1276,6 +1279,11 @@ public void setBankHighlightedSetup(Setup setup){setBankHighlightedSetup(setup,e
 public void setBankHighlightedSetup(Setup setup,List<Potion> potions,List<Supplies.Supply> supplies){
 	resultBank=() -> bank(setup,potions,supplies,null,List.of(),List.of(),null);
 	if(!hosted) resultBank.run();
+}
+
+/** A layout without a combat calculation, for hosted plans and Zalcano. */
+public static Setup bankSetup(Outfit outfit){
+	return new Setup(Combat.MELEE,outfit,Dps.ZERO,0,0,Set.of(),Set.of(),null,null);
 }
 
 private void bank(Setup setup,List<Potion> potions,List<Supplies.Supply> supplies,List<List<Integer>> inventory,
