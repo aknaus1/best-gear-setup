@@ -875,7 +875,8 @@ public void selectMonster(Summary monster,boolean run){
 /** Select one variant of a searched group; the group's other variants are offered as versions. */
 private void select(MonsterGroup group,Summary monster,boolean run){
 	leaveTarget();
-	searchField.setText(group==null ? monster.getDisplayName() : group.getDisplayName());
+	var name=group==null ? monster.getDisplayName() : group.getDisplayName();
+	if(!name.equals(searchField.getText())) searchField.setText(name);
 	showVersions(group,monster);
 	if(!monster.equals(selected)) pickedStyle=null;
 	selected=monster;

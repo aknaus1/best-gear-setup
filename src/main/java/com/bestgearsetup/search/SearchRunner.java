@@ -50,8 +50,7 @@ private final Runnable searchFailed;
 public final SearchCache<SearchInputs,List<Setup>> tabCache=new SearchCache<>(128);
 
 /**
- * @param comparison whether this is the Best in slot search the shown results are compared with: its tabs go to
- * the style tabs' percentages, and a failure is only logged, as the shown results stay valid
+ * @param kits account-wide decorations for the Best in slot comparison, null during that comparison
  * @param geQuotes the Grand Exchange prices that comparison searches with, and Wilderness risk values;
  * {@code quotes} without No GE's shop prices
  * @param shops No GE's shop stock as {@code quotes} were priced with it, or null
@@ -60,7 +59,8 @@ public void runSearch(Game data,Summary summary,Levels knownLevels,boolean remem
 	Set<String> prayerUnlocks,Boolean kourendElite,boolean karuulmDungeon,int mining,Map<Integer,Long> quotes,
 	Map<Integer,Long> geQuotes,ShopStock shops,Set<Integer> owned,
 	Map<Integer,Long> quantities,int generation,Options config,LiveRaid liveRaid,List<String> detectedNotes,long epoch,
-	boolean comparison){
+	Set<Integer> kits){
+	boolean comparison=kits==null;
 	try {
 		boolean assumedLevels=knownLevels==null;
 		Levels levels=assumedLevels ? Levels.maxed() : knownLevels;
@@ -180,11 +180,11 @@ public void runSearch(Game data,Summary summary,Levels knownLevels,boolean remem
 		if(!byType.isEmpty() && (settings.getMode()!=SearchMode.UNLIMITED || settings.getShopStock()!=null
 			|| settings.isTradeableOnly())){
 			// Then, on the same task, so it never delays these results and a newer search cancels it: the plain
-			// Best in slot search the style tabs compare with. Keep the same ownership for decorations and ties.
+			// Best in slot search the style tabs compare with. Only decorations affect eligibility. Ordinary gear changes can reuse these tabs.
 			runSearch(data,summary,knownLevels,rememberedLevels,prayerUnlocks,kourendElite,karuulmDungeon,mining,
-				geQuotes,geQuotes,null,owned,quantities,
+				geQuotes,geQuotes,null,kits,emptyMap(),
 					generation,bestInSlot(config),liveRaid,
-				detectedNotes,epoch,true);
+				detectedNotes,epoch,null);
 		}
 	} catch(IOException | RuntimeException | Error e){
 		// Errors (e.g. assertion failures) would otherwise vanish inside the executor's Future.

@@ -471,6 +471,8 @@ public class MonsterSearchTest
 			});
 			versions.showPopup();
 			assertTrue(versions.isPopupVisible());
+			versions.setSelectedItem(phase1);
+			assertTrue("Moving through versions must leave the popup open", versions.isPopupVisible());
 			search.setText("goblin");
 			assertFalse(versions.isPopupVisible());
 			click(suggestions.getComponent(0));

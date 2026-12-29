@@ -108,7 +108,8 @@ This page covers what the plugin assumes and what it enforces. For installation 
   its two updates land on consecutive ticks, and a real gain or loss updates the results one game tick (0.6
   seconds) later than it otherwise would.
 - Searches and slot swaps use plain equipment until you own the decorated version. Unrestricted Best in
-  slot also accepts Ghommal's hilt 5 or 6 for the matching Avernic defender. Both colours of the amulet
+  slot also accepts Ghommal's hilt 5 or 6 for the matching Avernic defender. The BiS comparison checks
+  decorations across the whole account even when the main search uses only carried items. Both colours of the amulet
   of rancour require 90 Hitpoints. Only the plain amulet can be bought on the Grand Exchange.
 - **Four modes**
   - *Owned items only*: only gear you already have.

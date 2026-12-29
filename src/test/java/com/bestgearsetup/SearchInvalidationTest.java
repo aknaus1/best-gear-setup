@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 import com.bestgearsetup.account.AccountInternals;
 import com.bestgearsetup.account.OwnedItems;
 import com.bestgearsetup.calc.SearchMode;
+import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.OwnershipRules;
 import com.bestgearsetup.data.Summary;
 import com.google.gson.Gson;
@@ -171,7 +172,7 @@ public class SearchInvalidationTest
 
 	/** An Inventory + equipped only search ignores the bank, but withdrawing gear changes its result. */
 	@Test
-	public void inventoryOnlySearchesIgnoreBankChanges()
+	public void inventoryOnlySearchesIgnoreOrdinaryBankChangesButCheckDecorations()
 	{
 		owned = new OwnedItems(null, null);
 		AccountInternals.setBank(owned, Collections.singletonMap(4151, 1L));
@@ -195,6 +196,14 @@ public class SearchInvalidationTest
 		owned.rebuild();
 		plugin.invalidateIfOwnershipChanged();
 		assertEquals("Bank changes don't affect carried gear", 0, reruns.get());
+		AccountInternals.setBank(owned, Collections.singletonMap(25934, 1L));
+		owned.rebuild();
+		plugin.invalidateIfOwnershipChanged();
+		assertEquals("A banked Ghommal hilt changes the comparison", 1, reruns.get());
+		plugin.searchKits = Gear.decorations(owned.snapshot());
+		assertEquals(ids(25934), plugin.searchKits);
+		assertFalse(owned.capture(SearchMode.INVENTORY_ONLY).getIds().contains(25934));
+		reruns.set(0);
 
 		AccountInternals.setInventory(owned, Collections.singletonMap(4151, 1L));
 		owned.rebuild();

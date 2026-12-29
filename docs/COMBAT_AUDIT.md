@@ -7,7 +7,9 @@ rotation is implemented**. The gaps, and what it would take to close them, are l
 The [amulet of rancour](https://oldschool.runescape.wiki/w/Amulet_of_rancour) and its recolour both
 require 90 Hitpoints. The [Avernic defender](https://oldschool.runescape.wiki/w/Avernic_defender)
 and its Ghommal variants require 70 Attack and Defence. [Ghommal's hilt](https://oldschool.runescape.wiki/w/Ghommal%27s_hilt)
-5 and 6 permit the corresponding decoration in unrestricted Best in slot. The other reviewed kit IDs
+5 and 6 permit the corresponding decoration in unrestricted Best in slot. The [dragon hunter crossbow (b)](https://oldschool.runescape.wiki/w/Dragon_hunter_crossbow_%28b%29)
+and light and dark [infinity robes](https://oldschool.runescape.wiki/w/Infinity_robes) also inherit
+the requirements of their plain versions. The other reviewed kit IDs
 require ownership even for a Best in slot comparison. These rules affect eligibility only.
 
 The Java formatting and import cleanup preserves the existing formulas and evaluation order.

@@ -41,20 +41,17 @@ private final Map<Gear,Boolean> ownedItems=new IdentityHashMap<>();
 
 boolean usable(Gear item){return levels.canEquip(item) && available(item);}
 
-private boolean missingKit(Gear item){
-	if(!item.isKitted() || owns(item)) return false;
-	// Plain Best in slot assumes the base Avernic, but never assumes a combat achievement tier.
-	int id=item.getId();
-	return settings.getMode()!=SearchMode.UNLIMITED || settings.isTradeableOnly() || settings.getShopStock()!=null
-		|| !(id==27550 && owned.test(25934) || id==27552 && owned.test(25936));
-}
-
 boolean equipmentAllowed(Gear item){return disallowedReason(item)==null;}
 
 /** Equipment rules shared by searches, explicit locks and what-if swaps. */
 private String disallowedReason(Gear item){
 	if(settings.getExcluded().contains(item.getId())) return "you excluded it";
-	if(missingKit(item)) return "you do not own this decoration";
+	if(item.isKitted() && !owns(item)){
+		// Unrestricted Best in slot assumes the Avernic, but never the achievement tier.
+		var hilt=item.hilt();
+		if(hilt==null || !owned.test(hilt) || settings.getMode()!=SearchMode.UNLIMITED
+			|| settings.isTradeableOnly() || settings.getShopStock()!=null) return "you do not own this decoration";
+	}
 	if(!Rules.equipmentAllowed(monster,item)) return "it can't be used against "+monster.getDisplayName();
 	if(!settings.isMembersItems() && item.isMembers()) return "members equipment is turned off";
 	if(!settings.isDmmItems() && item.isDmmEquipment()) return "DMM equipment is turned off";

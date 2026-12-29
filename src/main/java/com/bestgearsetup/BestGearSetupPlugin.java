@@ -141,8 +141,8 @@ volatile Set<Integer> gearIds=emptySet();
 /** Last levels written to the profile; client thread only. */
 private String savedLevels;
 /** Ownership the latest search was computed with; null when no results depend on it. */
-volatile Set<Integer> searchOwned;
-/** The latest search's mode: Inventory + equipped only compares carried items alone. */
+volatile Set<Integer> searchOwned, searchKits=emptySet();
+/** The latest search's mode: Inventory + equipped uses carried gear for results and all decorations for comparison. */
 volatile SearchMode searchMode;
 /** Stack sizes and ammo quantity the latest search was computed with. */
 volatile Map<Integer,Long> searchQuantities;
@@ -599,7 +599,8 @@ void invalidateIfOwnershipChanged(){
 	if(before==null || lastSearched==null) return;
 	var ownership=ownedItems.capture(searchMode);
 	var now=ownership.getIds();
-	if(before!=now && gearOwnershipDiffers(before,now,gearIds)){
+	if(before!=now && gearOwnershipDiffers(before,now,gearIds)
+		|| searchMode==SearchMode.INVENTORY_ONLY && !searchKits.equals(Gear.decorations(ownedItems.snapshot()))){
 		searchOwned=now;
 		rerun();
 		return;
@@ -1116,6 +1117,7 @@ public void findBestSetup(Summary summary){
 		searchMode=mode;
 		var ownership=ownedItems.capture(mode);
 		var owned=searchOwned=ownership.getIds();
+		var kits=searchKits=Gear.decorations(ownedItems.snapshot());
 		var quantities=searchQuantities=ownership.getQuantities();
 		observed=null;
 		searchAmmoCount=config.ammoCount();
@@ -1133,7 +1135,7 @@ public void findBestSetup(Summary summary){
 		log.debug("Search snapshot held the client thread {} ms",(System.nanoTime()-began)/1_000_000);
 		search=executor.submit(() -> runner.runSearch(data,summary,levels,rememberedLevels,prayerUnlocks,
 			eliteDiary,karuulmDungeon,mining,quotes,geQuotes,shops,owned,quantities,generation,settled,liveRaid,
-			notes,epoch,false));
+			notes,epoch,kits));
 	}));
 }
 
@@ -1336,6 +1338,7 @@ private void forgetSearch(){
 	searchedOnTask=false;
 	sendAccount();
 	searchOwned=null;
+	searchKits=emptySet();
 	searchQuantities=null;
 	observed=null;
 	lookupTarget=null;

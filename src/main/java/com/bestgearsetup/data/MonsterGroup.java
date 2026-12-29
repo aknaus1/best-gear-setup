@@ -24,17 +24,8 @@ MonsterGroup(String name,List<Summary> bundleOrder){
 		return;
 	}
 	// Prefer normal before special and bosses within each tier. Keep bundle order on ties.
-	Summary best=bundleOrder.get(0);
-	int bestRank=4;
-	for(Summary variant : bundleOrder){
-		int rank=(specialVersion(variant.getName()) ? 2 : 0)+(variant.isBoss() ? 0 : 1);
-		if(rank<bestRank){
-			best=variant;
-			bestRank=rank;
-			if(rank==0) break;
-		}
-	}
-	primary=best;
+	primary=Collections.min(bundleOrder,Comparator.comparingInt(v ->
+		(specialVersion(v.getName()) ? 2 : 0)+(v.isBoss() ? 0 : 1)));
 	var sorted=new ArrayList<>(bundleOrder);
 	sorted.sort(Comparator.comparing(this::sortKey,MonsterGroup::compareNatural));
 	this.variants=Collections.unmodifiableList(sorted);

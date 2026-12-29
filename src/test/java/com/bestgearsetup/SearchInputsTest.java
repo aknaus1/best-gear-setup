@@ -337,11 +337,11 @@ public class SearchInputsTest
 		settings.remove("currentHitpoints");
 		search(plugin, target, settings);
 		assertEquals(12, searched[0]);
-		// Match the comparison's super antifire as well as its ownership to reuse the tab.
+		// The comparison keeps only decorations. A direct search also uses the owned whip.
 		settings.put("antifire", Antifire.SUPER);
 		settings.put("mode", SearchMode.UNLIMITED);
 		search(plugin, target, settings);
-		assertEquals(12, searched[0]);
+		assertEquals(13, searched[0]);
 		SwingUtilities.invokeAndWait(() -> { });
 		verify(plugin.panel, times(6)).showResults(any());
 		verify(plugin.panel, times(5)).showBestInSlot(any(), any());
@@ -470,7 +470,7 @@ public class SearchInputsTest
 	{
 		plugin.runner.runSearch(data, target, null, false, null, null, false, 99, prices, prices, null, Collections.singleton(WHIP),
 			Collections.emptyMap(), plugin.searchGeneration.get(), config(settings), new LiveRaid(), new ArrayList<>(),
-			plugin.runner.tabCache.epoch(), false);
+			plugin.runner.tabCache.epoch(), Collections.emptySet());
 	}
 
 	/** Wired to the plugin like its own runner, for tests that watch or change how a tab is searched. */

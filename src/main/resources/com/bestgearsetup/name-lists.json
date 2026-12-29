@@ -243,6 +243,7 @@
     [25576, 25574],
     [30066, 30064]
   ],
+  "defender hilts": {"27550": 25934, "27552": 25936},
   "_kitted items": "Exact decorated equipment IDs, including variants expanded from the cache. Excludes ordinary tradeable clue trims, charge states and functional upgrades. A matching Ghommal hilt also unlocks its version for unrestricted Best in slot.",
   "kitted items": [
     12419, 12420, 12421, 12457, 12458, 12459, 23230, 23235, 23330, 23332, 23334,

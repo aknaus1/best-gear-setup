@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import com.bestgearsetup.account.OwnedItems;
 import com.bestgearsetup.data.Combat;
 import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Gear;
@@ -18,6 +19,7 @@ import com.bestgearsetup.data.Slot;
 import com.bestgearsetup.data.WikiData;
 import com.google.gson.Gson;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.runelite.http.api.RuneLiteAPI;
@@ -194,6 +196,33 @@ public class TradeableOnlyTest
 			assertTrue(copy.getName(), copy.isKitted());
 			assertFalse(plain.equipmentAllowed(copy));
 			assertTrue(access(SearchMode.UNLIMITED, false, null, Set.of(id)).equipmentAllowed(copy));
+		}
+	}
+
+	@Test
+	public void ownedDecorationsStillRequireBaseLevels()
+	{
+		for (int id : new int[]{12419, 12420, 12421, 12457, 12458, 12459})
+		{
+			assertEquals(25, data.findItem(id).getDefenceReq());
+			assertEquals(50, data.findItem(id).getMagicReq());
+		}
+		assertEquals(70, data.findItem(25918).getRangedReq());
+	}
+
+	@Test
+	public void matchingHiltChoosesOnlyItsDefenderInTheFinishedSetup()
+	{
+		Game subset = TestData.gameData(List.of(whip, data.findItem(22322), data.findItem(27550),
+			data.findItem(27552)), List.of());
+		Context fight = TestFactories.combatContext(TestData.monster(100, 20), Levels.maxed(), false, true, TestData.piety());
+		Limits settings = Limits.builder().mode(SearchMode.UNLIMITED).spellbooks(Set.of()).build();
+		for (int[] pair : new int[][]{{25926, 22322}, {25932, 22322}, {25934, 27550}, {25936, 27552}})
+		{
+			Set<Integer> owned = OwnedItems.expand(Set.of(pair[0]));
+			Optimizer optimizer = Optimizers.of(subset, fight, settings, owned::contains, item -> 1000L);
+			Setup result = optimizer.optimize(Combat.MELEE, () -> false, done -> { }).get(0);
+			assertEquals(pair[1], result.getLoadout().get(Slot.SHIELD).getId());
 		}
 	}
 
