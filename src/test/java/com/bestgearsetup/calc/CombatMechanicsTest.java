@@ -9,6 +9,8 @@ import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.data.Combat;
 import com.bestgearsetup.data.Gear;
 import com.bestgearsetup.data.Monster;
+import com.bestgearsetup.data.Monsters;
+import com.bestgearsetup.data.Phase;
 import com.bestgearsetup.data.Slot;
 import com.bestgearsetup.data.Spell;
 import java.util.Arrays;
@@ -305,6 +307,133 @@ public class CombatMechanicsTest
 		assertEquals(41, Calc.calculate(l, context(m)).getMaxHit()); // floor(28 * 1.49).
 		l = loadout("scorching bow", "bow", "rapid,ranged,rapid");
 		assertEquals(32, Calc.calculate(l, context(m)).getMaxHit()); // floor(27 * 1.21).
+	}
+
+	private static Monster archive(String name) throws Exception
+	{
+		return Monsters.get(RuneLiteAPI.GSON).monster(name).copy();
+	}
+
+	@Test
+	public void demonbaneScalesBeforeTruncatingTheRoll() throws Exception
+	{
+		Monster dread = archive("dreadnoth the jellied");
+		Outfit melee = loadout("emberlight", "slash sword", "slash,slash,aggressive");
+		melee.getWeapon().setMeleeStr(104); // Base 29. At 17.5% it reaches 34, at 17% only 33.
+		Dps hit = Calc.calculate(melee, context(dread));
+		assertEquals(34, hit.getMaxHit());
+		assertEquals(HitChance.single(107L * 164 * 1175 / 1000, 134L * (dread.getDefSlash() + 64)),
+			hit.getAccuracy(), EPS);
+		Outfit bow = loadout("scorching bow", "bow", "rapid,ranged,rapid");
+		assertEquals(29, Calc.calculate(bow, context(dread)).getMaxHit()); // 27 x 1.075
+		for (String name : Arrays.asList("xarth", "ocellus (phase 1)", "ocellus (phase 3)"))
+		{
+			assertEquals(name, 45, Calc.calculate(melee, context(archive(name))).getMaxHit());
+			assertEquals(name, 33, Calc.calculate(bow, context(archive(name))).getMaxHit());
+		}
+		assertEquals(29, Calc.calculate(melee, context(archive("ocellus (phase 2)"))).getMaxHit());
+		Outfit staff = loadout("purging staff", "staff", "spell,magic,magic");
+		spell(staff, "dark demonbane", "arceuus", 30);
+		var marked = context(archive("xarth")).withModifiers(CombatModifiers.builder().markOfDarkness(true).build());
+		Dps cast = Calc.calculate(staff, marked);
+		assertEquals(42, cast.getMaxHit());
+		assertEquals(mean(0, 30, roll -> Math.max(1, roll * 14 / 10)) * cast.getAccuracy(), cast.getAverageHit(), EPS);
+		dread.setDemonbaneVulnerability(0);
+		assertEquals(29, Calc.calculate(melee, context(dread)).getMaxHit());
+	}
+
+	@Test
+	public void xarthDefendsWithDrainableDefenceAndBothGuardiansBlockAncients() throws Exception
+	{
+		Outfit staff = loadout("ancient staff", "staff", "spell,magic,magic");
+		spell(staff, "ice barrage", "ancient", 30);
+		Monster xarth = archive("xarth");
+		Dps initial = Calc.calculate(staff, context(xarth));
+		xarth.setMagicLevel(1);
+		assertEquals(initial.getAccuracy(), Calc.calculate(staff, context(xarth)).getAccuracy(), EPS);
+		xarth.setDefenceLevel(Rules.defenceFloor(xarth));
+		assertEquals(102, xarth.getDefenceLevel());
+		assertTrue(Calc.calculate(staff, context(xarth)).getAccuracy() > initial.getAccuracy());
+		for (String form : Arrays.asList("flying", "grounded"))
+		{
+			Monster target = archive("archive guardian (" + form + ")");
+			spell(staff, "ice barrage", "ancient", 30);
+			for (Style style : Arrays.asList(Style.MANUAL_CAST, Style.parse("spell,magic,magic")))
+			{
+				staff.setStyle(style);
+				assertEquals(0, Calc.calculate(staff, context(target)).getDps(), 0);
+			}
+			var data = TestData.gameData(Collections.singletonList(staff.getWeapon()), Collections.singletonList(staff.getSpell()));
+			var settings = Limits.builder().spellbooks(Collections.singleton("ancient")).build();
+			assertTrue(SpellRules.autocastSpells(data, 99, target, settings).isEmpty());
+			assertFalse(SpellRules.autocastSpells(data, 99, xarth, settings).isEmpty());
+			spell(staff, "fire surge", "standard", 24);
+			assertEquals(43, Calc.calculate(staff, context(target)).getMaxHit());
+		}
+	}
+
+	@Test
+	public void borkLosesArmourAndOnlyMeleeAlwaysLandsWhileStunned() throws Exception
+	{
+		Monster bork = archive("bork");
+		Outfit melee = loadout("sword", "slash sword", "slash,slash,aggressive");
+		Outfit ranged = loadout("bow", "bow", "rapid,ranged,rapid");
+		Outfit magic = loadout("trident of the seas", "powered staff", "accurate,magic,accurate");
+		int extra = 0;
+		for (Phase phase : Arrays.asList(Phase.STANDARD, Phase.BORK_75, Phase.BORK_50, Phase.BORK_25))
+		{
+			bork.setPhase(phase);
+			assertEquals(20 - extra, Calc.calculate(melee, context(bork)).getMaxHit());
+			assertEquals(19 - extra, Calc.calculate(ranged, context(bork)).getMaxHit());
+			assertEquals(28 - extra, Calc.calculate(magic, context(bork)).getMaxHit());
+			assertTrue(Calc.calculate(melee, context(bork)).getAccuracy() < 1);
+			extra += 2;
+		}
+		bork.setPhase(Phase.BORK_STUNNED);
+		assertTrue(EncounterPhases.applies(bork, Phase.BORK_STUNNED));
+		Dps hit = Calc.calculate(melee, context(bork));
+		assertEquals(1, hit.getAccuracy(), 0);
+		assertEquals(28, hit.getMaxHit());
+		assertTrue(hit.getAverageHit() < hit.getMaxHit());
+		assertEquals(27, Calc.calculate(ranged, context(bork)).getMaxHit());
+		assertTrue(Calc.calculate(ranged, context(bork)).getAccuracy() < 1);
+		assertTrue(Calc.calculate(magic, context(bork)).getAccuracy() < 1);
+	}
+
+	@Test
+	public void voidCreaturesUseDistinctMaxHitConditionsAndRawBonuses() throws Exception
+	{
+		Outfit melee = loadout("sword", "slash sword", "slash,slash,aggressive");
+		Outfit ranged = loadout("bow", "bow", "rapid,ranged,rapid");
+		Outfit magic = loadout("tumeken's shadow", "powered staff", "accurate,magic,accurate");
+		for (Outfit kit : Arrays.asList(melee, ranged, magic))
+		{
+			assertMax(true, kit, "void rift");
+			assertMax(kit == ranged, kit, "void siphon");
+			assertMax(false, kit, "void augmenter");
+		}
+		magic.getWeapon().setMagicBonus(101);
+		assertMax(true, magic, "void augmenter");
+		magic.getWeapon().setSlashBonus(102);
+		assertMax(false, magic, "void augmenter");
+		// A lower Magic item wins because it keeps Magic ahead of Slash.
+		Gear hybrid = item(40001, "hybrid", Slot.BODY);
+		hybrid.setMagicBonus(10);
+		hybrid.setSlashBonus(20);
+		Gear robe = item(40002, "robe", Slot.BODY);
+		robe.setMagicBonus(5);
+		var data = TestData.gameData(Arrays.asList(magic.getWeapon(), hybrid, robe), Collections.emptyList());
+		var search = Optimizers.of(data, context(archive("void augmenter")), Limits.builder().mode(SearchMode.UNLIMITED).build(),
+			id -> false, Gear::getPrice);
+		assertEquals(robe, search.optimize(Combat.MAGIC, () -> false, done -> { }).get(0).getLoadout().get(Slot.BODY));
+	}
+
+	private static void assertMax(boolean guaranteed, Outfit kit, String name) throws Exception
+	{
+		Dps hit = Calc.calculate(kit, context(archive(name)));
+		assertTrue(name, hit.getMaxHit() > 0);
+		assertEquals(name, guaranteed, hit.getAccuracy() == 1);
+		assertEquals(name, guaranteed, hit.getAverageHit() == hit.getMaxHit());
 	}
 
 	@Test

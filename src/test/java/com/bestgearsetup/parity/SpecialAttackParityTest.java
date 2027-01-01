@@ -105,7 +105,9 @@ public class SpecialAttackParityTest
 								continue;
 							}
 							assertEquals(where, was.getName(), now.getName());
-							assertEquals(where, was.getEnergy(), now.getEnergy());
+							// Pulsate costs 35%, corrected after the legacy table was frozen.
+							int energy = was.getKind() == LegacySpecialAttack.Kind.DAWNBRINGER ? 35 : was.getEnergy();
+							assertEquals(where, energy, now.getEnergy());
 							assertEquals(where, was.getKind().name(), now.getKind().name());
 							assertEquals(where, was.getHits(), now.getHits());
 							assertEquals(where, was.getAccuracyNumerator(), now.getAccuracyNumerator());

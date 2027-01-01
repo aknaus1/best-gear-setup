@@ -9,6 +9,14 @@ the Plugin Hub.
 
 ## 1.1.8 (in progress)
 
+- Tell Fights when a bank snapshot is available for raid upgrade rankings.
+- Correct Dawnbringer's special attack energy cost from 30% to 35%.
+- Clear tracked Defence drains at each Sotetseg maze in all Theatre modes.
+- Keep only the last two hitsplats for an incoming special attack.
+- Share party size counting for the Theatre and Tombs.
+- Fix demonbane bonuses, Xarth's Magic defence and the Archive Guardian's Ancient Magicks immunity.
+- Model Bork's armour and cannon stun, and score guaranteed max hits on Ocellus's void creatures.
+- Move demonbane bonuses, Gauntlet gear, more Defence floors and elemental spell maxima into combat tables.
 - Share landed special attacks with a selected raid plan and refresh it when the target's drains change.
 - Simplify special weapon lookup and separate client snapshot capture from search scheduling.
 

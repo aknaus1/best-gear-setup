@@ -14,7 +14,7 @@
   "_defence-based magic": "Targets whose Defence level, not Magic, defends against Magic, besides the ice demon, Seren and Verzik by name.",
   "defence-based magic": [
     8369, 8370, 8371, 8372, 8373, 8374, 9118, 10830, 10831, 10832, 10833, 10834,
-    10835, 10847, 10848, 10849, 10850, 10851, 10852, 11709, 11712
+    10835, 10847, 10848, 10849, 10850, 10851, 10852, 11709, 11712, 16684
   ],
   "_verzik phase 1": "Verzik Vitur's first phase, also matched by name.",
   "verzik phase 1": [
@@ -52,8 +52,8 @@
   "warden p2": [11753, 11754, 11756, 11757],
   "_one hit": "Targets that die to one landed hit (Rules.oneHit).",
   "one hit": [7223, 8584, 11193],
-  "_always max": "Targets that always take a maximum hit from the class (Rules.alwaysMax), besides 14180 and Warden cores.",
-  "always max melee": [11710, 11713, 12814],
-  "always max ranged": [11711, 11714, 11715, 11717, 12815],
-  "always max magic": [11709, 11712, 12816, 14150, 14151]
+  "_always max": "Targets that always take a maximum hit from the class (Rules.alwaysMax), besides Warden cores.",
+  "always max melee": [11710, 11713, 12814, 14180, 16678],
+  "always max ranged": [11711, 11714, 11715, 11717, 12815, 14180, 16678, 16679],
+  "always max magic": [11709, 11712, 12816, 14150, 14151, 14180, 16678]
 }

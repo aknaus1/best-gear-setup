@@ -30,6 +30,22 @@ public class LiveRaidTest
 		assertTrue(live.values.isEmpty());
 	}
 
+	@Test public void countOccupiedPartySlotsIncludingTheLastSlotAfterGaps()
+	{
+		Summary target = new Summary();
+		target.setName("Sotetseg (entry mode)");
+		target.setAttributes(java.util.List.of("theatre of blood"));
+		var tob = Map.of(VarbitID.TOB_CLIENT_PARTYSTATUS, 1, VarbitID.TOB_CLIENT_P0, 1, VarbitID.TOB_CLIENT_P4, 2);
+		assertEquals(2, LiveRaid.read(client(tob), target).values.get("raidPartySize"));
+
+		target.setName("Kephri");
+		target.setAttributes(java.util.List.of("tombs of amascut"));
+		var toa = Map.of(VarbitID.TOA_CLIENT_PARTYSTATUS, 1, VarbitID.TOA_CLIENT_P2, 1, VarbitID.TOA_CLIENT_P7, 2);
+		assertEquals(2, LiveRaid.read(client(toa), target).values.get("raidPartySize"));
+		var empty = Map.of(VarbitID.TOA_CLIENT_PARTYSTATUS, 1, VarbitID.TOA_CLIENT_RAID_LEVEL, 250);
+		assertTrue(LiveRaid.read(client(empty), target).values.isEmpty());
+	}
+
 	@Test public void toaInputsRequireActivePartyAndFollowSelectedBossPath()
 	{
 		Summary target = new Summary(); target.setName("kephri");

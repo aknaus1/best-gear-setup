@@ -15,9 +15,11 @@ private static final int[] TOA=ids("toa"),
 	ONE_HIT=ids("one hit"),
 	MAX_MELEE=ids("always max melee"),
 	MAX_RANGED=ids("always max ranged"), MAX_MAGIC=ids("always max magic");
-/** Defence drain floors of named bosses, tried after the name rules in {@link #defenceFloor}. */
-private static final Names.NameTable DEFENCE_FLOORS=Names.table("defence floors");
-private static final Names.NameList TFA_DRAIN_CAPPED=Names.list("tfa drain-capped bosses");
+/** Combat modifiers indexed by monster name. */
+private static final Names.NameTable VULNERABILITY=Names.table("demonbane vulnerability"),
+	DEFENCE_FLOORS=Names.table("defence floors");
+private static final Names.NameList GAUNTLET=Names.list("gauntlet gear"),
+	TFA_DRAIN_CAPPED=Names.list("tfa drain-capped bosses");
 
 private Rules(){}
 
@@ -52,9 +54,16 @@ static boolean phaseApplies(Monster m,Phase phase){
 			// Variants whose names already fix the shield state ignore the phase option.
 			return tormented(m) && !name.contains("shielded)")
 				&& !name.contains("100% accuracy");
+		case BORK_75: case BORK_50: case BORK_25: case BORK_STUNNED: return id==16640;
 		case YAMA_MELEE_TANK: return yamaTankDependent(m);
 		default: return false;
 	}
+}
+
+static int borkArmour(Phase phase,Combat cls){
+	if(phase==Phase.BORK_STUNNED) return 0;
+	int extra=phase==Phase.BORK_25 ? 6 : phase==Phase.BORK_50 ? 4 : phase==Phase.BORK_75 ? 2 : 0;
+	return cls==Combat.MAGIC ? extra : 8+extra;
 }
 
 static boolean phase(Monster m,Phase phase){return m.getPhase()==phase && phaseApplies(m,phase);}
@@ -87,10 +96,7 @@ static boolean equipmentAllowed(Monster m,Gear item){return equipmentAllowed(m,g
 /** @param gauntlet {@link #gauntlet(Monster)}, worked out once when checking every slot of a setup */
 static boolean equipmentAllowed(Monster m,boolean gauntlet,Gear item){
 	String name=lower(item);
-	boolean activity=(name.startsWith("crystal ") || name.startsWith("corrupted "))
-		&& (name.contains("(basic)") || name.contains("(attuned)") || name.contains("(perfected)")
-		|| name.contains("(gauntlet)") || name.endsWith("sceptre") || name.equals("corrupted axe")
-		|| name.equals("corrupted harpoon") || name.equals("corrupted pickaxe"));
+	boolean activity=(name.startsWith("crystal ") || name.startsWith("corrupted ")) && GAUNTLET.matches(name);
 	if(gauntlet)
 		return activity && name.startsWith(m.hasAttribute("corrupted") || m.getId()>=9035 ? "corrupted " : "crystal ");
 	return !activity && (!name.startsWith("dawnbringer") || verzikP1(m))
@@ -100,10 +106,10 @@ static boolean equipmentAllowed(Monster m,boolean gauntlet,Gear item){
 static int defenceFloor(Monster m){
 	if(named(m,"vardorvis") || named(m,"verzik vitur")) return m.getDefenceLevel();
 	String name=m.getLowerName();
-	int floor=name.startsWith("sotetseg") ? 100 : name.contains("nightmare") && !name.contains("totem") ? 120
-		: name.startsWith("akkha") && !name.contains("shadow") ? 70 : name.startsWith("ba-ba") ? 60
-		: name.startsWith("kephri") || name.startsWith("obelisk") && toa(m) ? 60
-		: name.startsWith("zebak") ? 50 : name.contains("warden") && name.contains("phase 3") ? 120
+	int floor=name.contains("nightmare") && !name.contains("totem") ? 120
+		: name.startsWith("akkha") && !name.contains("shadow") ? 70
+		: name.startsWith("obelisk") && toa(m) ? 60
+		: name.contains("warden") && name.contains("phase 3") ? 120
 		// The Fractured Archive's bosses whose Defence can only be drained to 60% of its original value ("The
 		// Fractured Archive - Out Today", 2026-10-21 hotfix): not the Dagon'hai, Dreadnoth, the Smorks or the adds,
 		// nor Ocellus's second phase (the Blade), whose Defence can be drained to 0 (Wiki "Ocellus").
@@ -114,11 +120,8 @@ static int defenceFloor(Monster m){
 
 static boolean wardenCore(Monster m){
 	String name=m.getLowerName();
-	if(name.contains("warden")){
-		// A named variant takes priority over the NPC id.
-		return name.contains("core");
-	}
-	return in(WARDEN_CORE,m);
+	// A named variant takes priority over the NPC id.
+	return name.contains("warden") ? name.contains("core") : in(WARDEN_CORE,m);
 }
 
 static boolean wardenP2(Monster m){
@@ -136,13 +139,12 @@ static boolean defenceBasedMagic(Monster m){
 	return iceDemon(m) || seren(m) || in(DEFENCE_MAGIC,m) || named(m,"verzik vitur");
 }
 
-static int demonVulnerability(Monster m){
+/** Basis points, retaining partial percentages until the final roll. */
+static int demonBonus(Monster m,int percent){
 	Integer explicit=m.getDemonbaneVulnerability();
-	if(explicit!=null) return max(0,explicit);
-	if(named(m,"duke sucellus")) return 70;
-	if(named(m,"yama")) return 120;
-	if(m.getId()==14179) return 200;
-	return iceDemon(m) ? 115 : 100;
+	if(percent==0) return 0;
+	return percent*(explicit!=null ? max(0,explicit)
+		: VULNERABILITY.get(m.getLowerName(),m.getId()==14179 ? 200 : iceDemon(m) ? 115 : 100));
 }
 
 /** Yama's void flares (ids shared by the fire and shadow flares, matched by name for older data). */
@@ -155,16 +157,13 @@ static boolean voidFlare(Monster m){return m.getId()==14179 || named(m,"void fla
 static boolean flareMax(Monster m,Outfit kit){
 	if(!voidFlare(m)) return false;
 	Combat cls=Weapons.classOf(kit.getStyle());
+	String type=kit.getWeapon().getSubcategory();
 	// Standard ranged weapons: bows (the eclipse atlatl is one), and salamanders' ranged attack (Wiki: Ranged).
 	// Crossbows, including Karil's, and chinchompas are heavy; thrown weapons are light.
-	return cls==Combat.MAGIC || cls==Combat.RANGED && (kit.getWeapon().getSubcategory().equals("bow")
-		|| kit.getWeapon().getSubcategory().equals("salamander"));
+	return cls==Combat.MAGIC || cls==Combat.RANGED && (type.equals("bow") || type.equals("salamander"));
 }
 
-static int demonBonus(Monster m,int percent){return percent*demonVulnerability(m)/100;}
-
 static boolean alwaysMax(Monster m,Combat cls){
-	if(m.getId()==14180) return true;
 	switch(cls){
 		case MELEE: return in(MAX_MELEE,m) || wardenCore(m);
 		case RANGED: return in(MAX_RANGED,m);
@@ -178,7 +177,8 @@ static double accuracy(Monster m,Outfit l,double normal){
 	return alwaysMax(m,Weapons.classOf(l.getStyle())) || oneHit(m) || m.getId()==5916 || wardenP2(m)
 		|| m.getLowerName().contains("(100% accuracy)")
 		|| phase(m,Phase.MOKHAIOTL_SHIELDED) || phase(m,Phase.MOKHAIOTL_BURROWING)
-		|| phase(m,Phase.TD_DEFENCELESS) || eclipseClone(m) && l.getStyle().isMelee()
+		|| phase(m,Phase.TD_DEFENCELESS)
+		|| (eclipseClone(m) || phase(m,Phase.BORK_STUNNED)) && l.getStyle().isMelee()
 		|| unshielded(m) || verzikP1(m) && lower(l.getWeapon()).equals("dawnbringer") ? 1 : normal;
 }
 
@@ -187,10 +187,13 @@ static boolean eclipseClone(Monster m){
 	return named(m,"eclipse moon") && m.getLowerName().contains("clone");
 }
 
-static boolean araxyteMax(Monster m,Outfit l,Calc.Bonuses b){
+static boolean bonusMax(Monster m,Outfit l,Calc.Bonuses b){
+	// Compare worn accuracy before Tumeken's shadow scales it.
+	var type=l.getStyle().getType();
+	if(m.getId()==16680) return type==Style.Type.MAGIC
+		&& b.magic>b.stab && b.magic>b.slash && b.magic>b.crush && b.magic>b.ranged;
 	if(!named(m,"acidic araxyte") && !named(m,"mirrorback araxyte")) return false;
 	if(lower(l.getWeapon()).equals("noxious halberd")) return true;
-	var type=l.getStyle().getType();
 	return type==Style.Type.CRUSH && b.crush>b.stab && b.crush>b.slash
 		&& b.crush>=b.magic && b.crush>=b.ranged
 		|| type==Style.Type.RANGED && l.getWeapon().getSubcategory().equals("crossbow")
