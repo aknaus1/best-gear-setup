@@ -42,22 +42,22 @@ private <T> T value(String name,T defaultValue){
 }
 
 @ConfigSection(name="Search options",
-	description="What to optimise for, weapon limits and special attacks", position=0)
+	description="Goals, weapon limits and specials", position=0)
 String searchSection="search";
 
-@ConfigSection(name="Attack styles", description="Attack types to include, and how spells are cast", position=1)
+@ConfigSection(name="Attack styles", description="Attack types and spell casting", position=1)
 String optionsSection="options";
 
 @ConfigSection(name="Equipment",
-	description="Equipment the search may use or must wear", position=2, closedByDefault=true)
+	description="Allowed and required equipment", position=2, closedByDefault=true)
 String equipmentSection="equipment";
 
 @ConfigSection(name="Experience filters",
-	description="Limit attack styles by the experience they give", position=4, closedByDefault=true)
+	description="Allowed XP types", position=4, closedByDefault=true)
 String experienceSection="experience";
 
 @ConfigSection(name="Fill empty slots",
-	description="What to wear in slots that add no damage", position=5, closedByDefault=true)
+	description="Gear for non-damage slots", position=5, closedByDefault=true)
 String fillSection="fill";
 
 @ConfigSection(name="Combat boosts",
@@ -65,42 +65,42 @@ String fillSection="fill";
 String boostSection="boosts";
 
 @ConfigSection(name="Display & interaction",
-	description="NPC right-click lookup and highlights for the selected setup", position=6, closedByDefault=true)
+	description="NPC lookup and item highlights", position=6, closedByDefault=true)
 String displaySection="display";
 
 @ConfigItem(keyName="showMenuOption", name="Right-click option",
-	description="Add a 'Best setup' option when right-clicking attackable NPCs",
+	description="Add 'Best setup' to attackable NPC menus",
 	section=displaySection, position=0)
 default boolean showMenuOption(){return value("showMenuOption",true);}
 
 @ConfigItem(keyName=BANK_GEAR, name="Highlight bank gear",
-	description="Outline the selected setup's gear in your bank", section=displaySection, position=1)
+	description="Outline selected bank gear", section=displaySection, position=1)
 default boolean highlightBankGear(){return value("highlightBankGear",true);}
 
 @ConfigItem(keyName=BANK_COLOR, name="Bank color",
-	description="Outline color for the selected setup's bank items", section=displaySection, position=2)
+	description="Bank item outline color", section=displaySection, position=2)
 default Color bankHighlightColor(){return value("bankHighlightColor",new Color(0x00,0xFF,0x80));}
 
 @ConfigItem(keyName=INV_GEAR, name="Highlight inventory gear",
-	description="Outline the selected setup's gear in your inventory", section=displaySection, position=3)
+	description="Outline selected inventory gear", section=displaySection, position=3)
 default boolean highlightInventoryGear(){return value(INV_GEAR,true);}
 
 @ConfigItem(keyName=INV_SPEC, name="Highlight inventory spec",
-	description="Outline the setup's special attack items in your inventory",
+	description="Outline inventory special attack gear",
 	section=displaySection, position=4)
 default boolean highlightInventorySpec(){return value(INV_SPEC,false);}
 
 @ConfigItem(keyName=INV_OTHER, name="Highlight inventory other",
-	description="Outline the setup's runes, potions and supplies when carried",
+	description="Outline carried runes, potions and supplies",
 	section=displaySection, position=5)
 default boolean highlightInventoryOther(){return value(INV_OTHER,false);}
 
 @ConfigItem(keyName=INV_COLOR, name="Inventory color",
-	description="Outline color for the selected setup's inventory items", section=displaySection, position=6)
+	description="Inventory item outline color", section=displaySection, position=6)
 default Color inventoryHighlightColor(){return value("inventoryHighlightColor",new Color(0x00,0xFF,0x80));}
 
 @ConfigItem(keyName=THEME_KEY, name="Theme",
-	description="Look of the panel's buttons, cards and boxes", section=displaySection, position=7)
+	description="Panel appearance", section=displaySection, position=7)
 default Theme theme(){return value(THEME_KEY,Theme.CLASSIC);}
 
 /** The Custom theme as JSON, edited in the sidebar's Settings. */
@@ -137,7 +137,7 @@ default boolean bossesOnly(){return value("bossesOnly",false);}
 default boolean onSlayerTask(){return value("onSlayerTask",false);}
 
 @ConfigItem(keyName="preventManualCast", name="Prevent manual casting",
-	description="Only autocast spells; off also allows casting by hand", section=optionsSection, position=6)
+	description="Autocast only when enabled", section=optionsSection, position=6)
 default boolean preventManualCast(){return value("preventManualCast",false);}
 
 @ConfigItem(keyName="membersItems", name="Members items",
@@ -145,7 +145,7 @@ default boolean preventManualCast(){return value("preventManualCast",false);}
 default boolean membersItems(){return value("membersItems",true);}
 
 @ConfigItem(keyName="ammoCount", name="Ammo to price",
-	description="Ammo to price in the budget; 0 ignores it", section=searchSection, position=4)
+	description="Ammo quantity to price (0 ignores cost)", section=searchSection, position=4)
 @Range(max=100_000)
 default int ammoCount(){return value("ammoCount",0);}
 
@@ -177,7 +177,7 @@ default String expensiveItemThreshold(){return value("expensiveItemThreshold","1
 default String maxTotalRisk(){return value("maxTotalRisk","0");}
 
 @ConfigItem(keyName="charge", name="Assume Charge",
-	description="Boost god spells when wearing the matching god cape.", section=boostSection, position=2)
+	description="Boost god spells with the matching cape", section=boostSection, position=2)
 default boolean charge(){return value("charge",false);}
 
 @ConfigItem(keyName="sunfireRunes", name="Use sunfire runes",
@@ -240,6 +240,10 @@ default boolean aoe(){return value("aoe",false);}
 @Range(min=1, max=12)
 default int aoeTargets(){return value("aoeTargets",9);}
 
+@ConfigItem(keyName="targetDistance",name="",description="",hidden=true)
+@Range(max=10)
+default int targetDistance(){return value("targetDistance",0);}
+
 /** Chosen per search from the mode, owned potions and Excluded items; see BoostAccess#antifire. */
 @ConfigItem(keyName="antifire",name="",description="",hidden=true)
 default Antifire antifire(){return value("antifire",Antifire.REGULAR);}
@@ -286,7 +290,7 @@ default boolean styleRanged(){return value("styleRanged",true);}
 default boolean styleMagic(){return value("styleMagic",true);}
 
 @ConfigItem(keyName="styleAtlatl", name="Atlatl",
-	description="Allow the eclipse atlatl as its own style", section=optionsSection, position=4)
+	description="Separate eclipse atlatl style", section=optionsSection, position=4)
 default boolean styleAtlatl(){return value("styleAtlatl",true);}
 
 @ConfigItem(keyName="weaponHands", name="Weapon hands",
@@ -294,36 +298,36 @@ default boolean styleAtlatl(){return value("styleAtlatl",true);}
 default WeaponHands weaponHands(){return value("weaponHands",WeaponHands.ANY);}
 
 @ConfigItem(keyName="calcMode", name="Optimise for",
-	description="What to maximise. DPS is used to break ties", section=searchSection, position=0)
+	description="Goal (DPS breaks ties)", section=searchSection, position=0)
 default CalcMode calcMode(){return value("calcMode",CalcMode.DPS);}
 
 // ------------------------------------------------------------ experience
 
 @ConfigItem(keyName="attackXp", name="Attack XP",
-	description="Allow styles that give Attack experience", section=experienceSection, position=20)
+	description="Allow Attack XP", section=experienceSection, position=20)
 default boolean attackXp(){return value("attackXp",true);}
 
 @ConfigItem(keyName="strengthXp", name="Strength XP",
-	description="Allow styles that give Strength experience", section=experienceSection, position=21)
+	description="Allow Strength XP", section=experienceSection, position=21)
 default boolean strengthXp(){return value("strengthXp",true);}
 
 @ConfigItem(keyName="defenceXp", name="Defence XP",
-	description="Allow styles that give Defence experience; off for pures",
+	description="Allow Defence XP (off for pures)",
 	section=experienceSection, position=22)
 default boolean defenceXp(){return value("defenceXp",true);}
 
 // ------------------------------------------------------------ fill
 
 @ConfigItem(keyName="fillMode", name="Fill with",
-	description="What to wear in slots that add no damage", section=fillSection, position=30)
+	description="Gear for non-damage slots", section=fillSection, position=30)
 default FillMode fillMode(){return value("fillMode",FillMode.NONE);}
 
 @ConfigItem(keyName="defenceFocus", name="Defence",
-	description="Which defence to maximise when filling with defence", section=fillSection, position=31)
+	description="Preferred defence bonus", section=fillSection, position=31)
 default DefenceFocus defenceFocus(){return value("defenceFocus",DefenceFocus.TARGET);}
 
 @ConfigItem(keyName="fillMargin", name="Max DPS loss",
-	description="DPS percent you'll give up for fill items", section=fillSection, position=32)
+	description="DPS percentage allowed for filling", section=fillSection, position=32)
 @Units(Units.PERCENT)
 default double fillMargin(){return value("fillMargin",0.0);}
 

@@ -23,6 +23,8 @@
   "loading": "Game data is still loading, try again in a moment.",
   "questUnknown": "Thralls: A Kingdom Divided is unknown until you log in; thralls are assumed available.",
   "questRequired": "Thralls: not added, because A Kingdom Divided isn't complete.",
+  "assumedTask": "Assuming a task because this boss requires one.",
+  "bankOutlines": "Outline setup items in the regular bank view",
   "unknownTask": "Slayer task unknown; task bonus not assumed.",
   "taskLocation": "On task, assuming the assigned location.",
   "matchedTask": "Slayer task matched to this target.",

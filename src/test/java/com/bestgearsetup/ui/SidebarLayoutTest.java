@@ -130,6 +130,8 @@ public class SidebarLayoutTest
 					scroll.getViewport().getView().getWidth());
 				assertFits(scroll, options);
 				assertFits(scroll, button(panel, "Search again"));
+				assertFits(scroll, panel.bankHighlights);
+				assertTrue(panel.bankHighlights.getWidth() >= panel.bankHighlights.getPreferredSize().width);
 				for (Component slot : grid.getComponents())
 				{
 					assertFits(scroll, slot);

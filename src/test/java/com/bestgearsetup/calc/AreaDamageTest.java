@@ -218,6 +218,86 @@ public class AreaDamageTest
 	}
 
 	@Test
+	public void chinchompasShareAccuracyButDropNeckDamageAfterTheFirstRoll()
+	{
+		for (String name : new String[]{"salve amulet (i)", "salve amulet (ei)", "amulet of avarice"})
+		{
+			Monster m = monster(100, 50, "undead");
+			m.setName("revenant dragon");
+			Gear chin = weapon(11959, "black chinchompa", "chinchompa", 4, "medium fuse,ranged,rapid");
+			chin.setRangedStr(30);
+			Outfit l = loadout(chin, "medium fuse,ranged,rapid");
+			Dps plain = Calc.calculate(l, context(m, 1));
+			l.set(Slot.NECK, TestData.item(40001, name, Slot.NECK));
+			Dps single = Calc.calculate(l, context(m, 1));
+			assertTrue(single.getAccuracy() > plain.getAccuracy());
+			Dps group = Calc.calculate(l, context(m, 12));
+			assertEquals(single.getDps(), group.getPrimaryDps(), 1e-10);
+			assertEquals(single.getDps() + 11 * plain.getDps() * single.getAccuracy() / plain.getAccuracy(),
+				group.getDps(), 1e-10);
+		}
+	}
+
+	@Test
+	public void salveBoostsOnlyOneAncientHitAndOccultWinsOnAStack()
+	{
+		Gear staff = weapon(4675, "ancient staff", "staff", 5, "spell,magic,magic");
+		Gear occult = TestData.item(12002, "occult necklace", Slot.NECK);
+		occult.setMagicBonus(12);
+		occult.setMagicStr(5);
+		Monster m = monster(100, 50, "undead");
+		for (String suffix : new String[]{"(i)", "(ei)"})
+		{
+			Gear salve = TestData.item(12018, "salve amulet " + suffix, Slot.NECK);
+			for (String name : new String[]{"ice burst", "ice barrage"})
+			{
+				Spell spell = new Spell();
+				spell.setName(name);
+				spell.setSpellbook("ancient");
+				spell.setMaxHit(name.endsWith("burst") ? 22 : 30);
+				spell.setSpellWeapons(Collections.singletonList("4675"));
+				Outfit l = loadout(staff, "spell,magic,magic");
+				l.setSpell(spell);
+				double plain = Calc.calculate(l, context(m, 1)).getDps();
+				l.set(Slot.NECK, salve);
+				Dps first = Calc.calculate(l, context(m, 1));
+				assertTrue(first.getDps() > plain);
+				for (int n : new int[]{1, 2, 9})
+				{
+					Dps group = Calc.calculate(l, context(m, n));
+					assertEquals(first.getDps(), group.getPrimaryDps(), 1e-10);
+					assertEquals(first.getDps() + (n - 1) * plain, group.getDps(), 1e-10);
+					if (n == 2) continue;
+					var game = TestData.gameData(Arrays.asList(staff, salve, occult), Collections.singletonList(spell));
+					var limits = Limits.builder().mode(SearchMode.UNLIMITED).spellbooks(Collections.singleton("ancient")).build();
+					var search = Optimizers.of(game, context(m, n), limits, id -> false, Gear::getPrice);
+					var best = search.optimize(Combat.MAGIC, () -> false, done -> { }).get(0);
+					assertEquals(n == 1 ? salve : occult, best.getLoadout().get(Slot.NECK));
+				}
+			}
+		}
+	}
+
+	@Test
+	public void barrageUsesTheImbuedHelmetWhereSalveDoesNotApply()
+	{
+		Gear staff = weapon(4675, "ancient staff", "staff", 5, "spell,magic,magic");
+		Outfit l = loadout(staff, "spell,magic,magic");
+		Spell spell = new Spell();
+		spell.setName("ice barrage");
+		spell.setSpellbook("ancient");
+		spell.setMaxHit(30);
+		l.setSpell(spell);
+		Context task = new Context(monster(100, 50, "undead"), Levels.maxed(), true, 99, 99, 99, 99, piety(), false);
+		l.set(Slot.HEAD, TestData.item(11865, "slayer helmet (i)", Slot.HEAD));
+		double helm = Calc.calculate(l, task).getDps();
+		l.set(Slot.NECK, TestData.item(12018, "salve amulet (ei)", Slot.NECK));
+		double first = Calc.calculate(l, task).getDps();
+		assertTrue(first > helm);
+		assertEquals(first + 8 * helm, Calc.calculate(l, task.withFightOptions(9, 0)).getDps(), 1e-10);
+	}
+
+	@Test
 	public void ancientBurstAndBarrageSplashButBlitzDoesNot()
 	{
 		Gear staff = weapon(4675, "ancient staff", "staff", 5, "spell,magic,magic");

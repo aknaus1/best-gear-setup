@@ -1,6 +1,7 @@
 package com.bestgearsetup.ui;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertFalse;
 import com.bestgearsetup.Options;
@@ -69,7 +70,7 @@ public class FightOptionsPanelTest
 					if (editor.isEnabled()) assertEquals(key, tip, editor.getToolTipText());
 				}
 			}
-			assertEquals(33, keys.size());
+			assertEquals(34, keys.size());
 		});
 	}
 
@@ -342,7 +343,18 @@ public class FightOptionsPanelTest
 			assertEquals(true, writes.remove("activeEncounter"));
 			assertTrue(control(panel, "ammoCount") == null);
 			assertTrue(control(panel, "antifire") == null);
-			assertTrue(control(panel, "targetDistance") == null);
+			JSpinner distance = (JSpinner) control(panel, "targetDistance");
+			assertTrue(distance.isEnabled());
+			assertEquals(0, distance.getValue());
+			assertNull(distance.getPreviousValue());
+			distance.setValue(10);
+			assertNull(distance.getNextValue());
+			assertEquals(10, writes.remove("targetDistance"));
+			panel.setRaid("Chambers of Xeric");
+			assertFalse(distance.isEnabled());
+			panel.setTarget(target("wolf"));
+			assertTrue(distance.isEnabled());
+			assertEquals(0, distance.getValue());
 			assertTrue(control(panel, "currentDistance") == null);
 			assertTrue(control(panel, "monsterHitpoints") == null);
 			((JSpinner) control(panel, "soulreaperStacks")).setValue(4);

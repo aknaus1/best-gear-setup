@@ -50,7 +50,7 @@ excluded or marked as owned too), or a prayer, spell or potion to exclude it, or
 
 ![The RuneLite client with the bank gear layout and the Yama result in the side panel](https://raw.githubusercontent.com/aknaus1/best-gear-setup/main/docs/images/bank-layout.png)
 
-Everything else is in the sidebar too. **Assumptions** sets your HP, Slayer task, AoE, Wilderness, the trip
+Everything else is in the sidebar too. **Assumptions** sets your HP, Slayer task, AoE, fighting distance, Wilderness, the trip
 (kills, spec energy and food), raid scaling and pre-fight defence reductions; its **Active encounter** option
 (off by default) searches the NPC you're fighting. **Rules** lists your locks,
 excluded items and prayers, spell rules and extra owned items, with a search to add more. **Settings** has a search box and covers

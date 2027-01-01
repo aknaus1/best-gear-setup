@@ -2,6 +2,7 @@ package com.bestgearsetup.calc;
 
 import com.bestgearsetup.data.*;
 import java.util.*;
+import static com.bestgearsetup.calc.Mitigation.*;
 import lombok.Value;
 
 /** How one slot lock affected a search, in plain words, for the results view. */
@@ -27,35 +28,23 @@ public static List<LockStatus> check(Game data,Optimizer optimizer,Map<Slot,Lock
 }
 
 private static LockStatus check(Game data,Optimizer optimizer,Slot slot,Lock lock){
-	String slotName=slot.getDisplayName().toLowerCase(Locale.ROOT);
-	Gear locked=lock.getKind()==Lock.Kind.ITEM ? data.getItem(slot,lock.getItemId()) : null;
-	String unprotected=optimizer.getAccess().protectionLockReason(slot,locked);
-	if(unprotected!=null)
-		return new LockStatus(slot,lock,locked,unprotected,"No setup can be found while this lock is set.");
-	switch(lock.getKind()){
-		case EMPTY:
-			return new LockStatus(slot,lock,null,null,slot==Slot.AMMO
-				? "Weapons firing ammunition are excluded." : null);
-		case FILL:
-			return new LockStatus(slot,lock,null,null,slot==Slot.SHIELD
-				? "Best defence or prayer item; no two-handed weapons."
-					: "Always filled with the best defence or prayer item.");
-		default: break;
+	Gear item=lock.getKind()==Lock.Kind.ITEM ? data.getItem(slot,lock.getItemId()) : null;
+	String problem=optimizer.getAccess().protectionLockReason(slot,item), effect=null;
+	if(problem!=null) effect=note("blocked");
+	else if(lock.getKind()==Lock.Kind.EMPTY){
+		if(slot==Slot.AMMO) effect=note("no ammo");
+	} else if(lock.getKind()==Lock.Kind.FILL)
+		effect=note(slot==Slot.SHIELD ? "fill shield" : "fill");
+	else {
+		problem=item==null ? note("unknown item") : slot==Slot.WEAPON
+			? optimizer.weaponLockReason(item) : optimizer.getAccess().unusableReason(item);
+		if(problem!=null)
+			effect=slot==Slot.WEAPON ? note("blocked") : slot==Slot.AMMO ? note("ammo blocked")
+				: "The "+slot.getDisplayName().toLowerCase(Locale.ROOT)+" slot is left empty.";
+		else if(slot==Slot.SHIELD) effect=note("no two hand");
+		else if(slot==Slot.WEAPON) effect="Only "+Game.titleCase(item.getName())+" is searched.";
+		else if(slot==Slot.AMMO) effect="Ammo weapons must fire "+Game.titleCase(item.getName())+".";
 	}
-	Gear item=locked;
-	String blocked=slot==Slot.WEAPON ? "No setup can be found while this lock is set."
-		: slot==Slot.AMMO ? "Ammo slot empty: weapons firing ammunition are excluded."
-		: "The "+slotName+" slot is left empty.";
-	if(item==null) return new LockStatus(slot,lock,null,"it's not in the bundled data",blocked);
-	String problem=slot==Slot.WEAPON ? optimizer.weaponLockReason(item) : optimizer.getAccess().unusableReason(item);
-	if(problem!=null) return new LockStatus(slot,lock,item,problem,blocked);
-	String name=Game.titleCase(item.getName());
-	switch(slot){
-		case WEAPON: return new LockStatus(slot,lock,item,null,"Only "+name+" is searched.");
-		case SHIELD: return new LockStatus(slot,lock,item,null,"Two-handed weapons are excluded.");
-		case AMMO:
-			return new LockStatus(slot,lock,item,null,"Ammo weapons must fire "+name+".");
-		default: return new LockStatus(slot,lock,item,null,null);
-	}
+	return new LockStatus(slot,lock,item,problem,effect);
 }
 }

@@ -52,6 +52,7 @@ FightOptionsPanel(BestGearSetupPlugin plugin,Options config,Collection<ConfigIte
 /** Match the encounter rules used by the calculation, without changing saved assumptions. */
 void setTarget(Summary summary){
 	plan=Raid.NONE;
+	dim("targetDistance",null);
 	target=summary==null ? new Monster() : summary.asMonster();
 	refresh();
 }
@@ -59,6 +60,7 @@ void setTarget(Summary summary){
 /** Fights offers whole raids by name, without a selected monster. */
 void setRaid(String name){
 	plan=RAIDS.getOrDefault(name.toLowerCase(Locale.ROOT),Raid.NONE);
+	dim("targetDistance","Only for individual targets");
 	updateVisibility();
 }
 

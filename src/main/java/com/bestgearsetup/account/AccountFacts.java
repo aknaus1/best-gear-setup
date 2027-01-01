@@ -16,6 +16,7 @@ import net.runelite.client.config.ConfigManager;
 public final class AccountFacts {
 
 private static final Map<String,List<Pattern>> TARGETS=new HashMap<>();
+private static final Names.NameList TASK_ONLY=Names.list("task-only bosses");
 private AccountFacts(){}
 
 static {
@@ -94,6 +95,11 @@ public static Boolean matches(TaskRecord record,String target,WorldPoint locatio
 	var matched=matchesAssignment(record,target);
 	return Boolean.TRUE.equals(matched) && record.locationRestricted
 		? atAssignedLocation(record.location,location) : matched;
+}
+
+/** Assume a future assignment only when planning a boss that cannot be fought off task. */
+public static boolean assumeTask(String target,boolean live,Boolean matched){
+	return !live && !Boolean.TRUE.equals(matched) && TASK_ONLY.matches(normalize(target));
 }
 
 /** Without a live target, plan the assigned fight at the assigned location. */

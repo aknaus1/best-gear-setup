@@ -24,7 +24,7 @@ private static final List<Function<Options,Object>> GETTERS=List.of(
 	Options::specEnergy,Options::drainSpecs,Options::weaponPoison,Options::forinthrySurge,
 	Options::soulreaperStacks,Options::miningLevel,
 	Options::raidPartySize,Options::toaRaidLevel,Options::toaPathLevel,Options::coxChallengeMode,
-	Options::encounterPhase,Options::aoe,Options::aoeTargets,Options::antifire,
+	Options::encounterPhase,Options::aoe,Options::aoeTargets,Options::targetDistance,Options::antifire,
 	Options::dmmItems,Options::betaItems,Options::bountyHunterItems,Options::requireAtlatlAmmoRecovery,
 	Options::styleStab,Options::styleSlash,Options::styleCrush,
 	Options::styleRanged,Options::styleMagic,Options::styleAtlatl,Options::weaponHands,Options::calcMode,

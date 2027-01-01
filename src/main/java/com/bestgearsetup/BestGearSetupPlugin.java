@@ -1137,8 +1137,10 @@ private void snapshot(Game data,Summary summary,long epoch,int generation){
 		: AccountFacts.ready(client) && client.getLocalPlayer()!=null
 			? client.getLocalPlayer().getWorldLocation() : null;
 	// A live target is checked where it stands; otherwise the search plans the assigned fight.
-	Boolean matched=npc!=null ? AccountFacts.matches(assignment,target,taskLocation)
+	Boolean assigned=npc!=null ? AccountFacts.matches(assignment,target,taskLocation)
 		: AccountFacts.matchesAssignment(assignment,target);
+	boolean assumed=AccountFacts.assumeTask(target,npc!=null,assigned);
+	Boolean matched=assumed ? Boolean.TRUE : assigned;
 	boolean karuulmDungeon=AccountFacts.karuulmSearch(assignment,target,liveLocation,taskLocation);
 	boolean onTask=config.taskMode().resolve(matched,false);
 	detected.put("onSlayerTask",onTask);
@@ -1148,6 +1150,7 @@ private void snapshot(Game data,Summary summary,long epoch,int generation){
 	}
 	// The task summary's hover text: one short line.
 	String taskNote=config.taskMode()!=AutoState.AUTO ? "Slayer task "+config.taskMode()+" (Fight override)."
+		: assumed ? msg("assumedTask")
 		: matched==null ? msg("unknownTask")
 		: !onTask ? "This target is off task."
 		: npc==null && assignment.locationRestricted ? msg("taskLocation")

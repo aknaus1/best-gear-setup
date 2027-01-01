@@ -7,10 +7,11 @@
       "open": true,
       "rows": [
         ["activeEncounter", "Active encounter", "Follow your combat target and recalculate when it changes"],
-        ["taskMode", "Slayer task", "Auto matches your slayer task; On and Off override"],
+        ["taskMode", "Slayer task", "Auto matches assignments and assumes tasks for task-only bosses"],
         ["currentHitpoints", "Your HP (0 = full)", "HP for Dharok and ruby bolts; 0 is full"],
         ["aoe", "Enable AoE", "Compare total damage to grouped identical enemies in multicombat"],
         ["aoeTargets", "Grouped enemies", "Total enemies, including the selected target"],
+        ["targetDistance", "Distance (0 = Auto)", "Tiles to target edge for reach and chinchompa fuses"],
         ["godItems", "God Wars god items", "Wear or carry one item of each god passed"],
         ["wilderness", "In Wilderness", "Plan a Wilderness fight, with revenant weapon bonuses"],
         ["limitWildernessRisk", "Limit expensive items", "Cap expensive items in Wilderness setups, specs included"],
