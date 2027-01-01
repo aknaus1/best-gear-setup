@@ -315,6 +315,18 @@ public class CombatMechanicsTest
 	}
 
 	@Test
+	public void emberlightOnXarthWithZeal() throws Exception
+	{
+		Outfit melee = loadout("emberlight", "slash sword", "lunge,stab,controlled");
+		melee.getWeapon().setMeleeStr(86);
+		var prayers = TestData.piety();
+		prayers.put(Combat.MELEE, new com.bestgearsetup.data.OffensivePrayer("zeal", 25, 28, 84, 1));
+		Context fight = new Context(archive("xarth"), Levels.maxed(), false, 118, 118, 99, 99, prayers, false);
+		// Effective strength 160, base hit 38. Full demonbane would incorrectly give 64.
+		assertEquals(59, Calc.calculate(melee, fight).getMaxHit());
+	}
+
+	@Test
 	public void demonbaneScalesBeforeTruncatingTheRoll() throws Exception
 	{
 		Monster dread = archive("dreadnoth the jellied");

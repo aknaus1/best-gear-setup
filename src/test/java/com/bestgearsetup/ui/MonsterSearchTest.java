@@ -280,6 +280,39 @@ public class MonsterSearchTest
 	}
 
 	@Test
+	public void bankHighlightsSyncWithSettingsAndKeepTheSelectedSetup() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() ->
+		{
+			String key = Options.BANK_GEAR;
+			saved.put(key, false);
+			Sidebar panel = new Sidebar(plugin, new Options()
+			{
+				@Override public boolean highlightBankGear() { return (boolean) saved.get(key); }
+			}, null, null, null);
+			Summary target = summary("abyssal sire", 350, true);
+			panel.onDataLoaded(new Game(List.of(target), Map.of(), List.of(), List.of(), Map.of(), Map.of()));
+			panel.selectMonster(target, false);
+			JLabel result = new JLabel("Current setup");
+			panel.resultsPanel.add(result);
+			JCheckBox setting = (JCheckBox) Sidebar.named(panel, key);
+			assertFalse(panel.bankHighlights.isSelected());
+			assertTrue(panel.bankHighlights.isFocusable());
+			panel.bankHighlights.doClick();
+			assertEquals(Map.of(key, true), saved);
+			panel.syncFromConfig();
+			assertTrue(setting.isSelected());
+			setting.doClick();
+			panel.syncFromConfig();
+			assertFalse(panel.bankHighlights.isSelected());
+			assertEquals(Map.of(key, false), saved);
+			assertEquals(target, panel.selected);
+			assertEquals(panel.resultsPanel, result.getParent());
+			assertTrue(searched.isEmpty());
+		});
+	}
+
+	@Test
 	public void clearingSearchResetsTargetResultsAndAllowsANewSearch() throws Exception
 	{
 		Summary target = summary("abyssal sire", 350, true);

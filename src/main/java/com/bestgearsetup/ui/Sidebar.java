@@ -65,6 +65,7 @@ final JButton wikiButton=new JButton("Wiki");
 final JComboBox<SearchMode> modeBox=new JComboBox<>(SearchMode.values());
 final JTextField budgetField=new JTextField();
 final JCheckBox noGeBox=new JCheckBox("No GE (shop items only)"), tradeableBox=new JCheckBox("Tradeable only");
+final JCheckBox bankHighlights=new JCheckBox("Bank highlights");
 final JButton useGpButton=new JButton("Use my GP");
 final JPanel budgetRow=darkPanel(new BorderLayout(4,0));
 private final CardLayout views=new CardLayout();
@@ -358,6 +359,7 @@ public Sidebar(BestGearSetupPlugin plugin,Options config,ItemManager itemManager
 	cell.fill=GridBagConstraints.HORIZONTAL;
 	content.add(left(actions));
 	content.add(spacer(4));
+	content.add(filter(bankHighlights,BANK_GEAR,msg("bankOutlines")));
 	assumptions.setName("assumptionsSummary");
 	content.add(left(assumptions));
 
@@ -1176,6 +1178,7 @@ public void syncFromConfig(){
 		budgetField.setText(config.budget());
 		noGeBox.setSelected(config.noGe());
 		tradeableBox.setSelected(config.tradeableOnly());
+		bankHighlights.setSelected(config.highlightBankGear());
 		fight.refresh();
 		settingsPanel.refresh();
 		updateBudgetEnabled();

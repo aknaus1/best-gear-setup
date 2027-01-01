@@ -245,6 +245,7 @@ lookup still opens the guide. Mining and processing tephra leave the Zalcano pla
 
 - **Bank highlights** outline the gear and ammunition in the selected setup, including equivalent item
   variants and darts loaded in a blowpipe. Switching result tabs or picking another setup updates them.
+  Toggle **Bank highlights** on the main panel without clearing the setup or changing inventory outlines.
   Empty bank placeholders are skipped. You can change **Highlight bank gear** and **Bank color** under
   **Display & interaction** in the plugin settings.
 - The **bank gear layout** shows the selected setup's equipment and ammunition from your bank, arranged like
@@ -367,8 +368,11 @@ panel plans the assigned fight, so a matching monster counts as on task wherever
 out. When the search has a live target (a right-clicked NPC or the one you're fighting), the target's own
 location is checked instead; the Fremennik Slayer Dungeon and the Karuulm Slayer Dungeon are supported.
 Other locations can't be mapped yet, so for a live target they stay unknown and don't give the task bonus
-automatically. **On** and **Off** are available as planning
-overrides. Search details show the assumptions actually used and anything that couldn't be read.
+automatically. For a panel search with no live target, Auto assumes a task for Abyssal Sire, Alchemical
+Hydra, Araxxor, regular Cerberus, Dawn, Dusk and Kraken, even if the current assignment is unrelated.
+The task tooltip says when this happens. The search still compares helmets and respects slot locks.
+Thermonuclear smoke devil and Shellbane gryphon allow exceptions, so Auto still checks the assignment.
+Choose **On** or **Off** to override Auto. Search details show the assumptions actually used and anything that couldn't be read.
 By default, account details are read automatically and raid scaling
 follows the raid you're in.
 
@@ -454,7 +458,10 @@ it's assumed to cover any quantity. When a stack you hold changes in a way that 
 quantity, the search runs again once the stack has stayed the same for five seconds, so it doesn't restart
 on every shot.
 
-Fighting distance comes from each encounter's reach rules:
+In **Assumptions**, use **Distance (0 = Auto)** to choose a distance of 1 to 10 tiles from the target's nearest edge.
+This applies to all styles in an individual search, even with AoE off. For chinchompas, check the fuse
+shown on the setup. The search compares legal fuses with their speed and accuracy at that distance.
+Whole-fight plans use their own ranges. Auto uses each encounter's reach rules:
 
 - Zulrah needs at least two tiles, so melee setups need a halberd.
 - Olm's head also needs halberd reach for melee; his hands are separate targets. The head takes a third of
@@ -473,9 +480,8 @@ Fighting distance comes from each encounter's reach rules:
   out attacks that only reach five.
 - Zebak allows normal melee next to its footprint and halberds at two tiles; adjacent melee stays available.
 
-Other targets assume you're standing next to them, so melee is always offered where the encounter allows
-it. If you'd rather fight from range, use the ranged or magic results. The distance in use is shown above
-the results, and each attack style's range is in its tooltip. Longrange's two extra tiles, its attack speed
+For most targets Auto assumes you're adjacent. Search details show the effective distance for AoE,
+manual distances and fights beyond one tile. Each attack style's tooltip shows its range. Longrange's two extra tiles, its attack speed
 and its Defence XP restrictions all apply. Weapon locks can't get around reach. Weapons with an unknown
 range are left out when an encounter needs more than one tile. Reach checks don't pathfind or account for
 line of sight, obstacles or changing boss phases.
@@ -545,7 +551,15 @@ grouped together in multicombat, up to each attack's limit:
 - Normal weapons and Ancient rush and blitz spells only hit one target.
 
 Chinchompa accuracy uses heavy ranged defence and the accuracy penalty of the fuse for the selected
-distance. The group is assumed to share defences, encounter rules and task or gear bonuses, and to be
+distance. All enemies share the primary accuracy roll, but only the primary gets Salve or Avarice damage.
+Burst and barrage spells roll separately per enemy. Only the primary roll gets the Salve bonus.
+Multi-target melee keeps Salve on every hit.
+
+If you wear both Salve and an imbued Slayer helmet on task, the calculator assumes the helmet
+applies to secondary burst and barrage targets. For secondary chinchompa hits, it uses the primary
+max hit without Salve or a helmet bonus. This combination hasn't been verified in game.
+
+The group is assumed to share defences and encounter rules and to be
 positioned so splashes and bounces work. A mixed group, such as Kree'arra and his minions, isn't modelled.
 
 Results show total DPS, DPS on the main target, enemies hit and estimated kills per hour. Time to kill for

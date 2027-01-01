@@ -93,7 +93,7 @@ static Dps snapshot(Outfit kit,Context ctx){
 	Bonuses b=Bonuses.of(kit);
 	Combat cls=classOf(style);
 	Dps r=cls==RANGED ? ranged(kit,weapon,style,b,ctx,spec)
-		: cls==MAGIC ? magic(kit,weapon,style,b,ctx,spec)
+		: cls==MAGIC ? magic(kit,weapon,style,b,ctx,spec,false)
 		: melee(kit,weapon,style,b,ctx,spec);
 	int peak=r.getMaxHit(), ticks=r.getAttackSpeedTicks();
 	if(oneHit(m) && peak>0){
@@ -376,6 +376,7 @@ private static Dps ranged(Outfit l,Gear weapon,Style style,Bonuses b,Context ctx
 	// additive with the other ranged damage bonuses, after the twisted bow's scaling.
 	if(atlatl) tier=targetBonus(l,m,ctx,false);
 	boolean taskDamage=tier==TASK && !atlatl;
+	long unboosted=peak;
 	if(!taskDamage) peak=applyBonus(peak,tier,ctx,7,6);
 	if(name.startsWith("twisted bow")){
 		if(taskDamage){
@@ -492,6 +493,11 @@ private static Dps ranged(Outfit l,Gear weapon,Style style,Bonuses b,Context ctx
 	if(area>1 && r.getDps()>0){
 		if(sub.equals("chinchompa")){
 			int targets=min(name.startsWith("black chinchompa") ? 12 : 11,area);
+			// Chins share the primary accuracy roll, but only the first damage roll gets Salve or Avarice.
+			if(tier!=NONE && tier!=TASK){
+				var splash=bounds(m,attack,defence,0,unboosted);
+				mean=accuracy*average(rule,l,ctx,splash[0],splash[1]);
+			}
 			r=r.withAreaDamage(mean*(targets-1),0,targets);
 		} else if(name.startsWith("venator bow") && !name.contains("uncharged")){
 			double bounce=accuracy*average(rule,l,ctx,0,raw*2/3);
@@ -505,7 +511,7 @@ private static Dps ranged(Outfit l,Gear weapon,Style style,Bonuses b,Context ctx
 
 // ---------------------------------------------------------------- magic
 
-private static Dps magic(Outfit l,Gear weapon,Style style,Bonuses b,Context ctx,SpecialAttack spec){
+private static Dps magic(Outfit l,Gear weapon,Style style,Bonuses b,Context ctx,SpecialAttack spec,boolean secondary){
 	Monster m=ctx.getMonster();
 	if(spec!=null && style.isAutocast() && SpecialDamage.builtInSpell(weapon)){
 		// These staves' specials cast their own built-in spell, as a powered staff on its accurate stance.
@@ -567,7 +573,7 @@ private static Dps magic(Outfit l,Gear weapon,Style style,Bonuses b,Context ctx,
 	int aim=standard && (name.startsWith("smoke battlestaff") || name.startsWith("mystic smoke staff")) ? 10 : 0;
 	damagePercent+=aim;
 	// Salve and avarice are additive percentages for Magic; the imbued helmet still multiplies afterwards.
-	int tier=targetBonus(l,m,ctx,true);
+	int tier=secondary ? taskBonus(l,ctx,true) : targetBonus(l,m,ctx,true);
 	int additive=tier==AVARICE ? mods.isForinthrySurge() ? 35 : 20
 		: tier==SALVE ? 15 : tier==ENHANCED ? 20 : 0;
 	aim+=additive;
@@ -657,8 +663,11 @@ private static Dps magic(Outfit l,Gear weapon,Style style,Bonuses b,Context ctx,
 	}
 	var r=result(average,shown,accuracy,speed,rule.detail);
 	int targets=min(9,ctx.getAoeTargets());
-	if(style.isAutocast() && ancient && targets>1 && r.getDps()>0
+	if(!secondary && style.isAutocast() && ancient && targets>1 && r.getDps()>0
 		&& (spell.endsWith(" burst") || spell.endsWith(" barrage"))){
+		// Re-roll without Salve, preserving the summed stats (including optimizer bounds) and rounding.
+		if(tier==SALVE || tier==ENHANCED)
+			average=magic(l,weapon,style,b,ctx,null,true).getAverageHit();
 		r=r.withAreaDamage(average*(targets-1),0,targets);
 	}
 	return r;
@@ -751,6 +760,10 @@ private static int targetBonus(Outfit l,Monster m,Context ctx,boolean imbued){
 	salve=salve.startsWith("salve amulet") ? salve.substring(12).replace(" ","") : null;
 	if(m.hasAttribute("undead") && salve!=null && (!imbued || salve.equals("(i)") || salve.equals("(ei)")))
 		return salve.equals("(e)") || salve.equals("(ei)") ? ENHANCED : SALVE;
+	return taskBonus(l,ctx,imbued);
+}
+
+private static int taskBonus(Outfit l,Context ctx,boolean imbued){
 	Gear head=l.get(HEAD);
 	return ctx.isOnTask() && isSlayerHelm(head) && (!imbued || lower(head).contains("(i)")) ? TASK : NONE;
 }

@@ -88,7 +88,7 @@ public void runSearch(Game data,Summary summary,Levels knownLevels,boolean remem
 		var ctx=new Context(monster,levels,config.onSlayerTask(),
 			boosted[0],boosted[1],boosted[2],boosted[3],prayers,
 			config.thrall() && settings.getSpellbooks().contains("arceuus"))
-			.withFightOptions(config.aoe() ? config.aoeTargets() : 1,0)
+			.withFightOptions(config.aoe() ? config.aoeTargets() : 1,settings.getTargetDistance())
 			.withModifiers(CombatModifiers.builder().currentHitpoints(config.currentHitpoints())
 				.wilderness(config.wilderness()).forinthrySurge(config.forinthrySurge())
 				.weaponPoison(config.weaponPoison()).charge(config.charge())
@@ -245,6 +245,7 @@ private static Limits.LimitsBuilder limits(Options config,ShopStock shops,Set<St
 	var books=new HashSet<>(Options.SPELLBOOKS);
 	books.removeAll(Unlocks.excluded(config.excludedSpellbooks()));
 	return Limits.builder().mode(config.mode())
+		.targetDistance(Math.max(0,Math.min(10,config.targetDistance())))
 		.shopStock(shopStock(config,shops)).tradeableOnly(tradeableOnly(config,shops))
 		.budget(Math.max(0,Budget.parse(config.budget())))
 		.wildernessRiskLimited(config.wilderness() && config.limitWildernessRisk())
@@ -341,7 +342,8 @@ private List<String> describeSearch(Monster unscaled,Monster base,Monster draine
 	if(fireProtected) addNote(notes,SearchNotes.dragonfire(base,settings));
 	notes.addAll(SlayerEquipment.notes(base,settings));
 	int distance=AttackReach.distance(base,settings.getTargetDistance());
-	if(distance>1) notes.add("Fighting distance: "+distance+" tiles.");
+	if(distance>1 || settings.getTargetDistance()>0 || config.aoe())
+		notes.add("Fighting distance: "+distance+(distance==1 ? " tile." : " tiles."));
 	addNote(notes,AttackReach.restrictionNote(base));
 	var thrallType=Thrall.eligibleType(base);
 	if(ctx.getThrall()==null){

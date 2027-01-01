@@ -2,6 +2,7 @@ package com.bestgearsetup.calc;
 
 import com.bestgearsetup.data.*;
 import java.util.*;
+import static com.bestgearsetup.calc.Mitigation.*;
 import java.util.function.*;
 import lombok.*;
 import static com.bestgearsetup.calc.Weapons.*;
@@ -148,25 +149,23 @@ public String unusableReason(Gear item){
 	if(missing!=null) return "it needs "+missing;
 	if(obtainable(item)) return null;
 	if(settings.getShopStock()!=null && !settings.getShopStock().stocks(item))
-		return "no shop stocks it (No GE)";
+		return note("no shop");
 	// Only a missing price stops an upgrade of an owned earned base.
-	String unpriced="it has no current Grand Exchange price";
+	String unpriced=note("unpriced");
 	if(settings.getMode()==SearchMode.UNLIMITED)
 		return upgradable(item) && !isKnown(price(item)) ? unpriced
-			: "you don't own it and it can't be bought (Tradeable only)";
+			: note("tradeable only");
 	if(DiaryRewards.isReward(item.getId()))
-		return settings.getMode()==SearchMode.INVENTORY_ONLY ? "this diary tier isn't in your inventory or equipment"
-			: "you don't own this diary tier";
+		return note(settings.getMode()==SearchMode.INVENTORY_ONLY ? "diary absent" : "diary missing");
 	if(settings.getMode().isHeldOnly()){
 		boolean carried=settings.getMode()==SearchMode.INVENTORY_ONLY;
 		return owns(item) ? "you have "+heldQuantity(item)+" of the "+settings.getAmmoCount()
 			+ " requested (Ammo quantity) and the search uses "+(carried ? "carried" : "owned")+" items only"
-			: carried ? "it isn't in your inventory or equipment and the search uses carried items only"
-			: "you don't own it and the search uses owned items only";
+			: note(carried ? "carried only" : "owned only");
 	}
 	if(!purchasable(item))
-		return upgradable(item) ? unpriced : settings.getShopStock()!=null ? "it must be earned and you don't own it"
-			: "it's untradeable and you don't own it";
+		return upgradable(item) ? unpriced : settings.getShopStock()!=null ? note("earned")
+			: note("untradeable");
 	long price=price(item);
 	return !isKnown(price) ? unpriced
 		: "it costs "+Budget.format(price)+", over your "+Budget.format(settings.getBudget())+" budget";

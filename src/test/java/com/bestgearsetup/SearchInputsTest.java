@@ -348,6 +348,41 @@ public class SearchInputsTest
 		verify(plugin.panel, never()).showError(any());
 	}
 
+	/** Exercise real fuse names, accuracy bands, reach and the cache across repeated searches. */
+	@Test
+	public void distanceChangesTheBestChinchompaFuse()
+	{
+		Summary target = data.matchNpc(2215, "General Graardor", 624);
+		Game chins = new Game(List.of(target), Map.of(), List.of(data.getItem(Slot.WEAPON, 10034)),
+			List.of(), Map.of(), Map.of());
+		Sidebar panel = mock(Sidebar.class);
+		GameDataLoader loader = new GameDataLoader(RuneLiteAPI.GSON);
+		SearchRunner runner = new SearchRunner(() -> loader, new java.util.concurrent.atomic.AtomicInteger(),
+			(generation, action) -> action.accept(panel), () -> { }, () -> { throw new AssertionError(); });
+		int[] distances = {0, 3, 4, 6, 7, 10, 10};
+		for (int i = 0; i < distances.length; i++)
+		{
+			Options options = config(Map.of("mode", SearchMode.UNLIMITED, "aoe", true, "targetDistance", distances[i],
+				"defenceXp", i == 6, "thrall", false, "godItems", false));
+			runner.runSearch(chins, target, null, false, null, null, false, 99, prices, prices, null,
+				Set.of(), Map.of(), 0, options, new LiveRaid(), List.of(), runner.tabCache.epoch(), Set.of());
+		}
+		var results = org.mockito.ArgumentCaptor.forClass(SearchResults.class);
+		verify(panel, times(7)).showResults(results.capture());
+		List<SearchResults> searches = results.getAllValues();
+		assertTrue(searches.get(0).getNotes().contains("Fighting distance: 1 tile."));
+		assertTrue(searches.get(3).getNotes().contains("Fighting distance: 6 tiles."));
+		for (int i = 0; i < 5; i++)
+		{
+			Setup best = searches.get(i).getByType().get(Style.Type.RANGED).get(0);
+			assertEquals(i < 2 ? "short fuse" : "medium fuse", best.getLoadout().getStyle().getName());
+			assertEquals(9, best.getDps().getTargetsHit());
+		}
+		assertTrue(searches.get(5).isEmpty());
+		assertEquals("long fuse", searches.get(6).getByType().get(Style.Type.RANGED).get(0)
+			.getLoadout().getStyle().getName());
+	}
+
 	/** Best in slot reads no budget, so a new budget searches its own tabs again but reuses the comparison's. */
 	@Test
 	public void budgetChangeReusesBestInSlotComparison() throws Exception

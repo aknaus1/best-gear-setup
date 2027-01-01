@@ -168,6 +168,7 @@ public class AssumptionsTest
 		GETTERS.put("encounterPhase", Options::encounterPhase);
 		GETTERS.put("aoe", Options::aoe);
 		GETTERS.put("aoeTargets", Options::aoeTargets);
+		GETTERS.put("targetDistance", Options::targetDistance);
 		GETTERS.put("antifire", Options::antifire);
 		GETTERS.put("dmmItems", Options::dmmItems);
 		GETTERS.put("betaItems", Options::betaItems);

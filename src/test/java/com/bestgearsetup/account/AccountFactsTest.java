@@ -55,6 +55,32 @@ public class AccountFactsTest
 		assertEquals(false, match("Turoths", "Notaturoth"));
 	}
 
+	@Test public void onlyPlanningCanAssumeATaskForTaskOnlyBosses()
+	{
+		for (String target : new String[]{"Araxxor (in combat)", "araxxor (enraged)", "Dawn", "Dusk (first form)",
+			"Dusk (second form)", "Abyssal Sire (phase 3 (stage 1))", "Alchemical Hydra (fire)", "Cerberus",
+			"Kraken (kraken)", "Kraken (whirlpool)"})
+		{
+			assertEquals(target, true, AccountFacts.assumeTask(target, false, null));
+			assertEquals(target, true, AccountFacts.assumeTask(target, false, match("Blue dragons", target)));
+			assertEquals(target, false, AccountFacts.assumeTask(target, true, null));
+			assertEquals(target, false, AccountFacts.assumeTask(target, true, false));
+		}
+		assertEquals(false, AccountFacts.assumeTask("Dawn", false, match("Gargoyles", "Dawn")));
+		assertEquals(false, AccountFacts.assumeTask("Dusk", false, match("The Grotesque Guardians", "Dusk")));
+		assertEquals(false, AccountFacts.assumeTask("Araxxor", false, match("Araxytes", "Araxxor")));
+	}
+
+	@Test public void optionalTasksAndSpecialVersionsStillNeedAMatchingAssignment()
+	{
+		for (String target : new String[]{"Thermonuclear smoke devil", "Shellbane gryphon (post-quest)",
+			"Shellbane gryphon (quest)", "Cerberus (echo)", "Cerberus (deadman) (permanent)", "Vorkath",
+			"Gargoyle", "Hydra", "Abyssal demon", "Banshee", "Cockatrice", "Dawnbringer"})
+		{
+			assertEquals(target, false, AccountFacts.assumeTask(target, false, null));
+		}
+	}
+
 	@Test public void restrictedTurothTaskUsesTheAssignedDungeonAndRejectsOtherLocations()
 	{
 		AccountFacts.TaskRecord task = new AccountFacts.TaskRecord("Turoth", 5, true, "Fremennik Slayer Dungeon");
