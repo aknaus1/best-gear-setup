@@ -23,7 +23,6 @@ import javax.swing.*;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
-import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.*;
 import net.runelite.api.gameval.*;
 import net.runelite.api.gameval.InventoryID;
@@ -79,7 +78,7 @@ private BankButton bankButton;
 private MonsterIcons monsterIcons;
 @Inject private PartyService partyService;
 
-private LiveSpecs liveSpecs;
+LiveSpecs liveSpecs;
 /** A {@link PartySpecs}, held as Object so this class never loads the Special Attack Counter's classes. */
 private Object partyBridge;
 @Inject EventBus eventBus;
@@ -164,6 +163,8 @@ private boolean containersChanged;
 StoredItemsBridge storedItemsBridge;
 /** Read and written on the client thread only. */
 private NPC lookupTarget;
+private int lookupId;
+private Map<String,Object> lastDrains=Map.of();
 /** Client thread: the followed NPC and id, and the NPC you are in combat with and the tick it was last seen. */
 private NPC activeTarget;
 private int activeId=-1;
@@ -496,7 +497,7 @@ private void followCombat(){
 	activeId=npcId;
 	var match=data.matchNpc(npcId,npc.getName(),npc.getCombatLevel());
 	if(match==null && !hosted) return;
-	lookupTarget=npc;
+	var drains=track(npc,npcId);
 	// Either way a selection still queued for an earlier target is dropped.
 	int request=sequence.incrementAndGet();
 	// A changed raid level, party or path level makes the shown results stale.
@@ -507,23 +508,32 @@ private void followCombat(){
 	onPanel(p -> {
 		// Offer even a return to the original target, but keep reusable results if the extension ignores it.
 		if(request==sequence.get() && config.activeEncounter()
-			&& !followInExtension(data,npcId,match) && match!=null && !same)
+			&& !followInExtension(data,npcId,match,drains) && match!=null && !same)
 			p.selectMonster(match,true);
 	});
 }
 
+/** Snapshot the live instance on the client thread before handing the encounter to Swing. */
+private Map<String,Object> track(NPC npc,int id){
+	lookupId=id;
+	lookupTarget=npc;
+	lastDrains=npc==null || liveSpecs==null ? Map.of() : liveSpecs.drains(npc.getIndex());
+	return lastDrains;
+}
+
 /** Swing thread: a visible plan can select the target synchronously before a search replaces it. */
-private boolean followInExtension(Game data,int npcId,Summary match){
+private boolean followInExtension(Game data,int npcId,Summary match,Map<String,Object> drains){
 	if(!hosted || hostId==null) return false;
+	boolean refresh=data==null;
 	// Several catalog entries can share an NPC id, even across fights (the two Nightmare totems).
 	var monsters=new ArrayList<String>();
 	// Some targets, such as the ejected Warden cores, have no independent catalog entry.
 	if(match!=null) monsters.add(match.getName());
-	for(Summary variant : data.getMonsters())
+	if(!refresh) for(Summary variant : data.getMonsters())
 		if(variant!=match && variant.getIds().contains(npcId)) monsters.add(variant.getName());
 	var handled=new AtomicBoolean();
 	eventBus.post(new PluginMessage(hostId,"encounter",
-		Map.of("version",1,"npcId",npcId,"monsters",monsters,"handled",handled)));
+		Map.of("version",1,"npcId",npcId,"monsters",monsters,"handled",handled,"drains",drains,"refresh",refresh)));
 	return handled.get();
 }
 
@@ -997,7 +1007,7 @@ private static boolean isAttackable(NPC npc){
  * a lookup without one (from Field Guide) drops the earlier one.
  */
 private void lookupNpc(int id,String name,int level,NPC live){
-	lookupTarget=live;
+	var drains=track(live,id);
 	onPanel(p -> {
 		clientToolbar.openPanel(navButton);
 		var data=gameData;
@@ -1006,7 +1016,7 @@ private void lookupNpc(int id,String name,int level,NPC live){
 			return;
 		}
 		var match=data.matchNpc(id,name,level);
-		if(live!=null && followInExtension(data,id,match)) return;
+		if(live!=null && followInExtension(data,id,match,drains)) return;
 		if(match==null){
 			p.showSearch(name==null ? "" : Text.removeTags(name));
 			p.showError("No monster data for "+(name==null ? "NPC" : Text.removeTags(name))+" (id "+id+").");
@@ -1047,128 +1057,9 @@ public void findBestSetup(Summary summary){
 	cancelSearch(false);
 	panel.showSearching(summary);
 
-	clientThread.invokeLater(guarded(generation,() -> {
-		// A profile change or shutdown can invalidate a search before its client-thread snapshot runs.
-		if(generation!=searchGeneration.get() || executor==null) return;
-		long began=System.nanoTime();
-		// Logged out, use the levels last seen on this profile so results match the logged-in ones.
-		var live=readLevels();
-		Remembered known=live!=null ? live : Remembered.parse(
-			configManager.getRSProfileConfiguration(GROUP,Remembered.CONFIG_KEY));
-		rememberLevels(live);
-		boolean rememberedLevels=live==null && known!=null;
-		Levels levels=known==null ? null : known.getLevels();
-		int mining=known==null ? 99 : known.getMining();
-		var npc=matchingLiveTarget(summary);
-		searchedLive=npc!=null;
-		var liveRaid=liveRaid(npc,summary);
-		searchedRaid=liveRaid.key();
-		var guide=Zalcano.GUIDES.get(summary.getId());
-		if(guide!=null){
-			searchOwned=null;
-			onPanel(generation,p -> p.clearResults(guide));
-			return;
-		}
-		// Ownership is fixed for the whole search; later gear changes invalidate the results instead.
-		var mode=searchMode=config.mode();
-		var ownership=ownedItems.capture(mode);
-		var owned=searchOwned=ownership.getIds();
-		var kits=searchKits=Gear.decorations(ownedItems.snapshot());
-		var quantities=searchQuantities=ownership.getQuantities();
-		observed=null;
-		searchAmmoCount=config.ammoCount();
-		if(Zalcano.applies(summary.getId())){
-			var shops=shopStock(config);
-			var plan=new Zalcano(data,config,shops,mode==SearchMode.BUDGET ? snapshotPrices(data,shops) : Map.of(),
-				quantities.keySet(),
-				mining,levels==null ? 99 : levels.getAttack(),live==null ? 0 : client.getRealSkillLevel(Skill.SMITHING),
-				live==null ? 0 : client.getRealSkillLevel(Skill.RUNECRAFT));
-			miningInputs=plan.inputs;
-			onPanel(generation,p -> p.showZalcano(plan));
-			return;
-		}
-		var prayerUnlocks=readPrayerUnlocks();
-		Boolean kourendElite=readKourendEliteDiary();
-		var target=summary.getName();
-		var detected=new HashMap<String,Object>();
-		var notes=new ArrayList<String>();
-		if(config.thrall() && !getExcludedSpellbooks().contains("arceuus")){
-			// Thralls need A Kingdom Divided; logged out, the last known state is used.
-			Boolean completed=readRemembered("kingdomDivided",
-				() -> Quest.A_KINGDOM_DIVIDED.getState(client)==QuestState.FINISHED);
-			detected.put("thrall",!Boolean.FALSE.equals(completed));
-			if(completed==null)
-				notes.add("Thralls: A Kingdom Divided is unknown until you log in; thralls are assumed available.");
-			else if(!completed)
-				notes.add("Thralls: not added, because A Kingdom Divided isn't complete.");
-		}
-		var assignment=AccountFacts.task(client,configManager,gson);
-		WorldPoint liveLocation=npc==null ? null : npc.getWorldLocation();
-		WorldPoint taskLocation=npc!=null ? liveLocation
-			: AccountFacts.ready(client) && client.getLocalPlayer()!=null
-				? client.getLocalPlayer().getWorldLocation() : null;
-		// A live target is checked where it stands; otherwise the search plans the assigned fight.
-		Boolean matched=npc!=null ? AccountFacts.matches(assignment,target,taskLocation)
-			: AccountFacts.matchesAssignment(assignment,target);
-		boolean karuulmDungeon=AccountFacts.karuulmSearch(assignment,target,liveLocation,taskLocation);
-		boolean onTask=config.taskMode().resolve(matched,false);
-		detected.put("onSlayerTask",onTask);
-		if(onTask!=searchedOnTask){
-			searchedOnTask=onTask;
-			sendAccount();
-		}
-		// The task summary's hover text: one short line.
-		String taskNote=config.taskMode()!=AutoState.AUTO ? "Slayer task "+config.taskMode()+" (Fight override)."
-			: matched==null ? "Slayer task unknown; task bonus not assumed."
-			: !onTask ? "This target is off task."
-			: npc==null && assignment.locationRestricted ? "On task, assuming the assigned location."
-			: "Slayer task matched to this target.";
-		if(WildernessTargets.only(target)){
-			detected.put("wilderness",true);
-			notes.add("Wilderness: on, because this target only appears in the Wilderness.");
-		}
-		Boolean diary=AccountFacts.diary(client,configManager);
-		detected.put("kandarinDiary",Boolean.TRUE.equals(diary));
-		if(diary==null) notes.add("Kandarin hard diary: unknown, so the enchanted bolt bonus isn't assumed.");
-		detected.putAll(liveRaid.values);
-		Map<String,Object> landed=liveSpecs==null ? emptyMap() : liveSpecs.overrides(target);
-		detected.putAll(landed);
-		if(!landed.isEmpty())
-			notes.add("Pre-fight preparation: specs landed on this target so far, in place of the Fight settings.");
-		var assumptions=Assumptions.capture(config,detected);
-		onPanel(generation,p -> p.showAssumptions("Task: "
-			+ (matched==null && assumptions.taskMode()==AutoState.AUTO ? "unknown" : onTask ? "on" : "off")
-			+ (assumptions.taskMode()==AutoState.AUTO ? " (Auto)" : " (override)"),taskNote));
-		// ItemManager prices must be read on the client thread; snapshot them for the search and UI.
-		var shops=shopStock(assumptions);
-		var quotes=snapshotPrices(data,shops);
-		// The Best in slot comparison ignores No GE, so it is priced at the Grand Exchange like any other.
-		var geQuotes=gePrices(data);
-		prices=quotes;
-		shopPrices=shops;
-		// Rada's blessing 4 is an Elite diary reward, so owning it anywhere proves completion before the varbit
-		// is seen, even when the search only uses carried items.
-		Boolean eliteDiary=kourendElite==null && ownedItems.snapshot().contains(ItemID.ZEAH_BLESSING_ELITE)
-			? Boolean.TRUE : kourendElite;
-		// The antifire follows ownership, so it is settled with it, for the search and its tab cache key.
-		var antifire=BoostAccess.antifire(mode,owned,SearchInputs.excluded(assumptions));
-		if(antifire==Antifire.REGULAR && !owned.contains(antifire.getItemId()) && !owned.contains(antifire.getExtendedId())
-			&& mode!=null && mode.isHeldOnly()){
-			notes.add("Antifire: none owned, so an antifire potion is assumed against dragonfire.");
-		}
-		var settled=Assumptions.capture(assumptions,Map.of("antifire",antifire));
-		log.debug("Search snapshot held the client thread {} ms",(System.nanoTime()-began)/1_000_000);
-		search=executor.submit(() -> runner.runSearch(data,summary,levels,rememberedLevels,prayerUnlocks,
-			eliteDiary,karuulmDungeon,mining,quotes,geQuotes,shops,owned,quantities,generation,settled,liveRaid,
-			notes,epoch,kits));
-	}));
-}
-
-/** A search's client-thread snapshot that reports a failure instead of leaving the panel on "Searching setups...". */
-private Runnable guarded(int generation,Runnable snapshot){
-	return () -> {
+	clientThread.invokeLater(() -> {
 		try {
-			snapshot.run();
+			snapshot(data,summary,epoch,generation);
 		} catch(RuntimeException | Error e){
 			log.warn("Best setup search failed",e);
 			if(generation==searchGeneration.get()) searchFailed=true;
@@ -1177,13 +1068,138 @@ private Runnable guarded(int generation,Runnable snapshot){
 				p.showError(SearchRunner.failure(e));
 			});
 		}
-	};
+	});
+}
+
+/** Client thread: capture the selected monster, live account and search settings together. */
+private void snapshot(Game data,Summary summary,long epoch,int generation){
+	// A profile change or shutdown can invalidate a search before its client-thread snapshot runs.
+	if(generation!=searchGeneration.get() || executor==null) return;
+	long began=System.nanoTime();
+	// Logged out, use the levels last seen on this profile so results match the logged-in ones.
+	var live=readLevels();
+	Remembered known=live!=null ? live : Remembered.parse(
+		configManager.getRSProfileConfiguration(GROUP,Remembered.CONFIG_KEY));
+	rememberLevels(live);
+	boolean rememberedLevels=live==null && known!=null;
+	Levels levels=known==null ? null : known.getLevels();
+	int mining=known==null ? 99 : known.getMining();
+	var npc=matchingLiveTarget(summary);
+	searchedLive=npc!=null;
+	var liveRaid=liveRaid(npc,summary);
+	searchedRaid=liveRaid.key();
+	var guide=Zalcano.GUIDES.get(summary.getId());
+	if(guide!=null){
+		searchOwned=null;
+		onPanel(generation,p -> p.clearResults(guide));
+		return;
+	}
+	// Ownership is fixed for the whole search; later gear changes invalidate the results instead.
+	var mode=searchMode=config.mode();
+	var ownership=ownedItems.capture(mode);
+	var owned=searchOwned=ownership.getIds();
+	var kits=searchKits=Gear.decorations(ownedItems.snapshot());
+	var quantities=searchQuantities=ownership.getQuantities();
+	observed=null;
+	searchAmmoCount=config.ammoCount();
+	if(Zalcano.applies(summary.getId())){
+		var shops=shopStock(config);
+		var plan=new Zalcano(data,config,shops,mode==SearchMode.BUDGET ? snapshotPrices(data,shops) : Map.of(),
+			quantities.keySet(),
+			mining,levels==null ? 99 : levels.getAttack(),live==null ? 0 : client.getRealSkillLevel(Skill.SMITHING),
+			live==null ? 0 : client.getRealSkillLevel(Skill.RUNECRAFT));
+		miningInputs=plan.inputs;
+		onPanel(generation,p -> p.showZalcano(plan));
+		return;
+	}
+	var prayerUnlocks=readPrayerUnlocks();
+	Boolean kourendElite=readKourendEliteDiary();
+	var target=summary.getName();
+	var detected=new HashMap<String,Object>();
+	var notes=new ArrayList<String>();
+	if(config.thrall() && !getExcludedSpellbooks().contains("arceuus")){
+		// Thralls need A Kingdom Divided; logged out, the last known state is used.
+		Boolean completed=readRemembered("kingdomDivided",
+			() -> Quest.A_KINGDOM_DIVIDED.getState(client)==QuestState.FINISHED);
+		detected.put("thrall",!Boolean.FALSE.equals(completed));
+		if(completed==null)
+			notes.add("Thralls: A Kingdom Divided is unknown until you log in; thralls are assumed available.");
+		else if(!completed)
+			notes.add("Thralls: not added, because A Kingdom Divided isn't complete.");
+	}
+	var assignment=AccountFacts.task(client,configManager,gson);
+	var liveLocation=npc==null ? null : npc.getWorldLocation();
+	var taskLocation=npc!=null ? liveLocation
+		: AccountFacts.ready(client) && client.getLocalPlayer()!=null
+			? client.getLocalPlayer().getWorldLocation() : null;
+	// A live target is checked where it stands; otherwise the search plans the assigned fight.
+	Boolean matched=npc!=null ? AccountFacts.matches(assignment,target,taskLocation)
+		: AccountFacts.matchesAssignment(assignment,target);
+	boolean karuulmDungeon=AccountFacts.karuulmSearch(assignment,target,liveLocation,taskLocation);
+	boolean onTask=config.taskMode().resolve(matched,false);
+	detected.put("onSlayerTask",onTask);
+	if(onTask!=searchedOnTask){
+		searchedOnTask=onTask;
+		sendAccount();
+	}
+	// The task summary's hover text: one short line.
+	String taskNote=config.taskMode()!=AutoState.AUTO ? "Slayer task "+config.taskMode()+" (Fight override)."
+		: matched==null ? "Slayer task unknown; task bonus not assumed."
+		: !onTask ? "This target is off task."
+		: npc==null && assignment.locationRestricted ? "On task, assuming the assigned location."
+		: "Slayer task matched to this target.";
+	if(WildernessTargets.only(target)){
+		detected.put("wilderness",true);
+		notes.add("Wilderness: on, because this target only appears in the Wilderness.");
+	}
+	Boolean diary=AccountFacts.diary(client,configManager);
+	detected.put("kandarinDiary",Boolean.TRUE.equals(diary));
+	if(diary==null) notes.add("Kandarin hard diary: unknown, so the enchanted bolt bonus isn't assumed.");
+	detected.putAll(liveRaid.values);
+	Map<String,Object> landed=liveSpecs==null ? emptyMap() : liveSpecs.overrides(target);
+	detected.putAll(landed);
+	if(!landed.isEmpty())
+		notes.add("Pre-fight preparation: specs landed on this target so far, in place of the Fight settings.");
+	var assumptions=Assumptions.capture(config,detected);
+	onPanel(generation,p -> p.showAssumptions("Task: "
+		+ (matched==null && assumptions.taskMode()==AutoState.AUTO ? "unknown" : onTask ? "on" : "off")
+		+ (assumptions.taskMode()==AutoState.AUTO ? " (Auto)" : " (override)"),taskNote));
+	// ItemManager prices must be read on the client thread; snapshot them for the search and UI.
+	var shops=shopStock(assumptions);
+	var quotes=snapshotPrices(data,shops);
+	// The Best in slot comparison ignores No GE, so it is priced at the Grand Exchange like any other.
+	var geQuotes=gePrices(data);
+	prices=quotes;
+	shopPrices=shops;
+	// Rada's blessing 4 is an Elite diary reward, so owning it anywhere proves completion before the varbit
+	// is seen, even when the search only uses carried items.
+	Boolean eliteDiary=kourendElite==null && ownedItems.snapshot().contains(ItemID.ZEAH_BLESSING_ELITE)
+		? Boolean.TRUE : kourendElite;
+	// The antifire follows ownership, so it is settled with it, for the search and its tab cache key.
+	var antifire=BoostAccess.antifire(mode,owned,SearchInputs.excluded(assumptions));
+	if(antifire==Antifire.REGULAR && !owned.contains(antifire.getItemId()) && !owned.contains(antifire.getExtendedId())
+		&& mode!=null && mode.isHeldOnly()){
+		notes.add("Antifire: none owned, so an antifire potion is assumed against dragonfire.");
+	}
+	var settled=Assumptions.capture(assumptions,Map.of("antifire",antifire));
+	log.debug("Search snapshot held the client thread {} ms",(System.nanoTime()-began)/1_000_000);
+	search=executor.submit(() -> runner.runSearch(data,summary,levels,rememberedLevels,prayerUnlocks,
+		eliteDiary,karuulmDungeon,mining,quotes,geQuotes,shops,owned,quantities,generation,settled,liveRaid,
+		notes,epoch,kits));
 }
 
 /** Specs landed on a live target: refresh the open result if it is that target. */
-private void liveSpecsChanged(String target){
+void liveSpecsChanged(String target){
 	var last=lastSearched;
 	if(last!=null && LiveSpecs.sameTarget(target,last.getName())) rerun();
+	// Only an active raid gets updates. A clear still reaches a looked-up target or one idle between hits.
+	var npc=lookupTarget;
+	if(!hosted || hostTarget==null || npc==null) return;
+	var drains=liveSpecs.drains(npc.getIndex());
+	if(drains.equals(lastDrains) || !drains.isEmpty() && (npc!=activeTarget || !config.activeEncounter())) return;
+	lastDrains=drains;
+	int id=lookupId;
+	onPanel(searchGeneration.get(),p -> followInExtension(null,id,null,drains));
 }
 
 /** The logged-in account's base levels, or null when logged out. Client thread only. */

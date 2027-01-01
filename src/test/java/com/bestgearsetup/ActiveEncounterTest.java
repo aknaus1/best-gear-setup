@@ -15,6 +15,7 @@ import static org.mockito.Mockito.when;
 import com.bestgearsetup.data.Game;
 import com.bestgearsetup.data.Summary;
 import com.bestgearsetup.live.LiveRaid;
+import com.bestgearsetup.live.LiveSpecs;
 import com.bestgearsetup.ui.Sidebar;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -26,17 +27,76 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
+import net.runelite.client.callback.ClientThread;
 import net.runelite.client.eventbus.EventBus;
+import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.events.PluginMessage;
 import net.runelite.client.ui.ClientToolbar;
 import net.runelite.api.*;
 import net.runelite.api.events.*;
 import net.runelite.api.gameval.NpcID;
 import net.runelite.api.gameval.VarbitID;
+import net.runelite.api.gameval.VarPlayerID;
 import org.junit.Test;
 
 public class ActiveEncounterTest
 {
+	@Test
+	public void raidRefreshesOnLandedSpecsAndClearWithoutSearchingAgain() throws Exception
+	{
+		Fixture f = new Fixture();
+		var offers = f.raid();
+		NPC boss = f.npc(200, "Boss");
+		when(boss.getIndex()).thenReturn(7);
+		f.engage(boss);
+		assertEquals(Map.of(), offers.get(0).get("drains"));
+		assertEquals(false, offers.get(0).get("refresh"));
+		f.hammer(boss, 20);
+		f.hammer(boss, 0);
+		f.hammer(boss, 32);
+		assertEquals(3, offers.size());
+		assertEquals(true, offers.get(1).get("refresh"));
+		assertEquals(200, offers.get(1).get("npcId"));
+		assertEquals(1, ((Map<?, ?>) offers.get(1).get("drains")).get("specDwh"));
+		assertEquals(2, ((Map<?, ?>) offers.get(2).get("drains")).get("specDwh"));
+		when(f.client.getTickCount()).thenReturn(30);
+		f.tick();
+		assertEquals(3, offers.size());
+		f.plugin.liveSpecs.onNpcDespawned(new NpcDespawned(boss));
+		f.tick();
+		assertEquals(4, offers.size());
+		assertEquals(true, offers.get(3).get("refresh"));
+		assertEquals(Map.of(), offers.get(3).get("drains"));
+		verify(f.plugin.panel, never()).selectMonster(any(), anyBoolean());
+	}
+
+	@Test
+	public void liveLookupsAreScopedByIndexEvenWithFollowingOff() throws Exception
+	{
+		Fixture f = new Fixture();
+		var offers = f.raid();
+		f.following = false;
+		f.plugin.clientToolbar = mock(ClientToolbar.class);
+		NPC boss = f.npc(200, "Boss");
+		NPC other = f.npc(200, "Boss");
+		when(boss.getIndex()).thenReturn(7);
+		when(other.getIndex()).thenReturn(9);
+		f.hammer(boss, 20);
+		f.bestSetup(other);
+		f.bestSetup(boss);
+		assertEquals(Map.of(), offers.get(0).get("drains"));
+		assertEquals(1, ((Map<?, ?>) offers.get(1).get("drains")).get("specDwh"));
+		f.autoSpecs = false;
+		ConfigChanged change = new ConfigChanged();
+		change.setGroup(Options.GROUP);
+		change.setKey("autoSpecs");
+		f.plugin.liveSpecs.onConfigChanged(change);
+		f.tick();
+		assertEquals(true, offers.get(2).get("refresh"));
+		assertEquals(Map.of(), offers.get(2).get("drains"));
+		verify(f.plugin.panel, never()).selectMonster(any(), anyBoolean());
+	}
+
 	@Test
 	public void temporaryInvulnerabilityDoesNotReplaceTheActiveSetup() throws Exception
 	{
@@ -373,6 +433,7 @@ public class ActiveEncounterTest
 		final Summary boss = new Summary();
 		final Summary add = new Summary();
 		boolean following = true;
+		boolean autoSpecs = true;
 
 		Fixture(Summary... monsters)
 		{
@@ -392,10 +453,65 @@ public class ActiveEncounterTest
 				{
 					return following;
 				}
+
+				@Override
+				public boolean autoSpecs()
+				{
+					return autoSpecs;
+				}
 			};
 			plugin.panel = mock(Sidebar.class);
 			plugin.client = client;
 			plugin.ownedItems = ConfigItemsForTests.emptyOwnedItems();
+		}
+
+		List<Map<String, Object>> raid() throws Exception
+		{
+			List<Map<String, Object>> offers = new ArrayList<>();
+			plugin.eventBus = mock(EventBus.class);
+			doAnswer(call ->
+			{
+				PluginMessage message = call.getArgument(0);
+				if ("encounter".equals(message.getName()))
+				{
+					offers.add(message.getData());
+					// Ignore refreshes to exercise the no-search fallback even without a reply.
+					if (!Boolean.TRUE.equals(message.getData().get("refresh")))
+					{
+						((AtomicBoolean) message.getData().get("handled")).set(true);
+					}
+				}
+				return null;
+			}).when(plugin.eventBus).post(any(PluginMessage.class));
+			ClientThread thread = mock(ClientThread.class);
+			doAnswer(i -> { i.<Runnable>getArgument(0).run(); return null; }).when(thread).invoke(any(Runnable.class));
+			doAnswer(i -> { i.<Runnable>getArgument(0).run(); return null; }).when(thread).invokeLater(any(Runnable.class));
+			plugin.liveSpecs = new LiveSpecs(client, thread, plugin.config, plugin::liveSpecsChanged);
+			ItemContainer worn = mock(ItemContainer.class);
+			when(client.getItemContainer(net.runelite.api.gameval.InventoryID.WORN)).thenReturn(worn);
+			when(worn.getItem(EquipmentInventorySlot.WEAPON.getSlotIdx()))
+				.thenReturn(new Item(net.runelite.api.gameval.ItemID.DRAGON_WARHAMMER, 1));
+			showFight();
+			SwingUtilities.invokeAndWait(() -> plugin.searchExtension("Theatre of Blood"));
+			return offers;
+		}
+
+		void hammer(NPC npc, int damage) throws Exception
+		{
+			when(player.getInteracting()).thenReturn(npc);
+			VarbitChanged energy = new VarbitChanged();
+			energy.setVarpId(VarPlayerID.SA_ENERGY);
+			energy.setValue(1000);
+			plugin.liveSpecs.onVarbitChanged(energy);
+			energy.setValue(500);
+			plugin.liveSpecs.onVarbitChanged(energy);
+			int next = client.getTickCount() + 1;
+			when(client.getTickCount()).thenReturn(next);
+			var event = hit(npc, true);
+			when(event.getHitsplat().getAmount()).thenReturn(damage);
+			plugin.liveSpecs.onHitsplatApplied(event);
+			plugin.liveSpecs.onGameTick(new GameTick());
+			tick();
 		}
 
 		void showFight() throws Exception

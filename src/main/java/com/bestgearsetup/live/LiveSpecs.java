@@ -10,7 +10,7 @@ import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.eventbus.Subscribe;
-import net.runelite.client.events.ConfigChanged;
+import net.runelite.client.events.*;
 import net.runelite.client.util.Text;
 
 /**
@@ -22,8 +22,6 @@ import net.runelite.client.util.Text;
 @RequiredArgsConstructor
 public final class LiveSpecs {
 
-static final String AUTO_KEY="autoSpecs";
-
 private final Client client;
 private final ClientThread clientThread;
 private final Options config;
@@ -31,16 +29,15 @@ private final Options config;
 private final Consumer<String> changed;
 
 private final Map<String,Integer> landed=new HashMap<>();
-private int targetIndex=-1;
+private int index=-1;
 /** Lower-case name of the tracked target; read by searches off the client thread. */
 private volatile String targetName;
-private volatile Map<String,Object> snapshot=new HashMap<>();
+private volatile Map<String,Object> snapshot=Map.of();
 
-private int energy=-1;
-private long hitpointsXp=-1;
-private int hitpointsXpCycle=-1;
+private int energy=-1,hpXpCycle=-1;
+private long hpXp=-1;
 private SpecWeapon weapon;
-private NPC specTarget;
+private NPC victim;
 private boolean specXp;
 private int hitsplatTick;
 private final List<Hitsplat> hitsplats=new ArrayList<>();
@@ -51,8 +48,11 @@ private final List<Hitsplat> hitsplats=new ArrayList<>();
  */
 public Map<String,Object> overrides(String monsterName){
 	String name=targetName;
-	return name!=null && sameTarget(name,monsterName) ? snapshot : new HashMap<>();
+	return name!=null && sameTarget(name,monsterName) ? snapshot : Map.of();
 }
+
+/** Client thread: a live encounter must match the NPC instance, even among identically named targets. */
+public Map<String,Object> drains(int npcIndex){return npcIndex==index ? snapshot : Map.of();}
 
 /** Whether a catalogue name ("verzik vitur (phase 2)") names the live NPC ("verzik vitur"). */
 public static boolean sameTarget(String npcName,String monsterName){
@@ -72,44 +72,44 @@ public static boolean sameTarget(String npcName,String monsterName){
 		var used=usedWeapon();
 		if(player==null || used==null || !(player.getInteracting() instanceof NPC)) return;
 		weapon=used;
-		specTarget=(NPC) player.getInteracting();
-		specXp=hitpointsXpCycle==client.getGameCycle();
+		victim=(NPC) player.getInteracting();
+		specXp=hpXpCycle==client.getGameCycle();
 		hitsplats.clear();
-		var area=specTarget.getWorldArea();
+		var area=victim.getWorldArea();
 		hitsplatTick=serverTick+(area==null ? 1 : used.hitDelay(area.distanceTo(player.getWorldLocation())));
 	});
 }
 
 @Subscribe public void onStatChanged(StatChanged event){
 	if(event.getSkill()!=Skill.HITPOINTS) return;
-	if(hitpointsXp!=-1 && event.getXp()>hitpointsXp) hitpointsXpCycle=client.getGameCycle();
-	hitpointsXp=event.getXp();
+	if(hpXp!=-1 && event.getXp()>hpXp) hpXpCycle=client.getGameCycle();
+	hpXp=event.getXp();
 }
 
 @Subscribe public void onHitsplatApplied(HitsplatApplied event){
-	if(event.getHitsplat().isMine() && specTarget!=null && event.getActor()==specTarget
+	if(event.getHitsplat().isMine() && victim!=null && event.getActor()==victim
 		&& hitsplatTick==client.getTickCount())
 		hitsplats.add(event.getHitsplat());
 }
 
 @Subscribe public void onGameTick(GameTick event){
-	if(weapon==null || specTarget==null) return;
+	if(victim==null) return;
 	int tick=client.getTickCount();
 	if(weapon==SpecWeapon.ELDER_MAUL){
 		// Its hitsplat comes late; the Hitpoints experience of the spec tick shows whether it landed.
-		land(weapon,specXp ? 1 : 0,specTarget);
+		land(weapon,specXp ? 1 : 0,victim);
 	} else if(tick==hitsplatTick){
 		// The weapon's hitsplats (two for Tonalztics) come after same-tick ones such as vengeance or thralls.
 		boolean twoHits=weapon==SpecWeapon.TONALZTICS_OF_RALOS;
 		int count=hitsplats.size();
 		if(count<(twoHits ? 2 : 1)) return;
 		int last=hitsplats.get(count-1).getAmount();
-		land(weapon,twoHits ? Math.min(last,1)+Math.min(hitsplats.get(count-2).getAmount(),1) : last,specTarget);
+		land(weapon,twoHits ? Math.min(last,1)+Math.min(hitsplats.get(count-2).getAmount(),1) : last,victim);
 	} else if(tick<hitsplatTick){
 		return;
 	}
 	weapon=null;
-	specTarget=null;
+	victim=null;
 	hitsplats.clear();
 }
 
@@ -121,7 +121,8 @@ void partySpec(int npcIndex,String weaponName,int hit){
 }
 
 @Subscribe public void onNpcDespawned(NpcDespawned event){
-	if(event.getNpc().getIndex()==targetIndex) end();
+	if(event.getNpc()==victim) victim=null;
+	if(event.getNpc().getIndex()==index) end();
 }
 
 @Subscribe public void onGameStateChanged(GameStateChanged event){
@@ -129,35 +130,33 @@ void partySpec(int npcIndex,String weaponName,int hit){
 		end();
 }
 
+@Subscribe public void onRuneScapeProfileChanged(RuneScapeProfileChanged event){clientThread.invoke(this::end);}
+
 @Subscribe public void onConfigChanged(ConfigChanged event){
-	if(Options.GROUP.equals(event.getGroup()) && AUTO_KEY.equals(event.getKey()) && !config.autoSpecs())
-		end();
+	if(Options.GROUP.equals(event.getGroup()) && "autoSpecs".equals(event.getKey()) && !config.autoSpecs())
+		clientThread.invoke(this::end);
 }
 
 private void land(SpecWeapon used,int hit,NPC target){
 	if(!config.autoSpecs() || target.getName()==null) return;
-	if(target.getIndex()!=targetIndex){
-		landed.clear();
-		targetIndex=target.getIndex();
+	if(target.getIndex()!=index){
+		for(var spec : SpecWeapon.values()) landed.put(spec.key,0);
+		index=target.getIndex();
 		targetName=Text.removeTags(target.getName()).toLowerCase(Locale.ROOT).trim();
 	}
-	landed.merge(used.key,used.amount(hit,target),Integer::sum);
-	Map<String,Object> values=new HashMap<>();
-	for(var spec : SpecWeapon.values())
-		values.put(spec.key,Math.min(spec.limit,landed.getOrDefault(spec.key,0)));
-	snapshot=values;
+	landed.merge(used.key,used.amount(hit,target),(a,b) -> Math.min(used.limit,a+b));
+	snapshot=Map.copyOf(landed);
 	changed.accept(targetName);
 }
 
 /** Stop tracking; the next search of the target uses the planned preparation again. */
 void end(){
 	String name=targetName;
-	landed.clear();
-	targetIndex=-1;
+	index=-1;
 	targetName=null;
-	snapshot=new HashMap<>();
+	snapshot=Map.of();
 	weapon=null;
-	specTarget=null;
+	victim=null;
 	hitsplats.clear();
 	if(name!=null) changed.accept(name);
 }

@@ -5,6 +5,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
@@ -21,7 +22,9 @@ import net.runelite.api.NPC;
 import net.runelite.api.WorldView;
 import net.runelite.api.events.NpcDespawned;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.api.gameval.NpcID;
 import net.runelite.client.callback.ClientThread;
+import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.party.PartyMember;
 import net.runelite.client.party.PartyService;
 import net.runelite.client.plugins.specialcounter.SpecialCounterUpdate;
@@ -65,6 +68,17 @@ public class LiveSpecsTest
 		assertFalse(LiveSpecs.sameTarget("verzik", "verzik vitur (phase 2)"));
 	}
 
+	@Test public void aMissDrainsTenOnlyWithinTektonsSixForms()
+	{
+		NPC npc = mock(NPC.class);
+		assertEquals(5, NpcID.RAIDS_TEKTON_HAMMERING - NpcID.RAIDS_TEKTON_WAITING);
+		for (int form = -1; form <= 6; form++)
+		{
+			when(npc.getId()).thenReturn(NpcID.RAIDS_TEKTON_WAITING + form);
+			assertEquals(form >= 0 && form < 6 ? 10 : 0, SpecWeapon.BANDOS_GODSWORD.amount(0, npc));
+		}
+	}
+
 	@SuppressWarnings("unchecked")
 	@Test public void partySpecsOverrideSearchesOfTheTargetUntilItDies()
 	{
@@ -97,6 +111,9 @@ public class LiveSpecsTest
 		bridge.onSpecialCounterUpdate(update(SpecialWeapon.DARKLIGHT, 1, 2));
 		bridge.onSpecialCounterUpdate(update(SpecialWeapon.DRAGON_WARHAMMER, 31, 1));
 		Map<String, Object> values = specs.overrides("verzik vitur (phase 2)");
+		assertSame(values, specs.drains(7));
+		assertTrue(specs.drains(8).isEmpty());
+		assertThrows(UnsupportedOperationException.class, values::clear);
 		assertEquals(1, values.get("specDwh"));
 		assertEquals(40, values.get("specBgsDamage"));
 		assertEquals(0, values.get("specElderMaul"));
@@ -107,7 +124,13 @@ public class LiveSpecsTest
 		when(died.getNpc()).thenReturn(boss);
 		specs.onNpcDespawned(died);
 		assertTrue(specs.overrides("verzik vitur (phase 2)").isEmpty());
+		assertTrue(specs.drains(7).isEmpty());
 		assertEquals(4, changes.size());
+		bridge.onSpecialCounterUpdate(update(SpecialWeapon.DRAGON_WARHAMMER, 45, 2));
+		assertEquals(0, specs.drains(7).get("specBgsDamage"));
+		assertEquals(40, values.get("specBgsDamage"));
+		specs.onRuneScapeProfileChanged(new RuneScapeProfileChanged("old", "new"));
+		assertTrue(specs.drains(7).isEmpty());
 	}
 
 	private static SpecialCounterUpdate update(SpecialWeapon weapon, int hit, long member)
