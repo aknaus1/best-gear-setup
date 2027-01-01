@@ -104,17 +104,17 @@ public void load(){
 	}
 	storage=seen;
 	bankKnown=savedBank!=null;
-	rebuild();
+	publish(bankKnown);
 }
 
 /**
  * Must be called on the client thread (canonicalises item ids). Returns whether items came or went from the
  * container, not only stack sizes changed.
  */
-public boolean onContainerChanged(int containerId,ItemContainer container){
+public boolean onContainerChanged(int id,ItemContainer container){
 	// Like Dude, Where's My Stuff?, take the costume room with or without the flag of another player's container.
-	if((containerId&0x7FFF)==POH_COSTUMES) containerId=POH_COSTUMES;
-	String key=KEYS.get(containerId);
+	if((id&0x7FFF)==POH_COSTUMES) id=POH_COSTUMES;
+	String key=KEYS.get(id);
 	if(key==null) return false;
 
 	Map<Integer,Long> ids=new HashMap<>();
@@ -123,26 +123,26 @@ public boolean onContainerChanged(int containerId,ItemContainer container){
 			ids.merge(itemManager.canonicalize(item.getId()),(long) item.getQuantity(),Long::sum);
 	}
 
-	if(containerId==WORN) equipped=unmodifiableSet(new HashSet<>(ids.keySet()));
+	if(id==WORN) equipped=unmodifiableSet(new HashSet<>(ids.keySet()));
 
-	var previous=containerId==BANK ? bank : containerId==INV ? inventory
-		: containerId==WORN ? worn : storage.get(containerId);
+	var previous=id==BANK ? bank : id==INV ? inventory
+		: id==WORN ? worn : storage.get(id);
 	// The first sight of the bank, looting bag or costume room counts as a change even when it is empty.
 	boolean itemsChanged=previous==null || !ids.keySet().equals(previous.keySet())
-		|| (containerId==BANK && !bankKnown);
+		|| (id==BANK && !bankKnown);
 	if(!itemsChanged && ids.equals(previous)) return false;
-	if(containerId==BANK){
+	if(id==BANK){
 		bank=ids;
 		// Pre-bank totals cannot confirm the first bank snapshot, even if it is empty.
 		if(!bankKnown)pendingOwned=null;
 		bankKnown=true;
-	} else if(containerId==INV){
+	} else if(id==INV){
 		inventory=ids;
-	} else if(containerId==WORN){
+	} else if(id==WORN){
 		worn=ids;
 	} else {
 		var next=new HashMap<>(storage);
-		next.put(containerId,ids);
+		next.put(id,ids);
 		storage=next;
 	}
 	configManager.setRSProfileConfiguration(Options.GROUP,key,serialize(ids));
@@ -270,12 +270,15 @@ private List<Map<Integer,Long>> containers(){
  * Publish the current totals at once, without waiting for them to settle: on loading a profile, marking an
  * item owned by hand, reading the live containers at start-up or clearing recorded storage.
  */
-public synchronized void rebuild(){
-	owned=snapshot(owned,combine(containers(),manual),bankKnown);
+public synchronized void rebuild(){publish(owned.bankKnown);}
+
+// An immediate rebuild (e.g. a manual mark) cannot confirm a pending first bank.
+private synchronized void publish(boolean known){
+	owned=snapshot(owned,combine(containers(),manual),known);
 	carried=snapshot(carried,held(),false);
 	pendingOwned=null;
 	pendingCarried=null;
-	moved=false;
+	moved=known!=bankKnown;
 	unsettled=false;
 }
 
