@@ -67,6 +67,6 @@
     {"match": ["volatile nightmare staff*"], "name": "Volatile nightmare staff", "energy": 55, "accuracy": [3, 2], "damage": [1, 1]},
     {"match": ["eldritch nightmare staff*"], "name": "Eldritch nightmare staff", "energy": 55, "damage": [1, 1]},
     {"match": ["eye of ayak*"], "name": "Eye of Ayak", "energy": 50, "accuracy": [2, 1], "damage": [13, 10], "drain": "EYE_OF_AYAK"},
-    {"match": ["dawnbringer"], "name": "Dawnbringer", "energy": 30, "kind": "DAWNBRINGER", "damage": [1, 1], "alwaysHits": true}
+    {"match": ["dawnbringer"], "name": "Dawnbringer", "energy": 35, "kind": "DAWNBRINGER", "damage": [1, 1], "alwaysHits": true}
   ]
 }

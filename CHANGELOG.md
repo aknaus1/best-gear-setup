@@ -7,6 +7,8 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Correct Dawnbringer's special attack energy cost from 30% to 35%.
+
 ## 1.1.8 (in progress)
 
 - Clear tracked Defence drains at each Sotetseg maze in all Theatre modes.
