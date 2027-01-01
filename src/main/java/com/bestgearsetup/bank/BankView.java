@@ -2,6 +2,7 @@ package com.bestgearsetup.bank;
 
 import com.bestgearsetup.supplies.*;
 import com.bestgearsetup.account.BoostAccess;
+import com.bestgearsetup.account.PotionStorageReader;
 import com.bestgearsetup.calc.*;
 import com.bestgearsetup.data.*;
 import java.awt.Rectangle;
@@ -38,6 +39,10 @@ private final ItemManager itemManager;
 private final BankSearch bankSearch;
 private final EventBus eventBus;
 private final ClientThread clientThread;
+private final PotionStorageReader potionStorageReader;
+/** Spare bank slots showing potion-storage entries, with the potion-store action target. */
+private final Map<Widget, PotionStorageReader.PotionEntry> potionCopies=new IdentityHashMap<>();
+private final Map<Widget, Integer> potionVialCopies=new IdentityHashMap<>();
 private volatile Layout selection=new Layout();
 /** Layout cells nothing in the bank fills (an item not owned, or held elsewhere), with the item each is for. */
 private volatile Map<Integer,Integer> missing=Collections.emptyMap();
@@ -329,12 +334,63 @@ private int arrangeItems(){
 			lastCell=Math.max(lastCell,cell);
 		}
 	}
+	// Items not in the bank but available in potion storage: place a clickable proxy that redirects to the potion store.
+	var itemsForCells = new HashMap<Integer, List<Integer>>();
+	for (var e : layout.cells.entrySet()) {
+		itemsForCells.computeIfAbsent(e.getValue(), k -> new ArrayList<>()).add(e.getKey());
+	}
+	var itemsContainer=client.getItemContainer(InventoryID.BANK);
+	var sparesForPotions=Arrays.stream(children).skip(itemsContainer==null ? children.length : itemsContainer.size())
+		.takeWhile(w -> w!=null && w.getOriginalHeight()==BankTagsPlugin.BANK_ITEM_HEIGHT).iterator();
+	for (var it = empty.entrySet().iterator(); it.hasNext();) {
+		var miss = it.next();
+		int cell = miss.getKey();
+		List<Integer> candidates = itemsForCells.getOrDefault(cell, Collections.singletonList(miss.getValue()));
+		candidates.sort(Comparator.comparingInt(id -> layout.ranks.getOrDefault(id, Integer.MAX_VALUE)));
+		boolean placedPotion = false;
+		for (int candidate : candidates) {
+			PotionStorageReader.PotionEntry potion = potionStorageReader.findPotion(candidate);
+			if (potion != null && sparesForPotions.hasNext()) {
+				Widget copy = copyPotion(sparesForPotions.next(), potion, candidate);
+				place(copy, cell);
+				placed.put(cell, copy);
+				placedPotion = true;
+				break;
+			}
+			if (candidate == VIAL_EMPTY) {
+				int vialsIdx = potionStorageReader.getVialsChildIdx();
+				if (vialsIdx >= 0 && sparesForPotions.hasNext()) {
+					Widget copy = sparesForPotions.next();
+					copy.setOriginalWidth(36);
+					copy.setOriginalHeight(32);
+					copy.setItemId(VIAL_EMPTY);
+					copy.setItemQuantity(1);
+					copy.setItemQuantityMode(1);
+					copy.setName("<col=ff9040>Vial");
+					copy.clearActions();
+					copy.setAction(0, "Withdraw-1");
+					copy.setAction(1, "Withdraw-5");
+					copy.setAction(2, "Withdraw-10");
+					copy.setAction(3, "Withdraw-X");
+					copy.setAction(4, "Withdraw-All");
+					potionVialCopies.put(copy, vialsIdx);
+					copy.setHidden(false);
+					place(copy, cell);
+					placed.put(cell, copy);
+					placedPotion = true;
+					break;
+				}
+			}
+		}
+		if (placedPotion) {
+			it.remove();
+		}
+	}
 	missing=empty;
 	// Like Bank Tags layouts, repeat real stacks only in unused bank slots before the tab headings.
 	// The game builds their menus and a click points back to the real stack.
-	var items=client.getItemContainer(InventoryID.BANK);
-	var spares=Arrays.stream(children).skip(items==null ? children.length : items.size())
-		.takeWhile(w -> w!=null && w.getOriginalHeight()==BankTagsPlugin.BANK_ITEM_HEIGHT).iterator();
+	var items=itemsContainer;
+	var spares=sparesForPotions;
 	// Keep packed karambwans in the food row even when there's only one spare bank slot.
 	int cooked=TBWT_COOKED_KARAMBWAN;
 	var combo=placed.get(layout.cells.get(cooked));
@@ -413,6 +469,25 @@ private Widget copy(Widget copy,Widget source){
 	return copy;
 }
 
+private Widget copyPotion(Widget copy, PotionStorageReader.PotionEntry potion, int requestedId){
+	copy.setOriginalWidth(36);
+	copy.setOriginalHeight(32);
+	int displayId = potion.itemId > 0 ? potion.itemId : requestedId;
+	copy.setItemId(displayId);
+	copy.setItemQuantityMode(1);
+	copy.setItemQuantity(Math.max(1, potion.doses / Math.max(1, potion.withdrawDoses)));
+	copy.setName(itemManager.getItemComposition(displayId).getName());
+	copy.clearActions();
+	copy.setAction(0, "Withdraw-1");
+	copy.setAction(1, "Withdraw-5");
+	copy.setAction(2, "Withdraw-10");
+	copy.setAction(3, "Withdraw-X");
+	copy.setAction(4, "Withdraw-All");
+	potionCopies.put(copy, potion);
+	copy.setHidden(false);
+	return copy;
+}
+
 private static boolean isPlaceholder(Widget item){return item.getItemQuantity()<=0;}
 
 private void place(Widget item,int cell){
@@ -448,6 +523,8 @@ private void restoreDragging(){
 		copy.clearActions();
 	}
 	copies.clear();
+	potionCopies.clear();
+	potionVialCopies.clear();
 }
 
 @Subscribe(priority=1)
@@ -457,6 +534,32 @@ public void onMenuOptionClicked(MenuOptionClicked event){
 		for(var copy : copies.entrySet()){
 			if(copy.getKey().getIndex()!=event.getParam0()) continue;
 			event.getMenuEntry().setParam0(copy.getValue().getIndex());
+			return;
+		}
+		for(var copy : potionCopies.entrySet()){
+			if(copy.getKey().getIndex()!=event.getParam0()) continue;
+			PotionStorageReader.PotionEntry p = copy.getValue();
+			potionStorageReader.prepareWidgets();
+			var menu = event.getMenuEntry();
+			menu.setParam1(InterfaceID.Bankmain.POTIONSTORE_ITEMS);
+			if (event.getMenuOption() != null && event.getMenuOption().startsWith("Withdraw-")) {
+				if (event.getId() > 0xffff) {
+					menu.setParam0(p.dosesChildId());
+					menu.setIdentifier((event.getId() >> 16) - 1);
+				} else {
+					menu.setParam0(p.withdrawChildId());
+				}
+			} else {
+				menu.setParam0(p.withdrawChildId());
+			}
+			return;
+		}
+		for(var copy : potionVialCopies.entrySet()){
+			if(copy.getKey().getIndex()!=event.getParam0()) continue;
+			potionStorageReader.prepareWidgets();
+			var menu = event.getMenuEntry();
+			menu.setParam1(InterfaceID.Bankmain.POTIONSTORE_ITEMS);
+			menu.setParam0(copy.getValue());
 			return;
 		}
 	}

@@ -272,7 +272,7 @@ private void askFieldGuideForShops(){
 	bankButton.stop();
 	bankButton=null;
 	eventBus.unregister(liveSpecs);
-		eventBus.unregister(potionStorageReader);
+	eventBus.unregister(potionStorageReader);
 	liveSpecs=null;
 	var bridge=storedItemsBridge;
 	storedItemsBridge=null;
@@ -433,8 +433,8 @@ public void reloadGameData(){
 	// Logging out may switch accounts, so recorded storage is dropped; a world hop keeps the account and its storage.
 	if(state==GameState.LOGIN_SCREEN){
 		if(storedItemsBridge!=null) storedItemsBridge.reset();
-		potionStorageReader.reset();
-		ownedItems.clearPotionStorage();
+		if(potionStorageReader!=null) potionStorageReader.reset();
+		if(ownedItems!=null) ownedItems.clearPotionStorage();
 	}
 	if(state.getState()>=GameState.LOGIN_SCREEN.getState()) invokeLater(this::requestGameData);
 	if(state.getState()<GameState.LOGGING_IN.getState()){

@@ -15,6 +15,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 import com.bestgearsetup.account.BoostAccess;
+import com.bestgearsetup.account.PotionStorageReader;
 import com.bestgearsetup.calc.Outfit;
 import com.bestgearsetup.calc.Setup;
 import com.bestgearsetup.data.Combat;
@@ -773,7 +774,7 @@ public class BankViewTest
 		SelectionView(Client client, ItemManager itemManager, BankSearch bankSearch, EventBus eventBus,
 			ClientThread thread)
 		{
-			super(client, itemManager, bankSearch, eventBus, thread);
+			super(client, itemManager, bankSearch, eventBus, thread, mock(PotionStorageReader.class));
 		}
 
 		void setSelection(Setup setup)

@@ -54,8 +54,8 @@ volatile Map<Integer,Long> worn=emptyMap();
  */
 volatile Map<Integer,Map<Integer,Long>> storage=emptyMap();
 /**
- * Potion storage, read from the potion store's varps/scripts (not an item container). Absent until seen on
- * this profile, so any future DWMS copy of it can still count.
+ * Potion storage, read from the potion store's varps/scripts. Absent until seen on this profile, so any future
+ * DWMS copy of it can still count.
  */
 volatile Map<Integer,Long> potionStorage=emptyMap();
 @Getter private volatile boolean potionStorageKnown;
@@ -221,13 +221,8 @@ public int count(){
 }
 
 /**
- * Replace the whole Dude, Where's My Stuff? snapshot, including removals; it is not persisted here. The next
- * {@link #settle()} counts it. Returns whether anything shown changed: the connection, or what is stored where.
- */
-/**
- * Replace potion storage contents as read from the potion store (varps/scripts). The map is canonical item ids
- * to the number of potions that can be withdrawn in the currently selected dose. Returns whether ownership
- * should be refreshed.
+ * Replace potion storage contents as read from the potion store. The map is canonical item ids to the number
+ * of potions that can be withdrawn in the currently selected dose. Returns whether ownership should be refreshed.
  */
 public synchronized boolean setPotionStorage(Map<Integer,Long> quantities){
 	Map<Integer,Long> next=quantities==null || quantities.isEmpty() ? emptyMap() : unmodifiableMap(new HashMap<>(quantities));
@@ -256,6 +251,10 @@ static boolean isPotionStorageLocation(StoredLocation location){
 	return location!=null && "Potion Storage".equalsIgnoreCase(location.getName());
 }
 
+/**
+ * Replace the whole Dude, Where's My Stuff? snapshot, including removals; it is not persisted here. The next
+ * {@link #settle()} counts it. Returns whether anything shown changed: the connection, or what is stored where.
+ */
 synchronized boolean setStoredLocations(List<StoredLocation> locations,boolean connected){
 	boolean statusChanged=storageConnected!=connected;
 	storageConnected=connected;

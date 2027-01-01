@@ -12,16 +12,18 @@ import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.EnumComposition;
 import net.runelite.api.EnumID;
-import net.runelite.api.gameval.ItemID;
 import net.runelite.api.ScriptID;
 import net.runelite.api.events.VarbitChanged;
+import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarPlayerID;
+import net.runelite.api.widgets.Widget;
+import net.runelite.api.widgets.WidgetType;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.game.ItemManager;
 
 /**
- * Reads the player's potion storage (bank potion store). Potion storage is not an item container; it is stored in
- * varps and exposed through client enums/scripts, the same way RuneLite's banktags plugin reads it.
+ * Reads the player's potion storage from the client.
  */
 @Slf4j
 @Singleton
@@ -148,6 +150,7 @@ public class PotionStorageReader {
 
 				if (doses > 0 && withdrawDoses > 0) {
 					Potion p = new Potion();
+					p.potionEnumId = potionEnumId;
 					p.itemId = potionEnum.getIntValue(withdrawDoses);
 					p.doses = doses;
 					p.withdrawDoses = withdrawDoses;
@@ -162,9 +165,109 @@ public class PotionStorageReader {
 		}
 	}
 
+	public static final int COMPONENTS_PER_POTION = 5;
+
+	public static final class PotionEntry {
+		public final int potionEnumId;
+		public final int itemId;
+		public final int doses;
+		public final int withdrawDoses;
+		public final int idx;
+
+		private PotionEntry(int potionEnumId, int itemId, int doses, int withdrawDoses, int idx) {
+			this.potionEnumId = potionEnumId;
+			this.itemId = itemId;
+			this.doses = doses;
+			this.withdrawDoses = withdrawDoses;
+			this.idx = idx;
+		}
+
+		public int withdrawChildId() {
+			return idx * COMPONENTS_PER_POTION;
+		}
+
+		public int dosesChildId() {
+			return withdrawChildId() + 1;
+		}
+	}
+
 	private static final class Potion {
+		private int potionEnumId;
 		private int itemId;
 		private int doses;
 		private int withdrawDoses;
+	}
+
+	/** A potion entry matching the requested item id (any dose), if present in potion storage. */
+	public synchronized PotionEntry findPotion(int itemId) {
+		rebuildIfNeeded();
+		if (potions == null) {
+			return null;
+		}
+		for (int i = 0; i < potions.length; i++) {
+			Potion p = potions[i];
+			if (p == null || p.potionEnumId <= 0) {
+				continue;
+			}
+			EnumComposition potionEnum = client.getEnum(p.potionEnumId);
+			if (potionEnum == null) {
+				continue;
+			}
+			int p1 = potionEnum.getIntValue(1);
+			int p2 = potionEnum.getIntValue(2);
+			int p3 = potionEnum.getIntValue(3);
+			int p4 = potionEnum.getIntValue(4);
+			if (itemId == p.itemId || itemId == p1 || itemId == p2 || itemId == p3 || itemId == p4) {
+				return new PotionEntry(p.potionEnumId, p.itemId, p.doses, p.withdrawDoses, i);
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Prepare potion-store widgets so a menu click can target them even if the potion store tab was never opened.
+	 * Mirrors RuneLite banktags PotionStorage.prepareWidgets().
+	 */
+	public synchronized void prepareWidgets() {
+		rebuildIfNeeded();
+		if (potions == null) {
+			return;
+		}
+		Widget potStoreContent = client.getWidget(InterfaceID.Bankmain.POTIONSTORE_ITEMS);
+		if (potStoreContent == null || potStoreContent.getChildren() != null) {
+			return;
+		}
+		int childIdx = 0;
+		for (int i = 0; i < potions.length; ++i) {
+			for (int j = 0; j < COMPONENTS_PER_POTION; ++j) {
+				potStoreContent.createChild(childIdx++, WidgetType.GRAPHIC);
+			}
+		}
+		// Vials
+		potStoreContent.createChild(childIdx++, WidgetType.GRAPHIC);
+		potStoreContent.createChild(childIdx++, WidgetType.GRAPHIC);
+		potStoreContent.createChild(childIdx++, WidgetType.TEXT);
+		potStoreContent.createChild(childIdx++, WidgetType.GRAPHIC);
+		potStoreContent.createChild(childIdx, WidgetType.TEXT);
+	}
+
+	public synchronized int getVialsChildIdx() {
+		rebuildIfNeeded();
+		if (!known || potions == null || client.getVarpValue(VarPlayerID.POTIONSTORE_VIALS) <= 0) {
+			return -1;
+		}
+		return potions.length * COMPONENTS_PER_POTION + 4;
+	}
+
+	/** Best potion-store item id to represent a requested item (matches dose variants). */
+	public synchronized int resolveStoreItemId(int itemId) {
+		PotionEntry p = findPotion(itemId);
+		if (p != null) {
+			return p.itemId;
+		}
+		if (itemId == ItemID.VIAL_EMPTY || itemManager.canonicalize(itemId) == itemManager.canonicalize(ItemID.VIAL_EMPTY)) {
+			return ItemID.VIAL_EMPTY;
+		}
+		return -1;
 	}
 }
