@@ -7,15 +7,14 @@ the Plugin Hub.
 
 ## Unreleased
 
+## 1.1.8 (in progress)
+
 - Share equipment and lock messages through bundled notes, shorten settings tips and simplify local declarations.
 - Limit Salve bonuses to the primary target of bursts, barrages and chinchompas. Keep the primary accuracy roll for chinchompas and remove Avarice damage from their extra hits.
 - Set a fighting distance in Assumptions for weapon reach and chinchompa fuses.
 - Assume an eligible Slayer task when planning bosses that require one in Auto.
 - Toggle bank highlights from the main panel without clearing the search.
 - Check Emberlight's max hit on Xarth with a boosted, off-task setup.
-
-## 1.1.8 (in progress)
-
 - Count stored potions in owned setups and withdraw them from the equipment bank layout.
 - Move Assumptions labels and search explanations to bundled resources to make room for potion storage.
 - Tell Fights when a bank snapshot is available for raid upgrade rankings.
