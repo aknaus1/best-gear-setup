@@ -7,6 +7,8 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Clear tracked Defence drains at each Sotetseg maze in all Theatre modes.
+
 ## 1.1.8 (in progress)
 
 - Fix demonbane bonuses, Xarth's Magic defence and the Archive Guardian's Ancient Magicks immunity.

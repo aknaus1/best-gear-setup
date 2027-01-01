@@ -71,6 +71,56 @@ public class ActiveEncounterTest
 	}
 
 	@Test
+	public void eachSotetsegMazeClearsTheHostedPlanAndPendingSpecial() throws Exception
+	{
+		for (int id : new int[]{NpcID.TOB_SOTETSEG_COMBAT_STORY, NpcID.TOB_SOTETSEG_COMBAT, NpcID.TOB_SOTETSEG_COMBAT_HARD})
+		{
+			Fixture f = new Fixture(monster(id, "sotetseg"));
+			var offers = f.raid();
+			NPC boss = f.npc(id, "Sotetseg");
+			when(boss.getIndex()).thenReturn(7);
+			f.engage(boss);
+			for (int maze = 0; maze < 2; maze++)
+			{
+				f.hammer(boss, 19);
+				assertEquals(1, ((Map<?, ?>) offers.get(offers.size() - 1).get("drains")).get("specDwh"));
+				int before = offers.size();
+				// The script can run before the pending hitsplat resolves, without an NPC despawn.
+				f.startSpecial(boss);
+				f.plugin.liveSpecs.onScriptPostFired(new ScriptPostFired(ScriptID.TOB_HUD_SOTETSEG_FADE));
+				f.finishSpecial(boss, 25);
+				assertEquals(before + 1, offers.size());
+				assertEquals(true, offers.get(before).get("refresh"));
+				assertEquals(id, offers.get(before).get("npcId"));
+				assertEquals(Map.of(), offers.get(before).get("drains"));
+				assertEquals(0, f.plugin.liveSpecs.overrides("Sotetseg").get("specDwh"));
+			}
+			verify(f.plugin.panel, never()).selectMonster(any(), anyBoolean());
+		}
+	}
+
+	@Test
+	public void tonalzticsUseOnlyTheLastTwoHitsAndDoNotCarryThemToTheNextSpecial() throws Exception
+	{
+		Fixture f = new Fixture();
+		f.raid();
+		NPC boss = f.npc(200, "Boss");
+		when(boss.getIndex()).thenReturn(7);
+		ItemContainer worn = f.client.getItemContainer(net.runelite.api.gameval.InventoryID.WORN);
+		when(worn.getItem(EquipmentInventorySlot.WEAPON.getSlotIdx()))
+			.thenReturn(new Item(net.runelite.api.gameval.ItemID.TONALZTICS_OF_RALOS_CHARGED, 1));
+		f.startSpecial(boss);
+		f.finishSpecial(boss, 7, 0, 21);
+		assertEquals(1, f.plugin.liveSpecs.drains(7).get("specTonalztics"));
+		f.startSpecial(boss);
+		f.finishSpecial(boss, 21);
+		assertEquals(1, f.plugin.liveSpecs.drains(7).get("specTonalztics"));
+		f.startSpecial(boss);
+		f.finishSpecial(boss, 17, 14);
+		assertEquals(3, f.plugin.liveSpecs.drains(7).get("specTonalztics"));
+	}
+
+	@Test
 	public void liveLookupsAreScopedByIndexEvenWithFollowingOff() throws Exception
 	{
 		Fixture f = new Fixture();
@@ -498,6 +548,12 @@ public class ActiveEncounterTest
 
 		void hammer(NPC npc, int damage) throws Exception
 		{
+			startSpecial(npc);
+			finishSpecial(npc, damage);
+		}
+
+		void startSpecial(NPC npc)
+		{
 			when(player.getInteracting()).thenReturn(npc);
 			VarbitChanged energy = new VarbitChanged();
 			energy.setVarpId(VarPlayerID.SA_ENERGY);
@@ -505,11 +561,18 @@ public class ActiveEncounterTest
 			plugin.liveSpecs.onVarbitChanged(energy);
 			energy.setValue(500);
 			plugin.liveSpecs.onVarbitChanged(energy);
+		}
+
+		void finishSpecial(NPC npc, int... hits) throws Exception
+		{
 			int next = client.getTickCount() + 1;
 			when(client.getTickCount()).thenReturn(next);
-			var event = hit(npc, true);
-			when(event.getHitsplat().getAmount()).thenReturn(damage);
-			plugin.liveSpecs.onHitsplatApplied(event);
+			for (int damage : hits)
+			{
+				var event = hit(npc, true);
+				when(event.getHitsplat().getAmount()).thenReturn(damage);
+				plugin.liveSpecs.onHitsplatApplied(event);
+			}
 			plugin.liveSpecs.onGameTick(new GameTick());
 			tick();
 		}
