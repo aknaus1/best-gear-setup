@@ -16,7 +16,9 @@ ABYSSAL_SIRE_TRANSITION("Sire transition"),
 MOKHAIOTL_SHIELDED("Mokhaiotl shielded"),
 MOKHAIOTL_BURROWING("Mokhaiotl burrowing"),
 TD_UNSHIELDED("Tormented Demon unshielded"),
-TD_DEFENCELESS("TD shield, defenceless"), YAMA_MELEE_TANK("Partner tanks with Melee");
+TD_DEFENCELESS("TD shield, defenceless"), YAMA_MELEE_TANK("Partner tanks with Melee"),
+BORK_75("Smorks at 75%"), BORK_50("Smorks at 50%"), BORK_25("Smorks at 25%"),
+BORK_STUNNED("Bork cannon stun");
 
 private final String label;
 

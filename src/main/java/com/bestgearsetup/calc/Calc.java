@@ -109,7 +109,7 @@ static Dps snapshot(Outfit kit,Context ctx){
 		if(hasVoid(kit,"void mage helm")) accuracy=min(1.0,accuracy*1.45);
 		r=result(peak*accuracy,peak,accuracy,ticks,
 			"Bonus-based accuracy; guaranteed maximum damage");
-	} else if(alwaysMax(m,cls) || flareMax(m,kit) || araxyteMax(m,kit,b)){
+	} else if(alwaysMax(m,cls) || flareMax(m,kit) || bonusMax(m,kit,b)){
 		r=result(peak,peak,1,ticks,"Guaranteed maximum damage");
 	}
 	if(spec!=null && spec.getKind()==SpecialAttack.Kind.ZORYA && !oneHit(m)){
@@ -173,12 +173,9 @@ private static Dps melee(Outfit l,Gear weapon,Style style,Bonuses b,Context ctx,
 		peak=peak*6/5;
 	}
 	if(m.hasAttribute("demon")){
-		int bonus=name.startsWith("arclight") || name.startsWith("emberlight") ? 70
-			: name.startsWith("silverlight") || name.startsWith("darklight") ? 60
-			: name.startsWith("burning claws") || name.startsWith("bone claws") ? 5 : 0;
-		bonus=demonBonus(m,bonus);
-		attack=attack*(100+bonus)/100;
-		peak=peak*(100+bonus)/100;
+		int bonus=demonBonus(m,DEMONBANE_MELEE.get(name,0));
+		attack=boosted(attack,bonus);
+		peak=boosted(peak,bonus);
 	}
 	boolean keris=name.startsWith("keris") && m.hasAttribute("kalphite");
 	if(keris){
@@ -394,25 +391,25 @@ private static Dps ranged(Outfit l,Gear weapon,Style style,Bonuses b,Context ctx
 		if(wardenP2(m)) attack=attack*accPct/100;
 		peak=peak*damagePercent/100;
 	}
-	int extraDamage=taskDamage ? 15 : 0;
+	int extraDamage=taskDamage ? 1500 : 0;
 	if(name.startsWith("dragon hunter crossbow") && m.hasAttribute("dragon")){
 		attack=attack*13/10;
-		extraDamage+=25;
+		extraDamage+=2500;
 	}
 	if(name.startsWith("scorching bow") && m.hasAttribute("demon")){
 		int bonus=demonBonus(m,30);
-		attack=attack*(100+bonus)/100;
+		attack=boosted(attack,bonus);
 		extraDamage+=bonus;
 	}
 	if(wildernessWeapon(l,ctx)){
 		attack=attack*3/2;
-		extraDamage+=50;
+		extraDamage+=5000;
 	}
-	peak=peak*(100+extraDamage)/100;
+	peak=boosted(peak,extraDamage);
 	if(name.equals("ogre bow") || name.equals("comp ogre bow")) peak=arrowFormula(l,ctx);
 	if(name.equals("holy water")){
 		peak=baseHit(level+10L,weapon.getRangedStr());
-		peak=peak*(100+demonBonus(m,60))/100;
+		peak=boosted(peak,demonBonus(m,60));
 		if(named(m,"nezikchened")) peak+=5;
 	}
 	if(ratWeapon(weapon) && m.hasAttribute("rat")) peak+=10;
@@ -521,7 +518,7 @@ private static Dps magic(Outfit l,Gear weapon,Style style,Bonuses b,Context ctx,
 	if(weapon.getSubcategory().equals("salamander")){
 		base=salamanderMaxHit(weapon,magic);
 	} else if(style.isAutocast()){
-		if(l.getSpell()==null) return Dps.ZERO;
+		if(l.getSpell()==null || SpellRules.immune(m,l.getSpell().getSpellbook())) return Dps.ZERO;
 		base=SpellRules.maxHit(l,ctx);
 		speed=castSpeed(l);
 	} else {
@@ -591,7 +588,7 @@ private static Dps magic(Outfit l,Gear weapon,Style style,Bonuses b,Context ctx,
 	if(SupportSpell.demonbane(l,ctx)){
 		int bonus=mods.isMarkOfDarkness() ? 40 : 20;
 		if(name.startsWith("purging staff")) bonus*=2;
-		attack=attack*(100+demonBonus(m,bonus))/100;
+		attack=boosted(attack,demonBonus(m,bonus));
 	}
 	if(wildernessWeapon(l,ctx)){
 		attack=attack*3/2;
@@ -649,10 +646,9 @@ private static Dps magic(Outfit l,Gear weapon,Style style,Bonuses b,Context ctx,
 		shown=rule.maximum(peak*13/10);
 	}
 	if(SupportSpell.markOfDarkness(l,ctx)){
-		int percent=name.startsWith("purging staff") ? 50 : 25;
-		average=accuracy*HitDamage.average(rule,minimum,peak,
-			h -> h+h*percent/100*demonVulnerability(m)/100);
-		shown=rule.maximum(peak+peak*percent/100*demonVulnerability(m)/100);
+		int bonus=demonBonus(m,name.startsWith("purging staff") ? 50 : 25);
+		average=accuracy*HitDamage.average(rule,minimum,peak,h -> boosted(h,bonus));
+		shown=rule.maximum(boosted(peak,bonus));
 	}
 	if(name.startsWith("twinflame staff") && standard
 		&& (spell.endsWith(" bolt") || spell.endsWith(" blast") || spell.endsWith(" wave"))){
@@ -723,6 +719,9 @@ static Dps result(double mean,int peak,double accuracy,int speed,String detail){
 static boolean firesBolts(Gear weapon){
 	return weapon!=null && weapon.getSubcategory().equals("crossbow") && firesAmmoSlot(weapon);
 }
+
+/** Apply additive bonuses expressed in basis points. */
+private static long boosted(long roll,int points){return roll*(10000+points)/10000;}
 
 private static long baseHit(long effective,int strength){return (effective*(strength+64)+320)/640;}
 
