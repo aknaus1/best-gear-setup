@@ -458,7 +458,7 @@ it's assumed to cover any quantity. When a stack you hold changes in a way that 
 quantity, the search runs again once the stack has stayed the same for five seconds, so it doesn't restart
 on every shot.
 
-In **Assumptions**, set **Distance (0 = Auto)** to 1?10 tiles from the nearest edge of the target.
+In **Assumptions**, use **Distance (0 = Auto)** to choose a distance of 1 to 10 tiles from the target's nearest edge.
 This applies to all styles in an individual search, even with AoE off. For chinchompas, check the fuse
 shown on the setup. The search compares legal fuses with their speed and accuracy at that distance.
 Whole-fight plans use their own ranges. Auto uses each encounter's reach rules:
@@ -553,7 +553,13 @@ grouped together in multicombat, up to each attack's limit:
 Chinchompa accuracy uses heavy ranged defence and the accuracy penalty of the fuse for the selected
 distance. All enemies share the primary accuracy roll, but only the primary gets Salve or Avarice damage.
 Burst and barrage spells roll separately per enemy. Only the primary roll gets the Salve bonus.
-Multi-target melee keeps Salve on every hit. The group is assumed to share defences and encounter rules and to be
+Multi-target melee keeps Salve on every hit.
+
+If you wear both Salve and an imbued Slayer helmet on task, the calculator assumes the helmet
+applies to secondary burst and barrage targets. For secondary chinchompa hits, it uses the primary
+max hit without Salve or a helmet bonus. This combination hasn't been verified in game.
+
+The group is assumed to share defences and encounter rules and to be
 positioned so splashes and bounces work. A mixed group, such as Kree'arra and his minions, isn't modelled.
 
 Results show total DPS, DPS on the main target, enemies hit and estimated kills per hour. Time to kill for

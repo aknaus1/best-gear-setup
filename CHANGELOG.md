@@ -11,7 +11,7 @@ the Plugin Hub.
 
 - Share equipment and lock messages through bundled notes, shorten settings tips and simplify local declarations.
 - Limit Salve bonuses to the primary target of bursts, barrages and chinchompas. Keep the primary accuracy roll for chinchompas and remove Avarice damage from their extra hits.
-- Set a fighting distance in Assumptions for weapon reach and chinchompa fuses.
+- Set a fighting distance of 1 to 10 tiles in Assumptions for weapon reach and chinchompa fuses.
 - Assume an eligible Slayer task when planning bosses that require one in Auto.
 - Toggle bank highlights from the main panel without clearing the search.
 - Check Emberlight's max hit on Xarth with a boosted, off-task setup.
