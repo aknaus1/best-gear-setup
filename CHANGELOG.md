@@ -7,6 +7,11 @@ the Plugin Hub.
 
 ## Unreleased
 
+## 1.1.8 (in progress)
+
+- Share landed special attacks with a selected raid plan and refresh it when the target's drains change.
+- Simplify special weapon lookup and separate client snapshot capture from search scheduling.
+
 ## 1.1.7 (released 2026-12-28)
 
 - Prefer owned dragon pickaxe ornaments at Zalcano and show the decorated tool in the worn or carried setup.
