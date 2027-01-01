@@ -852,6 +852,10 @@ public class ExtensionHostTest
 		assertEquals(false, lastAccount().get("bankKnown"));
 		var bank = mock(net.runelite.api.ItemContainer.class);
 		org.mockito.Mockito.when(bank.getItems()).thenReturn(new net.runelite.api.Item[0]);
+		// Leave a matching pre-bank total in the pending snapshot.
+		plugin.ownedItems.onContainerChanged(net.runelite.api.gameval.InventoryID.LOOTING_BAG, bank);
+		plugin.onGameTick(null);
+		plugin.onGameTick(null);
 		plugin.ownedItems.onContainerChanged(net.runelite.api.gameval.InventoryID.BANK, bank);
 		plugin.onGameTick(null);
 		send(plugin, "account", "version", 1, "reply", "bestgearsetupfights");

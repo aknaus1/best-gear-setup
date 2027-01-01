@@ -97,7 +97,7 @@ public void load(){
 	worn=parseQuantities(saved(WORN_KEY));
 	var marked=saved(MANUAL_KEY);
 	manual=marked==null||marked.isEmpty()?emptySet():Names.ids(Arrays.asList(marked.split(",")),new HashSet<>());
-	Map<Integer,Map<Integer,Long>> seen=new HashMap<>();
+	var seen=new HashMap<Integer,Map<Integer,Long>>();
 	for(int id : new int[]{LOOTING_BAG,POH_COSTUMES}){
 		String saved=saved(KEYS.get(id));
 		if(saved!=null) seen.put(id,parseQuantities(saved));
@@ -125,7 +125,7 @@ public boolean onContainerChanged(int containerId,ItemContainer container){
 
 	if(containerId==WORN) equipped=unmodifiableSet(new HashSet<>(ids.keySet()));
 
-	Map<Integer,Long> previous=containerId==BANK ? bank : containerId==INV ? inventory
+	var previous=containerId==BANK ? bank : containerId==INV ? inventory
 		: containerId==WORN ? worn : storage.get(containerId);
 	// The first sight of the bank, looting bag or costume room counts as a change even when it is empty.
 	boolean itemsChanged=previous==null || !ids.keySet().equals(previous.keySet())
@@ -133,6 +133,8 @@ public boolean onContainerChanged(int containerId,ItemContainer container){
 	if(!itemsChanged && ids.equals(previous)) return false;
 	if(containerId==BANK){
 		bank=ids;
+		// Pre-bank totals cannot confirm the first bank snapshot, even if it is empty.
+		if(!bankKnown)pendingOwned=null;
 		bankKnown=true;
 	} else if(containerId==INV){
 		inventory=ids;
@@ -204,7 +206,7 @@ static long coins(Map<Integer,Long> quantities){
 private static long counted(Long quantity){return quantity==null || quantity==UNLIMITED ? 0 : quantity;}
 
 /** Whether any of the account's items are known: a seen or saved bank, container or recorded storage. */
-public boolean anyKnown(){return isBankKnown() || count()>0;}
+public boolean anyKnown(){return isBankKnown()||count()>0;}
 
 /** Distinct items seen in the bank, inventory, worn equipment and other storage, excluding manual entries. */
 public int count(){
@@ -259,7 +261,7 @@ public Set<String> locations(int itemId,Collection<Integer> variants){
 }
 
 private List<Map<Integer,Long>> containers(){
-	var containers=new ArrayList<>(Arrays.asList(bank,inventory,worn));
+	var containers=new ArrayList<>(List.of(bank,inventory,worn));
 	for(var location : getStoredLocations()) containers.add(location.getItems());
 	return containers;
 }
@@ -288,17 +290,17 @@ public synchronized boolean settle(){
 	moved=false;
 	var total=combine(containers(),manual);
 	var held=held();
-	var ownedBefore=owned;
-	var carriedBefore=carried;
+	var before=owned;
+	var heldBefore=carried;
 	if(total.equals(pendingOwned)) owned=snapshot(owned,total,bankKnown);
 	if(held.equals(pendingCarried)) carried=snapshot(carried,held,false);
 	pendingOwned=total;
 	pendingCarried=held;
-	return ownedBefore!=owned || carriedBefore!=carried;
+	return before!=owned || heldBefore!=carried;
 }
 
 /** The inventory and worn equipment combined. */
-private Map<Integer,Long> held(){return combine(Arrays.asList(inventory,worn),Set.of());}
+private Map<Integer,Long> held(){return combine(List.of(inventory,worn),Set.of());}
 
 /** Firing ammunition only changes stack sizes; the owned set is re-expanded only when items come or go. */
 private static Snapshot snapshot(Snapshot previous,Map<Integer,Long> quantities,boolean known){
