@@ -15,9 +15,9 @@ public class SpellbookSettingsTest
 	{
 		Options defaults = new Options() {};
 		assertEquals(Set.of("standard", "ancient", "arceuus"), SearchRunner.buildSettings(defaults).getSpellbooks());
-		Options partial = Assumptions.capture(defaults, Map.of(Options.EXCLUDED_SPELLBOOKS_KEY, " Ancient, arceuus "));
+		Options partial = Assumptions.capture(defaults, Map.of(Options.BOOKS_KEY, " Ancient, arceuus "));
 		assertEquals(Set.of("standard"), SearchRunner.buildSettings(partial).getSpellbooks());
-		Options all = Assumptions.capture(partial, Map.of(Options.EXCLUDED_SPELLBOOKS_KEY, "standard,ancient,arceuus"));
+		Options all = Assumptions.capture(partial, Map.of(Options.BOOKS_KEY, "standard,ancient,arceuus"));
 		assertTrue(SearchRunner.buildSettings(all).getSpellbooks().isEmpty());
 	}
 }

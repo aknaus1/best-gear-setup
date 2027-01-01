@@ -7,25 +7,24 @@ import java.awt.Color;
 import java.util.List;
 import net.runelite.client.config.*;
 
+/** Hidden Assumptions controls keep their labels and tips with their cards in fight-options.json. */
 @ConfigGroup(Options.GROUP)
 public interface Options extends Config {
 
 String GROUP="bestgearsetup", MODE_KEY="mode";
 String BUDGET_KEY="budget", NO_GE_KEY="noGe";
-String TRADEABLE_ONLY_KEY="tradeableOnly", ON_TASK_KEY="onSlayerTask";
-String BOSSES_ONLY_KEY="bossesOnly", PHASE_KEY="encounterPhase";
+String TRADE_KEY="tradeableOnly", ON_TASK_KEY="onSlayerTask";
+String BOSSES_KEY="bossesOnly", PHASE_KEY="encounterPhase";
 String LOCKS_KEY="locks", EXCLUDED_KEY="excluded";
-String EXCLUDED_PRAYERS_KEY="excludedPrayers";
+String PRAYERS_KEY="excludedPrayers";
 List<String> SPELLBOOKS=List.of("standard","ancient","arceuus");
-String EXCLUDED_SPELLBOOKS_KEY="excludedSpellbooks", BLOCKED_SPELLS_KEY="blockedSpells";
-String FORCED_SPELLS_KEY="forcedSpells", HIGHLIGHT_BANK_GEAR_KEY="highlightBankGear";
-String BANK_HIGHLIGHT_COLOR_KEY="bankHighlightColor";
+String BOOKS_KEY="excludedSpellbooks", BLOCK_KEY="blockedSpells";
+String FORCE_KEY="forcedSpells", BANK_GEAR="highlightBankGear";
+String BANK_COLOR="bankHighlightColor";
 /** The one inventory toggle before it was split in three; stored only by an install from then, until it is carried over. */
-String OLD_HIGHLIGHT_INVENTORY_KEY="highlightInventoryGear";
-String HIGHLIGHT_INVENTORY_GEAR_KEY="inventoryHighlightGear";
-String HIGHLIGHT_INVENTORY_SPEC_KEY="inventoryHighlightSpec";
-String HIGHLIGHT_INVENTORY_OTHER_KEY="inventoryHighlightOther";
-String INVENTORY_HIGHLIGHT_COLOR_KEY="inventoryHighlightColor", THEME_KEY="theme";
+String OLD_INV="highlightInventoryGear";
+String INV_GEAR="inventoryHighlightGear", INV_SPEC="inventoryHighlightSpec", INV_OTHER="inventoryHighlightOther";
+String INV_COLOR="inventoryHighlightColor", THEME_KEY="theme";
 String CUSTOM_THEME_KEY="customTheme";
 /** Whether the sidebar's Getting started guide was closed; set by the panel, not a config item. */
 String GUIDE_KEY="guideSeen";
@@ -74,29 +73,29 @@ String displaySection="display";
 	section=displaySection, position=0)
 default boolean showMenuOption(){return value("showMenuOption",true);}
 
-@ConfigItem(keyName=HIGHLIGHT_BANK_GEAR_KEY, name="Highlight bank gear",
+@ConfigItem(keyName=BANK_GEAR, name="Highlight bank gear",
 	description="Outline the selected setup's gear in your bank", section=displaySection, position=1)
 default boolean highlightBankGear(){return value("highlightBankGear",true);}
 
-@ConfigItem(keyName=BANK_HIGHLIGHT_COLOR_KEY, name="Bank color",
+@ConfigItem(keyName=BANK_COLOR, name="Bank color",
 	description="Outline color for the selected setup's bank items", section=displaySection, position=2)
 default Color bankHighlightColor(){return value("bankHighlightColor",new Color(0x00,0xFF,0x80));}
 
-@ConfigItem(keyName=HIGHLIGHT_INVENTORY_GEAR_KEY, name="Highlight inventory gear",
+@ConfigItem(keyName=INV_GEAR, name="Highlight inventory gear",
 	description="Outline the selected setup's gear in your inventory", section=displaySection, position=3)
-default boolean highlightInventoryGear(){return value(HIGHLIGHT_INVENTORY_GEAR_KEY,true);}
+default boolean highlightInventoryGear(){return value(INV_GEAR,true);}
 
-@ConfigItem(keyName=HIGHLIGHT_INVENTORY_SPEC_KEY, name="Highlight inventory spec",
+@ConfigItem(keyName=INV_SPEC, name="Highlight inventory spec",
 	description="Outline the setup's special attack items in your inventory",
 	section=displaySection, position=4)
-default boolean highlightInventorySpec(){return value(HIGHLIGHT_INVENTORY_SPEC_KEY,false);}
+default boolean highlightInventorySpec(){return value(INV_SPEC,false);}
 
-@ConfigItem(keyName=HIGHLIGHT_INVENTORY_OTHER_KEY, name="Highlight inventory other",
+@ConfigItem(keyName=INV_OTHER, name="Highlight inventory other",
 	description="Outline the setup's runes, potions and supplies when carried",
 	section=displaySection, position=5)
-default boolean highlightInventoryOther(){return value(HIGHLIGHT_INVENTORY_OTHER_KEY,false);}
+default boolean highlightInventoryOther(){return value(INV_OTHER,false);}
 
-@ConfigItem(keyName=INVENTORY_HIGHLIGHT_COLOR_KEY, name="Inventory color",
+@ConfigItem(keyName=INV_COLOR, name="Inventory color",
 	description="Outline color for the selected setup's inventory items", section=displaySection, position=6)
 default Color inventoryHighlightColor(){return value("inventoryHighlightColor",new Color(0x00,0xFF,0x80));}
 
@@ -105,39 +104,36 @@ default Color inventoryHighlightColor(){return value("inventoryHighlightColor",n
 default Theme theme(){return value(THEME_KEY,Theme.CLASSIC);}
 
 /** The Custom theme as JSON, edited in the sidebar's Settings. */
-@ConfigItem(keyName=CUSTOM_THEME_KEY, name="Custom theme", description="Your own theme's colours", hidden=true)
+@ConfigItem(keyName=CUSTOM_THEME_KEY,name="",description="",hidden=true)
 default String customTheme(){return value(CUSTOM_THEME_KEY,"");}
 
-@ConfigItem(keyName="fillFood", name="Fill inventory with food",
-	description="Fill free inventory slots with your best food", hidden=true)
+@ConfigItem(keyName="fillFood",name="",description="",hidden=true)
 default boolean fillFood(){return value("fillFood",true);}
 
 // ------------------------------------------------------------ search
 
 /** Mode: Owned only, carried only, owned plus budget, or unlimited. Edited by its own sidebar control, so it needs no label. */
-@ConfigItem(keyName=MODE_KEY, name="", description="", hidden=true)
+@ConfigItem(keyName=MODE_KEY,name="",description="",hidden=true)
 default SearchMode mode(){return value("mode",SearchMode.BUDGET);}
 
 /** Budget: GP to spend on unowned items, e.g. 50m. Edited by its own sidebar control, so it needs no label. */
-@ConfigItem(keyName=BUDGET_KEY, name="", description="", hidden=true)
+@ConfigItem(keyName=BUDGET_KEY,name="",description="",hidden=true)
 default String budget(){return value("budget","10m");}
 
 /** No GE: buy only what a shop stocks. Edited by its own sidebar control under the mode. */
-@ConfigItem(keyName=NO_GE_KEY, name="No GE (shop items only)",
-	description="Buy only items that a shop stocks", hidden=true)
+@ConfigItem(keyName=NO_GE_KEY,name="",description="",hidden=true)
 default boolean noGe(){return value("noGe",false);}
 
 /** Tradeable only: Best in slot leaves out gear the player can't buy or doesn't own. Edited by its own sidebar control under the mode. */
-@ConfigItem(keyName=TRADEABLE_ONLY_KEY, name="Tradeable only",
-	description="Uses only gear you own or can buy", hidden=true)
+@ConfigItem(keyName=TRADE_KEY,name="",description="",hidden=true)
 default boolean tradeableOnly(){return value("tradeableOnly",false);}
 
-@ConfigItem(keyName=BOSSES_ONLY_KEY, name="Search bosses only",
+@ConfigItem(keyName=BOSSES_KEY, name="Search bosses only",
 	description="Monster search lists only bosses", section=searchSection, position=3)
 default boolean bossesOnly(){return value("bossesOnly",false);}
 
 /** On slayer task: Apply slayer helmet / black mask bonuses. Detected per search from the Slayer task setting, so it needs no label. */
-@ConfigItem(keyName=ON_TASK_KEY, name="", description="", hidden=true)
+@ConfigItem(keyName=ON_TASK_KEY,name="",description="",hidden=true)
 default boolean onSlayerTask(){return value("onSlayerTask",false);}
 
 @ConfigItem(keyName="preventManualCast", name="Prevent manual casting",
@@ -153,39 +149,31 @@ default boolean membersItems(){return value("membersItems",true);}
 @Range(max=100_000)
 default int ammoCount(){return value("ammoCount",0);}
 
-@ConfigItem(keyName="killsPerTrip", name="Kills per trip", hidden=true,
-	description="Kills one trip's supplies cover")
+@ConfigItem(keyName="killsPerTrip",name="",description="",hidden=true)
 @Range(min=1, max=1000)
 default int killsPerTrip(){return value("killsPerTrip",1);}
 
-@ConfigItem(keyName="godItems", name="God Wars god items", hidden=true,
-	description="Wear or carry one item of each god passed")
+@ConfigItem(keyName="godItems",name="",description="",hidden=true)
 default boolean godItems(){return value("godItems",true);}
 
-@ConfigItem(keyName="currentHitpoints", name="Your HP (0 = full)", hidden=true,
-	description="HP for Dharok and ruby bolts; 0 is full")
+@ConfigItem(keyName="currentHitpoints",name="",description="",hidden=true)
 @Range(max=99)
 default int currentHitpoints(){return value("currentHitpoints",0);}
 
-@ConfigItem(keyName="wilderness", name="In Wilderness", hidden=true,
-	description="Plan a Wilderness fight, with revenant weapon bonuses")
+@ConfigItem(keyName="wilderness",name="",description="",hidden=true)
 default boolean wilderness(){return value("wilderness",false);}
 
-@ConfigItem(keyName="limitWildernessRisk", name="Limit expensive items", hidden=true,
-	description="Cap expensive items in Wilderness setups, specs included")
+@ConfigItem(keyName="limitWildernessRisk",name="",description="",hidden=true)
 default boolean limitWildernessRisk(){return value("limitWildernessRisk",false);}
 
-@ConfigItem(keyName="maxExpensiveItems", name="Expensive items allowed", hidden=true,
-	description="Items kept on death; only these may be expensive")
+@ConfigItem(keyName="maxExpensiveItems",name="",description="",hidden=true)
 @Range(max=11)
 default int maxExpensiveItems(){return value("maxExpensiveItems",3);}
 
-@ConfigItem(keyName="expensiveItemThreshold", name="Expensive at (GP)", hidden=true,
-	description="Price at which an item counts as expensive")
+@ConfigItem(keyName="expensiveItemThreshold",name="",description="",hidden=true)
 default String expensiveItemThreshold(){return value("expensiveItemThreshold","1m");}
 
-@ConfigItem(keyName="maxTotalRisk", name="Max total risk (GP)", hidden=true,
-	description="GP lost beyond the kept items; 0 is off")
+@ConfigItem(keyName="maxTotalRisk",name="",description="",hidden=true)
 default String maxTotalRisk(){return value("maxTotalRisk","0");}
 
 @ConfigItem(keyName="charge", name="Assume Charge",
@@ -197,15 +185,14 @@ default boolean charge(){return value("charge",false);}
 default boolean sunfireRunes(){return value("sunfireRunes",false);}
 
 /** Kandarin hard diary: Increase enchanted bolt proc chances by 10%. Detected per search from the account's diaries, so it needs no label. */
-@ConfigItem(keyName="kandarinDiary", name="", description="", hidden=true)
+@ConfigItem(keyName="kandarinDiary",name="",description="",hidden=true)
 default boolean kandarinDiary(){return value("kandarinDiary",false);}
 
 @ConfigItem(keyName="killSpecials", name="Use special attacks",
 	description="Mix the best special attacks into each kill", section=searchSection, position=6)
 default boolean killSpecials(){return value("killSpecials",true);}
 
-@ConfigItem(keyName="specEnergy", name="Spec energy",
-	description="Regenerating for repeated kills; Full bar for single kills", hidden=true)
+@ConfigItem(keyName="specEnergy",name="",description="",hidden=true)
 default SpecEnergy specEnergy(){return value("specEnergy",SpecEnergy.REGENERATION);}
 
 @ConfigItem(keyName="drainSpecs", name="Drain specs",
@@ -216,55 +203,45 @@ default DrainSpecs drainSpecs(){return value("drainSpecs",DrainSpecs.EXPECTED);}
 	description="Poison assumed on poisonable weapons and ammo", section=boostSection, position=1)
 default WeaponPoison weaponPoison(){return value("weaponPoison",WeaponPoison.NONE);}
 
-@ConfigItem(keyName="forinthrySurge", name="Forinthry Surge", hidden=true,
-	description="Amulet of avarice gives 35% against revenants")
+@ConfigItem(keyName="forinthrySurge",name="",description="",hidden=true)
 default boolean forinthrySurge(){return value("forinthrySurge",false);}
 
-@ConfigItem(keyName="soulreaperStacks", name="Soulreaper stacks", hidden=true,
-	description="Current soulreaper stacks (0-5); adds Strength separately from prayer.")
+@ConfigItem(keyName="soulreaperStacks",name="",description="",hidden=true)
 @Range(max=5)
 default int soulreaperStacks(){return value("soulreaperStacks",0);}
 
-@ConfigItem(keyName="miningLevel", name="Mining (0 = yours)", hidden=true,
-	description="Mining level for CoX guardians; 0 uses yours")
+@ConfigItem(keyName="miningLevel",name="",description="",hidden=true)
 @Range(max=99)
 default int miningLevel(){return value("miningLevel",0);}
 
-@ConfigItem(keyName="raidPartySize", name="Raid party size", hidden=true,
-	description="Players in the raid; scales boss HP and levels")
+@ConfigItem(keyName="raidPartySize",name="",description="",hidden=true)
 @Range(min=1, max=100)
 default int raidPartySize(){return value("raidPartySize",1);}
 
-@ConfigItem(keyName="toaRaidLevel", name="ToA raid level", hidden=true,
-	description="ToA raid level; scales boss HP and defence")
+@ConfigItem(keyName="toaRaidLevel",name="",description="",hidden=true)
 @Range(max=600)
 default int toaRaidLevel(){return value("toaRaidLevel",0);}
 
-@ConfigItem(keyName="toaPathLevel", name="ToA path level", hidden=true,
-	description="Path level of the selected ToA boss (0-6)")
+@ConfigItem(keyName="toaPathLevel",name="",description="",hidden=true)
 @Range(max=6)
 default int toaPathLevel(){return value("toaPathLevel",0);}
 
-@ConfigItem(keyName="coxChallengeMode", name="CoX Challenge Mode", hidden=true,
-	description="Apply Challenge Mode scaling to Chambers of Xeric targets.")
+@ConfigItem(keyName="coxChallengeMode",name="",description="",hidden=true)
 default boolean coxChallengeMode(){return value("coxChallengeMode",false);}
 
 /** Boss phase: Temporary boss state; only the named boss changes. Edited by its own sidebar control, so it needs no label. */
-@ConfigItem(keyName=PHASE_KEY, name="", description="", hidden=true)
+@ConfigItem(keyName=PHASE_KEY,name="",description="",hidden=true)
 default Phase encounterPhase(){return value("encounterPhase",Phase.STANDARD);}
 
-@ConfigItem(keyName="aoe", name="Enable AoE", hidden=true,
-	description="Compare total damage to grouped identical enemies in multicombat")
+@ConfigItem(keyName="aoe",name="",description="",hidden=true)
 default boolean aoe(){return value("aoe",false);}
 
-@ConfigItem(keyName="aoeTargets", name="Grouped enemies", hidden=true,
-	description="Total enemies, including the selected target")
+@ConfigItem(keyName="aoeTargets",name="",description="",hidden=true)
 @Range(min=1, max=12)
 default int aoeTargets(){return value("aoeTargets",9);}
 
 /** Chosen per search from the mode, owned potions and Excluded items; see BoostAccess#antifire. */
-@ConfigItem(keyName="antifire", name="Antifire potion", hidden=true,
-	description="Best antifire potion the search may assume")
+@ConfigItem(keyName="antifire",name="",description="",hidden=true)
 default Antifire antifire(){return value("antifire",Antifire.REGULAR);}
 
 @ConfigItem(keyName="dmmItems", name="DMM equipment",
@@ -352,95 +329,79 @@ default double fillMargin(){return value("fillMargin",0.0);}
 
 // ------------------------------------------------------------ specials
 
-@ConfigItem(keyName="autoSpecs", name="Use active defence",
-	description="Read Defence drains from specs landed on your target", hidden=true)
+@ConfigItem(keyName="autoSpecs",name="",description="",hidden=true)
 default boolean autoSpecs(){return value("autoSpecs",true);}
 
-@ConfigItem(keyName="specVulnerability", name="Vulnerability",
-	description="Target is under Vulnerability (-10% Defence)", hidden=true)
+@ConfigItem(keyName="specVulnerability",name="",description="",hidden=true)
 default boolean specVulnerability(){return value("specVulnerability",false);}
 
-@ConfigItem(keyName="specTomeOfWater", name="...with tome of water",
-	description="Vulnerability cast with the tome of water (-15% Defence)", hidden=true)
+@ConfigItem(keyName="specTomeOfWater",name="",description="",hidden=true)
 default boolean specTomeOfWater(){return value("specTomeOfWater",false);}
 
-@ConfigItem(keyName="specElderMaul", name="Elder maul hits",
-	description="Successful elder maul specials (-35% Defence each)", hidden=true)
+@ConfigItem(keyName="specElderMaul",name="",description="",hidden=true)
 @Range(max=10)
 default int specElderMaul(){return value("specElderMaul",0);}
 
-@ConfigItem(keyName="specDwh", name="DWH hits",
-	description="Successful dragon warhammer specials (-30% Defence each)", hidden=true)
+@ConfigItem(keyName="specDwh",name="",description="",hidden=true)
 @Range(max=10)
 default int specDwh(){return value("specDwh",0);}
 
-@ConfigItem(keyName="specEmberlight", name="Emberlight hits",
-	description="Successful emberlight specials", hidden=true)
+@ConfigItem(keyName="specEmberlight",name="",description="",hidden=true)
 @Range(max=20)
 default int specEmberlight(){return value("specEmberlight",0);}
 
-@ConfigItem(keyName="specArclight", name="Arclight hits",
-	description="Successful arclight specials (-5% Attack/Strength/Defence, 10% on demons)", hidden=true)
+@ConfigItem(keyName="specArclight",name="",description="",hidden=true)
 @Range(max=20)
 default int specArclight(){return value("specArclight",0);}
 
-@ConfigItem(keyName="specTonalztics", name="Tonalztics hits",
-	description="Successful Tonalztics of Ralos special hits", hidden=true)
+@ConfigItem(keyName="specTonalztics",name="",description="",hidden=true)
 @Range(max=20)
 default int specTonalztics(){return value("specTonalztics",0);}
 
-@ConfigItem(keyName="specBgsDamage", name="BGS damage",
-	description="Total damage dealt with Bandos godsword specials", hidden=true)
+@ConfigItem(keyName="specBgsDamage",name="",description="",hidden=true)
 @Range(max=2000)
 default int specBgsDamage(){return value("specBgsDamage",0);}
 
-@ConfigItem(keyName="specSeercullDamage", name="Seercull damage",
-	description="Total damage dealt with seercull specials (drains Magic level)", hidden=true)
+@ConfigItem(keyName="specSeercullDamage",name="",description="",hidden=true)
 @Range(max=2000)
 default int specSeercullDamage(){return value("specSeercullDamage",0);}
 
-@ConfigItem(keyName="specAyakDamage", name="Eye of Ayak damage",
-	description="Total damage dealt with Eye of Ayak specials", hidden=true)
+@ConfigItem(keyName="specAyakDamage",name="",description="",hidden=true)
 @Range(max=2000)
 default int specAyakDamage(){return value("specAyakDamage",0);}
 
 // ------------------------------------------------------------ boosts
 
-@ConfigItem(keyName=EXCLUDED_PRAYERS_KEY, name="Excluded prayers", hidden=true,
-	description="Prayers never assumed, edited in Rules")
-default String excludedPrayers(){return value(EXCLUDED_PRAYERS_KEY,"");}
+@ConfigItem(keyName=PRAYERS_KEY,name="",description="",hidden=true)
+default String excludedPrayers(){return value(PRAYERS_KEY,"");}
 
 @ConfigItem(keyName="thrall", name="Thralls",
 	description="Add your best thrall (Arceuus, A Kingdom Divided)", section=boostSection, position=0)
 default boolean thrall(){return value("thrall",true);}
 
-@ConfigItem(keyName="activeEncounter", name="Active encounter",
-	description="Follow your combat target and recalculate when it changes", hidden=true)
+@ConfigItem(keyName="activeEncounter",name="",description="",hidden=true)
 default boolean activeEncounter(){return value("activeEncounter",false);}
 
-@ConfigItem(keyName="taskMode", name="Slayer task",
-	description="Auto matches your slayer task; On and Off override", hidden=true)
+@ConfigItem(keyName="taskMode",name="",description="",hidden=true)
 default AutoState taskMode(){return value("taskMode",AutoState.AUTO);}
 
-@ConfigItem(keyName="autoRaid", name="Use active raid",
-	description="Read scaling from a matching live raid target", hidden=true)
+@ConfigItem(keyName="autoRaid",name="",description="",hidden=true)
 default boolean autoRaid(){return value("autoRaid",true);}
 
 // ------------------------------------------------------------ managed from the side panel
 
-@ConfigItem(keyName=LOCKS_KEY, name="", description="", hidden=true)
+@ConfigItem(keyName=LOCKS_KEY,name="",description="",hidden=true)
 default String locks(){return value("locks","");}
 
-@ConfigItem(keyName=EXCLUDED_KEY, name="", description="", hidden=true)
+@ConfigItem(keyName=EXCLUDED_KEY,name="",description="",hidden=true)
 default String excluded(){return value("excluded","");}
 
-@ConfigItem(keyName=EXCLUDED_SPELLBOOKS_KEY, name="Excluded spellbooks",
-	description="Spellbooks to omit from gear searches", hidden=true)
-default String excludedSpellbooks(){return value(EXCLUDED_SPELLBOOKS_KEY,"");}
+@ConfigItem(keyName=BOOKS_KEY,name="",description="",hidden=true)
+default String excludedSpellbooks(){return value(BOOKS_KEY,"");}
 
-@ConfigItem(keyName=BLOCKED_SPELLS_KEY, name="", description="", hidden=true)
+@ConfigItem(keyName=BLOCK_KEY,name="",description="",hidden=true)
 default String blockedSpells(){return value("blockedSpells","");}
 
-@ConfigItem(keyName=FORCED_SPELLS_KEY, name="", description="", hidden=true)
+@ConfigItem(keyName=FORCE_KEY,name="",description="",hidden=true)
 default String forcedSpells(){return value("forcedSpells","");}
 }

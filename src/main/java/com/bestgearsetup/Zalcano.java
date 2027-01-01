@@ -1,24 +1,12 @@
 package com.bestgearsetup;
 
 import com.bestgearsetup.account.BoostAccess;
-import com.bestgearsetup.calc.Outfit;
-import com.bestgearsetup.calc.SearchMode;
-import com.bestgearsetup.data.Budget;
-import com.bestgearsetup.data.Game;
-import com.bestgearsetup.data.Gear;
-import com.bestgearsetup.data.Names;
-import com.bestgearsetup.data.ShopStock;
-import com.bestgearsetup.data.Slot;
+import com.bestgearsetup.calc.*;
+import com.bestgearsetup.data.*;
 import com.bestgearsetup.search.SearchInputs;
 import com.bestgearsetup.supplies.Supplies;
 import com.bestgearsetup.supplies.Supplies.Supply;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.NpcID;
 import net.runelite.client.game.ItemVariationMapping;

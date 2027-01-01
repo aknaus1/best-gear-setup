@@ -19,6 +19,9 @@ The Java formatting and import cleanup preserves the existing formulas and evalu
 The compiled calculator classes matched the previous implementation after ignoring debug information
 and constant pool order.
 
+The single-target scaling and dragonfire text in `encounter-notes.json` comes from the existing
+`SearchNotes` messages. The formulas, format arguments and conditions are unchanged.
+
 ## Search and damage calculation cleanup
 
 The search now reuses the starting gear map for each option group. Each recursive step removes only

@@ -72,7 +72,7 @@ public class SettingsPanelTest
 			IconTextField search = (IconTextField) named(panel, "settingsSearch");
 			Component theme = named(panel, "themeEditorContent");
 			((JButton) named(panel, "themeEditorToggle")).doClick();
-			JCheckBox bosses = (JCheckBox) named(panel, Options.BOSSES_ONLY_KEY);
+			JCheckBox bosses = (JCheckBox) named(panel, Options.BOSSES_KEY);
 			Component ammo = named(panel, "ammoCountRow");
 			Component searchSection = named(panel, "searchSection");
 
@@ -81,7 +81,7 @@ public class SettingsPanelTest
 			assertTrue(bosses.getParent().isVisible());
 			assertFalse(ammo.isVisible());
 			bosses.doClick();
-			assertEquals(true, writes.get(Options.BOSSES_ONLY_KEY));
+			assertEquals(true, writes.get(Options.BOSSES_KEY));
 
 			search.setText("no such setting");
 			assertFalse(searchSection.isVisible());
@@ -127,10 +127,10 @@ public class SettingsPanelTest
 		SwingUtilities.invokeAndWait(() ->
 		{
 			SettingsPanel panel = new SettingsPanel(plugin, new Options() {}, ConfigItemsForTests.descriptor());
-			JCheckBox bosses = (JCheckBox) named(panel, Options.BOSSES_ONLY_KEY);
+			JCheckBox bosses = (JCheckBox) named(panel, Options.BOSSES_KEY);
 			assertFalse(bosses.isSelected());
 			bosses.doClick();
-			assertEquals(true, writes.get(Options.BOSSES_ONLY_KEY));
+			assertEquals(true, writes.get(Options.BOSSES_KEY));
 
 			((JComboBox<?>) named(panel, "calcMode")).setSelectedItem(CalcMode.MAX_HIT);
 			assertEquals(CalcMode.MAX_HIT, writes.get("calcMode"));
@@ -163,12 +163,12 @@ public class SettingsPanelTest
 		SwingUtilities.invokeAndWait(() ->
 		{
 			SettingsPanel panel = new SettingsPanel(plugin, config, ConfigItemsForTests.descriptor());
-			ColorJButton swatch = (ColorJButton) named(panel, Options.BANK_HIGHLIGHT_COLOR_KEY);
+			ColorJButton swatch = (ColorJButton) named(panel, Options.BANK_COLOR);
 			assertEquals(new Color(0x12AB34), swatch.getColor());
 			assertEquals("#12AB34", swatch.getText());
 			bossesOnly[0] = true;
 			panel.refresh();
-			assertTrue(((JCheckBox) named(panel, Options.BOSSES_ONLY_KEY)).isSelected());
+			assertTrue(((JCheckBox) named(panel, Options.BOSSES_KEY)).isSelected());
 			assertTrue(writes.isEmpty());
 		});
 	}

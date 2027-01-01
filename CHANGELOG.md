@@ -7,6 +7,8 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Move Assumptions labels and search explanations to bundled resources to make room for potion storage.
+
 ## 1.1.8 (in progress)
 
 - Tell Fights when a bank snapshot is available for raid upgrade rankings.

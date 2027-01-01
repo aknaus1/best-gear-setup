@@ -40,7 +40,7 @@ public class LayeringTest
 		allow("live", "calc", "data", "root.Options");
 		allow("supplies", "account", "calc", "data", "root.SearchResults");
 		allow("bank", "account", "supplies", "calc", "data");
-		allow("search", "account", "live", "supplies", "calc", "data", "ui.Sidebar",
+		allow("search", "account", "live", "supplies", "calc", "data", "ui.Sidebar", "ui.Messages",
 			"root.Options", "root.Assumptions", "root.ConfigSettings", "root.SearchResults");
 		allow("ui", "account", "supplies", "calc", "data", "root");
 	}
