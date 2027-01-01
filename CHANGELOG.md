@@ -7,10 +7,9 @@ the Plugin Hub.
 
 ## Unreleased
 
-- Clear tracked Defence drains at each Sotetseg maze in all Theatre modes.
-
 ## 1.1.8 (in progress)
 
+- Clear tracked Defence drains at each Sotetseg maze in all Theatre modes.
 - Fix demonbane bonuses, Xarth's Magic defence and the Archive Guardian's Ancient Magicks immunity.
 - Model Bork's armour and cannon stun, and score guaranteed max hits on Ocellus's void creatures.
 - Move demonbane bonuses, Gauntlet gear, more Defence floors and elemental spell maxima into combat tables.
