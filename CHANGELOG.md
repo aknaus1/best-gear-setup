@@ -7,12 +7,11 @@ the Plugin Hub.
 
 ## Unreleased
 
+## 1.1.8 (in progress)
+
 - Fix demonbane bonuses, Xarth's Magic defence and the Archive Guardian's Ancient Magicks immunity.
 - Model Bork's armour and cannon stun, and score guaranteed max hits on Ocellus's void creatures.
 - Move demonbane bonuses, Gauntlet gear, more Defence floors and elemental spell maxima into combat tables.
-
-## 1.1.8 (in progress)
-
 - Share landed special attacks with a selected raid plan and refresh it when the target's drains change.
 - Simplify special weapon lookup and separate client snapshot capture from search scheduling.
 
