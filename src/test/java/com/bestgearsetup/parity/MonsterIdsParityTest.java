@@ -84,7 +84,7 @@ public class MonsterIdsParityTest
 		sameIds("dusk and cyclopes", id -> id == 7851 || id == 7854 || id == 7855 || id == 7882 || id == 7883
 			|| id >= 7886 && id <= 7889 || id >= 2463 && id <= 2468 || id >= 2137 && id <= 2142);
 		sameIds("defence-based magic", id -> id >= 8369 && id <= 8374 || id >= 10830 && id <= 10835
-			|| id >= 10847 && id <= 10852 || id == 11709 || id == 11712 || id == 9118);
+			|| id >= 10847 && id <= 10852 || id == 11709 || id == 11712 || id == 9118 || id == 16684);
 		sameIds("verzik phase 1", id -> id >= 8369 && id <= 8371 || id >= 10830 && id <= 10832
 			|| id >= 10847 && id <= 10849);
 		sameIds("nightmare totems", id -> id == 9434 || id == 9435 || id == 9437 || id == 9438
@@ -102,9 +102,11 @@ public class MonsterIdsParityTest
 		sameIds("warden core", id -> id == 11755 || id == 11758);
 		sameIds("warden p2", id -> id == 11753 || id == 11754 || id == 11756 || id == 11757);
 		sameIds("one hit", id -> id == 7223 || id == 8584 || id == 11193);
-		sameIds("always max melee", id -> id == 11710 || id == 11713 || id == 12814);
-		sameIds("always max ranged", id -> id == 11711 || id == 11714 || id == 12815 || id == 11717 || id == 11715);
-		sameIds("always max magic", id -> id == 11709 || id == 11712 || id == 12816 || id == 14150 || id == 14151);
+		sameIds("always max melee", id -> id == 11710 || id == 11713 || id == 12814 || id == 14180 || id == 16678);
+		sameIds("always max ranged", id -> id == 11711 || id == 11714 || id == 12815 || id == 11717 || id == 11715
+			|| id == 14180 || id == 16678 || id == 16679);
+		sameIds("always max magic", id -> id == 11709 || id == 11712 || id == 12816 || id == 14150 || id == 14151
+			|| id == 14180 || id == 16678);
 	}
 
 	@Test
@@ -112,7 +114,7 @@ public class MonsterIdsParityTest
 	{
 		same("toa", LegacyMonsterIds::toa, CalcInternals::toa);
 		same("burn immune", LegacyMonsterIds::burnImmune, CalcInternals::burnImmune);
-		same("defence-based magic", LegacyMonsterIds::defenceBasedMagic, CalcInternals::defenceBasedMagic);
+		same("defence-based magic", m -> m.getId() == 16684 || LegacyMonsterIds.defenceBasedMagic(m), CalcInternals::defenceBasedMagic);
 		same("verzik p1", LegacyMonsterIds::verzikP1, CalcInternals::verzikP1);
 		same("raid", m -> LegacyMonsterIds.raid(m), m -> Scaling.raid(m));
 		for (com.bestgearsetup.data.Combat cls : com.bestgearsetup.data.Combat.values())

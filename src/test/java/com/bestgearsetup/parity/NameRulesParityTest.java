@@ -122,7 +122,7 @@ public class NameRulesParityTest
 	{
 		List<String> names = names();
 		same("protective shields", items, LegacyNameRules::isProtectiveShield, CalcInternals::isProtectiveShield);
-		same("demonbane melee", names, LegacyNameRules::demonbaneMelee, n -> in("demonbane melee weapons", n));
+		same("demonbane melee", names, LegacyNameRules::demonbaneMelee, n -> table("demonbane melee weapons", n, 0) > 0);
 		same("abyssal", names, LegacyNameRules::abyssalWeapon, n -> in("abyssal weapons", n));
 		same("vampyrebane t3", names, n -> LegacyNameRules.vampyrebaneMelee(n, true), n -> in("vampyrebane melee weapons", n));
 		same("vampyrebane t2", names, n -> LegacyNameRules.vampyrebaneMelee(n, false),

@@ -37,7 +37,12 @@
   ],
   "protective shields": ["anti-dragon shield*", "dragonfire shield*", "dragonfire ward*", "ancient wyvern shield*", "elemental shield", "mind shield"],
 
-  "demonbane melee weapons": ["silverlight*", "darklight*", "arclight*", "emberlight*", "bone claws*", "burning claws*"],
+  "demonbane melee weapons": {
+    "silverlight*": 60, "darklight*": 60, "arclight*": 70, "emberlight*": 70, "bone claws*": 5, "burning claws*": 5
+  },
+  "demonbane vulnerability": {
+    "duke sucellus (*)": 70, "yama (*)": 120, "dreadnoth the jellied (*)": 25, "ocellus (*)": 80, "xarth (*)": 80
+  },
   "abyssal weapons": ["abyssal whip*", "abyssal tentacle*", "abyssal dagger*", "abyssal bludgeon*"],
   "vampyrebane melee weapons": ["ivandis flail*", "blisterwood sickle*", "blisterwood flail*", "hallowed flail*", "sunspear"],
   "silver melee weapons": [
@@ -45,8 +50,21 @@
     "arclight*", "ivandis flail*", "rod of ivandis*", "blisterwood*", "hallowed flail*"
   ],
   "broad ammunition": ["broad *", "amethyst broad *", "seeking broad *"],
+  "gauntlet gear": [
+    "crystal *(basic)*", "crystal *(attuned)*", "crystal *(perfected)*", "crystal *(gauntlet)*", "crystal *sceptre",
+    "corrupted *(basic)*", "corrupted *(attuned)*", "corrupted *(perfected)*", "corrupted *(gauntlet)*", "corrupted *sceptre",
+    "corrupted axe", "corrupted harpoon", "corrupted pickaxe"
+  ],
+  "elemental maxima": [
+    [5,9,13,2,4,6,8],
+    [23,29,35,9,10,11,12],
+    [47,53,59,13,14,15,16],
+    [65,70,75,17,18,19,20],
+    [85,90,95,21,22,23,24]
+  ],
   "defence floors": {
     "_about": "Defence level that specials cannot drain below, after the name rules in Rules.defenceFloor.",
+    "sotetseg*": 100, "ba-ba*": 60, "kephri*": 60, "zebak*": 50,
     "nex (*)": 250, "araxxor (*)": 90, "the hueycoatl (*)": 120, "yama (*)": 145, "doom of mokhaiotl (*)": 60
   },
   "tfa drain-capped bosses": ["archive guardian (*)", "bork (*)", "ezekiel (*)", "moia (*)", "xarth (*)"],

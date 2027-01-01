@@ -9,16 +9,13 @@ public final class SpellRules {
 /** Spells that need one of their staves wielded to be cast at all, so no other weapon casts them by hand. */
 private static final Names.NameList STAFF_BOUND_SPELLS=Names.list("staff-bound spells");
 private static final String[] ELEMENTS={"water","earth","fire"};
-private static final String[] STANDARD_TIERS={"strike","bolt","blast","wave","surge"};
-private static final String[] ANCIENT_TIERS={"rush","burst","blitz","barrage"};
+private static final List<String> STANDARD_TIERS=List.of("strike","bolt","blast","wave","surge");
+private static final List<String> ANCIENT_TIERS=List.of("rush","burst","blitz","barrage");
 /** Per standard tier: the Magic levels that raise the maximum, then the four maxima. */
-private static final int[][] ELEMENTAL_MAXIMA={
-	{5,9,13,2,4,6,8},
-	{23,29,35,9,10,11,12},
-	{47,53,59,13,14,15,16},
-	{65,70,75,17,18,19,20},
-	{85,90,95,21,22,23,24},
-};
+private static final List<int[]> ELEMENTAL_MAXIMA=new ArrayList<>();
+static {
+	for(var row : Names.rows("elemental maxima")) ELEMENTAL_MAXIMA.add(Mitigation.ints(row.getAsJsonArray()));
+}
 
 private SpellRules(){}
 
@@ -44,9 +41,9 @@ static int maxHit(Outfit l,Context ctx){
 static int baseMax(Spell spell,int magic){
 	String name=spell.getLowerName();
 	if(element(spell).isEmpty()) return spell.getMaxHit();
-	int tier=Arrays.asList(STANDARD_TIERS).indexOf(name.substring(name.indexOf(' ')+1));
+	int tier=STANDARD_TIERS.indexOf(name.substring(name.indexOf(' ')+1));
 	if(tier<0) return spell.getMaxHit();
-	var row=ELEMENTAL_MAXIMA[tier];
+	var row=ELEMENTAL_MAXIMA.get(tier);
 	int index=0;
 	while(index<3 && magic>=row[index]) index++;
 	return row[3+index];
@@ -64,8 +61,8 @@ static boolean outclasses(Spell strong,Spell weak,int magic,boolean twinflame,bo
 	if(cutA<0 || cutA!=cutB || !a.regionMatches(0,b,0,cutA) || strong.getSpellbook()==null
 		|| !strong.getSpellbook().equalsIgnoreCase(weak.getSpellbook()) || strong.getAttackSpeed()>weak.getAttackSpeed())
 		return false;
-	String[] tiers=element(strong).isEmpty() ? ANCIENT_TIERS : STANDARD_TIERS;
-	int tierA=tier(tiers,a,cutA), tierB=tier(tiers,b,cutB);
+	var tiers=element(strong).isEmpty() ? ANCIENT_TIERS : STANDARD_TIERS;
+	int tierA=tiers.indexOf(a.substring(cutA+1)), tierB=tiers.indexOf(b.substring(cutB+1));
 	if(tierB<0 || tierA<=tierB) return false;
 	if(tiers==ANCIENT_TIERS){
 		// Burst and barrage hit every grouped target.
@@ -75,22 +72,20 @@ static boolean outclasses(Spell strong,Spell weak,int magic,boolean twinflame,bo
 		&& !(twinflame && tierA==4 && tierB>0);
 }
 
-private static int tier(String[] tiers,String name,int cut){
-	for(int i=0; i<tiers.length; i++)
-		if(name.startsWith(tiers[i],cut+1) && name.length()==cut+1+tiers[i].length()) return i;
-	return -1;
-}
-
 /** Whether the spell needs one of its own staves wielded to be cast at all. */
 public static boolean staffBound(Spell spell){return STAFF_BOUND_SPELLS.matches(spell.getLowerName());}
+
+static boolean immune(Monster target,String book){
+	return "ancient".equalsIgnoreCase(book) && Mitigation.named(target,"archive guardian");
+}
 
 /** Spells that pass every non-weapon gate and the spell filter, in data order. */
 public static List<Spell> autocastSpells(Game data,int magic,Monster monster,Limits settings){
 	List<Spell> out=new ArrayList<>();
 	for(Spell spell : data.getSpells()){
-		String name=spell.getName().toLowerCase(Locale.ROOT);
+		String name=spell.getLowerName();
 		String book=spell.getSpellbook()==null ? "" : spell.getSpellbook().toLowerCase(Locale.ROOT);
-		if(spell.getMaxHit()>0 && spell.getLevel()<=magic && settings.getSpellbooks().contains(book)
+		if(spell.getMaxHit()>0 && spell.getLevel()<=magic && settings.getSpellbooks().contains(book) && !immune(monster,book)
 			&& (!name.contains("demonbane") || monster.hasAttribute("demon"))
 			&& (!name.equals("crumble undead") || monster.hasAttribute("undead")) && settings.getSpellFilter().allows(spell))
 			out.add(spell);

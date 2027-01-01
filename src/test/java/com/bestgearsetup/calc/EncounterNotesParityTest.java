@@ -103,7 +103,7 @@ public class EncounterNotesParityTest
 		}
 	}
 
-	/** Verbatim copy of EncounterPhases.describe's switch before the move. */
+	/** Original EncounterPhases descriptions and additions for Bork. */
 	private static String legacy(Phase phase)
 	{
 		switch (phase)
@@ -122,6 +122,14 @@ public class EncounterNotesParityTest
 				return "Tormented Demon unshielded: always hit, no fire-shield reduction, heavy-hitting attacks gain damage.";
 			case TD_DEFENCELESS:
 				return "Tormented Demon defenceless: attacks always hit but the fire shield still reduces damage.";
+			case BORK_75:
+				return "Bork has 10 armour and 2 magic resistance.";
+			case BORK_50:
+				return "Bork has 12 armour and 4 magic resistance.";
+			case BORK_25:
+				return "Bork has 14 armour and 6 magic resistance.";
+			case BORK_STUNNED:
+				return "Bork has no armour and melee attacks always land during the early stun.";
 			case YAMA_MELEE_TANK:
 				return "Yama: your partner tanks with Melee, so his Magic defence is -30.";
 			default:
