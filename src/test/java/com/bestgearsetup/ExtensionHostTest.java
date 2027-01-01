@@ -844,6 +844,26 @@ public class ExtensionHostTest
 	}
 
 	@Test
+	public void storedPotionsReachFightsOnlyOnceSettledAndOnlyInOwnedModes() throws Exception
+	{
+		var plugin = plugin();
+		plugin.ownedItems = new OwnedItems(mock(net.runelite.client.config.ConfigManager.class), null);
+		send(plugin, "account", "version", 1, "reply", "bestgearsetupfights");
+		var bottles = Map.of(2434, 3L);
+		AccountInternals.setPotionStorage(plugin.ownedItems, bottles);
+		plugin.onGameTick(null);
+		SwingUtilities.invokeAndWait(() -> {});
+		assertEquals(Map.of(), lastAccount().get("owned"));
+		plugin.onGameTick(null);
+		SwingUtilities.invokeAndWait(() -> {});
+		assertEquals(bottles, lastAccount().get("owned"));
+		assertEquals(false, lastAccount().get("bankKnown"));
+		settings.put("mode", "INVENTORY_ONLY");
+		changed(plugin, Options.MODE_KEY);
+		assertEquals(Map.of(), lastAccount().get("owned"));
+	}
+
+	@Test
 	public void firstEmptyBankIsPublishedWithSettledItems() throws Exception
 	{
 		var plugin = plugin();

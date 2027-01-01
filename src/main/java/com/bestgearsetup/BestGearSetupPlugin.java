@@ -26,7 +26,6 @@ import net.runelite.api.*;
 import net.runelite.api.events.*;
 import net.runelite.api.gameval.*;
 import net.runelite.api.gameval.InventoryID;
-import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.*;
@@ -163,7 +162,6 @@ int supplySettleMillis=5000;
 private boolean containersChanged;
 /** Optional Dude, Where's My Stuff? storage; null while the plugin is stopped. */
 StoredItemsBridge storedItemsBridge;
-@Inject private PotionStorageReader potionStorageReader;
 /** Read and written on the client thread only. */
 private NPC lookupTarget;
 private int lookupId;
@@ -213,6 +211,7 @@ private boolean dataRequested;
 	clientToolbar.addNavigation(navButton);
 	overlayManager.add(bankOverlay);
 	overlayManager.add(inventoryOverlay);
+	ownedItems.load();
 	eventBus.register(bankView);
 	bankButton=new BankButton(client,clientThread,bankView);
 	bankButton.onLayout=() -> onPanel(p -> p.guideDone("bank"));
@@ -229,16 +228,11 @@ private boolean dataRequested;
 		log.warn("Party specs unavailable; tracking own specs only",e);
 	}
 
-	ownedItems.load();
-	potionStorageReader.reset();
-	potionStorageReader.invalidate();
 	storedItemsBridge=new StoredItemsBridge(configManager,eventBus,ownedItems);
 	eventBus.register(storedItemsBridge);
-	eventBus.register(potionStorageReader);
 	panel.updateOwnedStatus();
 	// Enabled while logged in: no container event fires until something changes, so read them now.
 	clientThread.invokeLater(this::readLiveContainers);
-	clientThread.invokeLater(this::refreshPotionStorage);
 	// Loading waits for the game cache (login screen), so live wear levels can be read; see onGameStateChanged.
 	dataRequested=false;
 	if(cacheReady()) requestGameData();
@@ -273,7 +267,6 @@ private void askFieldGuideForShops(){
 	bankButton.stop();
 	bankButton=null;
 	eventBus.unregister(liveSpecs);
-	eventBus.unregister(potionStorageReader);
 	liveSpecs=null;
 	var bridge=storedItemsBridge;
 	storedItemsBridge=null;
@@ -294,7 +287,7 @@ private void askFieldGuideForShops(){
 	}
 	setBankHighlightedSetup(null);
 	// The lifecycle guard skips the usual refresh: release the layout and restore dragging unconditionally.
-	clientThread.invokeLater(bankView::clear);
+	clientThread.invokeLater(bankView::stop);
 	clientToolbar.removeNavigation(navButton);
 	// RuneLite stops plugins on the Swing thread: hand the hosted panel back, detached.
 	if(hostId!=null){
@@ -432,11 +425,7 @@ public void reloadGameData(){
 	var state=event.getGameState();
 	if(state!=GameState.LOGGED_IN) dropTarget();
 	// Logging out may switch accounts, so recorded storage is dropped; a world hop keeps the account and its storage.
-	if(state==GameState.LOGIN_SCREEN){
-		if(storedItemsBridge!=null) storedItemsBridge.reset();
-		if(potionStorageReader!=null) potionStorageReader.reset();
-		if(ownedItems!=null) ownedItems.clearPotionStorage();
-	}
+	if(state==GameState.LOGIN_SCREEN && storedItemsBridge!=null) storedItemsBridge.reset();
 	if(state.getState()>=GameState.LOGIN_SCREEN.getState()) invokeLater(this::requestGameData);
 	if(state.getState()<GameState.LOGGING_IN.getState()){
 		ownedItems.clearEquipped();
@@ -472,7 +461,6 @@ private void readLiveContainers(){
  * its totals agree on two consecutive ticks, after Dude, Where's My Stuff? has answered when it was asked.
  */
 @Subscribe public void onGameTick(GameTick event){
-	refreshPotionStorage();
 	var bridge=storedItemsBridge;
 	if(bridge!=null && loggedIn() && bridge.request(containersChanged)){
 		containersChanged=false;
@@ -600,18 +588,6 @@ private NPC engaged(){
 }
 
 /** Client thread: publish settled ownership, then search again if gear was really gained or lost. */
-	/** Read potion storage on the client thread and merge it into owned items. */
-	private void refreshPotionStorage(){
-		try {
-			Map<Integer,Long> snap = potionStorageReader.snapshot();
-			if(!potionStorageReader.isKnown()) return;
-			if(ownedItems.setPotionStorage(snap))
-				onPanel(Sidebar::updateOwnedStatus);
-		} catch(RuntimeException ex){
-			log.debug("Potion storage refresh failed", ex);
-		}
-	}
-
 private void settleOwnedItems(boolean locationsChanged){
 	var idsBefore=ownedItems.snapshot();
 	boolean changed=ownedItems.settle();
@@ -1247,17 +1223,6 @@ private void rememberLevels(Remembered levels){
 }
 
 @Subscribe public void onVarbitChanged(VarbitChanged event){
-	if(event!=null){
-		int id=event.getVarpId();
-		if(id==VarPlayerID.POTIONSTORE_VIALS
-			|| id==VarPlayerID.POTIONSTORE_BASE_VAR_1
-			|| id==VarPlayerID.POTIONSTORE_BASE_VAR_2
-			|| id==VarPlayerID.POTIONSTORE_BASE_VAR_3
-			|| id==VarPlayerID.POTIONSTORE_BASE_VAR_4
-			|| id==VarPlayerID.POTIONSTORE_BASE_VAR_5
-			|| id==VarPlayerID.POTIONSTORE_BASE_VAR_6)
-			potionStorageReader.invalidate();
-	}
 	int bit=event.getVarbitId(), varp=event.getVarpId();
 	if(bit==VarbitID.KANDARIN_DIARY_HARD_COMPLETE) AccountFacts.diary(client,configManager);
 	// The count drops on every task kill; only its completion changes the remembered assignment. Searches

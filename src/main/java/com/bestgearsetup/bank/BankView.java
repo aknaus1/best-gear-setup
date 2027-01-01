@@ -1,8 +1,7 @@
 package com.bestgearsetup.bank;
 
 import com.bestgearsetup.supplies.*;
-import com.bestgearsetup.account.BoostAccess;
-import com.bestgearsetup.account.PotionStorageReader;
+import com.bestgearsetup.account.*;
 import com.bestgearsetup.calc.*;
 import com.bestgearsetup.data.*;
 import java.awt.Rectangle;
@@ -16,6 +15,7 @@ import net.runelite.api.gameval.*;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.vars.InputType;
 import net.runelite.api.widgets.Widget;
+import net.runelite.api.widgets.ItemQuantityMode;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.eventbus.*;
 import net.runelite.client.game.*;
@@ -39,10 +39,7 @@ private final ItemManager itemManager;
 private final BankSearch bankSearch;
 private final EventBus eventBus;
 private final ClientThread clientThread;
-private final PotionStorageReader potionStorageReader;
-/** Spare bank slots showing potion-storage entries, with the potion-store action target. */
-private final Map<Widget, PotionStorageReader.PotionEntry> potionCopies=new IdentityHashMap<>();
-private final Map<Widget, Integer> potionVialCopies=new IdentityHashMap<>();
+private final PotionStorageReader potions;
 private volatile Layout selection=new Layout();
 /** Layout cells nothing in the bank fills (an item not owned, or held elsewhere), with the item each is for. */
 private volatile Map<Integer,Integer> missing=Collections.emptyMap();
@@ -152,7 +149,7 @@ public static List<Integer> itemIds(Gear item){
  */
 static final class Layout {
 	// Rank follows insertion order, a cell's own item before its alternatives.
-	private final Map<Integer,Integer> cells=new HashMap<>(), groups=new HashMap<>(), ranks=new HashMap<>(),
+	private final Map<Integer,Integer> cells=new LinkedHashMap<>(), groups=new HashMap<>(), ranks=new HashMap<>(),
 		// Repeated inventory cells in order, e.g. the trip's second bottle.
 		repeats=new LinkedHashMap<>();
 	private final Set<Integer> primary=new HashSet<>();
@@ -201,6 +198,16 @@ static final class Layout {
 
 }
 
+@Subscribe public void onVarbitChanged(VarbitChanged event){potions.changed(event.getVarpId());}
+
+@Subscribe public void onClientTick(ClientTick event){
+	if(potions.refresh() && active) bankSearch.layoutBank();
+}
+
+@Subscribe public void onRuneScapeProfileChanged(net.runelite.client.events.RuneScapeProfileChanged event){
+	potions.reset();
+}
+
 /** Whether the potion store is open; it must be closed by the player before the layout can show. */
 // Tab 15 is the potion store.
 boolean isPotionStoreOpen(){return client.getVarbitValue(VarbitID.BANK_CURRENTTAB)==15;}
@@ -227,6 +234,12 @@ boolean show(){
 public void refreshSelection(){
 	if(!hasSelection()) clear();
 	else if(active) bankSearch.layoutBank();
+}
+
+/** A restart can miss changes even if the same bank widget stays open. */
+public void stop(){
+	potions.reset();
+	clear();
 }
 
 /** Client thread: release our view and restore normal bank search and dragging. */
@@ -313,18 +326,39 @@ private int arrangeItems(){
 	var extras=new ArrayList<List<Widget>>();
 	for(int group=GEAR; group<=BREW; group++) extras.add(new ArrayList<>());
 	var placed=new HashMap<Integer,Widget>();
-	int lastCell=layout.prepots>3 ? 56 : 55;
-	for(Widget item : ordered){
-		int key=matches.get(item), cell=layout.cells.get(key);
-		if(placed.putIfAbsent(cell,item)==null){
-			place(item,cell);
-			lastCell=Math.max(lastCell,cell);
-		} else if(isPlaceholder(item)){
-			// A spare placeholder (e.g. another dose) would only clutter the extra rows.
-			item.setHidden(true);
-		} else {
-			extras.get(layout.groups.get(key)).add(item);
+	for(Widget item : ordered)
+		placed.putIfAbsent(layout.cells.get(matches.get(item)),item);
+	// Like Bank Tags layouts, repeat real stacks only in unused bank slots before the tab headings.
+	// The game builds their menus and a click points back to the real stack.
+	var items=client.getItemContainer(InventoryID.BANK);
+	var spares=Arrays.stream(children).skip(items==null ? children.length : items.size())
+		.takeWhile(w -> w!=null && w.getOriginalHeight()==BankTagsPlugin.BANK_ITEM_HEIGHT).iterator();
+	// Compare the actual withdraw dose against bank alternatives. A bank stack wins ties.
+	for(var candidate : layout.cells.entrySet()){
+		if(!spares.hasNext()) break;
+		int cell=candidate.getValue(), id=candidate.getKey();
+		var entry=potions.findPotion(id);
+		if(entry==null || entry.id!=id && layout.cells.containsKey(entry.id)) continue;
+		var stack=placed.get(cell);
+		if(stack!=null && !isPlaceholder(stack)){
+			var real=matches.get(stack);
+			if(real==null || layout.ranks.get(real)<=layout.ranks.get(id)) continue;
 		}
+		var bottle=spares.next();
+		stored(bottle,entry);
+		placed.put(cell,bottle);
+	}
+	int lastCell=layout.prepots>3 ? 56 : 55;
+	for(var slot : placed.entrySet()){
+		place(slot.getValue(),slot.getKey());
+		lastCell=Math.max(lastCell,slot.getKey());
+	}
+	// Displaced stacks keep their rank alongside other doses of the same potion.
+	for(Widget item : ordered){
+		int key=matches.get(item);
+		if(placed.get(layout.cells.get(key))==item) continue;
+		if(isPlaceholder(item)) item.setHidden(true);
+		else extras.get(layout.groups.get(key)).add(item);
 	}
 	var empty=new HashMap<Integer,Integer>();
 	for(int id : layout.primary){
@@ -334,63 +368,7 @@ private int arrangeItems(){
 			lastCell=Math.max(lastCell,cell);
 		}
 	}
-	// Items not in the bank but available in potion storage: place a clickable proxy that redirects to the potion store.
-	var itemsForCells = new HashMap<Integer, List<Integer>>();
-	for (var e : layout.cells.entrySet()) {
-		itemsForCells.computeIfAbsent(e.getValue(), k -> new ArrayList<>()).add(e.getKey());
-	}
-	var itemsContainer=client.getItemContainer(InventoryID.BANK);
-	var sparesForPotions=Arrays.stream(children).skip(itemsContainer==null ? children.length : itemsContainer.size())
-		.takeWhile(w -> w!=null && w.getOriginalHeight()==BankTagsPlugin.BANK_ITEM_HEIGHT).iterator();
-	for (var it = empty.entrySet().iterator(); it.hasNext();) {
-		var miss = it.next();
-		int cell = miss.getKey();
-		List<Integer> candidates = itemsForCells.getOrDefault(cell, Collections.singletonList(miss.getValue()));
-		candidates.sort(Comparator.comparingInt(id -> layout.ranks.getOrDefault(id, Integer.MAX_VALUE)));
-		boolean placedPotion = false;
-		for (int candidate : candidates) {
-			PotionStorageReader.PotionEntry potion = potionStorageReader.findPotion(candidate);
-			if (potion != null && sparesForPotions.hasNext()) {
-				Widget copy = copyPotion(sparesForPotions.next(), potion, candidate);
-				place(copy, cell);
-				placed.put(cell, copy);
-				placedPotion = true;
-				break;
-			}
-			if (candidate == VIAL_EMPTY) {
-				int vialsIdx = potionStorageReader.getVialsChildIdx();
-				if (vialsIdx >= 0 && sparesForPotions.hasNext()) {
-					Widget copy = sparesForPotions.next();
-					copy.setOriginalWidth(36);
-					copy.setOriginalHeight(32);
-					copy.setItemId(VIAL_EMPTY);
-					copy.setItemQuantity(1);
-					copy.setItemQuantityMode(1);
-					copy.setName("<col=ff9040>Vial");
-					copy.clearActions();
-					copy.setAction(0, "Withdraw-1");
-					copy.setAction(1, "Withdraw-5");
-					copy.setAction(2, "Withdraw-10");
-					copy.setAction(3, "Withdraw-X");
-					copy.setAction(4, "Withdraw-All");
-					potionVialCopies.put(copy, vialsIdx);
-					copy.setHidden(false);
-					place(copy, cell);
-					placed.put(cell, copy);
-					placedPotion = true;
-					break;
-				}
-			}
-		}
-		if (placedPotion) {
-			it.remove();
-		}
-	}
 	missing=empty;
-	// Like Bank Tags layouts, repeat real stacks only in unused bank slots before the tab headings.
-	// The game builds their menus and a click points back to the real stack.
-	var items=itemsContainer;
-	var spares=sparesForPotions;
 	// Keep packed karambwans in the food row even when there's only one spare bank slot.
 	int cooked=TBWT_COOKED_KARAMBWAN;
 	var combo=placed.get(layout.cells.get(cooked));
@@ -469,23 +447,23 @@ private Widget copy(Widget copy,Widget source){
 	return copy;
 }
 
-private Widget copyPotion(Widget copy, PotionStorageReader.PotionEntry potion, int requestedId){
-	copy.setOriginalWidth(36);
-	copy.setOriginalHeight(32);
-	int displayId = potion.itemId > 0 ? potion.itemId : requestedId;
-	copy.setItemId(displayId);
-	copy.setItemQuantityMode(1);
-	copy.setItemQuantity(Math.max(1, potion.doses / Math.max(1, potion.withdrawDoses)));
-	copy.setName(itemManager.getItemComposition(displayId).getName());
-	copy.clearActions();
-	copy.setAction(0, "Withdraw-1");
-	copy.setAction(1, "Withdraw-5");
-	copy.setAction(2, "Withdraw-10");
-	copy.setAction(3, "Withdraw-X");
-	copy.setAction(4, "Withdraw-All");
-	potionCopies.put(copy, potion);
-	copy.setHidden(false);
-	return copy;
+/** Bank Tags withdrawal op positions. The first op follows the player's selected quantity. */
+private void stored(Widget w,PotionStorageReader.Entry entry){
+	w.setItemId(entry.id);
+	w.setItemQuantity(entry.count);
+	w.setItemQuantityMode(ItemQuantityMode.STACKABLE);
+	w.setName("<col=ff9040>"+itemManager.getItemComposition(entry.id).getName()+"</col>");
+	w.setOpacity(0);
+	w.clearActions();
+	int mode=client.getVarbitValue(VarbitID.BANK_QUANTITY_TYPE);
+	int x=client.getVarbitValue(VarbitID.BANK_REQUESTEDQUANTITY);
+	String[] ops={"1","1","5","10",String.valueOf(Math.max(1,x)),"X","All","All-but-1"};
+	if(mode>=1 && mode<=4) ops[0]=ops[mode==4 ? 6 : mode+1];
+	for(int i=0;i<ops.length;i++)
+		if(!(i==1 && mode==0 || i==4 && x<=0)) w.setAction(i,"Withdraw-"+ops[i]);
+	// A self-reference identifies a store target. Repeats point at the same target.
+	copies.put(w,w);
+	w.setHidden(false);
 }
 
 private static boolean isPlaceholder(Widget item){return item.getItemQuantity()<=0;}
@@ -523,8 +501,6 @@ private void restoreDragging(){
 		copy.clearActions();
 	}
 	copies.clear();
-	potionCopies.clear();
-	potionVialCopies.clear();
 }
 
 @Subscribe(priority=1)
@@ -533,33 +509,20 @@ public void onMenuOptionClicked(MenuOptionClicked event){
 	if(active && event.getParam1()==InterfaceID.Bankmain.ITEMS){
 		for(var copy : copies.entrySet()){
 			if(copy.getKey().getIndex()!=event.getParam0()) continue;
-			event.getMenuEntry().setParam0(copy.getValue().getIndex());
-			return;
-		}
-		for(var copy : potionCopies.entrySet()){
-			if(copy.getKey().getIndex()!=event.getParam0()) continue;
-			PotionStorageReader.PotionEntry p = copy.getValue();
-			potionStorageReader.prepareWidgets();
-			var menu = event.getMenuEntry();
-			menu.setParam1(InterfaceID.Bankmain.POTIONSTORE_ITEMS);
-			if (event.getMenuOption() != null && event.getMenuOption().startsWith("Withdraw-")) {
-				if (event.getId() > 0xffff) {
-					menu.setParam0(p.dosesChildId());
-					menu.setIdentifier((event.getId() >> 16) - 1);
-				} else {
-					menu.setParam0(p.withdrawChildId());
+			var menu=event.getMenuEntry();
+			var source=copy.getValue();
+			if(!copies.containsKey(source)) menu.setParam0(source.getIndex());
+			else if(event.getMenuAction()==MenuAction.CC_OP || event.getMenuAction()==MenuAction.CC_OP_LOW_PRIORITY){
+				if(!event.getMenuOption().startsWith("Withdraw-")) return;
+				var entry=potions.findPotion(source.getItemId());
+				if(entry==null || entry.id!=source.getItemId() || event.getId()<1 || event.getId()>8
+					|| event.getItemId()>0 && event.getItemId()!=entry.id
+					|| !potions.prepareWidgets(entry.child)) event.consume();
+				else {
+					menu.setParam1(InterfaceID.Bankmain.POTIONSTORE_ITEMS);
+					menu.setParam0(entry.child);
 				}
-			} else {
-				menu.setParam0(p.withdrawChildId());
 			}
-			return;
-		}
-		for(var copy : potionVialCopies.entrySet()){
-			if(copy.getKey().getIndex()!=event.getParam0()) continue;
-			potionStorageReader.prepareWidgets();
-			var menu = event.getMenuEntry();
-			menu.setParam1(InterfaceID.Bankmain.POTIONSTORE_ITEMS);
-			menu.setParam0(copy.getValue());
 			return;
 		}
 	}
@@ -582,6 +545,7 @@ public void onMenuOptionClicked(MenuOptionClicked event){
 
 @Subscribe public void onWidgetClosed(WidgetClosed event){
 	if(event.getGroupId()==InterfaceID.BANKMAIN && event.isUnload()){
+		potions.reset();
 		reopen=active;
 		deactivate();
 	}

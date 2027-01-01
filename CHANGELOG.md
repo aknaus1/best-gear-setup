@@ -7,6 +7,7 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Count stored potions in owned setups and withdraw them from the equipment bank layout.
 - Move Assumptions labels and search explanations to bundled resources to make room for potion storage.
 
 ## 1.1.8 (in progress)

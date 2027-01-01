@@ -42,6 +42,9 @@ excluded or marked as owned too), or a prayer, spell or potion to exclude it, or
   antipoison or antivenom when the target poisons, and food for the free inventory slots.
 - **Bank gear layout and highlights** lay out the setup's gear beside its inventory, packed as you'd carry it,
   ready to withdraw. The layout stays open the next time you open the bank.
+  Opening the bank also records potion storage for owned setups. The layout uses spare bank slots to show
+  whole bottles at the dose selected in storage. A matching bank stack wins a tie.
+  If the bank is full, withdraw directly from potion storage.
 - **Encounter rules are enforced:** damage caps, immunities, dragonfire protection, raid scaling and
   required Slayer gear.
 
