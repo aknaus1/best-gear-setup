@@ -843,6 +843,28 @@ public class ExtensionHostTest
 		assertEquals(Collections.emptyMap(), posted.get(2).getData().get("owned"));
 	}
 
+	@Test
+	public void firstEmptyBankIsPublishedWithSettledItems() throws Exception
+	{
+		var plugin = plugin();
+		plugin.ownedItems = new OwnedItems(mock(net.runelite.client.config.ConfigManager.class), null);
+		send(plugin, "account", "version", 1, "reply", "bestgearsetupfights");
+		assertEquals(false, lastAccount().get("bankKnown"));
+		var bank = mock(net.runelite.api.ItemContainer.class);
+		org.mockito.Mockito.when(bank.getItems()).thenReturn(new net.runelite.api.Item[0]);
+		plugin.ownedItems.onContainerChanged(net.runelite.api.gameval.InventoryID.BANK, bank);
+		plugin.onGameTick(null);
+		send(plugin, "account", "version", 1, "reply", "bestgearsetupfights");
+		assertEquals(false, lastAccount().get("bankKnown"));
+		plugin.onGameTick(null);
+		SwingUtilities.invokeAndWait(() -> {});
+		assertEquals(true, lastAccount().get("bankKnown"));
+		assertEquals(Map.of(), lastAccount().get("owned"));
+		settings.put("mode", "INVENTORY_ONLY");
+		changed(plugin, Options.MODE_KEY);
+		assertEquals(false, lastAccount().get("bankKnown"));
+	}
+
 	/** Tradeable only is sent as the search applies it: in Best in slot alone, and not once No GE's stock limits it. */
 	@Test
 	public void theSnapshotSaysWhetherTradeableOnlyApplies() throws Exception

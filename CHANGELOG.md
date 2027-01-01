@@ -7,6 +7,8 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Tell Fights when a bank snapshot is available for raid upgrade rankings.
+
 ## 1.1.8 (in progress)
 
 - Correct Dawnbringer's special attack energy cost from 30% to 35%.
