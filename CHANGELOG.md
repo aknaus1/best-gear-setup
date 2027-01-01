@@ -7,10 +7,9 @@ the Plugin Hub.
 
 ## Unreleased
 
-- Tell Fights when a bank snapshot is available for raid upgrade rankings.
-
 ## 1.1.8 (in progress)
 
+- Tell Fights when a bank snapshot is available for raid upgrade rankings.
 - Correct Dawnbringer's special attack energy cost from 30% to 35%.
 - Clear tracked Defence drains at each Sotetseg maze in all Theatre modes.
 - Keep only the last two hitsplats for an incoming special attack.
