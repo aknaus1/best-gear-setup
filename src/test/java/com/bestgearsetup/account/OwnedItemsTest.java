@@ -400,12 +400,51 @@ public class OwnedItemsTest
 	}
 
 	/** A ConfigManager whose profile settings are kept in memory, like a saved RuneScape profile. */
+	@Test
+	public void potionStorageCountsAsOwnedButNotCarriedAndPersists(){
+		int prayerPotion = 2434; // Prayer potion(4)
+		ConfigManager config = savingConfig();
+		ItemManager items = itemsWithPlaceholders(new HashMap<>());
+		when(items.canonicalize(prayerPotion)).thenReturn(prayerPotion);
+		OwnedItems owned = new OwnedItems(config, items);
+		owned.load();
+		assertFalse(owned.isPotionStorageKnown());
+
+		assertTrue(owned.setPotionStorage(Collections.singletonMap(prayerPotion, 3L)));
+		assertTrue(owned.isPotionStorageKnown());
+		assertTrue(owned.owns(prayerPotion));
+		assertEquals(Long.valueOf(3L), owned.quantitySnapshot().get(prayerPotion));
+		assertEquals(Collections.singleton("Potion storage"), owned.locations(prayerPotion, Collections.emptyList()));
+		// Potion storage is owned storage, not carried equipment/inventory.
+		assertFalse(owned.capture(SearchMode.INVENTORY_ONLY).getIds().contains(prayerPotion));
+		assertFalse(owned.capture(SearchMode.INVENTORY_ONLY).getQuantities().containsKey(prayerPotion));
+
+		OwnedItems restarted = new OwnedItems(config, items);
+		restarted.load();
+		assertTrue(restarted.isPotionStorageKnown());
+		assertTrue(restarted.owns(prayerPotion));
+		assertEquals(Long.valueOf(3L), restarted.quantitySnapshot().get(prayerPotion));
+	}
+
+	@Test
+	public void emptyPotionStorageIsKnownButNotReportedAsALocation(){
+		ItemManager items = itemsWithPlaceholders(new HashMap<>());
+		OwnedItems owned = new OwnedItems(mock(ConfigManager.class), items);
+		assertFalse(owned.anyKnown());
+		assertTrue(owned.setPotionStorage(Collections.emptyMap()));
+		assertTrue(owned.isPotionStorageKnown());
+		assertTrue(owned.anyKnown());
+		assertTrue(owned.getStoredLocations().isEmpty());
+	}
+
 	private static ConfigManager savingConfig()
 	{
 		Map<String, String> saved = new HashMap<>();
 		ConfigManager config = mock(ConfigManager.class);
 		doAnswer(call -> saved.put(call.getArgument(1), String.valueOf((Object) call.getArgument(2))))
 			.when(config).setRSProfileConfiguration(anyString(), anyString(), any());
+		doAnswer(call -> { saved.remove(call.getArgument(1)); return null; })
+			.when(config).unsetRSProfileConfiguration(anyString(), anyString());
 		when(config.getRSProfileConfiguration(anyString(), anyString())).thenAnswer(call -> saved.get(call.<String>getArgument(1)));
 		return config;
 	}

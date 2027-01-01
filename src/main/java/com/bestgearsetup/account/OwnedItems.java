@@ -34,6 +34,7 @@ public class OwnedItems {
 
 private static final String BANK_KEY="ownedBank", INVENTORY_KEY="ownedInventory", WORN_KEY="ownedWorn";
 private static final String MANUAL_KEY="ownedManual";
+private static final String POTION_STORAGE_KEY="ownedPotionStorage";
 /** The containers read here and the profile keys they are saved under. */
 private static final Map<Integer,String> KEYS=Map.of(BANK,BANK_KEY,INV,INVENTORY_KEY,
 	WORN,WORN_KEY,LOOTING_BAG,"ownedLootingBag",POH_COSTUMES,"ownedCostumeRoom");
@@ -52,6 +53,12 @@ volatile Map<Integer,Long> worn=emptyMap();
  * One not seen yet on this profile is absent rather than empty, so DWMS's copy of it still counts.
  */
 volatile Map<Integer,Map<Integer,Long>> storage=emptyMap();
+/**
+ * Potion storage, read from the potion store's varps/scripts (not an item container). Absent until seen on
+ * this profile, so any future DWMS copy of it can still count.
+ */
+volatile Map<Integer,Long> potionStorage=emptyMap();
+@Getter private volatile boolean potionStorageKnown;
 /**
  * Canonical ids equipped right now: set from the live worn container and cleared on logout. Unlike
  * {@link #worn} it is never persisted, so remembered equipment doesn't show as equipped while logged out.
@@ -100,6 +107,9 @@ public void load(){
 		if(saved!=null) seen.put(id,parseQuantities(saved));
 	}
 	storage=seen;
+	String potionSaved=saved(POTION_STORAGE_KEY);
+	potionStorage=potionSaved==null ? emptyMap() : parseQuantities(potionSaved);
+	potionStorageKnown=potionSaved!=null;
 	bankKnown=saved(BANK_KEY)!=null;
 	rebuild();
 }
@@ -201,7 +211,7 @@ static long coins(Map<Integer,Long> quantities){
 private static long counted(Long quantity){return quantity==null || quantity==UNLIMITED ? 0 : quantity;}
 
 /** Whether any of the account's items are known: a seen or saved bank, container or recorded storage. */
-public boolean anyKnown(){return isBankKnown() || count()>0;}
+public boolean anyKnown(){return isBankKnown() || isPotionStorageKnown() || count()>0;}
 
 /** Distinct items seen in the bank, inventory, worn equipment and other storage, excluding manual entries. */
 public int count(){
@@ -214,6 +224,38 @@ public int count(){
  * Replace the whole Dude, Where's My Stuff? snapshot, including removals; it is not persisted here. The next
  * {@link #settle()} counts it. Returns whether anything shown changed: the connection, or what is stored where.
  */
+/**
+ * Replace potion storage contents as read from the potion store (varps/scripts). The map is canonical item ids
+ * to the number of potions that can be withdrawn in the currently selected dose. Returns whether ownership
+ * should be refreshed.
+ */
+public synchronized boolean setPotionStorage(Map<Integer,Long> quantities){
+	Map<Integer,Long> next=quantities==null || quantities.isEmpty() ? emptyMap() : unmodifiableMap(new HashMap<>(quantities));
+	boolean changed=!potionStorageKnown || !potionStorage.equals(next);
+	potionStorageKnown=true;
+	potionStorage=next;
+	configManager.setRSProfileConfiguration(Options.GROUP,POTION_STORAGE_KEY,serialize(potionStorage));
+	if(changed){
+		moved=true;
+		rebuild();
+	}
+	return changed;
+}
+
+/** Clear remembered potion storage for the active profile. */
+public synchronized void clearPotionStorage(){
+	if(!potionStorageKnown && potionStorage.isEmpty()) return;
+	potionStorageKnown=false;
+	potionStorage=emptyMap();
+	configManager.unsetRSProfileConfiguration(Options.GROUP,POTION_STORAGE_KEY);
+	moved=true;
+	rebuild();
+}
+
+static boolean isPotionStorageLocation(StoredLocation location){
+	return location!=null && "Potion Storage".equalsIgnoreCase(location.getName());
+}
+
 synchronized boolean setStoredLocations(List<StoredLocation> locations,boolean connected){
 	boolean statusChanged=storageConnected!=connected;
 	storageConnected=connected;
@@ -234,11 +276,15 @@ public List<StoredLocation> getStoredLocations(){
 		all.add(new StoredLocation("carryable","Looting bag",seen.get(LOOTING_BAG)));
 	if(!seen.getOrDefault(POH_COSTUMES,Map.of()).isEmpty())
 		all.add(new StoredLocation("poh","Costume room",seen.get(POH_COSTUMES)));
+	if(potionStorageKnown && !potionStorage.isEmpty())
+		all.add(new StoredLocation("potion","Potion storage",potionStorage));
 	for(var location : storedLocations){
 		boolean costumes="poh".equals(location.getCategory()) && !"Spice Rack".equals(location.getName());
-		if(!seen.containsKey(costumes ? POH_COSTUMES
+		boolean potion=potionStorageKnown && isPotionStorageLocation(location);
+		if(potion || seen.containsKey(costumes ? POH_COSTUMES
 			: "Looting Bag".equals(location.getName()) ? LOOTING_BAG : -1))
-			all.add(location);
+			continue;
+		all.add(location);
 	}
 	return all;
 }
