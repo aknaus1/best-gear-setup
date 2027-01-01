@@ -9,6 +9,7 @@ import com.google.gson.*;
 import java.util.*;
 import javax.swing.*;
 import net.runelite.client.config.ConfigItemDescriptor;
+import static com.bestgearsetup.ui.Messages.msg;
 
 /** Boss lookup assumptions, edited here while configuration stores their existing keys. */
 class FightOptionsPanel extends JPanel {
@@ -36,8 +37,11 @@ FightOptionsPanel(BestGearSetupPlugin plugin,Options config,Collection<ConfigIte
 		var card=entry.getAsJsonObject();
 		var section=accordion.create(card.get("key").getAsString(),card.get("title").getAsString());
 		if(card.has("tip")) section.setToolTipText(card.get("tip").getAsString());
-		for(var key : card.getAsJsonArray("rows"))
-			section.getContent().add(rows.add(key.getAsString(),section));
+		for(var field : card.getAsJsonArray("rows")){
+			var row=field.getAsJsonArray();
+			section.getContent().add(rows.add(row.get(0).getAsString(),section,
+				row.get(1).getAsString(),row.get(2).getAsString()));
+		}
 		if(card.has("open")) section.setExpanded(true);
 		add(PanelParts.left(section));
 	}
@@ -62,30 +66,30 @@ void setRaid(String name){
 private void updateVisibility(){
 	Raid raid=plan==Raid.NONE ? Scaling.raid(target) : plan;
 	boolean raids=raid!=Raid.NONE;
-	String toa=raid==Raid.TOA ? null : "Only for Tombs of Amascut";
+	String toa=raid==Raid.TOA ? null : msg("toa");
 	String raidOnly=raids ? null : "Only for raids";
-	dim("autoRaid",plan==Raid.NONE ? raidOnly : "Only for individual raid targets");
+	dim("autoRaid",plan==Raid.NONE ? raidOnly : msg("soloTarget"));
 	dim("raidPartySize",raidOnly);
 	dim("toaRaidLevel",toa);
 	dim("toaPathLevel",toa!=null ? toa : plan==Raid.TOA || Scaling.toaPath(target)
-		? null : "Only for the Tombs of Amascut path bosses");
-	dim("coxChallengeMode",raid==Raid.COX ? null : "Only for Chambers of Xeric");
+		? null : msg("path"));
+	dim("coxChallengeMode",raid==Raid.COX ? null : msg("cox"));
 	dim("miningLevel",raid==Raid.COX && target.getName().contains("guardian") ? null
-		: "Only for the Chambers of Xeric guardians");
-	dim("killsPerTrip",raids ? "Not for raids: the raid hands out supplies"
-		: Supplies.oneRun(target) ? "Not for this fight: it is one run" : null);
-	dim("aoeTargets",rows.selected("aoe") ? null : "Turn on Enable AoE first");
-	dim("godItems",GodWarsTrip.gods(target).isEmpty() ? "Only for God Wars Dungeon bosses" : null);
+		: msg("guardians"));
+	dim("killsPerTrip",raids ? msg("raidSupplies")
+		: Supplies.oneRun(target) ? msg("oneRun") : null);
+	dim("aoeTargets",rows.selected("aoe") ? null : msg("aoe"));
+	dim("godItems",GodWarsTrip.gods(target).isEmpty() ? msg("gods") : null);
 	boolean wilderness=rows.selected("wilderness");
-	dim("limitWildernessRisk",wilderness ? null : "Turn on In Wilderness first");
-	String risk=!wilderness ? "Turn on In Wilderness and Limit expensive items first"
-		: rows.selected("limitWildernessRisk") ? null : "Turn on Limit expensive items first";
+	dim("limitWildernessRisk",wilderness ? null : msg("wilderness"));
+	String risk=!wilderness ? msg("limitRisk")
+		: rows.selected("limitWildernessRisk") ? null : msg("limitItems");
 	dim("maxExpensiveItems",risk);
 	dim("expensiveItemThreshold",risk);
 	dim("maxTotalRisk",risk);
-	dim("forinthrySurge",!target.getName().contains("revenant") ? "Only for revenants"
-		: wilderness ? null : "Turn on In Wilderness first");
-	dim("specTomeOfWater",rows.selected("specVulnerability") ? null : "Turn on Vulnerability first");
+	dim("forinthrySurge",!target.getName().contains("revenant") ? msg("revenants")
+		: wilderness ? null : msg("wilderness"));
+	dim("specTomeOfWater",rows.selected("specVulnerability") ? null : msg("vulnerability"));
 	accordion.summarise(rows);
 	revalidate();
 	repaint();
@@ -100,7 +104,7 @@ void refresh(){
 	boolean wildernessOnly=WildernessTargets.only(target.getName());
 	var wilderness=(JCheckBox) rows.control("wilderness");
 	wilderness.setEnabled(!wildernessOnly);
-	wilderness.setToolTipText(wildernessOnly ? "Always on: this target is only in the Wilderness." : wildernessTip);
+	wilderness.setToolTipText(wildernessOnly ? msg("wildOnly") : wildernessTip);
 	if(wildernessOnly) wilderness.setSelected(true);
 	updateVisibility();
 }

@@ -11,6 +11,7 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import net.runelite.client.ui.*;
 import net.runelite.client.ui.components.ColorJButton;
+import static com.bestgearsetup.ui.Messages.msg;
 import static com.bestgearsetup.ui.Sidebar.*;
 import static com.bestgearsetup.ui.Controls.*;
 import static com.bestgearsetup.ui.PanelParts.*;
@@ -31,7 +32,7 @@ private final BestGearSetupPlugin plugin;
 private final Options config;
 private final JComboBox<Theme> base=new JComboBox<>();
 private final Map<String,JComboBox<String>> painters=new LinkedHashMap<>();
-private final JCheckBox everyUse=new JCheckBox("Change every use of a colour");
+private final JCheckBox everyUse=new JCheckBox(msg("recolor"));
 private final JPanel colors=new JPanel();
 private final Map<String,ColorJButton> swatches=new LinkedHashMap<>();
 /** Each button label's field, by theme key, under the Button labels heading. */
@@ -39,7 +40,7 @@ private final Map<String,JTextField> labels=new LinkedHashMap<>();
 /** The colour groups shown open; all start closed. */
 private final Set<String> open=new HashSet<>();
 private final JLabel contrast=new JLabel(), status=new JLabel(" ");
-private final JButton undo=button("Undo","Go back to the theme before the last change",this::undo);
+private final JButton undo=button("Undo",msg("undo"),this::undo);
 /** The theme and Custom as they were before each change, newest first. */
 private final Deque<String[]> history=new ArrayDeque<>();
 /** The theme and Custom the editor last saved; any others, such as another profile's, start the history again. */
@@ -54,12 +55,11 @@ ThemeEditor(BestGearSetupPlugin plugin,Options config){
 	this.plugin=plugin;
 	this.config=config;
 	clearColumn(this);
-	row(caption(html("Edits the Custom theme. Export copies it as text to share; Import reads one "
-		+ "from the clipboard.",170)));
+	row(caption(html(msg("editTheme"),170)));
 
 	for(var theme : Theme.values()) if(theme!=CUSTOM) base.addItem(theme);
 	field(base);
-	var start=button("Start from","Replace Custom with a copy of this theme",
+	var start=button("Start from",msg("startTheme"),
 		() -> save(keepLabels(ThemeTransfer.export((Theme) base.getSelectedItem())),
 			"Started from "+base.getSelectedItem()));
 	secondary(start);
@@ -83,7 +83,7 @@ ThemeEditor(BestGearSetupPlugin plugin,Options config){
 	row(samples());
 	smallCheckBox(everyUse);
 	everyUse.setFocusable(false);
-	everyUse.setToolTipText("Also recolour every part that has the picked colour");
+	everyUse.setToolTipText(msg("everyColor"));
 	row(everyUse);
 	clearColumn(colors);
 	row(colors);
@@ -91,10 +91,10 @@ ThemeEditor(BestGearSetupPlugin plugin,Options config){
 	addLabels();
 
 	var actions=clearPanel(new GridLayout(2,2,4,4));
-	for(JButton action : new JButton[]{button("Export","Copy the Custom theme to the clipboard",this::exportTheme),
-		button("Import","Use a theme copied to the clipboard",this::importTheme),
-		button("Surprise me","A random theme in new colours",this::surprise),
-		button("Reset","Make Custom the same as Classic",() -> save("","Custom is Classic again"))}){
+	for(JButton action : new JButton[]{button("Export",msg("exportTheme"),this::exportTheme),
+		button("Import",msg("importTheme"),this::importTheme),
+		button("Surprise me",msg("random"),this::surprise),
+		button("Reset",msg("reset"),() -> save("","Custom is Classic again"))}){
 		secondary(action);
 		action.setMargin(new Insets(3,0,3,0));
 		actions.add(action);
@@ -116,7 +116,7 @@ void refresh(){
 			shownTheme=config.theme();
 			if(shownTheme!=CUSTOM) base.setSelectedItem(shownTheme);
 			if(from==CUSTOM && shownTheme!=CUSTOM)
-				say("The panel shows "+shownTheme+"; a change here switches it to Custom");
+				say("The panel shows "+shownTheme+msg("custom"));
 		}
 		painters.forEach((key,choice) -> choice.setSelectedItem(from.get(key)));
 		var groups=List.of("panel","cards","results","details",from.get("primary"),from.get("secondary"),
@@ -291,7 +291,7 @@ private void exportTheme(){
 		Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(exported()),null);
 	} catch(IllegalStateException e){
 		// Another program has the clipboard open.
-		say("The clipboard is busy: try Export again");
+		say(msg("busy"));
 		return;
 	}
 	say("Copied "+source());
@@ -302,7 +302,7 @@ private void importTheme(){
 	try {
 		text=(String) Toolkit.getDefaultToolkit().getSystemClipboard().getData(DataFlavor.stringFlavor);
 	} catch(Exception e){
-		say("The clipboard has no text to import");
+		say(msg("emptyClipboard"));
 		return;
 	}
 	String problem=ThemeTransfer.check(text);
@@ -421,7 +421,7 @@ private void addLabels(){
 	var labelRows=new JPanel();
 	clearColumn(labelRows);
 	var toggle=disclosure("Button labels",labelRows,this);
-	toggle.setToolTipText("Change the words on the panel's buttons");
+	toggle.setToolTipText(msg("buttonLabels"));
 	row(toggle);
 	for(String key : LABELS){
 		String usual=CLASSIC.get(key);

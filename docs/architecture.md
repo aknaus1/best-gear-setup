@@ -59,7 +59,7 @@ Each package may depend only on the packages and root classes named in its row:
 | live     | calc, data, root `Options`                                                                     |
 | supplies | account, calc, data, root `SearchResults`                                                      |
 | bank     | account, supplies, calc, data                                                                  |
-| search   | account, live, supplies, calc, data, `ui.Sidebar`, root `Options`, `Assumptions`, `ConfigSettings`, `SearchResults` |
+| search   | account, live, supplies, calc, data, `ui.Sidebar`, `ui.Messages`, root `Options`, `Assumptions`, `ConfigSettings`, `SearchResults` |
 | ui       | account, supplies, calc, data, any root class                                                  |
 | root     | everything                                                                                     |
 

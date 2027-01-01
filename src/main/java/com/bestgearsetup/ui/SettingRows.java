@@ -13,9 +13,9 @@ import net.runelite.client.config.*;
 import static com.bestgearsetup.ui.ThemeEditor.showColor;
 
 /**
- * Editor rows for config items. Names, descriptions, types, ranges and units come from the
- * {@link ConfigItem} annotations through RuneLite's config descriptor, so they are declared only once;
- * values are read through each setting's getter in {@link ConfigSettings}. Rows are transparent, so they take
+ * Editor rows use RuneLite's types, ranges and units. Labels and tips come from the config descriptor
+ * for visible settings and from the Assumptions cards for settings hidden from RuneLite's editor.
+ * Values are read through each setting's getter in {@link ConfigSettings}. Rows are transparent, so they take
  * the colour of the panel or card that holds them.
  */
 final class SettingRows {
@@ -60,19 +60,28 @@ SettingRows(BestGearSetupPlugin plugin,Options config,Collection<ConfigItemDescr
 
 /** Build the row editing this setting, named {@code key + "Row"}; its control is named after the key. */
 JPanel add(String key,SidebarSection section){
-	var getter=ConfigSettings.getter(key);
+	var item=descriptor(key).getItem();
+	return add(key,section,item.name(),item.description());
+}
+
+private ConfigItemDescriptor descriptor(String key){
 	var descriptor=descriptors.get(key);
 	if(descriptor==null) throw new IllegalStateException("Missing setting "+key);
-	var item=descriptor.getItem();
+	return descriptor;
+}
+
+JPanel add(String key,SidebarSection section,String name,String tip){
+	var getter=ConfigSettings.getter(key);
+	var descriptor=descriptor(key);
 	Object type=descriptor.getType();
 	JComponent control;
 	JPanel row;
 	Supplier<Object> read;
 	Consumer<Object> show;
 	if(type==boolean.class){
-		var box=new JCheckBox(item.name());
+		var box=new JCheckBox(name);
 		Sidebar.smallCheckBox(box);
-		box.addActionListener(e -> save(item,box.isSelected()));
+		box.addActionListener(e -> save(key,box.isSelected()));
 		read=box::isSelected;
 		show=value -> box.setSelected((boolean) value);
 		control=box;
@@ -80,11 +89,11 @@ JPanel add(String key,SidebarSection section){
 	} else if(type instanceof Class && ((Class<?>) type).isEnum()){
 		var choice=new JComboBox<>(((Class<?>) type).getEnumConstants());
 		Controls.field(choice);
-		choice.addActionListener(e -> save(item,choice.getSelectedItem()));
+		choice.addActionListener(e -> save(key,choice.getSelectedItem()));
 		read=choice::getSelectedItem;
 		show=choice::setSelectedItem;
 		control=choice;
-		row=Sidebar.captioned(item.name(),choice,3,1);
+		row=Sidebar.captioned(name,choice,3,1);
 	} else if(type==String.class){
 		// Every text setting here is a GP amount. One that can't be read stays as typed, with the reason under it;
 		// a cleared box goes back to the setting's default.
@@ -97,7 +106,7 @@ JPanel add(String key,SidebarSection section){
 			error.setVisible(Budget.parse(text)<0);
 			if(error.isVisible()) return;
 			field.setText(text);
-			if(!text.equals(getter.apply(config))) save(item,text);
+			if(!text.equals(getter.apply(config))) save(key,text);
 		});
 		read=field::getText;
 		show=value -> {
@@ -105,16 +114,16 @@ JPanel add(String key,SidebarSection section){
 			error.setVisible(false);
 		};
 		control=field;
-		row=Sidebar.captioned(item.name(),field,3,1);
+		row=Sidebar.captioned(name,field,3,1);
 		row.add(error,BorderLayout.SOUTH);
 	} else if(type==Color.class){
 		var chip=ThemeEditor.swatch();
-		chip.addActionListener(e -> plugin.pickColor(chip,chip.getColor(),item.name(),
-			color -> showColor(chip,color),color -> save(item,color)));
+		chip.addActionListener(e -> plugin.pickColor(chip,chip.getColor(),name,
+			color -> showColor(chip,color),color -> save(key,color)));
 		read=chip::getColor;
 		show=value -> showColor(chip,(Color) value);
 		control=chip;
-		row=inline(item,descriptor,chip);
+		row=inline(name,tip,descriptor,chip);
 	} else {
 		boolean decimal=type==double.class;
 		var range=descriptor.getRange();
@@ -141,17 +150,17 @@ JPanel add(String key,SidebarSection section){
 		strict.setParseIntegerOnly(!decimal);
 		((NumberFormatter) text.getFormatter()).setFormat(strict);
 		Controls.field(spinner);
-		spinner.addChangeListener(e -> save(item,decimal ? spinner.getValue()
+		spinner.addChangeListener(e -> save(key,decimal ? spinner.getValue()
 			: (Object) ((Number) spinner.getValue()).intValue()));
 		read=spinner::getValue;
 		show=spinner::setValue;
 		control=spinner;
-		row=inline(item,descriptor,spinner);
+		row=inline(name,tip,descriptor,spinner);
 	}
-	control.setName(item.keyName());
-	control.setToolTipText(item.description());
+	control.setName(key);
+	control.setToolTipText(tip);
 	row.setName(key+"Row");
-	var setting=new Row(key,getter,getter.apply(DEFAULTS),row,control,read,show,item.description());
+	var setting=new Row(key,getter,getter.apply(DEFAULTS),row,control,read,show,tip);
 	rows.put(key,setting);
 	if(section!=null) groups.computeIfAbsent(section,k -> new ArrayList<>()).add(setting);
 	return row;
@@ -208,21 +217,21 @@ void refresh(){
 	}
 }
 
-private void save(ConfigItem item,Object value){
+private void save(String key,Object value){
 	if(!syncing){
-		plugin.setConfig(item.keyName(),value);
+		plugin.setConfig(key,value);
 		onChange.run();
 	}
 }
 
 /** A label beside a compact control such as a spinner or color chip. */
-private static JPanel inline(ConfigItem item,ConfigItemDescriptor descriptor,JComponent control){
+private static JPanel inline(String name,String tip,ConfigItemDescriptor descriptor,JComponent control){
 	var row=PanelParts.clearPanel(new BorderLayout(2,0));
 	var units=descriptor.getUnits();
-	var label=PanelParts.small(units==null ? item.name() : item.name()+" ("
+	var label=PanelParts.small(units==null ? name : name+" ("
 		+ units.value().trim()+")",Color.WHITE);
 	label.setLabelFor(control);
-	label.setToolTipText(item.description());
+	label.setToolTipText(tip);
 	row.add(label);
 	row.add(control,BorderLayout.EAST);
 	return Sidebar.padded(row,3,1);

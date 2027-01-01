@@ -6,14 +6,18 @@ import static org.junit.Assert.assertFalse;
 import com.bestgearsetup.Options;
 import com.bestgearsetup.BestGearSetupPlugin;
 import com.bestgearsetup.calc.Antifire;
+import com.bestgearsetup.data.Names;
 import com.bestgearsetup.data.Phase;
 import com.bestgearsetup.data.Summary;
 import java.util.Arrays;
 import java.awt.Component;
 import java.awt.Container;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import javax.swing.JCheckBox;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
 import javax.swing.JButton;
 import javax.swing.JSpinner;
 import javax.swing.JTextField;
@@ -25,6 +29,49 @@ public class FightOptionsPanelTest
 {
 	@org.junit.Before public void trackTips() { HoverTextLengthTest.trackTips(); }
 	@org.junit.After public void tipsAreShort() throws Exception { HoverTextLengthTest.assertTrackedTipsShort(); }
+
+	@Test
+	public void assumptionsRowsHaveUniqueHiddenKeysLabelsAndShortTips() throws Exception
+	{
+		var sections = Names.load("/com/bestgearsetup/fight-options.json").getAsJsonArray("sections");
+		var items = com.bestgearsetup.ConfigItemsForTests.items();
+		SwingUtilities.invokeAndWait(() ->
+		{
+			var panel = new FightOptionsPanel(new BestGearSetupPlugin(), new Options() {}, items);
+			var keys = new HashSet<String>();
+			for (var section : sections)
+			{
+				for (var field : section.getAsJsonObject().getAsJsonArray("rows"))
+				{
+					var row = field.getAsJsonArray();
+					assertEquals(3, row.size());
+					String key = row.get(0).getAsString();
+					String label = row.get(1).getAsString();
+					String tip = row.get(2).getAsString();
+					assertTrue(key, keys.add(key));
+					assertTrue(key, items.stream().anyMatch(d -> d.key().equals(key) && d.getItem().hidden()));
+					assertFalse(key, label.isBlank());
+					assertFalse(key, tip.isBlank());
+					assertTrue(key, HoverTextLengthTest.words(tip) <= HoverTextLengthTest.MAX_WORDS);
+					var editor = (JComponent) control(panel, key);
+					if (editor instanceof JCheckBox)
+					{
+						assertEquals(key, label, ((JCheckBox) editor).getText());
+					}
+					else
+					{
+						var caption = Arrays.stream(editor.getParent().getComponents())
+							.filter(c -> c instanceof JLabel && ((JLabel) c).getLabelFor() == editor)
+							.map(JLabel.class::cast).findFirst().orElseThrow();
+						assertEquals(key, label, caption.getText());
+					}
+					// Disabled controls explain why they are disabled until they apply again.
+					if (editor.isEnabled()) assertEquals(key, tip, editor.getToolTipText());
+				}
+			}
+			assertEquals(33, keys.size());
+		});
+	}
 
 	@Test
 	public void wildernessRiskControlsShowTogetherAndSaveTheirValues() throws Exception
@@ -173,6 +220,8 @@ public class FightOptionsPanelTest
 			assertFalse(control(panel, "killsPerTripRow").isEnabled());
 			panel.setTarget(target("kephri", "tombs of amascut"));
 			assertFalse(control(panel, "killsPerTripRow").isEnabled());
+			assertEquals("ToA raid level; scales boss HP and defence",
+				((JComponent) control(panel, "toaRaidLevel")).getToolTipText());
 			assertTrue(control(panel, "raidScalingSection").getParent().isVisible());
 			assertTrue(control(panel, "toaRaidLevelRow").isEnabled());
 			assertTrue(control(panel, "toaPathLevelRow").isEnabled());

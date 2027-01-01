@@ -399,6 +399,76 @@ public class OwnedItemsTest
 		assertEquals(3, owned.getStoredLocations().size());
 	}
 
+	@Test
+	public void potionStorageCountsAsOwnedButNotCarriedAndPersists()
+	{
+		int prayerPotion = 2434; // Prayer potion(4)
+		ConfigManager config = savingConfig();
+		ItemManager items = itemsWithPlaceholders(new HashMap<>());
+		when(items.canonicalize(prayerPotion)).thenReturn(prayerPotion);
+		OwnedItems owned = new OwnedItems(config, items);
+		owned.load();
+		assertFalse(owned.isPotionStorageKnown());
+
+		owned.setPotionStorage(Collections.singletonMap(prayerPotion, 3L));
+		assertFalse(owned.owns(prayerPotion));
+		assertFalse(owned.settle());
+		assertTrue(owned.settle());
+		assertTrue(owned.isPotionStorageKnown());
+		assertTrue(owned.owns(prayerPotion));
+		assertEquals(Long.valueOf(3L), owned.quantitySnapshot().get(prayerPotion));
+		assertEquals(Collections.singleton("Potion storage"), owned.locations(prayerPotion, Collections.emptyList()));
+		// Potion storage is owned storage, not carried equipment/inventory.
+		assertFalse(owned.capture(SearchMode.INVENTORY_ONLY).getIds().contains(prayerPotion));
+		assertFalse(owned.capture(SearchMode.INVENTORY_ONLY).getQuantities().containsKey(prayerPotion));
+
+		OwnedItems restarted = new OwnedItems(config, items);
+		restarted.load();
+		assertTrue(restarted.isPotionStorageKnown());
+		assertTrue(restarted.owns(prayerPotion));
+		assertEquals(Long.valueOf(3L), restarted.quantitySnapshot().get(prayerPotion));
+	}
+
+	@Test
+	public void emptyPotionStorageIsKnownButNotReportedAsALocation()
+	{
+		ItemManager items = itemsWithPlaceholders(new HashMap<>());
+		OwnedItems owned = new OwnedItems(mock(ConfigManager.class), items);
+		assertFalse(owned.anyKnown());
+		owned.setPotionStorage(Collections.emptyMap());
+		assertTrue(owned.isPotionStorageKnown());
+		assertTrue(owned.anyKnown());
+		assertTrue(owned.getStoredLocations().isEmpty());
+	}
+
+	@Test
+	public void storedPotionsSettleWithGearAndReplaceEvenAStaleExternalCopy()
+	{
+		int brew = ItemID._4DOSEPOTIONOFSARADOMIN, whip = ItemID.ABYSSAL_WHIP;
+		var config = savingConfig();
+		var owned = new OwnedItems(config, itemsWithPlaceholders(new HashMap<>()));
+		owned.setStoredLocations(List.of(new StoredLocation("world", "Potion Storage", Map.of(brew, 99L))), true);
+		owned.onContainerChanged(InventoryID.INV, holding(new Item(whip, 1)));
+		owned.setPotionStorage(Map.of(brew, 2L));
+		assertFalse(owned.settle());
+		assertFalse(owned.owns(whip));
+		owned.setPotionStorage(Map.of(brew, 2L));
+		assertTrue(owned.settle());
+		assertTrue(owned.owns(whip));
+		assertEquals(Long.valueOf(2), owned.quantitySnapshot().get(brew));
+		org.mockito.Mockito.verify(config).setRSProfileConfiguration(anyString(),
+			org.mockito.Mockito.eq("ownedPotionStorage"), any());
+		// A transfer with inventory one tick ahead must never publish four bottles.
+		owned.onContainerChanged(InventoryID.INV, holding(new Item(whip, 1), new Item(brew, 2)));
+		assertFalse(owned.settle());
+		owned.setPotionStorage(Map.of());
+		owned.settle();
+		owned.settle();
+		assertEquals(Long.valueOf(2), owned.quantitySnapshot().get(brew));
+		assertEquals(Set.of("Inventory"), owned.locations(brew, List.of()));
+		assertTrue(owned.getStoredLocations().isEmpty());
+	}
+
 	/** A ConfigManager whose profile settings are kept in memory, like a saved RuneScape profile. */
 	private static ConfigManager savingConfig()
 	{

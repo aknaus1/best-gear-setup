@@ -15,12 +15,12 @@ private PreferenceMigration(){}
  * its own.
  */
 static void inventoryHighlights(ConfigManager config){
-	String old=config.getConfiguration(Options.GROUP,Options.OLD_HIGHLIGHT_INVENTORY_KEY);
+	String old=config.getConfiguration(Options.GROUP,Options.OLD_INV);
 	if(old!=null){
-		for(String key : new String[]{Options.HIGHLIGHT_INVENTORY_GEAR_KEY,Options.HIGHLIGHT_INVENTORY_SPEC_KEY,
-			Options.HIGHLIGHT_INVENTORY_OTHER_KEY})
+		for(String key : new String[]{Options.INV_GEAR,Options.INV_SPEC,
+			Options.INV_OTHER})
 			config.setConfiguration(Options.GROUP,key,Boolean.parseBoolean(old));
-		config.unsetConfiguration(Options.GROUP,Options.OLD_HIGHLIGHT_INVENTORY_KEY);
+		config.unsetConfiguration(Options.GROUP,Options.OLD_INV);
 	}
 }
 

@@ -844,6 +844,26 @@ public class ExtensionHostTest
 	}
 
 	@Test
+	public void storedPotionsReachFightsOnlyOnceSettledAndOnlyInOwnedModes() throws Exception
+	{
+		var plugin = plugin();
+		plugin.ownedItems = new OwnedItems(mock(net.runelite.client.config.ConfigManager.class), null);
+		send(plugin, "account", "version", 1, "reply", "bestgearsetupfights");
+		var bottles = Map.of(2434, 3L);
+		AccountInternals.setPotionStorage(plugin.ownedItems, bottles);
+		plugin.onGameTick(null);
+		SwingUtilities.invokeAndWait(() -> {});
+		assertEquals(Map.of(), lastAccount().get("owned"));
+		plugin.onGameTick(null);
+		SwingUtilities.invokeAndWait(() -> {});
+		assertEquals(bottles, lastAccount().get("owned"));
+		assertEquals(false, lastAccount().get("bankKnown"));
+		settings.put("mode", "INVENTORY_ONLY");
+		changed(plugin, Options.MODE_KEY);
+		assertEquals(Map.of(), lastAccount().get("owned"));
+	}
+
+	@Test
 	public void firstEmptyBankIsPublishedWithSettledItems() throws Exception
 	{
 		var plugin = plugin();
@@ -897,18 +917,18 @@ public class ExtensionHostTest
 		send(plugin, "account", "version", 1, "reply", "bestgearsetupfights");
 		assertEquals(false, lastAccount().get("tradeableOnly"));
 		settings.put("tradeableOnly", "true");
-		changed(plugin, Options.TRADEABLE_ONLY_KEY);
+		changed(plugin, Options.TRADE_KEY);
 		assertEquals("not in Owned only", false, lastAccount().get("tradeableOnly"));
 		settings.put("mode", "UNLIMITED");
 		changed(plugin, Options.MODE_KEY);
 		assertEquals(true, lastAccount().get("tradeableOnly"));
 		int before = posted.size();
 		settings.put("tradeableOnly", "false");
-		changed(plugin, Options.TRADEABLE_ONLY_KEY);
+		changed(plugin, Options.TRADE_KEY);
 		assertEquals("unticking it sends the snapshot again", before + 1, posted.size());
 		assertEquals(false, lastAccount().get("tradeableOnly"));
 		settings.put("tradeableOnly", "true");
-		changed(plugin, Options.TRADEABLE_ONLY_KEY);
+		changed(plugin, Options.TRADE_KEY);
 		assertEquals(true, lastAccount().get("tradeableOnly"));
 		settings.put("noGe", "true");
 		changed(plugin, Options.NO_GE_KEY);

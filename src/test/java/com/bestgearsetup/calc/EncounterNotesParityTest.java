@@ -18,6 +18,16 @@ public class EncounterNotesParityTest
 
 	static
 	{
+		LEGACY.put("unscaled puzzle", "ToA: this puzzle-room target uses its unscaled stats.");
+		LEGACY.put("cox scaling", "CoX scaling: party %d, highest combat %d, highest HP %d%s; HP %d -> %d, Defence %d -> %d.");
+		LEGACY.put("tob scaling", "ToB %sHP scaling: party %d (%s); HP %d -> %d.");
+		LEGACY.put("toa scaling", "ToA scaling: raid level %d, path level %d, party %d; HP %d -> %d%s.");
+		LEGACY.put("tfa scaling", "TFA HP scaling: party %d%s; HP %d -> %d.");
+		LEGACY.put("fire requirement", "Fire protection required: ");
+		LEGACY.put("excluded fire", "no antifire (excluded in Rules)");
+		LEGACY.put("pray magic", " + Protect from Magic (requires 37 Prayer). ");
+		LEGACY.put("metal fire", "Metal dragons and drakes ignore Protect from Magic. ");
+		LEGACY.put("brutal fire", "Brutal dragons also have a separate magic attack.");
 		LEGACY.put("zulrah", "Zulrah: hits above 50 reroll to 45-50; the reroll is included in expected DPS.");
 		LEGACY.put("seren", "Seren: each hit is limited by a random 22-24 cap.");
 		LEGACY.put("verzik p1", "Verzik P1: random per-hit caps of 0-10 for melee and 0-3 otherwise; Dawnbringer bypasses them.");

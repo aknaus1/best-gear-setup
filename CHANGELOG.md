@@ -9,6 +9,8 @@ the Plugin Hub.
 
 ## 1.1.8 (in progress)
 
+- Count stored potions in owned setups and withdraw them from the equipment bank layout.
+- Move Assumptions labels and search explanations to bundled resources to make room for potion storage.
 - Tell Fights when a bank snapshot is available for raid upgrade rankings.
 - Correct Dawnbringer's special attack energy cost from 30% to 35%.
 - Clear tracked Defence drains at each Sotetseg maze in all Theatre modes.

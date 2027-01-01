@@ -471,7 +471,7 @@ public class MonsterSearchTest
 				@Override
 				public boolean bossesOnly()
 				{
-					return Boolean.TRUE.equals(saved.get(Options.BOSSES_ONLY_KEY));
+					return Boolean.TRUE.equals(saved.get(Options.BOSSES_KEY));
 				}
 			}, null, null, null);
 			panel.onDataLoaded(data);
@@ -479,7 +479,7 @@ public class MonsterSearchTest
 			JPanel suggestions = panel.suggestions;
 			JPanel versionRow = panel.versionRow;
 			JComboBox<Object> versions = panel.versionBox;
-			JCheckBox bosses = (JCheckBox) Sidebar.named(panel, Options.BOSSES_ONLY_KEY);
+			JCheckBox bosses = (JCheckBox) Sidebar.named(panel, Options.BOSSES_KEY);
 			assertFalse("All monsters is the default", panel.filterBadge.isVisible());
 
 			search.setText("abyssal sire");
@@ -519,11 +519,11 @@ public class MonsterSearchTest
 			bosses.doClick();
 			panel.refreshSearchFilter();
 			assertTrue(panel.filterBadge.isVisible());
-			assertEquals(true, saved.get(Options.BOSSES_ONLY_KEY));
+			assertEquals(true, saved.get(Options.BOSSES_KEY));
 			assertEquals("Only the boss matches", 1, suggestions.getComponentCount());
 			panel.filterBadge.doClick();
 			assertFalse(panel.filterBadge.isVisible());
-			assertEquals(false, saved.get(Options.BOSSES_ONLY_KEY));
+			assertEquals(false, saved.get(Options.BOSSES_KEY));
 			assertEquals(2, suggestions.getComponentCount());
 		});
 	}

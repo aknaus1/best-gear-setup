@@ -22,6 +22,7 @@ import net.runelite.client.ui.*;
 import net.runelite.client.ui.components.IconTextField;
 import net.runelite.client.util.*;
 import okhttp3.HttpUrl;
+import static com.bestgearsetup.ui.Messages.msg;
 import static com.bestgearsetup.ui.Controls.*;
 import static com.bestgearsetup.ui.SidebarControls.*;
 import static com.bestgearsetup.ui.PanelParts.*;
@@ -144,10 +145,10 @@ public Sidebar(BestGearSetupPlugin plugin,Options config,ItemManager itemManager
 	var titleRow=darkPanel(new BorderLayout());
 	titleRow.add(heading("Best Gear Setup"));
 	badge(filterBadge);
-	filterBadge.setToolTipText("Bosses only; click to search all monsters");
+	filterBadge.setToolTipText(msg("bossFilter"));
 	filterBadge.addActionListener(e -> {
 		filterBadge.setVisible(false);
-		save(BOSSES_ONLY_KEY,false);
+		save(BOSSES_KEY,false);
 		updateSuggestions();
 	});
 	tour=new Tour(this,plugin);
@@ -226,7 +227,7 @@ public Sidebar(BestGearSetupPlugin plugin,Options config,ItemManager itemManager
 	content.add(spacer(6));
 
 	versionRow.setName("version");
-	content.add(choiceRow(versionRow,versionBox,"Version","Boss phase or monster variant to search against"));
+	content.add(choiceRow(versionRow,versionBox,"Version",msg("version")));
 	versionBox.setRenderer(new DefaultListCellRenderer(){
 		@Override public Component getListCellRendererComponent(JList<?> list,Object value,int index,
 			boolean isSelected,boolean cellHasFocus){
@@ -250,7 +251,7 @@ public Sidebar(BestGearSetupPlugin plugin,Options config,ItemManager itemManager
 	});
 
 	phaseRow.setBorder(new EmptyBorder(3,0,0,0));
-	content.add(choiceRow(phaseRow,phaseBox,"Boss phase","Temporary state of the named boss"));
+	content.add(choiceRow(phaseRow,phaseBox,"Boss phase",msg("phase")));
 	phaseBox.addActionListener(e -> {
 		var phase=phaseBox.getSelectedItem();
 		if(phase!=null) save(PHASE_KEY,phase);
@@ -266,7 +267,7 @@ public Sidebar(BestGearSetupPlugin plugin,Options config,ItemManager itemManager
 	target.add(portrait,WEST);
 	wikiButton.setEnabled(false);
 	wikiButton.setFocusable(false);
-	wikiButton.setToolTipText("Select a monster to open its Wiki page");
+	wikiButton.setToolTipText(msg("wiki"));
 	wikiButton.addActionListener(e -> {
 		if(selected!=null)
 			LinkBrowser.browse(HttpUrl.get(WIKI_URL).newBuilder().addPathSegments("w/Special:Lookup")
@@ -299,10 +300,10 @@ public Sidebar(BestGearSetupPlugin plugin,Options config,ItemManager itemManager
 	settings.add(modeBox);
 
 	// No GE applies only where the search buys: budget and best in slot.
-	settings.add(filter(noGeBox,NO_GE_KEY,"Buy only what shops sell you, at your price"));
+	settings.add(filter(noGeBox,NO_GE_KEY,msg("shops")));
 	// Best in slot only: the other modes already buy only tradeables, keeping owned untradeables.
-	tradeableBox.setName(TRADEABLE_ONLY_KEY);
-	settings.add(filter(tradeableBox,TRADEABLE_ONLY_KEY,"Only gear you own or can buy"));
+	tradeableBox.setName(TRADE_KEY);
+	settings.add(filter(tradeableBox,TRADE_KEY,msg("tradeable")));
 
 	budgetRow.setBorder(new EmptyBorder(4,0,0,0));
 	budgetRow.setAlignmentX(LEFT_ALIGNMENT);
@@ -332,7 +333,7 @@ public Sidebar(BestGearSetupPlugin plugin,Options config,ItemManager itemManager
 	findButton.setEnabled(false);
 	findButton.setName("findButton");
 	// Picking a target or changing a setting already searches; this catches up with new gear, levels and prices.
-	findButton.setToolTipText("Search again. GE prices cached for five minutes.");
+	findButton.setToolTipText(msg("rescan"));
 	findButton.setFocusable(false);
 	primary(findButton);
 	label(findButton,"searchLabel");
@@ -343,7 +344,7 @@ public Sidebar(BestGearSetupPlugin plugin,Options config,ItemManager itemManager
 			plugin.findBestSetup(selected);
 		}
 	});
-	var clear=button("Clear search","Clear target, results, highlights and bank layout",plugin::clearGearSearch);
+	var clear=button("Clear search",msg("clear"),plugin::clearGearSearch);
 	clear.setName("clearSearch");
 	secondary(clear);
 	label(clear,"clearLabel");
@@ -364,7 +365,7 @@ public Sidebar(BestGearSetupPlugin plugin,Options config,ItemManager itemManager
 
 	statusLabel.setFont(FontManager.getRunescapeSmallFont());
 	ownColours(statusLabel);
-	setStatus("Loading bundled Wiki data...",false);
+	setStatus(msg("loadingWiki"),false);
 	content.add(left(statusLabel));
 	progress.setName("searchProgress");
 	progress.setStringPainted(true);
@@ -393,11 +394,11 @@ public Sidebar(BestGearSetupPlugin plugin,Options config,ItemManager itemManager
 	results.setName("resultsScroll");
 	cards.add(results,"results");
 	addEditor("fight","Fight assumptions",fight,fight.accordion,"assumptionsLabel",
-		"Fight conditions, trip, raids and preparation");
+		msg("fight"));
 	addEditor("gear","Rules",constraints,constraints.accordion,"rulesLabel",
-		"Locks, exclusions, prayers, spells, owned items");
+		msg("rules"));
 	addEditor("settings","Settings",settingsPanel,settingsPanel.accordion,"settingsLabel",
-		"Search, styles, equipment, boosts and highlights");
+		msg("settings"));
 	for(var button : editors.values()){
 		actions.add(button,cell);
 		cell.insets=new Insets(0,4,0,0);
@@ -760,7 +761,7 @@ private void buildStartCard(){
 	var icon=new JLabel(new ImageIcon(createNavIcon().getScaledInstance(32,32,Image.SCALE_REPLICATE)));
 	var title=heading("Find your best setup");
 	JLabel about=caption(PanelParts.html(
-		"<center>Gear, prayers and supplies for any monster, from what you own or can afford.</center>",
+		msg("intro"),
 		HTML_WIDTH-26));
 	for(JLabel label : new JLabel[]{icon,title,about}){
 		label.setAlignmentX(CENTER_ALIGNMENT);
@@ -772,7 +773,7 @@ private void buildStartCard(){
 	card.add(Box.createVerticalStrut(3));
 	card.add(about);
 	card.add(Box.createVerticalStrut(10));
-	String[] steps={"Search for a monster above","Or right-click one in game and pick <b>Best setup</b>"};
+	String[] steps={msg("pickTarget"),msg("rightClick")};
 	for(int i=0; i<steps.length; i++){
 		var step=small(PanelParts.html(steps[i],HTML_WIDTH-44),Color.WHITE);
 		step.setIcon(new Step(i+1));
@@ -832,7 +833,7 @@ public void showLoadError(String message){
 		secondary(retry);
 		retry.addActionListener(e -> {
 			removeResults();
-			setStatus("Loading bundled Wiki data...",false);
+			setStatus(msg("loadingWiki"),false);
 			plugin.reloadGameData();
 		});
 		removeResults();
@@ -884,7 +885,7 @@ private void select(MonsterGroup group,Summary monster,boolean run){
 	reloadSeenChanges();
 	closeMatches();
 	showTarget(monster,null);
-	showAssumptions("Task: "+config.taskMode(),"Slayer task is matched automatically; override in Assumptions.");
+	showAssumptions("Task: "+config.taskMode(),msg("task"));
 	findButton.setEnabled(true);
 	guideDone("target");
 	if(run) plugin.findBestSetup(monster);
@@ -1032,7 +1033,7 @@ public void showZalcano(Zalcano plan){
 	}
 	resultsPanel.add(spacer(6));
 	resultsPanel.add(left(small(html("<b>Pack</b> "+Supplies.summary(plan.pack)),Color.WHITE)));
-	resultsPanel.add(left(caption(html("Leave room for tephra. Charge celestial jewellery for extra ore."))));
+	resultsPanel.add(left(caption(html(msg("tephra")))));
 	redraw(resultsPanel);
 }
 
@@ -1065,20 +1066,20 @@ public void showResults(SearchResults found){
 	var status=empty ? "No usable setup found." : targetSummary(found);
 	var locks=blockedLocks(found);
 	if(!locks.isEmpty()){
-		var message=locks.size()==1 ? escape(locks.get(0)) : "Multiple locks cannot be used. See Search details.";
+		var message=locks.size()==1 ? escape(locks.get(0)) : msg("badLocks");
 		status+=empty ? " "+message : "<br><font color='#FF6B6B'>"+message+"</font>";
 	} else if(empty){
 		status+=config.mode()==SearchMode.OWNED_ONLY && !plugin.getOwnedItems().isBankKnown()
-			? " Open your bank once so the plugin can see what you own."
+			? msg("bankNeeded")
 			: config.mode()==SearchMode.INVENTORY_ONLY
-			? " Only your inventory and worn equipment are used; withdraw gear or change the mode."
+			? msg("inventoryOnly")
 			: " Check locks, excluded items"
 			+ (config.excludedSpellbooks().isEmpty() && SpellFilter.parse(config.blockedSpells(),
 				config.forcedSpells()).isEmpty()
 				? "" : ", spell rules")+" and style / experience filters.";
 	}
-	String levels=found.isAssumedLevels() ? "Not logged in: assuming 99 in all combat stats."
-		: found.isRememberedLevels() ? "Not logged in: using the levels last seen on this account." : "";
+	String levels=found.isAssumedLevels() ? msg("maxLevels")
+		: found.isRememberedLevels() ? msg("savedLevels") : "";
 	var issues=new ArrayList<>(new LinkedHashSet<>(found.getWarnings()));
 	if(!levels.isEmpty()){
 		if(empty) issues.add(levels);
@@ -1145,13 +1146,13 @@ public void updateOwnedStatus(){
 	var owned=plugin.getOwnedItems();
 	boolean known=owned.isBankKnown();
 	bankHint.setText(known ? "" : html(owned.isStorageConnected()
-		? "Other storage connected. Open your bank once to include bank items."
-		: "Open your bank once to use your owned items."));
+		? msg("otherStorage")
+		: msg("openBank")));
 	bankHint.setVisible(!known);
 	boolean any=owned.anyKnown();
 	useGpButton.setEnabled(any);
-	useGpButton.setToolTipText(!any ? "No items seen yet; log in first"
-		: known ? "Set the budget to your coins and platinum tokens" : "Bank coins count once you open your bank");
+	useGpButton.setToolTipText(!any ? msg("unknownCoins")
+		: known ? msg("useCoins") : msg("bankCoins"));
 	// Equipped markers are read when painted, so equipping an item updates the shown setup.
 	resultsPanel.repaint();
 }
@@ -1215,8 +1216,7 @@ private void commitBudget(){
 	long gp=Budget.parse(text);
 	if(gp<0){
 		budgetField.setText(config.budget());
-		budgetError.setText(html("\""+escape(text.trim())+"\" isn't an amount. Use gp, or k / m / b such as"
-			+ " 750k, 50m or 1.2b. Kept "+escape(config.budget())+"."));
+		budgetError.setText(html("\""+escape(text.trim())+msg("badBudget")+escape(config.budget())+"."));
 		budgetError.setVisible(true);
 		revalidate();
 		return;
@@ -1260,7 +1260,7 @@ private boolean filtered(){
 }
 
 static String noMatchesMessage(boolean filtered,String target){
-	String message=filtered ? "No bosses match. <u>Search all monsters</u> instead."
+	String message=filtered ? msg("noBosses")
 		: "No matching monsters.";
 	return target==null ? message : message+" Still targeting <b>"+escape(target)+"</b>.";
 }

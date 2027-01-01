@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.*;
+import static com.bestgearsetup.ui.Messages.msg;
 import static java.util.stream.Collectors.joining;
 import static java.util.Collections.*;
 import lombok.RequiredArgsConstructor;
@@ -146,15 +147,15 @@ public void runSearch(Game data,Summary summary,Levels knownLevels,boolean remem
 		addNote(notes,GodWarsTrip.note(godItems));
 		notes.addAll(detectedNotes);
 		if(prayerUnlocks==null)
-			notes.add("Prayer unlocks are unknown until you log in; Piety, Rigour, Augury and similar are assumed unlocked.");
+			notes.add(msg("prayerUnlocks"));
 		if(kourendElite==null && SlayerEquipment.inKaruulm(baseMonster,settings))
-			notes.add("Elite Kourend & Kebos Diary status is unknown until you log in, so Karuulm boots are required.");
+			notes.add(msg("boots"));
 		String unpricedNote=unpricedNote(data,quotes,settings);
 		if(unpricedNote!=null) notes.add(0,unpricedNote);
 		var locks=LockStatus.check(data,checker,settings.getLocks());
 		List<String> warnings=new ArrayList<>();
 		if(!fireProtected && Dragonfire.applies(monster))
-			warnings.add("No usable fire protection (excluded or not owned), so its breath isn't blocked.");
+			warnings.add(msg("fire"));
 		if(settings.getStyles().contains(Type.MAGIC)){
 			var castable=SpellRules.autocastSpells(data,ctx.getMagic(),monster,settings);
 			String spellNote=spellFilterNote(settings.getSpellFilter(),castable);
@@ -208,7 +209,7 @@ public static String failure(Throwable e){
 /** A search's settings in plain Best in slot mode: No GE and Tradeable only are ignored, and the antifire is bought. */
 public static Options bestInSlot(Options config){
 	return Assumptions.capture(config,Map.of(Options.MODE_KEY,SearchMode.UNLIMITED,Options.NO_GE_KEY,false,
-		Options.TRADEABLE_ONLY_KEY,false,
+		Options.TRADE_KEY,false,
 		"antifire",BoostAccess.antifire(SearchMode.UNLIMITED,emptySet(),SearchInputs.excluded(config))));
 }
 
@@ -321,21 +322,21 @@ private List<String> describeSearch(Monster unscaled,Monster base,Monster draine
 			+ Budget.format(settings.getExpensiveItemThreshold())+" GP or more each"+(settings.getMaxTotalRisk()>0
 			? ", and at most "+Budget.format(settings.getMaxTotalRisk())+" GP lost on death with the rest." : "."));
 		if(Budget.parse(config.maxTotalRisk())<0)
-			notes.add(0,"Invalid max total risk: no total limit applies. Enter an amount such as 5m, or 0 for none, in Assumptions.");
+			notes.add(0,msg("invalidRisk"));
 		if(Budget.parse(config.expensiveItemThreshold())<0)
-			notes.add(0,"Invalid expensive-item threshold: using 0 GP, so every equipped item counts as expensive. Enter an amount such as 500k or 1m in Assumptions.");
+			notes.add(0,msg("invalidThreshold"));
 	}
 	addNote(notes,statusNote(base));
 	addNote(notes,SearchNotes.scaling(unscaled,base,raid));
 	addNote(notes,SearchNotes.phase(base));
 	if(base.getName().toLowerCase(Locale.ROOT).startsWith("vardorvis"))
-		notes.add("Vardorvis: Defence and Strength follow his HP; DPS is averaged over the fight.");
+		notes.add(msg("vardorvis"));
 	if(base.getWeakness()>0)
 		notes.add("Elemental weakness: "+base.getWeaknessType()+" +"+base.getWeakness()
 			+ "% base accuracy and damage.");
 	if(base.hasAttribute("demon"))
-		notes.add(markOfDarkness(settings) ? "Demonbane spells assume Mark of Darkness is active."
-			: "Mark of Darkness is excluded, so demonbane spells get only their base demon accuracy bonus.");
+		notes.add(markOfDarkness(settings) ? msg("mark")
+			: msg("noMark"));
 	if(ctx.getAoeTargets()>1) notes.add("AoE: "+ctx.getAoeTargets()+" grouped enemies.");
 	if(fireProtected) addNote(notes,SearchNotes.dragonfire(base,settings));
 	notes.addAll(SlayerEquipment.notes(base,settings));
@@ -344,18 +345,18 @@ private List<String> describeSearch(Monster unscaled,Monster base,Monster draine
 	addNote(notes,AttackReach.restrictionNote(base));
 	var thrallType=Thrall.eligibleType(base);
 	if(ctx.getThrall()==null){
-		if(ctx.isThrall()) notes.add("Thralls: none added, because they need 38 Magic.");
+		if(ctx.isThrall()) notes.add(msg("thrallLevel"));
 	} else if(Thrall.immune(base)){
-		notes.add(base.isImmuneThrall() ? "Thralls: this target is immune, so none are added."
-			: "Thralls: none added, because they can't be resurrected in this fight.");
+		notes.add(base.isImmuneThrall() ? msg("thrallImmune")
+			: msg("thrallBlocked"));
 	} else if(thrallType==null){
-		notes.add("Thralls: none added, because no thrall's combat style can damage this target.");
+		notes.add(msg("thrallStyle"));
 	} else if(thrallType!=Thrall.Type.GHOSTLY){
-		notes.add("Thralls: a "+thrallType.getLabel()+" thrall is assumed, because this target is immune to "
+		notes.add("Thralls: a "+thrallType.getLabel()+msg("thrallChoice")
 			+ (thrallType==Thrall.Type.SKELETAL ? "magic." : "magic and ranged."));
 	}
 	if(drained.getMagicLevel()!=base.getMagicLevel() || drained.getDefMagic()!=base.getDefMagic())
-		notes.add(String.format("After specials: Magic %d -> %d, magic defence %d -> %d.",
+		notes.add(String.format(msg("magicDrain"),
 			base.getMagicLevel(),drained.getMagicLevel(),base.getDefMagic(),drained.getDefMagic()));
 	// The search's own snapshot, matching the setups (see limits).
 	int locks=settings.getLocks().size(), excluded=settings.getExcluded().size();
@@ -373,10 +374,10 @@ private static boolean markOfDarkness(Limits settings){
 static String spellFilterNote(SpellFilter filter,List<Spell> castable){
 	if(filter.isEmpty() || !castable.isEmpty()) return null;
 	if(!filter.getForced().isEmpty())
-		return "Spells: none of the allowed spells ("
+		return msg("allowedSpells")
 			+ filter.getForced().stream().map(Game::titleCase).collect(joining(", "))
-			+ ") can be cast here; check your Magic level and the target.";
-	return "Spells: every spell you could cast here is excluded.";
+			+ msg("spellLevel");
+	return msg("excludedSpells");
 }
 
 /** Explains when the only allowed spells need their own staff and no setup found wields one. */
@@ -384,7 +385,7 @@ static String staffBoundNote(SpellFilter filter,List<Spell> castable,List<Setup>
 	if(filter.getForced().isEmpty() || castable.isEmpty() || !castable.stream().allMatch(SpellRules::staffBound)
 		|| magic.stream().anyMatch(r -> r.getLoadout().getSpell()!=null)) return null;
 	return "Spells: "+castable.stream().map(Spell::toString).collect(joining(", "))
-		+ " can only be cast with the right staff wielded, and none is available to this search.";
+		+ msg("staff");
 }
 
 public static long price(Map<Integer,Long> quotes,Gear item){
@@ -398,8 +399,7 @@ static String unpricedNote(Game data,Map<Integer,Long> quotes,Limits settings){
 	Set<Integer> unpriced=new HashSet<>();
 	for(Gear item : data.allItems())
 		if(!ItemCosts.isKnown(price(quotes,item))) unpriced.add(item.getId());
-	return unpriced.isEmpty() ? null : unpriced.size()+" item(s) have no current Grand Exchange price, so the"
-		+ " budget search only uses them if owned. Prices load after login; search again if this is unexpected.";
+	return unpriced.isEmpty() ? null : unpriced.size()+msg("missingPrices");
 }
 
 public static ShopStock shopStock(Options config,ShopStock fieldGuide){

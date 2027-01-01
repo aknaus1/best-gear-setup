@@ -38,6 +38,7 @@ import net.runelite.client.ui.*;
 import net.runelite.client.ui.components.colorpicker.*;
 import net.runelite.client.ui.overlay.*;
 import net.runelite.client.util.Text;
+import static com.bestgearsetup.ui.Messages.msg;
 import static com.bestgearsetup.Options.*;
 import static javax.swing.SwingUtilities.invokeLater;
 import static java.util.Collections.*;
@@ -52,11 +53,11 @@ public class BestGearSetupPlugin extends Plugin implements SetupActions {
 
 /** Search settings shared with hosted plans. */
 private static final List<String> ACCOUNT_KEYS=Arrays.asList(MODE_KEY,BUDGET_KEY,LOCKS_KEY,EXCLUDED_KEY,
-	NO_GE_KEY,TRADEABLE_ONLY_KEY);
+	NO_GE_KEY,TRADE_KEY);
 /** Settings that trigger no search. */
 private static final List<String> NO_SEARCH_KEYS=Arrays.asList("showMenuOption","activeEncounter",GUIDE_KEY,
-	HIGHLIGHT_BANK_GEAR_KEY,BANK_HIGHLIGHT_COLOR_KEY,
-	HIGHLIGHT_INVENTORY_GEAR_KEY,HIGHLIGHT_INVENTORY_SPEC_KEY,HIGHLIGHT_INVENTORY_OTHER_KEY,INVENTORY_HIGHLIGHT_COLOR_KEY);
+	BANK_GEAR,BANK_COLOR,
+	INV_GEAR,INV_SPEC,INV_OTHER,INV_COLOR);
 @Inject Client client;
 @Inject ClientThread clientThread;
 @Inject ClientToolbar clientToolbar;
@@ -210,6 +211,7 @@ private boolean dataRequested;
 	clientToolbar.addNavigation(navButton);
 	overlayManager.add(bankOverlay);
 	overlayManager.add(inventoryOverlay);
+	ownedItems.load();
 	eventBus.register(bankView);
 	bankButton=new BankButton(client,clientThread,bankView);
 	bankButton.onLayout=() -> onPanel(p -> p.guideDone("bank"));
@@ -226,7 +228,6 @@ private boolean dataRequested;
 		log.warn("Party specs unavailable; tracking own specs only",e);
 	}
 
-	ownedItems.load();
 	storedItemsBridge=new StoredItemsBridge(configManager,eventBus,ownedItems);
 	eventBus.register(storedItemsBridge);
 	panel.updateOwnedStatus();
@@ -286,7 +287,7 @@ private void askFieldGuideForShops(){
 	}
 	setBankHighlightedSetup(null);
 	// The lifecycle guard skips the usual refresh: release the layout and restore dragging unconditionally.
-	clientThread.invokeLater(bankView::clear);
+	clientThread.invokeLater(bankView::stop);
 	clientToolbar.removeNavigation(navButton);
 	// RuneLite stops plugins on the Swing thread: hand the hosted panel back, detached.
 	if(hostId!=null){
@@ -368,7 +369,7 @@ private void loadGameData(int life,Sidebar target){
 		log.warn("Unable to load game data",e);
 		invokeLater(() -> {
 			if(life==lifecycle.get())
-				target.showLoadError("Could not read the bundled game data: "+e.getMessage());
+				target.showLoadError(msg("dataError")+e.getMessage());
 		});
 	}
 }
@@ -685,7 +686,7 @@ static boolean gearOwnershipDiffers(Set<Integer> before,Set<Integer> now,Set<Int
 		if(generation==searchGeneration.get()){
 			p.resetExtension();
 			p.clearResults("Account changed. Click "+Theme.text("searchLabel")
-				+ " to use this account's levels and items.");
+				+ msg("account"));
 		}
 		p.syncFromConfig();
 		p.updateOwnedStatus();
@@ -722,14 +723,14 @@ private void applyTheme(){
 		return;
 	}
 	// The boss filter only changes search suggestions.
-	if(BOSSES_ONLY_KEY.equals(key)){
+	if(BOSSES_KEY.equals(key)){
 		onPanel(Sidebar::refreshSearchFilter);
 		return;
 	}
 	// Per-account keys (owned items) change with every bank update; they must not trigger a search. Nor does
 	// noting which changes the panel's cards have shown.
 	if(event.getProfile()!=null || key.startsWith("setupPick_") || SEEN_KEY.equals(key)
-		|| OLD_HIGHLIGHT_INVENTORY_KEY.equals(key))
+		|| OLD_INV.equals(key))
 		return;
 	// Kills per trip and food filling change only the trip's supplies, not the gear.
 	var target=lastSearched;
@@ -825,7 +826,7 @@ private void onExtensionMessage(String name,Map<String,Object> data){
 		// The longest value an extension may store is far above any real list of locks, items or spells.
 		if("set".equals(name) && value instanceof String && ((String) value).length()<=65_536
 			&& (Arrays.asList("locks","excluded","excludedPrayers","blockedSpells",
-				"forcedSpells",EXCLUDED_SPELLBOOKS_KEY).contains(key)
+				"forcedSpells",BOOKS_KEY).contains(key)
 			// Stored as the Assumptions checkbox stores it; its config change re-syncs the box and searches again.
 			|| ("coxChallengeMode".equals(key) || "thrall".equals(key)) && List.of("true","false").contains(value)))
 			setConfig((String) key,value);
@@ -1015,7 +1016,7 @@ private void lookupNpc(int id,String name,int level,NPC live){
 		clientToolbar.openPanel(navButton);
 		var data=gameData;
 		if(data==null){
-			p.showStatus("Game data is still loading, try again in a moment.");
+			p.showStatus(msg("loading"));
 			return;
 		}
 		var match=data.matchNpc(id,name,level);
@@ -1126,9 +1127,9 @@ private void snapshot(Game data,Summary summary,long epoch,int generation){
 			() -> Quest.A_KINGDOM_DIVIDED.getState(client)==QuestState.FINISHED);
 		detected.put("thrall",!Boolean.FALSE.equals(completed));
 		if(completed==null)
-			notes.add("Thralls: A Kingdom Divided is unknown until you log in; thralls are assumed available.");
+			notes.add(msg("questUnknown"));
 		else if(!completed)
-			notes.add("Thralls: not added, because A Kingdom Divided isn't complete.");
+			notes.add(msg("questRequired"));
 	}
 	var assignment=AccountFacts.task(client,configManager,gson);
 	var liveLocation=npc==null ? null : npc.getWorldLocation();
@@ -1147,22 +1148,22 @@ private void snapshot(Game data,Summary summary,long epoch,int generation){
 	}
 	// The task summary's hover text: one short line.
 	String taskNote=config.taskMode()!=AutoState.AUTO ? "Slayer task "+config.taskMode()+" (Fight override)."
-		: matched==null ? "Slayer task unknown; task bonus not assumed."
+		: matched==null ? msg("unknownTask")
 		: !onTask ? "This target is off task."
-		: npc==null && assignment.locationRestricted ? "On task, assuming the assigned location."
-		: "Slayer task matched to this target.";
+		: npc==null && assignment.locationRestricted ? msg("taskLocation")
+		: msg("matchedTask");
 	if(WildernessTargets.only(target)){
 		detected.put("wilderness",true);
-		notes.add("Wilderness: on, because this target only appears in the Wilderness.");
+		notes.add(msg("wild"));
 	}
 	Boolean diary=AccountFacts.diary(client,configManager);
 	detected.put("kandarinDiary",Boolean.TRUE.equals(diary));
-	if(diary==null) notes.add("Kandarin hard diary: unknown, so the enchanted bolt bonus isn't assumed.");
+	if(diary==null) notes.add(msg("diary"));
 	detected.putAll(liveRaid.values);
 	Map<String,Object> landed=liveSpecs==null ? emptyMap() : liveSpecs.overrides(target);
 	detected.putAll(landed);
 	if(!landed.isEmpty())
-		notes.add("Pre-fight preparation: specs landed on this target so far, in place of the Fight settings.");
+		notes.add(msg("landed"));
 	var assumptions=Assumptions.capture(config,detected);
 	onPanel(generation,p -> p.showAssumptions("Task: "
 		+ (matched==null && assumptions.taskMode()==AutoState.AUTO ? "unknown" : onTask ? "on" : "off")
@@ -1182,7 +1183,7 @@ private void snapshot(Game data,Summary summary,long epoch,int generation){
 	var antifire=BoostAccess.antifire(mode,owned,SearchInputs.excluded(assumptions));
 	if(antifire==Antifire.REGULAR && !owned.contains(antifire.getItemId()) && !owned.contains(antifire.getExtendedId())
 		&& mode!=null && mode.isHeldOnly()){
-		notes.add("Antifire: none owned, so an antifire potion is assumed against dragonfire.");
+		notes.add(msg("antifire"));
 	}
 	var settled=Assumptions.capture(assumptions,Map.of("antifire",antifire));
 	log.debug("Search snapshot held the client thread {} ms",(System.nanoTime()-began)/1_000_000);
@@ -1421,7 +1422,7 @@ public void setSpellbookExcluded(String book,boolean excluded){
 	var books=getExcludedSpellbooks();
 	if(excluded) books.add(book);
 	else books.remove(book);
-	setConfig(EXCLUDED_SPELLBOOKS_KEY,String.join(",",books));
+	setConfig(BOOKS_KEY,String.join(",",books));
 }
 
 /** Returns the current blocked and forced spell rules. */
@@ -1445,16 +1446,16 @@ public void setSpellRule(String name,SpellRule rule){
 	var changed=getSpellFilter().withRule(name,rule);
 	String blocked=SpellFilter.format(changed.getBlocked()), forced=SpellFilter.format(changed.getForced());
 	if(!blocked.equals(SpellFilter.format(SpellFilter.parse(config.blockedSpells(),"").getBlocked())))
-		setConfig(BLOCKED_SPELLS_KEY,blocked);
+		setConfig(BLOCK_KEY,blocked);
 	if(!forced.equals(SpellFilter.format(SpellFilter.parse("",config.forcedSpells()).getForced())))
-		setConfig(FORCED_SPELLS_KEY,forced);
+		setConfig(FORCE_KEY,forced);
 }
 
 /** Clears all blocked spell rules. */
-public void clearBlockedSpells(){setConfig(BLOCKED_SPELLS_KEY,"");}
+public void clearBlockedSpells(){setConfig(BLOCK_KEY,"");}
 
 /** Clears all forced spell rules. */
-public void clearForcedSpells(){setConfig(FORCED_SPELLS_KEY,"");}
+public void clearForcedSpells(){setConfig(FORCE_KEY,"");}
 
 /** Returns combat spells ordered by spellbook, level, and name. */
 public List<Spell> getCombatSpells(){
@@ -1514,7 +1515,7 @@ public void setPrayerExcluded(String name,boolean excluded){
 	var names=getExcludedPrayers();
 	var key=name.toLowerCase(Locale.ROOT);
 	if(excluded ? names.add(key) : names.remove(key))
-		setConfig(EXCLUDED_PRAYERS_KEY,String.join(",",names));
+		setConfig(PRAYERS_KEY,String.join(",",names));
 }
 
 public void clearLocks(){setConfig(LOCKS_KEY,"");}

@@ -14,6 +14,7 @@ import net.runelite.client.game.ItemManager;
 import net.runelite.client.ui.*;
 import net.runelite.client.ui.components.IconTextField;
 import net.runelite.client.util.ImageUtil;
+import static com.bestgearsetup.ui.Messages.msg;
 import static com.bestgearsetup.ui.Sidebar.*;
 import static com.bestgearsetup.ui.Controls.*;
 import static com.bestgearsetup.data.Game.titleCase;
@@ -70,7 +71,7 @@ ConstraintsPanel(BestGearSetupPlugin plugin,ItemManager images,SpriteCache sprit
 	prayers=accordion.create("excludedPrayers","Excluded prayers");
 	add(left(prayers));
 	var body=prayers.getContent();
-	body.add(hint("Click a prayer to exclude or allow it."));
+	body.add(hint(msg("prayer")));
 	grid.setOpaque(false);
 	body.add(transparent(grid));
 	var all=clearPanel(new GridLayout(1,2,4,0));
@@ -81,11 +82,11 @@ ConstraintsPanel(BestGearSetupPlugin plugin,ItemManager images,SpriteCache sprit
 	clearColumn(unknown);
 	body.add(transparent(unknown));
 
-	spellbooks=accordion.create(Options.EXCLUDED_SPELLBOOKS_KEY,"Excluded spellbooks");
+	spellbooks=accordion.create(Options.BOOKS_KEY,"Excluded spellbooks");
 	add(left(spellbooks));
 	allBooks.setName("excludeAllSpellbooks");
-	bookToggle(allBooks,"Toggle all spellbooks without changing individual spell rules",
-		on -> plugin.setConfig(Options.EXCLUDED_SPELLBOOKS_KEY,on ? String.join(",",Options.SPELLBOOKS) : ""));
+	bookToggle(allBooks,msg("books"),
+		on -> plugin.setConfig(Options.BOOKS_KEY,on ? String.join(",",Options.SPELLBOOKS) : ""));
 	for(String book : Options.SPELLBOOKS){
 		var toggle=new JCheckBox(titleCase(book));
 		bookToggle(toggle,"Exclude "+toggle.getText()+" spells",on -> plugin.setSpellbookExcluded(book,on));
@@ -101,8 +102,7 @@ ConstraintsPanel(BestGearSetupPlugin plugin,ItemManager images,SpriteCache sprit
 	owned=new Card("extraOwnedItems");
 	owned.addSearch(() -> suggestItems(owned,plugin.getOwnedItems().getManual()));
 
-	var more=caption(html("Persistent preferences (equipment, styles, experience and fill slots) are in "
-		+ "<b>Settings</b>."));
+	var more=caption(html(msg("preferences")));
 	more.setBorder(new EmptyBorder(2,2,0,0));
 	add(left(more));
 }
@@ -203,7 +203,7 @@ private void rebuildPrayers(){
 }
 
 private JButton allButton(String name,String text,String value){
-	var button=button(text,null,() -> plugin.setConfig(Options.EXCLUDED_PRAYERS_KEY,value));
+	var button=button(text,null,() -> plugin.setConfig(Options.PRAYERS_KEY,value));
 	button.setName(name);
 	ghost(button);
 	return button;

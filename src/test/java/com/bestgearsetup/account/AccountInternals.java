@@ -17,6 +17,11 @@ public final class AccountInternals
 		owned.bank = bank;
 	}
 
+	public static void setPotionStorage(OwnedItems owned, Map<Integer, Long> quantities)
+	{
+		owned.setPotionStorage(quantities);
+	}
+
 	public static void setInventory(OwnedItems owned, Map<Integer, Long> inventory)
 	{
 		owned.inventory = inventory;

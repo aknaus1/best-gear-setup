@@ -2,6 +2,7 @@ package com.bestgearsetup.bank;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -15,6 +16,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 import com.bestgearsetup.account.BoostAccess;
+import com.bestgearsetup.account.PotionStorageReader;
 import com.bestgearsetup.calc.Outfit;
 import com.bestgearsetup.calc.Setup;
 import com.bestgearsetup.data.Combat;
@@ -36,6 +38,7 @@ import java.util.function.BooleanSupplier;
 import net.runelite.api.Client;
 import net.runelite.api.ItemComposition;
 import net.runelite.api.ItemContainer;
+import net.runelite.api.MenuAction;
 import net.runelite.api.MenuEntry;
 import net.runelite.api.ScriptEvent;
 import net.runelite.api.ScriptID;
@@ -51,6 +54,7 @@ import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.SpriteID;
 import net.runelite.api.gameval.VarClientID;
+import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.vars.InputType;
 import net.runelite.api.widgets.JavaScriptCallback;
 import net.runelite.api.widgets.Widget;
@@ -546,6 +550,8 @@ public class BankViewTest
 		assertEquals("Withdraw-1", spare.getActions()[0]);
 		MenuEntry withdraw = mock(MenuEntry.class);
 		when(withdraw.getOption()).thenReturn("Withdraw-1");
+		when(withdraw.getType()).thenReturn(MenuAction.CC_OP);
+		when(withdraw.getIdentifier()).thenReturn(1);
 		when(withdraw.getParam0()).thenReturn(bank.spares[0].value("Index"));
 		when(withdraw.getParam1()).thenReturn(InterfaceID.Bankmain.ITEMS);
 		bank.view.onMenuOptionClicked(new MenuOptionClicked(withdraw));
@@ -728,6 +734,8 @@ public class BankViewTest
 		assertEquals(bank.items.length + Fixture.SPARE_SLOTS + 1, bank.container.widget.getChildren().length);
 		MenuEntry withdraw = mock(MenuEntry.class);
 		when(withdraw.getOption()).thenReturn("Withdraw-1");
+		when(withdraw.getType()).thenReturn(MenuAction.CC_OP);
+		when(withdraw.getIdentifier()).thenReturn(1);
 		when(withdraw.getParam0()).thenReturn(bank.spares[1].value("Index"));
 		when(withdraw.getParam1()).thenReturn(InterfaceID.Bankmain.ITEMS);
 		bank.view.onMenuOptionClicked(new MenuOptionClicked(withdraw));
@@ -739,10 +747,229 @@ public class BankViewTest
 		assertEquals(0, bank.spares[0].widget.getActions().length);
 		MenuEntry later = mock(MenuEntry.class);
 		when(later.getOption()).thenReturn("Withdraw-1");
+		when(later.getType()).thenReturn(MenuAction.CC_OP);
+		when(later.getIdentifier()).thenReturn(1);
 		when(later.getParam0()).thenReturn(bank.spares[1].value("Index"));
 		when(later.getParam1()).thenReturn(InterfaceID.Bankmain.ITEMS);
 		bank.view.onMenuOptionClicked(new MenuOptionClicked(later));
 		verify(later, never()).setParam0(anyInt());
+	}
+
+	@Test
+	public void storedBottlesAndTheirRepeatsUseNativeWithdrawalOpsAndTheStoreChild() throws Exception
+	{
+		Fixture bank = new Fixture();
+		int prayer = ItemID._4DOSEPRAYERRESTORE;
+		bank.storedSupply(prayer, 2, 17, 35);
+		when(bank.client.getVarbitValue(VarbitID.BANK_QUANTITY_TYPE)).thenReturn(3);
+		when(bank.client.getVarbitValue(VarbitID.BANK_REQUESTEDQUANTITY)).thenReturn(13);
+		assertTrue(bank.view.show());
+		for (int i = 0; i < 2; i++)
+		{
+			Widget bottle = bank.spares[i].widget;
+			assertEquals(243 + 48 * i, bottle.getOriginalX());
+			assertEquals(prayer, bottle.getItemId());
+			assertEquals(17, bottle.getItemQuantity());
+			assertFalse(bottle.isSelfHidden());
+			// The game interprets the one-based op, regardless of its label.
+			String[] labels = {"13", "1", "5", "10", "13", "X", "All", "All-but-1"};
+			for (int op = 1; op <= labels.length; op++)
+			{
+				assertEquals("Withdraw-" + labels[op - 1], bottle.getActions()[op - 1]);
+				bank.assertStoreClick(bottle, op, 35);
+			}
+		}
+		assertTrue(bank.view.missingCells().isEmpty());
+		bank.rebuild();
+		bank.assertStoreClick(bank.spares[0].widget, 1, 35);
+		bank.assertStoreClick(bank.spares[1].widget, 1, 35);
+		bank.view.clear();
+		for (int i = 0; i < 2; i++)
+		{
+			Widget spare = bank.spares[i].widget;
+			assertTrue(spare.isSelfHidden());
+			assertEquals(-1, spare.getItemId());
+			assertEquals(0, spare.getItemQuantity());
+			assertEquals(0, spare.getActions().length);
+			assertEquals(5, spare.getDragDeadTime());
+		}
+	}
+
+	@Test
+	public void storedVialsUseTheirOwnCountAndFollowTheBankDefault() throws Exception
+	{
+		Fixture bank = new Fixture();
+		bank.storedSupply(ItemID.VIAL_EMPTY, 1, 75, 504);
+		assertTrue(bank.view.show());
+		Widget vial = bank.spares[0].widget;
+		assertEquals(75, vial.getItemQuantity());
+		assertEquals("Withdraw-1", vial.getActions()[0]);
+		assertNull(vial.getActions()[1]);
+		assertNull(vial.getActions()[4]);
+		bank.assertStoreClick(vial, 1, 504);
+		String[] defaults = {"1", "5", "10", "1", "All"};
+		for (int i = 1; i < defaults.length; i++)
+		{
+			when(bank.client.getVarbitValue(VarbitID.BANK_QUANTITY_TYPE)).thenReturn(i);
+			bank.rebuild();
+			assertEquals("Withdraw-" + defaults[i], vial.getActions()[0]);
+			assertEquals("Withdraw-1", vial.getActions()[1]);
+		}
+		bank.view.clear();
+		assertTrue(vial.isSelfHidden());
+		assertEquals(-1, vial.getItemId());
+	}
+
+	@Test
+	public void realBottlesWinButAPlaceholderYieldsToStorage() throws Exception
+	{
+		int prayer = ItemID._4DOSEPRAYERRESTORE;
+		Fixture bank = new Fixture(prayer);
+		bank.storedSupply(prayer, 1, 3, 20);
+		assertTrue(bank.view.show());
+		Widget stack = bank.items[4].widget;
+		assertFalse(stack.isSelfHidden());
+		assertTrue(bank.spares[0].widget.isSelfHidden());
+		assertCell(bank, 4, 4);
+		stack.setItemQuantity(0);
+		bank.rebuild();
+		assertTrue(stack.isSelfHidden());
+		assertEquals(3, bank.spares[0].widget.getItemQuantity());
+		bank.assertStoreClick(bank.spares[0].widget, 1, 20);
+		// No whole bottle left at the selected dose. Restore the ordinary placeholder.
+		when(bank.storage.findPotion(prayer)).thenReturn(null);
+		bank.rebuild();
+		assertFalse(stack.isSelfHidden());
+		assertTrue(bank.spares[0].widget.isSelfHidden());
+		assertEquals(0, bank.spares[0].widget.getActions().length);
+	}
+
+	@Test
+	public void storedRestoreBeatsABankedAlternativeAndRepeatsFromTheStore() throws Exception
+	{
+		int restore = ItemID._4DOSE2RESTORE;
+		Fixture bank = new Fixture(ItemID._1DOSEPRAYERRESTORE);
+		bank.storedSupply(restore, 2, 200, 25);
+		bank.view.setSelection(setup(Slot.WEAPON, item(12926)), List.of(), BankView::itemIds,
+			List.of(new Supplies.Supply("Super restore", List.of(restore, ItemID._4DOSEPRAYERRESTORE,
+				ItemID._1DOSEPRAYERRESTORE), 2)));
+		assertTrue(bank.view.show());
+		assertCell(bank, 4, 68);
+		for (int i = 0; i < 2; i++)
+		{
+			Widget bottle = bank.spares[i].widget;
+			assertEquals(restore, bottle.getItemId());
+			bank.assertStoreClick(bottle, 1, 25);
+		}
+		bank.view.stop();
+		verify(bank.storage).reset();
+		assertFalse(bank.view.isActive());
+	}
+
+	@Test
+	public void aDisplacedBankStackKeepsItsFamilyAndDoseOrder() throws Exception
+	{
+		Fixture bank = new Fixture(ItemID._4DOSE2ATTACK, ItemID._3DOSE2ATTACK,
+			ItemID._3DOSEPRAYERRESTORE, ItemID._2DOSEPRAYERRESTORE);
+		bank.storedSupply(ItemID._4DOSEPRAYERRESTORE, 1, 8, 20);
+		bank.view.setSelection(setup(Slot.WEAPON, item(12926)), BankView::itemIds, List.of(
+			List.of(2, ItemID._4DOSE2ATTACK, ItemID._3DOSE2ATTACK),
+			List.of(2, ItemID._4DOSEPRAYERRESTORE, ItemID._3DOSEPRAYERRESTORE, ItemID._2DOSEPRAYERRESTORE)),
+			List.of());
+		assertTrue(bank.view.show());
+		assertCell(bank, 5, 64);
+		assertCell(bank, 6, 72);
+		assertCell(bank, 7, 73);
+	}
+
+	@Test
+	public void aSuccessfulRefreshUpdatesTheActiveLayoutAndRemovesDepletedBottles() throws Exception
+	{
+		int prayer = ItemID._4DOSEPRAYERRESTORE;
+		Fixture bank = new Fixture();
+		bank.storedSupply(prayer, 1, 7, 20);
+		assertTrue(bank.view.show());
+		verify(bank.storage, never()).refresh();
+		when(bank.storage.refresh()).thenReturn(true, true);
+		when(bank.storage.findPotion(prayer)).thenReturn(new PotionStorageReader.Entry(prayer, 2, 20));
+		bank.view.onClientTick(new ClientTick());
+		assertEquals(2, bank.spares[0].widget.getItemQuantity());
+		when(bank.storage.findPotion(prayer)).thenReturn(null);
+		bank.view.onClientTick(new ClientTick());
+		assertTrue(bank.spares[0].widget.isSelfHidden());
+		assertEquals(0, bank.spares[0].widget.getActions().length);
+	}
+
+	@Test
+	public void actualStoredDoseDeterminesWhichBottleWins() throws Exception
+	{
+		int four = ItemID._4DOSEPRAYERRESTORE, two = ItemID._2DOSEPRAYERRESTORE;
+		Fixture bank = new Fixture(two);
+		bank.storedSupply(four, 1, 8, 20);
+		bank.view.setSelection(setup(Slot.WEAPON, item(12926)), List.of(), BankView::itemIds,
+			List.of(new Supplies.Supply("Prayer potion", List.of(four, two, ItemID._1DOSEPRAYERRESTORE), 1)));
+		assertTrue(bank.view.show());
+		assertCell(bank, 4, 68);
+		bank.assertStoreClick(bank.spares[0].widget, 1, 20);
+		var single = new PotionStorageReader.Entry(ItemID._1DOSEPRAYERRESTORE, 32, 20);
+		when(bank.storage.findPotion(four)).thenReturn(single);
+		when(bank.storage.findPotion(ItemID._1DOSEPRAYERRESTORE)).thenReturn(single);
+		bank.rebuild();
+		assertCell(bank, 4, 4);
+		assertTrue(bank.spares[0].widget.isSelfHidden());
+	}
+
+	@Test
+	public void fullBankLeavesStoredPotionsMissingWithoutReplacingTheHeading() throws Exception
+	{
+		Fixture bank = new Fixture();
+		int prayer = ItemID._4DOSEPRAYERRESTORE;
+		bank.storedSupply(prayer, 2, 5, 15);
+		Widget[] children = bank.container.widget.getChildren();
+		children[bank.items.length] = bank.heading.widget;
+		when(bank.container.widget.getCanvasLocation()).thenReturn(new net.runelite.api.Point(0, 0));
+		assertTrue(bank.view.show());
+		assertEquals(-1, bank.heading.widget.getItemId());
+		assertEquals(0, bank.heading.widget.getActions().length);
+		assertTrue(bank.view.missingCells().containsValue(prayer));
+	}
+
+	@Test
+	public void aReusedSlotCannotWithdrawADifferentPotionOrRedirectAnUnrelatedOp() throws Exception
+	{
+		Fixture bank = new Fixture();
+		bank.storedSupply(ItemID._4DOSEPRAYERRESTORE, 1, 2, 15);
+		assertTrue(bank.view.show());
+		MenuEntry click = bank.withdrawal(bank.spares[0].widget, 1);
+		when(click.getItemId()).thenReturn(ItemID._4DOSE2RESTORE);
+		MenuOptionClicked event = new MenuOptionClicked(click);
+		bank.view.onMenuOptionClicked(event);
+		assertTrue(event.isConsumed());
+		when(click.getOption()).thenReturn("Examine");
+		event = new MenuOptionClicked(click);
+		bank.view.onMenuOptionClicked(event);
+		assertFalse(event.isConsumed());
+		verify(click, never()).setParam1(anyInt());
+	}
+
+	@Test
+	public void unavailableStoreCancelsOnlyWithdrawalClicks() throws Exception
+	{
+		Fixture bank = new Fixture();
+		bank.storedSupply(ItemID._4DOSEPRAYERRESTORE, 1, 2, 15);
+		assertTrue(bank.view.show());
+		Widget bottle = bank.spares[0].widget;
+		when(bank.storage.prepareWidgets(15)).thenReturn(false);
+		MenuEntry click = bank.withdrawal(bottle, 1);
+		MenuOptionClicked event = new MenuOptionClicked(click);
+		bank.view.onMenuOptionClicked(event);
+		assertTrue(event.isConsumed());
+		verify(click, never()).setParam1(anyInt());
+		when(click.getType()).thenReturn(MenuAction.RUNELITE);
+		event = new MenuOptionClicked(click);
+		bank.view.onMenuOptionClicked(event);
+		assertFalse(event.isConsumed());
+		verify(click, never()).setParam0(anyInt());
 	}
 
 	private static Setup setup(Slot slot, Gear item)
@@ -771,9 +998,9 @@ public class BankViewTest
 	private static class SelectionView extends BankView
 	{
 		SelectionView(Client client, ItemManager itemManager, BankSearch bankSearch, EventBus eventBus,
-			ClientThread thread)
+			ClientThread thread, PotionStorageReader storage)
 		{
-			super(client, itemManager, bankSearch, eventBus, thread);
+			super(client, itemManager, bankSearch, eventBus, thread, storage);
 		}
 
 		void setSelection(Setup setup)
@@ -807,6 +1034,7 @@ public class BankViewTest
 		private final List<Object> posted = new ArrayList<>();
 		private final Map<Integer, ItemComposition> compositions = new HashMap<>();
 		private final SelectionView view;
+		private final PotionStorageReader storage = mock(PotionStorageReader.class);
 		private final Client client;
 		private final ClientThread thread;
 
@@ -874,6 +1102,7 @@ public class BankViewTest
 				{
 					mode = InputType.NONE.getType();
 					search = "";
+					return null; // BankSearch.reset calls layoutBank itself after closing the message layer.
 				}
 				else if ((int) script[0] == ScriptID.BANKMAIN_SEARCH_TOGGLE)
 				{
@@ -903,7 +1132,40 @@ public class BankViewTest
 				@Override
 				public void post(Object event) { posted.add(event); }
 			};
-			view = new SelectionView(client, manager, bankSearch, eventBus, thread);
+			view = new SelectionView(client, manager, bankSearch, eventBus, thread, storage);
+		}
+
+		void storedSupply(int id, int slots, int quantity, int child)
+		{
+			when(storage.findPotion(id)).thenReturn(new PotionStorageReader.Entry(id, quantity, child));
+			when(storage.prepareWidgets(child)).thenReturn(true);
+			view.setSelection(setup(Slot.WEAPON, item(12926)), List.of(), BankView::itemIds,
+				List.of(new Supplies.Supply("Stored supply", List.of(id), slots)));
+		}
+
+		MenuEntry withdrawal(Widget item, int op)
+		{
+			MenuEntry entry = mock(MenuEntry.class);
+			String action = item.getActions()[op - 1];
+			int index = item.getIndex();
+			when(entry.getOption()).thenReturn(action);
+			when(entry.getType()).thenReturn(op > 5 ? MenuAction.CC_OP_LOW_PRIORITY : MenuAction.CC_OP);
+			when(entry.getIdentifier()).thenReturn(op);
+			when(entry.getParam0()).thenReturn(index);
+			when(entry.getParam1()).thenReturn(InterfaceID.Bankmain.ITEMS);
+			when(entry.getWidget()).thenReturn(item);
+			return entry;
+		}
+
+		void assertStoreClick(Widget item, int op, int child)
+		{
+			MenuEntry click = withdrawal(item, op);
+			MenuOptionClicked event = new MenuOptionClicked(click);
+			view.onMenuOptionClicked(event);
+			assertFalse(event.isConsumed());
+			verify(click).setParam1(InterfaceID.Bankmain.POTIONSTORE_ITEMS);
+			verify(click).setParam0(child);
+			verify(click, never()).setIdentifier(anyInt());
 		}
 
 		private ItemComposition composition(int id)
