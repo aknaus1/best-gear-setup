@@ -19,8 +19,10 @@ import java.util.Map;
 import net.runelite.api.Client;
 import net.runelite.api.IndexedObjectSet;
 import net.runelite.api.NPC;
+import net.runelite.api.ScriptID;
 import net.runelite.api.WorldView;
 import net.runelite.api.events.NpcDespawned;
+import net.runelite.api.events.ScriptPostFired;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.NpcID;
 import net.runelite.client.callback.ClientThread;
@@ -79,12 +81,44 @@ public class LiveSpecsTest
 		}
 	}
 
-	@SuppressWarnings("unchecked")
-	@Test public void partySpecsOverrideSearchesOfTheTargetUntilItDies()
+	@Test public void mazeDiscardsPartyDrainsAndIgnoresLateHitsOnInactiveForms()
 	{
-		NPC boss = mock(NPC.class);
-		when(boss.getIndex()).thenReturn(7);
-		when(boss.getName()).thenReturn("Verzik Vitur");
+		int[][] forms = {
+			{NpcID.TOB_SOTETSEG_COMBAT_STORY, NpcID.TOB_SOTETSEG_NONCOMBAT_STORY},
+			{NpcID.TOB_SOTETSEG_COMBAT, NpcID.TOB_SOTETSEG_NONCOMBAT},
+			{NpcID.TOB_SOTETSEG_COMBAT_HARD, NpcID.TOB_SOTETSEG_NONCOMBAT_HARD}
+		};
+		for (int[] mode : forms)
+		{
+			NPC boss = mock(NPC.class);
+			when(boss.getIndex()).thenReturn(7);
+			when(boss.getName()).thenReturn("Sotetseg");
+			when(boss.getId()).thenReturn(mode[0]);
+			Options config = mock(Options.class);
+			when(config.autoSpecs()).thenReturn(true);
+			List<String> changes = new ArrayList<>();
+			LiveSpecs specs = new LiveSpecs(clientWith(boss), mock(ClientThread.class), config, changes::add);
+			specs.partySpec(7, "BANDOS_GODSWORD", 34);
+			specs.onScriptPostFired(new ScriptPostFired(ScriptID.BANKMAIN_FINISHBUILDING));
+			assertEquals(34, specs.drains(7).get("specBgsDamage"));
+			when(boss.getId()).thenReturn(mode[1]);
+			specs.onScriptPostFired(new ScriptPostFired(ScriptID.TOB_HUD_SOTETSEG_FADE));
+			specs.onScriptPostFired(new ScriptPostFired(ScriptID.TOB_HUD_SOTETSEG_FADE));
+			specs.partySpec(7, "BANDOS_GODSWORD", 12);
+			assertEquals(List.of("sotetseg", "sotetseg"), changes);
+			assertTrue(specs.drains(7).isEmpty());
+			assertEquals(0, specs.overrides("Sotetseg (hard mode)").get("specBgsDamage"));
+			when(boss.getId()).thenReturn(mode[0]);
+			specs.partySpec(7, "BANDOS_GODSWORD", 9);
+			assertEquals(9, specs.drains(7).get("specBgsDamage"));
+			specs.onNpcDespawned(new NpcDespawned(boss));
+			assertTrue(specs.overrides("Sotetseg").isEmpty());
+		}
+	}
+
+	@SuppressWarnings("unchecked")
+	private static Client clientWith(NPC boss)
+	{
 		IndexedObjectSet<NPC> npcs = mock(IndexedObjectSet.class);
 		when(npcs.byIndex(7)).thenReturn(boss);
 		WorldView view = mock(WorldView.class);
@@ -92,6 +126,15 @@ public class LiveSpecsTest
 		Client client = mock(Client.class);
 		when(client.getTopLevelWorldView()).thenReturn(view);
 		when(client.getWorld()).thenReturn(330);
+		return client;
+	}
+
+	@Test public void partySpecsOverrideSearchesOfTheTargetUntilItDies()
+	{
+		NPC boss = mock(NPC.class);
+		when(boss.getIndex()).thenReturn(7);
+		when(boss.getName()).thenReturn("Verzik Vitur");
+		Client client = clientWith(boss);
 		ClientThread thread = mock(ClientThread.class);
 		doAnswer(i -> { i.<Runnable>getArgument(0).run(); return null; }).when(thread).invoke(any(Runnable.class));
 		PartyService party = mock(PartyService.class);
@@ -110,6 +153,7 @@ public class LiveSpecsTest
 		// Unmodelled weapons and the player's own echoed updates are ignored.
 		bridge.onSpecialCounterUpdate(update(SpecialWeapon.DARKLIGHT, 1, 2));
 		bridge.onSpecialCounterUpdate(update(SpecialWeapon.DRAGON_WARHAMMER, 31, 1));
+		specs.onScriptPostFired(new ScriptPostFired(ScriptID.TOB_HUD_SOTETSEG_FADE));
 		Map<String, Object> values = specs.overrides("verzik vitur (phase 2)");
 		assertSame(values, specs.drains(7));
 		assertTrue(specs.drains(8).isEmpty());

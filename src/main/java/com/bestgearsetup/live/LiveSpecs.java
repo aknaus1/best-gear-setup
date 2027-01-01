@@ -22,6 +22,8 @@ import net.runelite.client.util.Text;
 @RequiredArgsConstructor
 public final class LiveSpecs {
 
+// Sotetseg non-combat forms in Normal, Entry and Hard mode.
+private static final Set<Integer> MAZE=Set.of(8387,10864,10867);
 private final Client client;
 private final ClientThread clientThread;
 private final Options config;
@@ -35,12 +37,12 @@ private volatile String targetName;
 private volatile Map<String,Object> snapshot=Map.of();
 
 private int energy=-1,hpXpCycle=-1;
+// Only the final two hits can belong to the spec. -1 distinguishes a missing hitsplat from a miss.
+private int hitsplatTick,last,prior;
 private long hpXp=-1;
 private SpecWeapon weapon;
 private NPC victim;
-private boolean specXp;
-private int hitsplatTick;
-private final List<Hitsplat> hitsplats=new ArrayList<>();
+private boolean specXp,reset;
 
 /**
  * The preparation values for a search of this monster: every tracked special, so planned ones that did not
@@ -52,7 +54,7 @@ public Map<String,Object> overrides(String monsterName){
 }
 
 /** Client thread: a live encounter must match the NPC instance, even among identically named targets. */
-public Map<String,Object> drains(int npcIndex){return npcIndex==index ? snapshot : Map.of();}
+public Map<String,Object> drains(int npcIndex){return !reset&&npcIndex==index?snapshot:Map.of();}
 
 /** Whether a catalogue name ("verzik vitur (phase 2)") names the live NPC ("verzik vitur"). */
 public static boolean sameTarget(String npcName,String monsterName){
@@ -74,7 +76,7 @@ public static boolean sameTarget(String npcName,String monsterName){
 		weapon=used;
 		victim=(NPC) player.getInteracting();
 		specXp=hpXpCycle==client.getGameCycle();
-		hitsplats.clear();
+		last=prior=-1;
 		var area=victim.getWorldArea();
 		hitsplatTick=serverTick+(area==null ? 1 : used.hitDelay(area.distanceTo(player.getWorldLocation())));
 	});
@@ -87,9 +89,10 @@ public static boolean sameTarget(String npcName,String monsterName){
 }
 
 @Subscribe public void onHitsplatApplied(HitsplatApplied event){
-	if(event.getHitsplat().isMine() && victim!=null && event.getActor()==victim
-		&& hitsplatTick==client.getTickCount())
-		hitsplats.add(event.getHitsplat());
+	if(victim!=null&&event.getActor()==victim&&hitsplatTick==client.getTickCount()&&event.getHitsplat().isMine()){
+		prior=last;
+		last=event.getHitsplat().getAmount();
+	}
 }
 
 @Subscribe public void onGameTick(GameTick event){
@@ -101,16 +104,10 @@ public static boolean sameTarget(String npcName,String monsterName){
 	} else if(tick==hitsplatTick){
 		// The weapon's hitsplats (two for Tonalztics) come after same-tick ones such as vengeance or thralls.
 		boolean twoHits=weapon==SpecWeapon.TONALZTICS_OF_RALOS;
-		int count=hitsplats.size();
-		if(count<(twoHits ? 2 : 1)) return;
-		int last=hitsplats.get(count-1).getAmount();
-		land(weapon,twoHits ? Math.min(last,1)+Math.min(hitsplats.get(count-2).getAmount(),1) : last,victim);
-	} else if(tick<hitsplatTick){
-		return;
-	}
-	weapon=null;
+		if(last<0||twoHits&&prior<0)return;
+		land(weapon,twoHits?Math.min(last,1)+Math.min(prior,1):last,victim);
+	} else if(tick<hitsplatTick)return;
 	victim=null;
-	hitsplats.clear();
 }
 
 /** A party member's special, reported by its Special Attack Counter weapon name. */
@@ -120,14 +117,25 @@ void partySpec(int npcIndex,String weaponName,int hit){
 	if(target!=null) land(used,hit,target);
 }
 
+// The maze teleport restores Sotetseg's Defence, even when the NPC index stays the same.
+// Use the same boundary as RuneLite's Special Attack Counter in all three modes.
+@Subscribe public void onScriptPostFired(ScriptPostFired event){
+	if(event.getScriptId()!=ScriptID.TOB_HUD_SOTETSEG_FADE)return;
+	if(victim!=null&&"Sotetseg".equalsIgnoreCase(victim.getName()))victim=null;
+	if("sotetseg".equals(targetName)&&!reset){
+		// Keep planned specials out of the current fight, but send an empty refresh to the raid.
+		landed.replaceAll((key,value)->0);
+		publish(true);
+	}
+}
+
 @Subscribe public void onNpcDespawned(NpcDespawned event){
 	if(event.getNpc()==victim) victim=null;
 	if(event.getNpc().getIndex()==index) end();
 }
 
 @Subscribe public void onGameStateChanged(GameStateChanged event){
-	if(event.getGameState()==GameState.LOGIN_SCREEN || event.getGameState()==GameState.HOPPING)
-		end();
+	if(event.getGameState()==GameState.LOGIN_SCREEN||event.getGameState()==GameState.HOPPING)end();
 }
 
 @Subscribe public void onRuneScapeProfileChanged(RuneScapeProfileChanged event){clientThread.invoke(this::end);}
@@ -138,13 +146,19 @@ void partySpec(int npcIndex,String weaponName,int hit){
 }
 
 private void land(SpecWeapon used,int hit,NPC target){
-	if(!config.autoSpecs() || target.getName()==null) return;
+	// Party messages can arrive after the boss has switched to its non-combat form.
+	if(!config.autoSpecs()||target.getName()==null||MAZE.contains(target.getId()))return;
 	if(target.getIndex()!=index){
 		for(var spec : SpecWeapon.values()) landed.put(spec.key,0);
 		index=target.getIndex();
 		targetName=Text.removeTags(target.getName()).toLowerCase(Locale.ROOT).trim();
 	}
 	landed.merge(used.key,used.amount(hit,target),(a,b) -> Math.min(used.limit,a+b));
+	publish(false);
+}
+
+private void publish(boolean cleared){
+	reset=cleared;
 	snapshot=Map.copyOf(landed);
 	changed.accept(targetName);
 }
@@ -155,9 +169,7 @@ void end(){
 	index=-1;
 	targetName=null;
 	snapshot=Map.of();
-	weapon=null;
 	victim=null;
-	hitsplats.clear();
 	if(name!=null) changed.accept(name);
 }
 
