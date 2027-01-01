@@ -984,13 +984,16 @@ private void postAccounts(){
 		var searched=lastSearched;
 		var target=searched!=null ? searched.getName() : hostTarget;
 		var shops=shopStock(config);
-		if(panel!=null)
-			eventBus.post(new PluginMessage(id,"account",Map.of("version",1,
-				"owned",new HashMap<>(ownedItems.capture(config.mode()).getQuantities()),"mode",config.mode().name(),
-				"budget",Math.max(0,Budget.parse(config.budget())),"locks",config.locks(),
-				"excluded",new ArrayList<>(getExcluded()),"target",target==null ? "" : target,"onTask",searchedOnTask,
-				"shops",shops==null ? Map.of() : shopMessage,"tradeableOnly",
-					SearchRunner.tradeableOnly(config,shops))));
+		if(panel==null)continue;
+		var mode=config.mode();
+		var items=ownedItems.capture(mode);
+		var data=new HashMap<String,Object>(Map.of("version",1,
+			"owned",new HashMap<>(items.getQuantities()),"mode",mode.name(),"bankKnown",items.isBankKnown(),
+			"budget",Math.max(0,Budget.parse(config.budget())),"locks",config.locks(),
+			"excluded",new ArrayList<>(getExcluded()),"target",target==null?"":target,"onTask",searchedOnTask,
+			"shops",shops==null?Map.of():shopMessage));
+		data.put("tradeableOnly",SearchRunner.tradeableOnly(config,shops));
+		eventBus.post(new PluginMessage(id,"account",data));
 	}
 }
 
