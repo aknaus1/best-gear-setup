@@ -14,7 +14,7 @@ public class PreferenceMigrationTest
 		Map<String,String> stored = new HashMap<>();
 		stored.put("onSlayerTask","true"); stored.put("taskMode","AUTO");
 		stored.put("toaRaidLevel","350"); stored.put("autoRaid","true");
-		Map<String,Object> changes = PreferenceMigration.plan(stored);
+		Map<String,Object> changes = PreferenceMigration.plan(stored::get);
 		assertEquals(AutoState.ON,changes.get("taskMode"));
 		assertEquals(false,changes.get("autoRaid"));
 		assertEquals(true,changes.get(PreferenceMigration.MARKER));
@@ -26,7 +26,7 @@ public class PreferenceMigrationTest
 		defaults.put("onSlayerTask","false"); defaults.put("kandarinDiary","false");
 		defaults.put("raidPartySize","1"); defaults.put("toaRaidLevel","0");
 		defaults.put("toaPathLevel","0"); defaults.put("coxChallengeMode","false");
-		Map<String,Object> changes = PreferenceMigration.plan(defaults);
+		Map<String,Object> changes = PreferenceMigration.plan(defaults::get);
 		assertFalse(changes.containsKey("taskMode")); assertFalse(changes.containsKey("diaryMode"));
 		assertFalse(changes.containsKey("autoRaid"));
 	}
@@ -35,18 +35,18 @@ public class PreferenceMigrationTest
 	{
 		Map<String,String> stored = new HashMap<>(); stored.put("onSlayerTask","true");
 		stored.put(PreferenceMigration.MARKER,"true"); stored.put(Options.GUIDE_KEY,"false");
-		assertTrue(PreferenceMigration.plan(stored).isEmpty());
+		assertTrue(PreferenceMigration.plan(stored::get).isEmpty());
 	}
 
 	@Test public void onlyAFreshInstallOpensTheGuide()
 	{
 		// Fresh install: nothing stored yet, so the guide starts unseen and stays so across restarts until closed.
-		assertEquals(false,PreferenceMigration.plan(new HashMap<>()).get(Options.GUIDE_KEY));
+		assertEquals(false,PreferenceMigration.plan(key -> null).get(Options.GUIDE_KEY));
 		// Updating from before the guide: settings were already migrated, so it is marked seen.
 		Map<String,String> updating = new HashMap<>(); updating.put(PreferenceMigration.MARKER,"true");
-		assertEquals(Map.of(Options.GUIDE_KEY,true),PreferenceMigration.plan(updating));
+		assertEquals(Map.of(Options.GUIDE_KEY,true),PreferenceMigration.plan(updating::get));
 		Map<String,String> unseen = new HashMap<>(); unseen.put(Options.GUIDE_KEY,"false");
-		assertFalse(PreferenceMigration.plan(unseen).containsKey(Options.GUIDE_KEY));
+		assertFalse(PreferenceMigration.plan(unseen::get).containsKey(Options.GUIDE_KEY));
 	}
 
 	@Test

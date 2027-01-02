@@ -1,6 +1,8 @@
 package com.bestgearsetup;
 
+import static com.bestgearsetup.Options.*;
 import java.util.*;
+import java.util.function.Function;
 import net.runelite.client.config.ConfigManager;
 
 /** One-time migration also handles defaults RuneLite writes before plugin startup. */
@@ -15,27 +17,33 @@ private PreferenceMigration(){}
  * its own.
  */
 static void inventoryHighlights(ConfigManager config){
-	String old=config.getConfiguration(Options.GROUP,Options.OLD_INV);
+	String old=config.getConfiguration(GROUP,OLD_INV);
 	if(old!=null){
-		for(String key : new String[]{Options.INV_GEAR,Options.INV_SPEC,
-			Options.INV_OTHER})
-			config.setConfiguration(Options.GROUP,key,Boolean.parseBoolean(old));
-		config.unsetConfiguration(Options.GROUP,Options.OLD_INV);
+		for(String key : new String[]{INV_GEAR,INV_SPEC,INV_OTHER})
+			config.setConfiguration(GROUP,key,Boolean.parseBoolean(old));
+		config.unsetConfiguration(GROUP,OLD_INV);
 	}
 }
 
-static Map<String,Object> plan(Map<String,String> old){
+static Map<String,Object> plan(Function<String,String> old){
 	Map<String,Object> changes=new LinkedHashMap<>();
 	// Players updating from before the guide, whose settings were already migrated, know the panel: only a fresh
 	// install opens it, and it stays unseen until closed.
-	if(old.get(Options.GUIDE_KEY)==null) changes.put(Options.GUIDE_KEY,"true".equals(old.get(MARKER)));
-	if("true".equals(old.get(MARKER))) return changes;
+	boolean migrated="true".equals(old.apply(MARKER));
+	if(old.apply(GUIDE_KEY)==null) changes.put(GUIDE_KEY,migrated);
+	if(migrated) return changes;
 	// Legacy false was the default, not evidence that the user intended a permanent override.
-	if("true".equals(old.get(Options.ON_TASK_KEY)) && (old.get("taskMode")==null || "AUTO".equals(old.get("taskMode")))){
+	var mode=old.apply("taskMode");
+	if("true".equals(old.apply(ON_TASK_KEY)) && (mode==null || "AUTO".equals(mode))){
 		changes.put("taskMode",AutoState.ON);
 	}
-	for(var input : new String[][]{{"raidPartySize","1"},{"toaRaidLevel","0"},{"toaPathLevel","0"},{"coxChallengeMode","false"}})
-		if(old.get(input[0])!=null && !input[1].equals(old.get(input[0]))){ changes.put("autoRaid",false); break; }
+	for(var input : new String[][]{{"raidPartySize","1"},{"toaRaidLevel","0"},{"toaPathLevel","0"},{"coxChallengeMode","false"}}){
+		var value=old.apply(input[0]);
+		if(value!=null && !input[1].equals(value)){
+			changes.put("autoRaid",false);
+			break;
+		}
+	}
 	changes.put(MARKER,true);
 	return changes;
 }

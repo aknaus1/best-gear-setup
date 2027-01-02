@@ -777,9 +777,9 @@ private void applyTheme(){
 
 /**
  * Extensions (version 1): "extension" {id, title, component, settings, targets, icons} hosts another plugin's section and
- * its settings as an Assumptions card, replying "hosted", and without a component drops them (and its account
- * subscription); its targets are names the monster search lists as items of their own, each with the picture of
- * the bundled monster icons names for it, and one searched shows the section in place of a result; "icon" {id,
+ * its settings as an Assumptions card, replying "hosted" with raidSettings for numeric scaling edits,
+ * and without a component drops them and the account subscription. The monster search lists each target
+ * with its bundled icon. Choosing one shows the section in place of a result. "icon" {id,
  * monster, to} hands the Consumer the picture (an Image) of the bundled monster of that name, on the Swing thread
  * once it is drawn; "offer" {id, entry} names the section's entry in the Version picker, where picking it shows the
  * section in place of the result ("selected" {selected} tells the extension); "layout" {id, worn, inventory} gives
@@ -823,12 +823,8 @@ private void onExtensionMessage(String name,Map<String,Object> data){
 			Object monster=data.get("monster"), to=data.get("to");
 			if(monster instanceof String && to instanceof Consumer) p.picture((String) monster,(Consumer<Image>) to);
 		}
-		// The longest value an extension may store is far above any real list of locks, items or spells.
-		if("set".equals(name) && value instanceof String && ((String) value).length()<=65_536
-			&& (Arrays.asList("locks","excluded","excludedPrayers","blockedSpells",
-				"forcedSpells",BOOKS_KEY).contains(key)
-			// Stored as the Assumptions checkbox stores it; its config change re-syncs the box and searches again.
-			|| ("coxChallengeMode".equals(key) || "thrall".equals(key)) && List.of("true","false").contains(value)))
+		if("set".equals(name) && key instanceof String && value instanceof String
+			&& acceptsSetting((String) key,(String) value))
 			setConfig((String) key,value);
 		if("owned".equals(name) && item instanceof Integer && owned instanceof Boolean)
 			setManualOwned((Integer) item,(Boolean) owned,profile);
@@ -841,6 +837,17 @@ private void onExtensionMessage(String name,Map<String,Object> data){
 			layout(data,worn,(List<?>) inventory);
 		}
 	});
+}
+
+/** Only settings edited by the extension. Numeric values use the same bounds as the Assumptions spinners. */
+private static boolean acceptsSetting(String key,String value){
+	if(List.of(LOCKS_KEY,EXCLUDED_KEY,PRAYERS_KEY,BLOCK_KEY,FORCE_KEY,BOOKS_KEY).contains(key))
+		return value.length()<=65_536;
+	if(key.equals("coxChallengeMode") || key.equals("thrall")) return List.of("true","false").contains(value);
+	if(!value.matches("0|[1-9][0-9]{0,2}")) return false;
+	int n=Integer.parseInt(value);
+	return (n>0 || !key.equals("raidPartySize"))
+		&& n<=Map.of("raidPartySize",100,"toaRaidLevel",600,"toaPathLevel",6,"miningLevel",99).getOrDefault(key,-1);
 }
 
 /** Resolve the hosted plan's slots and inventory variants on the Swing thread. */
@@ -917,7 +924,7 @@ private void host(String id,Map<String,Object> data){
 		if(body!=null){
 			// The snapshot first, as when a reply left inside the request: the extension's offer asks for it next.
 			sendAccount(List.of(id));
-			eventBus.post(new PluginMessage(id,"hosted",Map.of("version",1,"bankSections",true)));
+			eventBus.post(new PluginMessage(id,"hosted",Map.of("version",1,"bankSections",true,"raidSettings",true)));
 		}
 		p.host((String) title,(JComponent) body,body==null ? null : (JComponent) settings,targets,pictures);
 		hostId=body==null ? null : id;
@@ -1677,10 +1684,7 @@ public long heldQuantity(Gear item){
 public long price(Gear item){return SearchRunner.price(prices,item);}
 
 private void migratePreferences(){
-	var stored=new HashMap<String,String>();
-	for(String key : new String[]{PreferenceMigration.MARKER,GUIDE_KEY,ON_TASK_KEY,"taskMode",
-		"raidPartySize","toaRaidLevel","toaPathLevel","coxChallengeMode"}){ stored.put(key,setting(key)); }
-	PreferenceMigration.plan(stored).forEach(this::setConfig);
+	PreferenceMigration.plan(this::setting).forEach(this::setConfig);
 	PreferenceMigration.inventoryHighlights(configManager);
 }
 

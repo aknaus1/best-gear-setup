@@ -77,6 +77,36 @@ public class ExtensionHostTest
 	}
 
 	@Test
+	public void onlyTheHostedExtensionCanSetRaidScalingWithinBounds() throws Exception
+	{
+		BestGearSetupPlugin plugin = hostedRaid();
+		var items = ConfigItemsForTests.items();
+		for (String key : List.of("raidPartySize", "toaRaidLevel", "toaPathLevel", "miningLevel"))
+		{
+			var range = items.stream().filter(item -> key.equals(item.getItem().keyName()))
+				.findFirst().orElseThrow().getRange();
+			int min = range.min();
+			int max = range.max();
+			for (int valid : new int[]{min, max / 2, max})
+			{
+				String text = String.valueOf(valid);
+				send(plugin, "set", "version", 1, "id", "bestgearsetupfights", "key", key, "value", text);
+				assertEquals(key, text, settings.remove("set:" + key));
+			}
+			for (Object invalid : List.of(String.valueOf(min - 1), String.valueOf(max + 1), 1, true,
+				"", " 1", "+1", "01", "1.0", "1e1", "1a", "2147483648"))
+			{
+				send(plugin, "set", "version", 1, "id", "bestgearsetupfights", "key", key, "value", invalid);
+				assertFalse(key + " = " + invalid, settings.containsKey("set:" + key));
+			}
+			send(plugin, "set", "version", 1, "id", "another", "key", key, "value", "1");
+			assertFalse(settings.containsKey("set:" + key));
+		}
+		send(plugin, "set", "version", 1, "id", "bestgearsetupfights", "key", "currentHitpoints", "value", "1");
+		assertFalse(settings.containsKey("set:currentHitpoints"));
+	}
+
+	@Test
 	public void changingProfilesLeavesTheRaidAndClearsItsBankImmediately() throws Exception
 	{
 		BestGearSetupPlugin p = hostedRaid();
@@ -400,7 +430,7 @@ public class ExtensionHostTest
 		assertEquals("the account snapshot comes first", "account", posted.get(0).getName());
 		assertEquals("bestgearsetupfights", posted.get(1).getNamespace());
 		assertEquals("hosted", posted.get(1).getName());
-		assertEquals(Map.of("version", 1, "bankSections", true), posted.get(1).getData());
+		assertEquals(Map.of("version", 1, "bankSections", true, "raidSettings", true), posted.get(1).getData());
 
 		// Offered again (after "ready"): the new components replace the old ones.
 		JPanel again = new JPanel();

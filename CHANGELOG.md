@@ -7,6 +7,9 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Let Fights edit raid party size, Tombs raid and path levels, and Mining in Assumptions.
+- Read legacy raid preferences directly during migration to avoid duplicating the setting list.
+
 ## 1.1.8 (in progress)
 
 - Include cooked Hunter meats in trip food and bank alternatives.
