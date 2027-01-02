@@ -11,6 +11,8 @@ the Plugin Hub.
 
 - Let Fights edit raid party size, Tombs raid and path levels, and Mining in Assumptions.
 - Read legacy raid preferences directly during migration to avoid duplicating the setting list.
+- Show spare prayer potions below the bank inventory for raid presets that reserve super restores for brews.
+- Share storage keys and container order between bank loading and item location lists.
 - Include cooked Hunter meats in trip food and bank alternatives.
 - Share encounter ID checks through the bundled monster tables.
 - Plan both Shellbane gryphon fights with a Tortugan shield and at least 40 kg of worn gear. Show equipped weight on the setup.
