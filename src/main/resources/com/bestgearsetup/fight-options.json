@@ -47,7 +47,7 @@
         ["toaRaidLevel", "ToA raid level", "ToA raid level; scales boss HP and defence"],
         ["toaPathLevel", "ToA path level", "Path level of the selected ToA boss (0-6)"],
         ["coxChallengeMode", "CoX Challenge Mode", "Apply Challenge Mode scaling to Chambers of Xeric targets."],
-        ["miningLevel", "Mining (0 = yours)", "Mining level for Chambers guardians and the Path of Het. Zero uses your own level."]
+        ["miningLevel", "Mining (0 = yours)", "Mining level for Chambers guardians and Het"]
       ]
     },
     {
