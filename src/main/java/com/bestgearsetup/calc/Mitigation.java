@@ -11,9 +11,16 @@ import static com.bestgearsetup.data.Combat.*;
 /** Per-hit encounter mitigation, applied after player damage bonuses and before thralls. */
 final class Mitigation {
 
-private static final JsonObject IDS=Names.load("/com/bestgearsetup/monster-ids.json");
+private static final Map<String,int[]> IDS=new HashMap<>();
+static {
+	for(var row : Names.load("/com/bestgearsetup/monster-ids.json").entrySet()){
+		if(row.getKey().startsWith("_")) continue;
+		var ids=ints(row.getValue().getAsJsonArray());
+		Arrays.sort(ids);
+		IDS.put(row.getKey(),ids);
+	}
+}
 private static final JsonObject NOTES=Names.load("/com/bestgearsetup/encounter-notes.json");
-private static final int[] TOTEMS=ids("nightmare totems"), VERZIK_P1=ids("verzik phase 1");
 static final Names.NameTable DEMONBANE_MELEE=Names.table("demonbane melee weapons");
 private static final Names.NameList ABYSSAL_WEAPONS=Names.list("abyssal weapons");
 private static final Rule NONE=scaled(1,1,false,null),
@@ -47,11 +54,10 @@ private static Rule capped(int limit,int offset,boolean outputMinimum,String det
 
 static Combat olmPreferredClass(Monster monster){
 	if(AttackReach.isOlmHead(monster)) return RANGED;
-	int id=monster.getId();
 	String name=monster.getLowerName();
 	boolean olm=name.startsWith("great olm");
-	if(id==7550 || id==7553 || olm && name.contains("mage hand")) return MAGIC;
-	if(id==7552 || id==7555 || olm && name.contains("melee hand")) return MELEE;
+	if(in("olm mage hand",monster) || olm && name.contains("mage hand")) return MAGIC;
+	if(in("olm melee hand",monster) || olm && name.contains("melee hand")) return MELEE;
 	return null;
 }
 
@@ -62,11 +68,12 @@ static int divisor(Monster monster,Combat combatClass){
 }
 
 /** The NPC ids listed under this name in monster-ids.json, sorted for {@link #in}. */
-static int[] ids(String key){
-	var ids=ints(IDS.getAsJsonArray(key));
-	Arrays.sort(ids);
-	return ids;
-}
+static int[] ids(String key){return IDS.get(key);}
+
+static boolean in(String key,Monster m){return in(ids(key),m);}
+
+/** Monsters matched either by one of their ids or by the same name with an optional version. */
+static boolean target(Monster m,String name){return in(name,m) || named(m,name);}
 
 static int[] ints(JsonArray values){
 	var out=new int[values.size()];
@@ -83,28 +90,19 @@ static boolean versionOf(String name,String base){
 	return name.startsWith(base) && (name.length()==base.length() || name.startsWith(" (",base.length()));
 }
 
-static boolean tekton(Monster m){
-	return m.getId()==7540 || between(m,7543,7545) || named(m,"tekton");
-}
+static boolean tekton(Monster m){return target(m,"tekton");}
 
-static boolean crystal(Monster monster){return monster.getId()==7568 || named(monster,"glowing crystal");}
+static boolean crystal(Monster m){return target(m,"glowing crystal");}
 
-private static boolean between(Monster m,int first,int last){
-	int id=m.getId();
-	return id>=first && id<=last;
-}
+static boolean guardian(Monster m){return in("cox guardian",m);}
 
-static boolean guardian(Monster m){return between(m,7569,7572);}
+static boolean seren(Monster m){return target(m,"fragment of seren");}
 
-static boolean zulrah(Monster m){return between(m,2042,2044) || named(m,"zulrah");}
+static boolean iceDemon(Monster m){return target(m,"ice demon");}
 
-static boolean seren(Monster m){return between(m,8917,8920) || named(m,"fragment of seren");}
+static boolean corp(Monster m){return target(m,"corporeal beast");}
 
-static boolean iceDemon(Monster m){return between(m,7584,7585) || named(m,"ice demon");}
-
-static boolean corp(Monster monster){return monster.getId()==319 || named(monster,"corporeal beast");}
-
-static boolean gemstoneCrab(Monster monster){return monster.getId()==14779 || named(monster,"gemstone crab");}
+static boolean gemstoneCrab(Monster m){return target(m,"gemstone crab");}
 
 static boolean hueyTail(Monster monster){
 	return monster.getId()==14014 || named(monster,"the hueycoatl") && monster.getLowerName().contains("tail");
@@ -116,11 +114,11 @@ static boolean leafy(Monster monster){
 }
 
 static boolean verzikP1(Monster monster){
-	return in(VERZIK_P1,monster) || named(monster,"verzik vitur") && monster.getLowerName().contains("(phase 1)");
+	return in("verzik phase 1",monster) || named(monster,"verzik vitur") && monster.getLowerName().contains("(phase 1)");
 }
 
 static boolean tormented(Monster monster){
-	return between(monster,13599,13606) || named(monster,"tormented demon");
+	return target(monster,"tormented demon");
 }
 
 /** An "(unshielded)" variant, or the Boss phase option on the spawn variants the Wiki lists. */
@@ -185,9 +183,9 @@ private static Rule baseRule(Monster monster,Outfit kit,Combat cls){
 			&& bonuses.crush>bonuses.stab && bonuses.crush>bonuses.slash;
 		return crush ? HUEY_CRUSH : SpellRules.element(kit.getSpell()).equals("earth") ? HUEY_EARTH : HUEY_OTHER;
 	}
-	if(cls==MAGIC && (in(TOTEMS,monster) || named(monster,"nightmare totem")
+	if(cls==MAGIC && (in("nightmare totems",monster) || named(monster,"nightmare totem")
 		|| named(monster,"phosani's nightmare totem"))) return TOTEM;
-	if(zulrah(monster)) return ZULRAH;
+	if(target(monster,"zulrah")) return ZULRAH;
 	if(seren(monster)) return SEREN;
 	if(verzikP1(monster) && !weapon.equals("dawnbringer"))
 		return cls==MELEE ? VERZIK_MELEE : VERZIK_OTHER;
@@ -221,10 +219,10 @@ private static Rule baseRule(Monster monster,Outfit kit,Combat cls){
 static Rule unmitigated(){return NONE;}
 
 static String encounterNote(Monster monster){
-	return note(zulrah(monster) ? "zulrah" : seren(monster) ? "seren" : verzikP1(monster) ? "verzik p1"
+	return note(target(monster,"zulrah") ? "zulrah" : seren(monster) ? "seren" : verzikP1(monster) ? "verzik p1"
 		: tekton(monster) ? "tekton" : crystal(monster) ? "vasa crystal" : iceDemon(monster) ? "ice demon"
 		: tormented(monster) ? unshielded(monster) ? "tormented demon unshielded" : "tormented demon"
-		: corp(monster) ? "corp" : guardian(monster) ? "cox guardian" : Rules.voidFlare(monster) ? "void flare"
+		: corp(monster) ? "corp" : guardian(monster) ? "cox guardian" : target(monster,"void flare") ? "void flare"
 		: monster.hasAttribute("leafy") ? "leafy"
 		: monster.hasAttribute("vampyre (t2)") || monster.hasAttribute("vampyre (t3)") ? "vampyre" : null);
 }

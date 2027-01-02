@@ -77,6 +77,33 @@ public class MonsterIdsParityTest
 	@Test
 	public void idListsMatchTheOriginalExpressions()
 	{
+		sameIds("tekton", id -> id == 7540 || id == 7543 || id == 7544 || id == 7545);
+		sameIds("glowing crystal", id -> id == 7568);
+		sameIds("cox guardian", id -> id >= 7569 && id <= 7572);
+		sameIds("zulrah", id -> id >= 2042 && id <= 2044);
+		sameIds("fragment of seren", id -> id >= 8917 && id <= 8920);
+		sameIds("ice demon", id -> id >= 7584 && id <= 7585);
+		sameIds("corporeal beast", id -> id == 319);
+		sameIds("gemstone crab", id -> id == 14779);
+		sameIds("tormented demon", id -> id >= 13599 && id <= 13606);
+		sameIds("olm", id -> id >= 7550 && id <= 7555);
+		sameIds("olm mage hand", id -> id == 7550 || id == 7553);
+		sameIds("olm melee hand", id -> id == 7552 || id == 7555);
+		sameIds("olm head", id -> id == 7551 || id == 7554);
+		sameIds("tzkal-zuk", id -> id == 7706);
+		sameIds("vespula", id -> id >= 7530 && id <= 7532);
+		sameIds("abyssal portal", id -> id == 7533);
+		sameIds("enormous tentacle", id -> id == 5535);
+		sameIds("kraken", id -> id == 492 || id == 494);
+		sameIds("zebak", id -> id == 11730);
+		sameIds("huey pillar", id -> id == 14009 || id == 14010 || id == 14013 || id == 14014);
+		sameIds("royal titans", id -> id == 12596 || id == 14147);
+		sameIds("sire transition", id -> id == 5886 || id == 5889 || id == 5891);
+		sameIds("doom of mokhaiotl", id -> id == 14707);
+		sameIds("titan elementals", id -> id >= 14150 && id <= 14151);
+		sameIds("void flare", id -> id == 14179);
+		sameIds("cox solo", id -> id == 7538 || id == 7539 || id == 7548 || id == 7549);
+		sameIds("the leviathan", id -> id == 12214 || id == 12215 || id == 12219);
 		sameIds("toa", id -> id >= 11789 && id <= 11799 || id >= 11778 && id <= 11780
 			|| id == 11719 || id == 11721 || id >= 11724 && id <= 11726
 			|| id == 11730 || id == 11732 || id == 11733 || id >= 11750 && id <= 11758

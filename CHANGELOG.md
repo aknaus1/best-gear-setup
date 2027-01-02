@@ -9,6 +9,8 @@ the Plugin Hub.
 
 ## 1.1.8 (in progress)
 
+- Share encounter ID checks through the bundled monster tables.
+- Plan both Shellbane gryphon fights with a Tortugan shield and at least 40 kg of worn gear. Show equipped weight on the setup.
 - Share equipment and lock messages through bundled notes, shorten settings tips and simplify local declarations.
 - Limit Salve bonuses to the primary target of bursts, barrages and chinchompas. Keep the primary accuracy roll for chinchompas and remove Avarice damage from their extra hits.
 - Set a fighting distance of 1 to 10 tiles in Assumptions for weapon reach and chinchompa fuses.

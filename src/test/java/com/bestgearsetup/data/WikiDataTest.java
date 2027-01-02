@@ -47,6 +47,26 @@ public class WikiDataTest
 	}
 
 	@Test
+	public void everyItemAndVariantHasAnEquippedWeight()
+	{
+		var weights = Names.load("/com/bestgearsetup/weights.json");
+		for (Gear item : data.allItems())
+		{
+			for (int id : item.allIds())
+			{
+				assertTrue(item + " (" + id + ")", weights.has(String.valueOf(id)));
+			}
+		}
+		assertEquals(-4000, item(Slot.CAPE, "agility cape").getGrams());
+		assertEquals(0, item(Slot.AMMO, "adamant bolts").getGrams());
+		Gear leather = item(Slot.BODY, "leather body");
+		assertEquals(2721, leather.getGrams());
+		Gear gilded = leather.copy();
+		gilded.setId(23381);
+		assertEquals(5443, gilded.getGrams());
+	}
+
+	@Test
 	public void catalogueCopiesKeepStatsButOwnTheirMutableLists()
 	{
 		Gear source = new Gear();

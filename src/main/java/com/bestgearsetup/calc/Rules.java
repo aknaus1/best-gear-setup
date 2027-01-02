@@ -7,14 +7,6 @@ import static java.lang.Math.*;
 /** Static encounter identity rules from the OSRS Wiki calculator; phases remain separate targets. */
 final class Rules {
 
-private static final int[] TOA=ids("toa"),
-	DUSK_AND_CYCLOPES=ids("dusk and cyclopes"),
-	DEFENCE_MAGIC=ids("defence-based magic"),
-	WARDEN_CORE=ids("warden core"),
-	WARDEN_P2=ids("warden p2"),
-	ONE_HIT=ids("one hit"),
-	MAX_MELEE=ids("always max melee"),
-	MAX_RANGED=ids("always max ranged"), MAX_MAGIC=ids("always max magic");
 /** Combat modifiers indexed by monster name. */
 private static final Names.NameTable VULNERABILITY=Names.table("demonbane vulnerability"),
 	DEFENCE_FLOORS=Names.table("defence floors");
@@ -23,7 +15,7 @@ private static final Names.NameList GAUNTLET=Names.list("gauntlet gear"),
 
 private Rules(){}
 
-static boolean toa(Monster m){return in(TOA,m) || m.hasAttribute("toa") || m.hasAttribute("tombs of amascut");}
+static boolean toa(Monster m){return in("toa",m) || m.hasAttribute("toa") || m.hasAttribute("tombs of amascut");}
 
 /** NPC defence roll, including the Tombs of Amascut raid-level multiplier stored on scaled targets. */
 static long defenceRoll(Monster m,int level,int bonus){
@@ -40,15 +32,15 @@ static boolean phaseApplies(Monster m,Phase phase){
 		case HUEYCOATL_PILLAR:
 			// Head and tail receive the pillar damage buff; the body cannot.
 			return named(m,"the hueycoatl") ? name.contains("(head)") || name.contains("(tail)")
-				: id==14009 || id==14010 || id==14013 || id==14014;
+				: in("huey pillar",m);
 		case ROYAL_TITANS_OUT_OF_MELEE:
-			return id==12596 || id==14147 || named(m,"branda the fire queen")
+			return in("royal titans",m) || named(m,"branda the fire queen")
 				|| named(m,"eldric the ice king");
 		case ABYSSAL_SIRE_TRANSITION:
-			return id==5886 || id==5889 || id==5891
+			return in("sire transition",m)
 				|| named(m,"abyssal sire") && !name.contains("stage 2");
 		case MOKHAIOTL_SHIELDED:
-		case MOKHAIOTL_BURROWING: return named(m,"doom of mokhaiotl") || id==14707;
+		case MOKHAIOTL_BURROWING: return target(m,"doom of mokhaiotl");
 		case TD_UNSHIELDED:
 		case TD_DEFENCELESS:
 			// Variants whose names already fix the shield state ignore the phase option.
@@ -76,15 +68,14 @@ static boolean yamaTankDependent(Monster m){
 }
 
 static boolean titanElemental(Monster m){
-	int id=m.getId();
-	return id==14150 || id==14151 || m.getLowerName().endsWith("elemental (royal titans)");
+	return in("titan elementals",m) || m.getLowerName().endsWith("elemental (royal titans)");
 }
 
 /** Targets immune to burns in the reference: Tekton, Dusk, Vasa's crystal and the Warriors' Guild cyclopes. */
 static boolean burnImmune(Monster m){return tekton(m) || crystal(m) || duskOrCyclops(m);}
 
 /** Dusk and the Warriors' Guild cyclopes, which only melee can damage. */
-static boolean duskOrCyclops(Monster m){return named(m,"dusk") || in(DUSK_AND_CYCLOPES,m);}
+static boolean duskOrCyclops(Monster m){return named(m,"dusk") || in("dusk and cyclopes",m);}
 
 static boolean gauntlet(Monster m){
 	return m.hasAttribute("crystalline") || m.hasAttribute("corrupted")
@@ -118,16 +109,15 @@ static int defenceFloor(Monster m){
 	return min(m.getDefenceLevel(),max(floor,m.getDefenceFloor()));
 }
 
-static boolean wardenCore(Monster m){
+private static boolean warden(Monster m,String form,String group){
 	String name=m.getLowerName();
 	// A named variant takes priority over the NPC id.
-	return name.contains("warden") ? name.contains("core") : in(WARDEN_CORE,m);
+	return name.contains("warden") ? name.contains(form) : in(group,m);
 }
 
-static boolean wardenP2(Monster m){
-	String name=m.getLowerName();
-	return name.contains("warden") ? name.contains("phase 2") : in(WARDEN_P2,m);
-}
+static boolean wardenCore(Monster m){return warden(m,"core","warden core");}
+
+static boolean wardenP2(Monster m){return warden(m,"phase 2","warden p2");}
 
 static long[] bounds(Monster m,long attack,long defence,long min,long max){
 	if(!wardenP2(m)) return new long[]{named(m,"respiratory system") ? max/2 : min,max};
@@ -136,7 +126,7 @@ static long[] bounds(Monster m,long attack,long defence,long min,long max){
 }
 
 static boolean defenceBasedMagic(Monster m){
-	return iceDemon(m) || seren(m) || in(DEFENCE_MAGIC,m) || named(m,"verzik vitur");
+	return iceDemon(m) || seren(m) || in("defence-based magic",m) || named(m,"verzik vitur");
 }
 
 /** Basis points, retaining partial percentages until the final roll. */
@@ -147,15 +137,12 @@ static int demonBonus(Monster m,int percent){
 		: VULNERABILITY.get(m.getLowerName(),m.getId()==14179 ? 200 : iceDemon(m) ? 115 : 100));
 }
 
-/** Yama's void flares (ids shared by the fire and shadow flares, matched by name for older data). */
-static boolean voidFlare(Monster m){return m.getId()==14179 || named(m,"void flare");}
-
 /**
  * Void flares always take a maximum hit from magic and from standard ranged weapons (Wiki); melee and light or
  * heavy ranged attacks roll normally.
  */
 static boolean flareMax(Monster m,Outfit kit){
-	if(!voidFlare(m)) return false;
+	if(!target(m,"void flare")) return false;
 	Combat cls=Weapons.classOf(kit.getStyle());
 	String type=kit.getWeapon().getSubcategory();
 	// Standard ranged weapons: bows (the eclipse atlatl is one), and salamanders' ranged attack (Wiki: Ranged).
@@ -165,13 +152,13 @@ static boolean flareMax(Monster m,Outfit kit){
 
 static boolean alwaysMax(Monster m,Combat cls){
 	switch(cls){
-		case MELEE: return in(MAX_MELEE,m) || wardenCore(m);
-		case RANGED: return in(MAX_RANGED,m);
-		default: return in(MAX_MAGIC,m);
+		case MELEE: return in("always max melee",m) || wardenCore(m);
+		case RANGED: return in("always max ranged",m);
+		default: return in("always max magic",m);
 	}
 }
 
-static boolean oneHit(Monster m){return in(ONE_HIT,m);}
+static boolean oneHit(Monster m){return in("one hit",m);}
 
 static double accuracy(Monster m,Outfit l,double normal){
 	return alwaysMax(m,Weapons.classOf(l.getStyle())) || oneHit(m) || m.getId()==5916 || wardenP2(m)

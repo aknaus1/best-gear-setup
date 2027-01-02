@@ -7,6 +7,17 @@ rotation is implemented**. The gaps, and what it would take to close them, are l
 See the [boss audit](boss-audit.md) for versions that skip this calculator and the
 [skilling plan](mechanics.md#skilling-and-encounter-specific-results) for Zalcano.
 
+[Shellbane gryphon](https://oldschool.runescape.wiki/w/Shellbane_gryphon/Strategies) setups, including
+the [quest fight](https://oldschool.runescape.wiki/w/Shellbane_gryphon_%28Troubled_Tortugans%29), plan for
+the knockback counter. The optimizer requires a Tortugan shield in the cape slot and at least 40,000 g
+equipped, including during planned special attacks. Inventory items and loaded darts do not count.
+This is a planning constraint. It does not model the counterattack or guarantee protection without player
+input. The Featherweight Fighter achievement deliberately calls for a lighter setup and is outside this search.
+
+The game cache supplies signed equipment weights. Run `tools/cache/WeightDump.java` after refreshing
+the equipment snapshot. `SlayerEquipmentTest` checks the exact threshold, slot and budget constraints,
+weight-only gear, ranged cape conflicts and what-if swaps.
+
 The [amulet of rancour](https://oldschool.runescape.wiki/w/Amulet_of_rancour) and its recolour both
 require 90 Hitpoints. The [Avernic defender](https://oldschool.runescape.wiki/w/Avernic_defender)
 and its Ghommal variants require 70 Attack and Defence. [Ghommal's hilt](https://oldschool.runescape.wiki/w/Ghommal%27s_hilt)

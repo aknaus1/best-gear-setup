@@ -30,6 +30,13 @@ public void set(Slot slot,Gear item){items[slot.ordinal()]=item;}
 
 public Gear getWeapon(){return items[Slot.WEAPON.ordinal()];}
 
+/** Worn items only. Loaded darts and inventory items do not occupy equipment slots. */
+public int grams(){
+	int total=0;
+	for(var item : items) if(item!=null) total+=item.getGrams();
+	return total;
+}
+
 public Outfit copy(){
 	Outfit l=new Outfit();
 	System.arraycopy(items,0,l.items,0,items.length);

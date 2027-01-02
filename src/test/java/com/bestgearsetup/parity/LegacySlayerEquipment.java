@@ -24,6 +24,7 @@ final class LegacySlayerEquipment
 		"hydra", "colossal hydra", "alchemical hydra", "drake", "guardian drake", "sulphur lizard");
 	private static final Predicate<String> WYRMS = names("wyrm", "shadow wyrm");
 	private static final List<Rule> RULES = Collections.unmodifiableList(Arrays.asList(
+		new Rule(Slot.CAPE, "a Tortugan shield", false, names("shellbane gryphon"), n -> n.equals("tortugan shield")),
 		new Rule(Slot.HEAD, "a facemask or slayer helmet", false,
 			names("dust devil", "choke devil", "smoke devil", "nuclear smoke devil", "thermonuclear smoke devil"),
 			SLAYER_HELMET.or(n -> n.equals("facemask"))),

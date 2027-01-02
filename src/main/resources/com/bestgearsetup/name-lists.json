@@ -129,7 +129,9 @@
   "wyrms": ["wyrm (*)", "shadow wyrm (*)"],
   "_task-only bosses": "Normal Slayer bosses with no off-task kill. Excludes the smoke devil diary kill, shellbane gryphon clue and special Cerberus versions.",
   "task-only bosses": ["abyssal sire (*)", "alchemical hydra (*)", "araxxor (*)", "cerberus", "dawn", "dusk (*)", "kraken (*)"],
+  "minimum worn grams": {"shellbane gryphon (*)": 40000},
   "slayer equipment": [
+    {"slot": "CAPE", "items": "a Tortugan shield", "monsters": ["shellbane gryphon (*)"], "gear": ["tortugan shield"]},
     {"slot": "HEAD", "items": "a facemask or slayer helmet",
       "monsters": ["dust devil (*)", "choke devil (*)", "smoke devil (*)", "nuclear smoke devil (*)", "thermonuclear smoke devil (*)"],
       "gear": ["*slayer helmet*", "facemask"]},
