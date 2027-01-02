@@ -7,11 +7,10 @@ the Plugin Hub.
 
 ## Unreleased
 
-- Enable Mining for Chambers and Tombs plans. Share message handling and read raid names from the Assumptions data.
-
 ## 1.1.8 (in progress)
 
 - Let Fights edit raid party size, Tombs raid and path levels, and Mining in Assumptions.
+- Enable Mining for Chambers and Tombs plans. Share message handling and read raid names from the Assumptions data.
 - Read legacy raid preferences directly during migration to avoid duplicating the setting list.
 - Show spare prayer potions below the bank inventory for raid presets that reserve super restores for brews.
 - Share storage keys and container order between bank loading and item location lists.
