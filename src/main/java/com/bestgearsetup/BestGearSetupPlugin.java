@@ -248,7 +248,7 @@ private boolean dataRequested;
 }
 
 private void askFieldGuideForShops(){
-	eventBus.post(new PluginMessage("fieldguide","shopAccess",Map.of("reply",GROUP,"version",1)));
+	post("fieldguide","shopAccess",Map.of("reply",GROUP,"version",1));
 }
 
 @Override protected void shutDown(){
@@ -533,8 +533,8 @@ private boolean followInExtension(Game data,int npcId,Summary match,Map<String,O
 	if(!refresh) for(Summary variant : data.getMonsters())
 		if(variant!=match && variant.getIds().contains(npcId)) monsters.add(variant.getName());
 	var handled=new AtomicBoolean();
-	eventBus.post(new PluginMessage(hostId,"encounter",
-		Map.of("version",1,"npcId",npcId,"monsters",monsters,"handled",handled,"drains",drains,"refresh",refresh)));
+	post(hostId,"encounter",
+		Map.of("version",1,"npcId",npcId,"monsters",monsters,"handled",handled,"drains",drains,"refresh",refresh));
 	return handled.get();
 }
 
@@ -924,7 +924,7 @@ private void host(String id,Map<String,Object> data){
 		if(body!=null){
 			// The snapshot first, as when a reply left inside the request: the extension's offer asks for it next.
 			sendAccount(List.of(id));
-			eventBus.post(new PluginMessage(id,"hosted",Map.of("version",1,"bankSections",true,"raidSettings",true)));
+			post(id,"hosted",Map.of("version",1,"bankSections",true,"raidSettings",true));
 		}
 		p.host((String) title,(JComponent) body,body==null ? null : (JComponent) settings,targets,pictures);
 		hostId=body==null ? null : id;
@@ -948,8 +948,12 @@ private static <T> List<T> only(Object list,Predicate<Object> test){
 	return kept;
 }
 
+private void post(String id,String name,Map<String,Object> data){
+	eventBus.post(new PluginMessage(id,name,data));
+}
+
 /** Tell the hosted extension its components were handed back. */
-private void unhost(){eventBus.post(new PluginMessage(hostId,"unhosted",Map.of("version",1)));}
+private void unhost(){post(hostId,"unhosted",Map.of("version",1));}
 
 /** Swing thread: the extension's Version entry was picked or left; the bank drops, or takes back, the result's setup. */
 public void extensionSelected(boolean on){
@@ -957,7 +961,7 @@ public void extensionSelected(boolean on){
 	if(on) bank(null,List.of(),List.of(),null,List.of(),List.of(),null);
 	else resultBank.run();
 	if(hostId!=null)
-		eventBus.post(new PluginMessage(hostId,"selected",Map.of("version",1,"selected",on)));
+		post(hostId,"selected",Map.of("version",1,"selected",on));
 }
 
 /** Swing thread: one of the extension's own search items was searched in place of a monster, or with null left. */
@@ -1001,7 +1005,7 @@ private void postAccounts(){
 			"excluded",new ArrayList<>(getExcluded()),"target",target==null?"":target,"onTask",searchedOnTask,
 			"shops",shops==null?Map.of():shopMessage));
 		data.put("tradeableOnly",SearchRunner.tradeableOnly(config,shops));
-		eventBus.post(new PluginMessage(id,"account",data));
+		post(id,"account",data);
 	}
 }
 
@@ -1565,7 +1569,7 @@ public boolean pluginOn(String name){
 
 /** Open Field Guide on an item; it moves the request to the client thread itself. */
 public void lookUpInFieldGuide(int itemId){
-	eventBus.post(new PluginMessage("fieldguide","lookup",Map.of("item",itemId)));
+	post("fieldguide","lookup",Map.of("item",itemId));
 }
 
 /**

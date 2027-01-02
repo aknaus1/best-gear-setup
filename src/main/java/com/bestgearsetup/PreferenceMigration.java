@@ -2,7 +2,7 @@ package com.bestgearsetup;
 
 import static com.bestgearsetup.Options.*;
 import java.util.*;
-import java.util.function.Function;
+import java.util.function.UnaryOperator;
 import net.runelite.client.config.ConfigManager;
 
 /** One-time migration also handles defaults RuneLite writes before plugin startup. */
@@ -19,14 +19,14 @@ private PreferenceMigration(){}
 static void inventoryHighlights(ConfigManager config){
 	String old=config.getConfiguration(GROUP,OLD_INV);
 	if(old!=null){
-		for(String key : new String[]{INV_GEAR,INV_SPEC,INV_OTHER})
+		for(var key : List.of(INV_GEAR,INV_SPEC,INV_OTHER))
 			config.setConfiguration(GROUP,key,Boolean.parseBoolean(old));
 		config.unsetConfiguration(GROUP,OLD_INV);
 	}
 }
 
-static Map<String,Object> plan(Function<String,String> old){
-	Map<String,Object> changes=new LinkedHashMap<>();
+static Map<String,Object> plan(UnaryOperator<String> old){
+	var changes=new LinkedHashMap<String,Object>();
 	// Players updating from before the guide, whose settings were already migrated, know the panel: only a fresh
 	// install opens it, and it stays unseen until closed.
 	boolean migrated="true".equals(old.apply(MARKER));
@@ -37,13 +37,10 @@ static Map<String,Object> plan(Function<String,String> old){
 	if("true".equals(old.apply(ON_TASK_KEY)) && (mode==null || "AUTO".equals(mode))){
 		changes.put("taskMode",AutoState.ON);
 	}
-	for(var input : new String[][]{{"raidPartySize","1"},{"toaRaidLevel","0"},{"toaPathLevel","0"},{"coxChallengeMode","false"}}){
-		var value=old.apply(input[0]);
-		if(value!=null && !input[1].equals(value)){
-			changes.put("autoRaid",false);
-			break;
-		}
-	}
+	Map.of("raidPartySize","1","toaRaidLevel","0","toaPathLevel","0","coxChallengeMode","false").forEach((key,normal) -> {
+		var value=old.apply(key);
+		if(value!=null && !value.equals(normal)) changes.put("autoRaid",false);
+	});
 	changes.put(MARKER,true);
 	return changes;
 }

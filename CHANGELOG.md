@@ -7,6 +7,8 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Enable Mining for Chambers and Tombs plans. Share message handling and read raid names from the Assumptions data.
+
 ## 1.1.8 (in progress)
 
 - Let Fights edit raid party size, Tombs raid and path levels, and Mining in Assumptions.

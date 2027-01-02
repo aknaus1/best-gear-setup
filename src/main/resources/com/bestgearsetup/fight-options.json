@@ -1,5 +1,11 @@
 {
   "_comment": "The Assumptions editor's cards, top to bottom: card key (its setName prefix), title, an optional hover 'tip', whether it starts 'open', and rows in order. Each row gives its config key, label and tooltip.",
+  "raids": {
+    "chambers of xeric": "COX",
+    "tombs of amascut": "TOA",
+    "theatre of blood": "TOB",
+    "the fractured archive": "TFA"
+  },
   "sections": [
     {
       "key": "fightConditions",
@@ -41,7 +47,7 @@
         ["toaRaidLevel", "ToA raid level", "ToA raid level; scales boss HP and defence"],
         ["toaPathLevel", "ToA path level", "Path level of the selected ToA boss (0-6)"],
         ["coxChallengeMode", "CoX Challenge Mode", "Apply Challenge Mode scaling to Chambers of Xeric targets."],
-        ["miningLevel", "Mining (0 = yours)", "Mining level for CoX guardians; 0 uses yours"]
+        ["miningLevel", "Mining (0 = yours)", "Mining level for Chambers guardians and the Path of Het. Zero uses your own level."]
       ]
     },
     {
