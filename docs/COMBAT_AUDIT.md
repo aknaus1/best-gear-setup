@@ -7,6 +7,11 @@ rotation is implemented**. The gaps, and what it would take to close them, are l
 See the [boss audit](boss-audit.md) for versions that skip this calculator and the
 [skilling plan](mechanics.md#skilling-and-encounter-specific-results) for Zalcano.
 
+For the [exposed Core](https://oldschool.runescape.wiki/w/Core), use the Warden's scaled HP but the
+Core's footprint. The game cache gives NPCs 11770 and 11771 size 1 and the Warden bodies 11755
+and 11758 size 5. A [scythe](https://oldschool.runescape.wiki/w/Scythe_of_Vitur) gets one hit on
+the Core. The scaling step changes only the combat copy of the core-ejected form.
+
 [Shellbane gryphon](https://oldschool.runescape.wiki/w/Shellbane_gryphon/Strategies) setups, including
 the [quest fight](https://oldschool.runescape.wiki/w/Shellbane_gryphon_%28Troubled_Tortugans%29), plan for
 the knockback counter. The optimizer requires a Tortugan shield in the cape slot and at least 40,000 g
