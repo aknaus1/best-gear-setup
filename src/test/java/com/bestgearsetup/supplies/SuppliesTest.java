@@ -246,6 +246,30 @@ public class SuppliesTest
 	}
 
 	@Test
+	public void cookedHunterMeatsFillTripSlotsAndShareBankAlternatives()
+	{
+		for (int meat : List.of(ItemID.ANTELOPEMOON_COOKED, ItemID.DASHINGKEBBIT_COOKED,
+			ItemID.ANTELOPESUN_COOKED, ItemID.FENNECFOX_COOKED, ItemID.KYATT_COOKED,
+			ItemID.GRAAHK_COOKED, ItemID.BARBKEBBIT_COOKED, ItemID.LARUPIA_COOKED, ItemID.WILDKEBBIT_COOKED))
+		{
+			assertTrue("Cooked Hunter meat " + meat, Supplies.isFood(meat));
+			var food = new ArrayList<Supplies.Supply>();
+			Supplies.addFood(food, 3, id -> id == meat, false);
+			assertEquals(List.of(meat), food.get(0).getIds());
+		}
+		assertFalse(Supplies.isFood(ItemID.HUNTING_ANTELOPEMOON_MEAT));
+		assertFalse(Supplies.isFood(ItemID.BURNT_ANTELOPE));
+
+		var owned = Set.of(ItemID.ANTELOPESUN_COOKED, ItemID.SHARK, ItemID.FENNECFOX_COOKED);
+		var supplies = new ArrayList<Supplies.Supply>();
+		Supplies.addFood(supplies, 4, owned::contains, false);
+		assertEquals("4 Cooked sunlight antelope", Supplies.summary(supplies));
+		assertEquals(List.of(ItemID.ANTELOPESUN_COOKED, ItemID.SHARK, ItemID.FENNECFOX_COOKED), supplies.get(0).getIds());
+		var cells = BankView.cellsFor(setup(5, 0), List.of(), supplies);
+		for (int id : owned) assertEquals(Integer.valueOf(4), cells.get(id));
+	}
+
+	@Test
 	public void mixedFoodAddsOwnedKarambwansAndBrewsBesideSuperRestores()
 	{
 		IntPredicate owns = id -> id == ItemID.ANGLERFISH || id == ItemID.TBWT_COOKED_KARAMBWAN

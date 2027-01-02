@@ -9,6 +9,7 @@ the Plugin Hub.
 
 ## 1.1.8 (in progress)
 
+- Include cooked Hunter meats in trip food and bank alternatives.
 - Share encounter ID checks through the bundled monster tables.
 - Plan both Shellbane gryphon fights with a Tortugan shield and at least 40 kg of worn gear. Show equipped weight on the setup.
 - Share equipment and lock messages through bundled notes, shorten settings tips and simplify local declarations.
