@@ -13,7 +13,7 @@ the Plugin Hub.
 - Let Fights edit raid party size, Tombs raid and path levels, and Mining in Assumptions.
 - Enable Mining for Chambers and Tombs plans. Share message handling and read raid names from the Assumptions data.
 - Read legacy raid preferences directly during migration to avoid duplicating the setting list.
-- Show spare prayer potions below the bank inventory for raid presets that reserve super restores for brews.
+- Show the best available dose of each prayer potion, super restore, Sanfew serum and moonlight moth mix, plus jarred moonlight moths, below every bank layout that recommends prayer or restores.
 - Share storage keys and container order between bank loading and item location lists.
 - Include cooked Hunter meats in trip food and bank alternatives.
 - Share encounter ID checks through the bundled monster tables.

@@ -70,7 +70,7 @@ public class BankHighlightTest
 			null, null, null, null, 2, 0, 0);
 		Setup setup = new Setup(Combat.MELEE, melee, null, 0, 0, java.util.Collections.emptySet(), java.util.Collections.emptySet(), special, null);
 		plugin.setBankHighlightedSetup(setup, java.util.Collections.emptyList(),
-			java.util.Collections.singletonList(new com.bestgearsetup.supplies.Supplies.Supply("Shark", Arrays.asList(385), 1)));
+			java.util.Collections.singletonList(new com.bestgearsetup.supplies.Supplies.Supply("Shark", Arrays.asList(385), 1)), false);
 		assertEquals(new HashSet<>(Arrays.asList(4151, 12954, 11804, 385)), plugin.getBankHighlightIds());
 		assertEquals("shared gear wins", Highlight.GEAR, plugin.getHighlights().get(12954));
 		assertEquals(Highlight.SPEC, plugin.getHighlights().get(11804));

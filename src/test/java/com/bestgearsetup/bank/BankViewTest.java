@@ -490,7 +490,7 @@ public class BankViewTest
 			new Supplies.Supply("Ranging Potion", Collections.singletonList(2444), 2),
 			new Supplies.Supply("Prayer potion", Collections.singletonList(2434), 3),
 			new Supplies.Supply("Manta ray", Arrays.asList(391, 385), 20));
-		Map<Integer, Integer> cells = BankView.cellsFor(setup(Slot.WEAPON, item(12926)),
+		Map<Integer, Integer> cells = BankLayouts.cellsFor(setup(Slot.WEAPON, item(12926)),
 			Collections.singletonList(ranging), supplies);
 		// Two ranging bottles take slots 0 and 1, three restores slots 2 to 4, food slot 5 onwards; each kind's
 		// first slot is its cell.
@@ -628,14 +628,14 @@ public class BankViewTest
 		// Boosts on the left, each potion on its own row, and prayer restores on the right.
 		assertCell(bank, 7, 64);
 		assertCell(bank, 8, 72);
-		assertCell(bank, 9, 68);
-		assertCell(bank, 10, 76);
-		assertCell(bank, 11, 77);
+		assertTrue(bank.items[9].widget.isSelfHidden());
+		assertCell(bank, 10, 69);
+		assertTrue(bank.items[11].widget.isSelfHidden());
 		// Cures follow the boosts and other foods follow the restores.
 		assertCell(bank, 13, 80);
 		assertCell(bank, 14, 88);
-		assertCell(bank, 15, 84);
-		assertCell(bank, 16, 85);
+		assertCell(bank, 15, 76);
+		assertCell(bank, 16, 77);
 		assertEquals(432, bank.container.value("ScrollHeight"));
 	}
 
@@ -825,12 +825,18 @@ public class BankViewTest
 	{
 		int prayer = ItemID._4DOSEPRAYERRESTORE;
 		Fixture bank = new Fixture(prayer);
+		bank.items[4].widget.setAction(0, "Withdraw-1");
 		bank.storedSupply(prayer, 1, 3, 20);
 		assertTrue(bank.view.show());
 		Widget stack = bank.items[4].widget;
 		assertFalse(stack.isSelfHidden());
-		assertTrue(bank.spares[0].widget.isSelfHidden());
 		assertCell(bank, 4, 4);
+		Widget extra = bank.spares[0].widget;
+		assertEquals(prayer, extra.getItemId());
+		assertEquals(288, extra.getOriginalY());
+		MenuEntry click = bank.withdrawal(extra, 1);
+		bank.view.onMenuOptionClicked(new MenuOptionClicked(click));
+		verify(click).setParam0(stack.getIndex());
 		stack.setItemQuantity(0);
 		bank.rebuild();
 		assertTrue(stack.isSelfHidden());
@@ -845,6 +851,72 @@ public class BankViewTest
 	}
 
 	@Test
+	public void shortTripsAndHostedPlansOfferTheHighestDoseOnlyWhilePrayerIsRecommended() throws Exception
+	{
+		var setup = setup(Slot.WEAPON, item(12926));
+		for (var inventory : List.of(List.<List<Integer>>of(), List.of(List.of(5, ItemID.SHARK))))
+		{
+			Fixture bank = new Fixture(ItemID._1DOSEPRAYERRESTORE, ItemID._4DOSEPRAYERRESTORE,
+				ItemID._2DOSEPRAYERRESTORE, ItemID._3DOSEPRAYERRESTORE, ItemID.SHARK);
+			bank.view.setSelection(setup, List.of(), BankView::itemIds, List.of(), inventory, List.of(), true);
+			assertTrue(bank.view.show());
+			for (int item : new int[]{5, 7, 6, 4})
+			{
+				assertCell(bank, item, 68);
+				assertFalse(bank.items[item].widget.isSelfHidden());
+				for (int i = 4; i <= 7; i++)
+					if (i != item) assertTrue(bank.items[i].widget.isSelfHidden());
+				bank.items[item].widget.setItemQuantity(0);
+				bank.rebuild();
+			}
+			bank.items[5].widget.setItemQuantity(2);
+			if (!inventory.isEmpty()) assertCell(bank, 8, 4);
+			bank.view.setSelection(setup, List.of(), BankView::itemIds, List.of(), inventory, List.of(), false);
+			bank.rebuild();
+			for (int i = 4; i <= 7; i++) assertTrue(bank.items[i].widget.isSelfHidden());
+		}
+	}
+
+	@Test
+	public void prayerExtrasIncludeSanfewAndMoonlightMothsAndKeepOnlyTheBestMix() throws Exception
+	{
+		Fixture bank = new Fixture(ItemID.SANFEW_SALVE_4_DOSE, ItemID.SANFEW_SALVE_1_DOSE,
+			ItemID.HUNTER_MIX_MOONMOTH_1DOSE, ItemID.HUNTER_MIX_MOONMOTH_2DOSE, ItemID.BUTTERFLY_JAR_MOONMOTH,
+			ItemID.BUTTERFLY_JAR_SUNMOTH, ItemID._2DOSE2RESTORE, ItemID._3DOSE2RESTORE, ItemID._1DOSEPRAYERRESTORE);
+		bank.view.setSelection(setup(Slot.WEAPON, item(12926)), List.of(), BankView::itemIds,
+			List.of(), List.of(), List.of(), true);
+		assertTrue(bank.view.show());
+		assertCell(bank, 12, 68);
+		assertCell(bank, 11, 69);
+		assertCell(bank, 4, 70);
+		assertCell(bank, 7, 71);
+		assertCell(bank, 8, 76);
+		for (int i : new int[]{5, 6, 9, 10}) assertTrue(bank.items[i].widget.isSelfHidden());
+		bank.items[4].widget.setItemQuantity(0);
+		bank.items[7].widget.setItemQuantity(0);
+		bank.rebuild();
+		assertCell(bank, 5, 70);
+		assertCell(bank, 6, 71);
+	}
+
+	@Test
+	public void aRequiredRestoreKeepsItsSlotAndStoredPrayerStaysOptional() throws Exception
+	{
+		int prayer = ItemID._4DOSEPRAYERRESTORE;
+		for (int id : List.of(ItemID._4DOSE2RESTORE, ItemID.SANFEW_SALVE_4_DOSE))
+		{
+			Fixture bank = new Fixture(id);
+			bank.storedSupply(prayer, 1, 8, 20);
+			bank.view.setSelection(setup(Slot.WEAPON, item(12926)), List.of(), BankView::itemIds,
+				List.of(new Supplies.Supply("Restore", List.of(id), 1)));
+			assertTrue(bank.view.show());
+			assertCell(bank, 4, 4);
+			assertEquals(288, bank.spares[0].widget.getOriginalY());
+			bank.assertStoreClick(bank.spares[0].widget, 1, 20);
+		}
+	}
+
+	@Test
 	public void theatrePrayerPotionsStayBelowTheInventoryEvenWhenTheRestoreIsMissing() throws Exception
 	{
 		int restore = ItemID._4DOSE2RESTORE;
@@ -856,18 +928,18 @@ public class BankViewTest
 		bank.view.setSelection(setup(Slot.WEAPON, item(12926)), BankView::itemIds, List.of(cell, cell), List.of());
 		assertTrue(bank.view.show());
 		assertCell(bank, 8, 4);
-		assertCell(bank, 9, 68);
+		assertTrue(bank.items[9].widget.isSelfHidden());
 		assertFalse(bank.items[5].widget.isSelfHidden());
-		assertCell(bank, 5, 76);
-		assertCell(bank, 7, 77);
-		assertCell(bank, 6, 78);
-		assertCell(bank, 4, 79);
+		assertCell(bank, 5, 68);
+		assertEquals(restore, bank.spares[1].widget.getItemId());
+		assertEquals(288, bank.spares[1].widget.getOriginalY());
+		for (int i : new int[]{4, 6, 7}) assertTrue(bank.items[i].widget.isSelfHidden());
 		bank.items[8].values.put("ItemId", -1);
 		bank.items[9].values.put("ItemId", -1);
 		bank.rebuild();
 		assertTrue(bank.view.missingCells().containsValue(restore));
 		assertCell(bank, 5, 68);
-		assertCell(bank, 4, 71);
+		assertTrue(bank.items[4].widget.isSelfHidden());
 	}
 
 	@Test
@@ -884,13 +956,14 @@ public class BankViewTest
 		assertEquals(prayer, bottle.getItemId());
 		assertEquals(243, bottle.getOriginalX());
 		assertEquals(288, bottle.getOriginalY());
-		assertCell(bank, 5, 69);
+		assertTrue(bank.items[5].widget.isSelfHidden());
 		bank.assertStoreClick(bottle, 1, 20);
 
 		bank.items[5].values.put("ItemId", prayer);
 		bank.rebuild();
 		assertCell(bank, 5, 68);
-		assertTrue(bottle.isSelfHidden());
+		assertEquals(restore, bottle.getItemId());
+		assertTrue(bank.spares[2].widget.isSelfHidden());
 
 		// The ordinary prayer fallback still fills a cell when the plan allows it.
 		bank.items[4].values.put("ItemId", -1);
@@ -965,14 +1038,16 @@ public class BankViewTest
 		bank.view.setSelection(setup(Slot.WEAPON, item(12926)), List.of(), BankView::itemIds,
 			List.of(new Supplies.Supply("Prayer potion", List.of(four, two, ItemID._1DOSEPRAYERRESTORE), 1)));
 		assertTrue(bank.view.show());
-		assertCell(bank, 4, 68);
+		assertTrue(bank.items[4].widget.isSelfHidden());
+		bank.assertStoreClick(bank.spares[1].widget, 1, 20);
 		bank.assertStoreClick(bank.spares[0].widget, 1, 20);
 		var single = new PotionStorageReader.Entry(ItemID._1DOSEPRAYERRESTORE, 32, 20);
 		when(bank.storage.findPotion(four)).thenReturn(single);
 		when(bank.storage.findPotion(ItemID._1DOSEPRAYERRESTORE)).thenReturn(single);
 		bank.rebuild();
 		assertCell(bank, 4, 4);
-		assertTrue(bank.spares[0].widget.isSelfHidden());
+		assertEquals(two, bank.spares[0].widget.getItemId());
+		assertTrue(bank.spares[1].widget.isSelfHidden());
 	}
 
 	@Test
@@ -1057,6 +1132,18 @@ public class BankViewTest
 			ClientThread thread, PotionStorageReader storage)
 		{
 			super(client, itemManager, bankSearch, eventBus, thread, storage);
+		}
+
+		void setSelection(Setup setup, List<Potion> potions, java.util.function.Function<Gear, List<Integer>> ids,
+			List<Supplies.Supply> supplies)
+		{
+			setSelection(setup, potions, ids, supplies, List.of(), List.of(), false);
+		}
+
+		void setSelection(Setup setup, java.util.function.Function<Gear, List<Integer>> ids,
+			List<List<Integer>> inventory, List<List<Integer>> preparation)
+		{
+			setSelection(setup, List.of(), ids, List.of(), inventory, preparation, false);
 		}
 
 		void setSelection(Setup setup)

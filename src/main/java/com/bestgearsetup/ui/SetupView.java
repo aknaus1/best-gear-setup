@@ -142,7 +142,10 @@ void refreshSupplies(){
 	}
 	var monster=target();
 	if(monster!=null) potions.removeIf(p -> !Supplies.takes(p,monster));
-	plugin.setBankHighlightedSetup(searched,potions,supplies);
+	var cls=searched.getCombatClass();
+	var advice=results.overhead(cls);
+	plugin.setBankHighlightedSetup(searched,potions,supplies,results.getPrayers().get(cls)!=null
+		|| advice!=null && advice.getPrayer()!=null);
 }
 
 /** Shows a setup the search found and gives it to the bank; any what-if swap is dropped. */

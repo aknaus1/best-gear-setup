@@ -1022,7 +1022,7 @@ public void clearResults(String message){
 /** Show both stages together, without combat tabs or a trip-length calculation. */
 public void showZalcano(Zalcano plan){
 	clearResults(Zalcano.METHOD);
-	plugin.setBankHighlightedSetup(BestGearSetupPlugin.bankSetup(plan.worn),List.of(),plan.pack);
+	plugin.setBankHighlightedSetup(BestGearSetupPlugin.bankSetup(plan.worn),List.of(),plan.pack,false);
 	resultsPanel.add(left(heading("Estimated max hits")));
 	resultsPanel.add(left(small(html(plan.estimate),Color.WHITE)));
 	resultsPanel.add(spacer(6));

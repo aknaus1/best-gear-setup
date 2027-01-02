@@ -5,7 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.SearchResults;
-import com.bestgearsetup.bank.BankView;
+import com.bestgearsetup.bank.BankLayouts;
 import com.bestgearsetup.calc.Antifire;
 import com.bestgearsetup.calc.Style;
 import com.bestgearsetup.calc.Dps;
@@ -196,7 +196,7 @@ public class SuppliesTest
 			new Supplies.Supply("Shark", Collections.singletonList(ItemID.SHARK), 27));
 		// Food fills every slot after the spec weapon, and the layout leaves no gap for the shield.
 		assertEquals(28, Supplies.usedSlots(setup, supplies));
-		Map<Integer, Integer> cells = BankView.cellsFor(setup, Collections.emptyList(), supplies);
+		Map<Integer, Integer> cells = BankLayouts.cellsFor(setup, Collections.emptyList(), supplies);
 		assertEquals(Integer.valueOf(4), cells.get(13652));
 		assertEquals(Integer.valueOf(5), cells.get(ItemID.SHARK));
 	}
@@ -265,7 +265,7 @@ public class SuppliesTest
 		Supplies.addFood(supplies, 4, owned::contains, false);
 		assertEquals("4 Cooked sunlight antelope", Supplies.summary(supplies));
 		assertEquals(List.of(ItemID.ANTELOPESUN_COOKED, ItemID.SHARK, ItemID.FENNECFOX_COOKED), supplies.get(0).getIds());
-		var cells = BankView.cellsFor(setup(5, 0), List.of(), supplies);
+		var cells = BankLayouts.cellsFor(setup(5, 0), List.of(), supplies);
 		for (int id : owned) assertEquals(Integer.valueOf(4), cells.get(id));
 	}
 

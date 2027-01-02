@@ -90,7 +90,7 @@ enum Highlight { GEAR, SPEC, OTHER, BANK_ONLY }
 
 /** Immutable overlay selections. An in-raid outfit can differ from the packed bank kit. */
 @Getter(lombok.AccessLevel.PACKAGE)
-private volatile Map<Integer,Highlight> highlights=Map.of(), bankHighlights=Map.of();
+private volatile Map<Integer,Highlight> highlights=emptyMap(), bankHighlights=emptyMap();
 
 /** All highlighted item IDs for the bank, regardless of the inventory display choices. */
 public Set<Integer> getBankHighlightIds(){return bankHighlights.keySet();}
@@ -120,7 +120,7 @@ private volatile ShopStock shopPrices;
 /** What shops sell this account, as Field Guide last said; null while Field Guide is off. No GE needs it. */
 private volatile ShopStock stock;
 /** Immutable Field Guide stock for extensions, which cannot share our classes. */
-private volatile Map<String,Object> shopMessage=Map.of();
+private volatile Map<String,Object> shopMessage=emptyMap();
 private volatile int profileEpoch;
 /** The plugin whose panel the sidebar hosts (Swing thread), and the plugins sent the account snapshot. */
 private String hostId;
@@ -165,7 +165,7 @@ StoredItemsBridge storedItemsBridge;
 /** Read and written on the client thread only. */
 private NPC lookupTarget;
 private int lookupId;
-private Map<String,Object> lastDrains=Map.of();
+private Map<String,Object> lastDrains=emptyMap();
 /** Client thread: the followed NPC and id, and the NPC you are in combat with and the tick it was last seen. */
 private NPC activeTarget;
 private int activeId=-1;
@@ -253,7 +253,7 @@ private void askFieldGuideForShops(){
 
 @Override protected void shutDown(){
 	stock=null;
-	shopMessage=Map.of();
+	shopMessage=emptyMap();
 	lifecycle.incrementAndGet();
 	searchGeneration.incrementAndGet();
 	// Release the setups (and through them the catalogue) and stop running searches from storing more.
@@ -291,7 +291,7 @@ private void askFieldGuideForShops(){
 	clientToolbar.removeNavigation(navButton);
 	// RuneLite stops plugins on the Swing thread: hand the hosted panel back, detached.
 	if(hostId!=null){
-		panel.host(null,null,null,List.of(),Map.of());
+		panel.host(null,null,null,emptyList(),emptyMap());
 		unhost();
 		hostId=null;
 	}
@@ -518,7 +518,7 @@ private void followCombat(){
 private Map<String,Object> track(NPC npc,int id){
 	lookupId=id;
 	lookupTarget=npc;
-	lastDrains=npc==null || liveSpecs==null ? Map.of() : liveSpecs.drains(npc.getIndex());
+	lastDrains=npc==null || liveSpecs==null ? emptyMap() : liveSpecs.drains(npc.getIndex());
 	return lastDrains;
 }
 
@@ -784,7 +784,7 @@ private void applyTheme(){
  * once it is drawn; "offer" {id, entry} names the section's entry in the Version picker, where picking it shows the
  * section in place of the result ("selected" {selected} tells the extension); "layout" {id, worn, inventory} gives
  * the bank the worn item ids to lay out meanwhile and the inventory by slot, each empty or a group
- * ({@link BankView#setSelection(Setup, java.util.function.Function, List, List)}) and its item ids; "set" {id, key,
+ * ({@link BankView#setSelection}) and its item ids; "set" {id, key,
  * value} stores a rule setting its result changed, "owned" {id, item, owned} a mark and "chooseLock" {id, slot}
  * opens the lock search; "restyle" {id} themes new components; "account" {reply} subscribes
  * to the account snapshot, which names the searched target, whether the Slayer task setting puts it on task and
@@ -879,7 +879,7 @@ private void layout(Map<String,Object> data){
 			ids.add(0,0);
 		}
 		// A cell of no known group is empty to the bank and to the outlines alike.
-		cells.add(ids.isEmpty() || ids.get(0)<0 || ids.get(0)>5 ? List.of() : ids);
+		cells.add(ids.isEmpty() || ids.get(0)<0 || ids.get(0)>5 ? emptyList() : ids);
 	}
 	var preparation=new ArrayList<List<Integer>>();
 	for(Object cell : only(data.get("preparation"),valueCell -> valueCell instanceof List)){
@@ -887,9 +887,9 @@ private void layout(Map<String,Object> data){
 		if(ids.size()>1 && ids.get(0)<=2) preparation.add(ids);
 	}
 	Object phase=data.get("phaseGear");
-	bank(bankSetup(outfit),List.of(),List.of(),cells,
+	bank(bankSetup(outfit),emptyList(),emptyList(),cells,
 		itemIds(data.get("specItems")),preparation,
-		phase instanceof List ? itemIds(phase) : null);
+		phase instanceof List ? itemIds(phase) : null,Boolean.TRUE.equals(data.get("prayer")));
 }
 
 /** Register or withdraw the hosted panel, ordered with account replies on the Swing thread. */
@@ -941,7 +941,7 @@ private static List<Integer> itemIds(Object list){return only(list,n -> n instan
 @SuppressWarnings("unchecked")
 private static <T> List<T> only(Object list,Predicate<Object> test){
 	var kept=new ArrayList<T>();
-	for(Object item : list instanceof List ? (List<?>) list : List.of())
+	for(Object item : list instanceof List ? (List<?>) list : emptyList())
 		if(test.test(item)) kept.add((T) item);
 	return kept;
 }
@@ -956,7 +956,7 @@ private void unhost(){post(hostId,"unhosted",Map.of("version",1));}
 /** Swing thread: the extension's Version entry was picked or left; the bank drops, or takes back, the result's setup. */
 public void extensionSelected(boolean on){
 	hosted=on;
-	if(on) bank(null,List.of(),List.of(),null,List.of(),List.of(),null);
+	if(on) bank(null,emptyList(),emptyList(),emptyList(),emptyList(),emptyList(),null,false);
 	else resultBank.run();
 	if(hostId!=null)
 		post(hostId,"selected",Map.of("version",1,"selected",on));
@@ -1001,7 +1001,7 @@ private void postAccounts(){
 			"owned",new HashMap<>(items.getQuantities()),"mode",mode.name(),"bankKnown",items.isBankKnown(),
 			"budget",Math.max(0,Budget.parse(config.budget())),"locks",config.locks(),
 			"excluded",new ArrayList<>(getExcluded()),"target",target==null?"":target,"onTask",searchedOnTask,
-			"shops",shops==null?Map.of():shopMessage));
+			"shops",shops==null?emptyMap():shopMessage));
 		data.put("tradeableOnly",SearchRunner.tradeableOnly(config,shops));
 		post(id,"account",data);
 	}
@@ -1117,7 +1117,7 @@ private void snapshot(Game data,Summary summary,long epoch,int generation){
 	searchAmmoCount=config.ammoCount();
 	if(Zalcano.applies(summary.getId())){
 		var shops=shopStock(config);
-		var plan=new Zalcano(data,config,shops,mode==SearchMode.BUDGET ? snapshotPrices(data,shops) : Map.of(),
+		var plan=new Zalcano(data,config,shops,mode==SearchMode.BUDGET ? snapshotPrices(data,shops) : emptyMap(),
 			quantities.keySet(),
 			mining,levels==null ? 99 : levels.getAttack(),live==null ? 0 : client.getRealSkillLevel(Skill.SMITHING),
 			live==null ? 0 : client.getRealSkillLevel(Skill.RUNECRAFT));
@@ -1305,21 +1305,21 @@ void recalculate(){
 }
 
 /** Clear the bank highlights, or publish a setup without its boosts. */
-public void setBankHighlightedSetup(Setup setup){setBankHighlightedSetup(setup,emptyList(),emptyList());}
+public void setBankHighlightedSetup(Setup setup){setBankHighlightedSetup(setup,emptyList(),emptyList(),false);}
 
 /** Publish the displayed setup's equipment, loaded ammunition, spell runes, boosts and trip supplies to the bank. */
-public void setBankHighlightedSetup(Setup setup,List<Potion> potions,List<Supplies.Supply> supplies){
-	resultBank=() -> bank(setup,potions,supplies,null,List.of(),List.of(),null);
+public void setBankHighlightedSetup(Setup setup,List<Potion> potions,List<Supplies.Supply> supplies,boolean prayer){
+	resultBank=() -> bank(setup,potions,supplies,emptyList(),emptyList(),emptyList(),null,prayer);
 	if(!hosted) resultBank.run();
 }
 
 /** A layout without a combat calculation, for hosted plans and Zalcano. */
 public static Setup bankSetup(Outfit outfit){
-	return new Setup(Combat.MELEE,outfit,Dps.ZERO,0,0,Set.of(),Set.of(),null,null);
+	return new Setup(Combat.MELEE,outfit,Dps.ZERO,0,0,emptySet(),emptySet(),null,null);
 }
 
 private void bank(Setup setup,List<Potion> potions,List<Supplies.Supply> supplies,List<List<Integer>> inventory,
-	List<Integer> specItems,List<List<Integer>> preparation,List<Integer> phaseGear){
+	List<Integer> specItems,List<List<Integer>> preparation,List<Integer> phaseGear,boolean prayer){
 	var gear=new HashSet<Integer>();
 	var spec=new HashSet<Integer>();
 	var other=new HashSet<Integer>();
@@ -1340,13 +1340,11 @@ private void bank(Setup setup,List<Potion> potions,List<Supplies.Supply> supplie
 		// Raid supplies are handed out inside the raid, never withdrawn.
 		for(var p : potions) if(!p.isRaidSupply()) other.addAll(BoostAccess.itemIds(p));
 		for(var supply : supplies) other.addAll(supply.getIds());
-		if(inventory!=null){
-			for(var cell : preparation) other.addAll(cell.subList(1,cell.size()));
-			for(var cell : inventory) if(cell.size()>1){
-				// Only gear cells can be special. Their variants inherit the primary item's role.
-				var group=cell.get(0)!=0 ? other : specItems.contains(cell.get(1)) ? spec : gear;
-				group.addAll(cell.subList(1,cell.size()));
-			}
+		for(var cell : preparation) other.addAll(cell.subList(1,cell.size()));
+		for(var cell : inventory) if(cell.size()>1){
+			// Only gear cells can be special. Their variants inherit the primary item's role.
+			var group=cell.get(0)!=0 ? other : specItems.contains(cell.get(1)) ? spec : gear;
+			group.addAll(cell.subList(1,cell.size()));
 		}
 	}
 	// Regular gear takes priority when a special attack keeps an item equipped.
@@ -1366,10 +1364,7 @@ private void bank(Setup setup,List<Potion> potions,List<Supplies.Supply> supplie
 		highlights=unmodifiableMap(shown);
 	}
 	if(bankView!=null){
-		if(inventory!=null)
-			bankView.setSelection(setup,this::bankItemIds,inventory,preparation);
-		else
-			bankView.setSelection(setup,potions,this::bankItemIds,supplies);
+		bankView.setSelection(setup,potions,this::bankItemIds,supplies,inventory,preparation,prayer);
 		int life=lifecycle.get();
 		clientThread.invokeLater(() -> {
 			if(life==lifecycle.get()) bankView.refreshSelection();
@@ -1589,7 +1584,7 @@ public void rerun(){
 /** Field Guide's latest answer (null when it stopped); No GE searches again with it when it changes. */
 private void setFieldGuideShops(Map<String,Object> data){
 	var shops=ShopStock.fromFieldGuide(data);
-	shopMessage=shops==null ? Map.of() : Map.of("version",1,"coins",Map.copyOf((Map<?,?>) data.get("coins")),
+	shopMessage=shops==null ? emptyMap() : Map.of("version",1,"coins",Map.copyOf((Map<?,?>) data.get("coins")),
 		"other",Map.copyOf((Map<?,?>) data.get("other")));
 	var before=stock;
 	stock=shops;

@@ -24,7 +24,7 @@ boolean shopPriced(Gear item);
 void offThread(Runnable work,Runnable dropped);
 
 /** The single-setup bank view follows the selection. A fight owns its whole layout separately. */
-void setBankHighlightedSetup(Setup setup,List<Potion> potions,List<Supplies.Supply> supplies);
+void setBankHighlightedSetup(Setup setup,List<Potion> potions,List<Supplies.Supply> supplies,boolean prayer);
 boolean isSunfireRunes();
 int getKillsPerTrip();
 List<Supplies.Supply> tripSupplies(Setup setup,SearchResults results,List<Potion> potions);
