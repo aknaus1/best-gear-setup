@@ -88,12 +88,12 @@ private Object partyBridge;
 
 enum Highlight { GEAR, SPEC, OTHER, BANK_ONLY }
 
-/** One immutable selection shared by both overlays, replaced when the sidebar changes the plan. */
+/** Immutable overlay selections. An in-raid outfit can differ from the packed bank kit. */
 @Getter(lombok.AccessLevel.PACKAGE)
-private volatile Map<Integer,Highlight> highlights=Map.of();
+private volatile Map<Integer,Highlight> highlights=Map.of(), bankHighlights=Map.of();
 
 /** All highlighted item IDs for the bank, regardless of the inventory display choices. */
-public Set<Integer> getBankHighlightIds(){return highlights.keySet();}
+public Set<Integer> getBankHighlightIds(){return bankHighlights.keySet();}
 
 @Getter @Inject OwnedItems ownedItems;
 
@@ -811,8 +811,7 @@ private void onExtensionMessage(String name,Map<String,Object> data){
 		return;
 	}
 	Object entry=data.get("entry"), key=data.get("key"), value=data.get("value");
-	var worn="layout".equals(name) ? itemIds(data.get("worn")) : null;
-	Object inventory=data.get("inventory"), item=data.get("item"), owned=data.get("owned");
+	Object item=data.get("item"), owned=data.get("owned");
 	int profile=profileEpoch;
 	onPanel(p -> {
 		if(profile!=profileEpoch || !id.equals(hostId)) return;
@@ -832,10 +831,7 @@ private void onExtensionMessage(String name,Map<String,Object> data){
 			var slot=slotNamed(data.get("slot"));
 			if(slot!=null) p.showLockSearch(slot);
 		}
-		if(worn!=null && hosted && gameData!=null
-			&& data.get("worn") instanceof List && inventory instanceof List){
-			layout(data,worn,(List<?>) inventory);
-		}
+		if("layout".equals(name) && hosted && gameData!=null) layout(data);
 	});
 }
 
@@ -851,7 +847,9 @@ private static boolean acceptsSetting(String key,String value){
 }
 
 /** Resolve the hosted plan's slots and inventory variants on the Swing thread. */
-private void layout(Map<String,Object> data,List<Integer> worn,List<?> inventory){
+private void layout(Map<String,Object> data){
+	Object worn=data.get("worn"), inventory=data.get("inventory");
+	if(!(worn instanceof List && inventory instanceof List)) return;
 	var outfit=new Outfit();
 	Object slots=data.get("wornSlots");
 	if(slots instanceof Map){
@@ -863,14 +861,14 @@ private void layout(Map<String,Object> data,List<Integer> worn,List<?> inventory
 		});
 	} else {
 		// Older senders put loaded darts in inventory. A worn dart is the weapon.
-		for(int held : worn){
+		for(int held : itemIds(worn)){
 			var gear=gameData.getItem(Slot.WEAPON,held);
 			if(gear==null) gear=gameData.findItem(held);
 			if(gear!=null) outfit.set(gear.getSlot(),gear);
 		}
 	}
 	var cells=new ArrayList<List<Integer>>();
-	for(Object cell : inventory){
+	for(Object cell : (List<?>) inventory){
 		// Past the last slot there is nothing to lay out or outline.
 		if(cells.size()==Supplies.INVENTORY_SLOTS) break;
 		var ids=itemIds(cell);
@@ -1340,16 +1338,14 @@ private void bank(Setup setup,List<Potion> potions,List<Supplies.Supply> supplie
 			other.addAll(Runes.substitutes(rune));
 		}
 		// Raid supplies are handed out inside the raid, never withdrawn.
-		potions.stream().filter(potion -> !potion.isRaidSupply()).forEach(potion -> other.addAll(BoostAccess.itemIds(potion)));
-		supplies.forEach(supply -> other.addAll(supply.getIds()));
+		for(var p : potions) if(!p.isRaidSupply()) other.addAll(BoostAccess.itemIds(p));
+		for(var supply : supplies) other.addAll(supply.getIds());
 		if(inventory!=null){
 			for(var cell : preparation) other.addAll(cell.subList(1,cell.size()));
-			for(var cell : inventory){
-				if(cell.size()>1){
-					// Only gear cells can be special. Their variants inherit the primary item's role.
-					var group=cell.get(0)!=0 ? other : specItems.contains(cell.get(1)) ? spec : gear;
-					group.addAll(cell.subList(1,cell.size()));
-				}
+			for(var cell : inventory) if(cell.size()>1){
+				// Only gear cells can be special. Their variants inherit the primary item's role.
+				var group=cell.get(0)!=0 ? other : specItems.contains(cell.get(1)) ? spec : gear;
+				group.addAll(cell.subList(1,cell.size()));
 			}
 		}
 	}
@@ -1357,20 +1353,22 @@ private void bank(Setup setup,List<Potion> potions,List<Supplies.Supply> supplie
 	var selection=new HashMap<Integer,Highlight>();
 	other.forEach(id -> selection.put(id,Highlight.OTHER));
 	spec.forEach(id -> selection.put(id,Highlight.SPEC));
-	gear.forEach(id -> selection.put(id,Highlight.GEAR));
+	gear.forEach(id -> selection.put(id,phaseGear==null ? Highlight.GEAR : Highlight.BANK_ONLY));
+	bankHighlights=unmodifiableMap(selection);
 	// Older layouts omit phaseGear. An empty list means the page has no outfit.
-	if(phaseGear!=null){
-		var active=new HashSet<Integer>(phaseGear);
-		for(int id : phaseGear) highlight(active,gameData.findItem(id));
-		for(int id : gear)
-			if(!active.contains(id)) selection.put(id,Highlight.BANK_ONLY);
+	if(phaseGear==null) highlights=bankHighlights;
+	else{
+		var shown=new HashMap<>(selection);
+		gear.clear();
+		for(int id : phaseGear) highlight(gear,gameData.findItem(id));
+		gear.forEach(id -> shown.put(id,Highlight.GEAR));
+		highlights=unmodifiableMap(shown);
 	}
-	highlights=unmodifiableMap(selection);
 	if(bankView!=null){
 		if(inventory!=null)
 			bankView.setSelection(setup,this::bankItemIds,inventory,preparation);
 		else
-			bankView.setSelection(setup,setup==null ? emptyList() : potions,this::bankItemIds,supplies);
+			bankView.setSelection(setup,potions,this::bankItemIds,supplies);
 		int life=lifecycle.get();
 		clientThread.invokeLater(() -> {
 			if(life==lifecycle.get()) bankView.refreshSelection();

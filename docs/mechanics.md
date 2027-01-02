@@ -95,8 +95,9 @@ lookup still opens the guide. Mining and processing tephra leave the Zalcano pla
   gear cells in `inventory`. The optional `preparation` is a list of cells like `inventory`'s, shown in rows
   below the worn gear: group 1 for up to three pouch runes, 2 for pre-pots drunk before going in. The optional
   `phaseGear` (item ids) is the outfit of the page shown: only that gear gets ordinary gear outlines in the inventory, an empty
-  list gives none of those, and without the field the whole layout is outlined. Special-attack items and
-  supplies keep their own highlight settings either way. The bank always shows the full kit.
+  list gives none of those, and without the field the whole layout is outlined. In a raid the displayed outfit
+  can include gear outside the bank plan. It takes priority over special-attack and supply roles for that page.
+  The bank always shows the full planned kit.
   While the entry is picked the
   status line and the Boss phase picker are hidden, as the section covers them. So a result shown in the
   section can change the same rules a result here does, the hosted extension may post

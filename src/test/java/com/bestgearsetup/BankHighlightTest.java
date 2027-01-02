@@ -91,6 +91,17 @@ public class BankHighlightTest
 	/** The ids the inventory overlay goes on to outline, of the whip, the godsword and the shark, under these toggles. */
 	private static java.util.List<Integer> outlined(BestGearSetupPlugin plugin, boolean gear, boolean spec, boolean other)
 	{
+		return outlined(plugin, gear, spec, other, false, 4151, 11804, 385);
+	}
+
+	static java.util.List<Integer> drawn(BestGearSetupPlugin plugin, boolean gear, boolean bank, int... ids)
+	{
+		return outlined(plugin, gear, false, false, bank, ids);
+	}
+
+	private static java.util.List<Integer> outlined(BestGearSetupPlugin plugin, boolean gear, boolean spec, boolean other,
+		boolean bank, int... ids)
+	{
 		java.util.List<Integer> drawn = new java.util.ArrayList<>();
 		net.runelite.client.game.ItemManager items = org.mockito.Mockito.mock(net.runelite.client.game.ItemManager.class);
 		org.mockito.Mockito.when(items.canonicalize(org.mockito.Mockito.anyInt())).thenAnswer(call -> call.getArgument(0));
@@ -123,8 +134,9 @@ public class BankHighlightTest
 		Graphics2D graphics = new BufferedImage(40, 40, BufferedImage.TYPE_INT_ARGB).createGraphics();
 		try
 		{
-			InventoryOverlay overlay = new InventoryOverlay(plugin, config, items);
-			for (int id : new int[]{4151, 11804, 385})
+			var overlay = bank ? new BankOverlay(plugin, config, items, view(false), null, null)
+				: new InventoryOverlay(plugin, config, items);
+			for (int id : ids)
 			{
 				overlay.renderItemOverlay(graphics, id, new WidgetItem(id, 1, new Rectangle(0, 0, 36, 32), null, null));
 			}
@@ -133,7 +145,7 @@ public class BankHighlightTest
 		{
 			graphics.dispose();
 		}
-		for (int id : new int[]{4151, 11804, 385})
+		for (int id : ids)
 		{
 			org.mockito.Mockito.verify(items).canonicalize(id);
 		}

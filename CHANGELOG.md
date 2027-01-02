@@ -7,6 +7,8 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Outline the displayed raid gear in inventory even when it differs from the bank plan.
+
 ## 1.1.8 (in progress)
 
 - Let Fights edit raid party size, Tombs raid and path levels, and Mining in Assumptions.
