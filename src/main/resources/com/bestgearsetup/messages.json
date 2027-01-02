@@ -82,7 +82,7 @@
   "soloTarget": "Only for individual raid targets",
   "path": "Only for the Tombs of Amascut path bosses",
   "cox": "Only for Chambers of Xeric",
-  "guardians": "Only for the Chambers of Xeric guardians",
+  "guardians": "Only for Guardians or full Chambers and Tombs plans",
   "raidSupplies": "Not for raids: the raid hands out supplies",
   "oneRun": "Not for this fight: it is one run",
   "aoe": "Turn on Enable AoE first",

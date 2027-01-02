@@ -352,6 +352,17 @@ public class FightOptionsPanelTest
 			assertEquals(10, writes.remove("targetDistance"));
 			panel.setRaid("Chambers of Xeric");
 			assertFalse(distance.isEnabled());
+			assertTrue(control(panel, "miningLevelRow").isEnabled());
+			assertTrue(control(panel, "coxChallengeModeRow").isEnabled());
+			panel.setRaid("Tombs of Amascut");
+			assertTrue(control(panel, "miningLevelRow").isEnabled());
+			assertTrue(control(panel, "toaRaidLevelRow").isEnabled());
+			for (String raid : Arrays.asList("Theatre of Blood", "The Fractured Archive"))
+			{
+				panel.setRaid(raid);
+				assertTrue(control(panel, "raidPartySizeRow").isEnabled());
+				assertFalse(control(panel, "miningLevelRow").isEnabled());
+			}
 			panel.setTarget(target("wolf"));
 			assertTrue(distance.isEnabled());
 			assertEquals(0, distance.getValue());

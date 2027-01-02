@@ -15,15 +15,12 @@ import static com.bestgearsetup.ui.Messages.msg;
 class FightOptionsPanel extends JPanel {
 
 /** The cards and their rows, top to bottom. */
-private static final JsonArray SECTIONS=Names.load("/com/bestgearsetup/fight-options.json").getAsJsonArray("sections");
+private static final JsonObject OPTIONS=Names.load("/com/bestgearsetup/fight-options.json");
 private final SettingRows rows;
 /** Each card's heading counts its changed options; the total marks the Assumptions button. */
 final SidebarSection.Accordion accordion=new SidebarSection.Accordion(true);
 private final String wildernessTip;
 private Monster target=new Monster();
-private static final Map<String,Raid> RAIDS=Map.of(
-	"chambers of xeric",Raid.COX,"tombs of amascut",Raid.TOA,
-	"theatre of blood",Raid.TOB,"the fractured archive",Raid.TFA);
 private Raid plan=Raid.NONE;
 
 /** @param items the config's item descriptors, from {@link net.runelite.client.config.ConfigManager#getConfigDescriptor} */
@@ -33,7 +30,7 @@ FightOptionsPanel(BestGearSetupPlugin plugin,Options config,Collection<ConfigIte
 	// Each row's control is built as its one-level section is filled.
 	// Four spinner columns: wide enough for the largest maximum shown here (2000 damage).
 	rows=new SettingRows(plugin,config,items,4,this::updateVisibility);
-	for(var entry : SECTIONS){
+	for(var entry : OPTIONS.getAsJsonArray("sections")){
 		var card=entry.getAsJsonObject();
 		var section=accordion.create(card.get("key").getAsString(),card.get("title").getAsString());
 		if(card.has("tip")) section.setToolTipText(card.get("tip").getAsString());
@@ -59,7 +56,8 @@ void setTarget(Summary summary){
 
 /** Fights offers whole raids by name, without a selected monster. */
 void setRaid(String name){
-	plan=RAIDS.getOrDefault(name.toLowerCase(Locale.ROOT),Raid.NONE);
+	var raid=OPTIONS.getAsJsonObject("raids").get(name.toLowerCase(Locale.ROOT));
+	plan=raid==null ? Raid.NONE : Raid.valueOf(raid.getAsString());
 	dim("targetDistance","Only for individual targets");
 	updateVisibility();
 }
@@ -76,8 +74,8 @@ private void updateVisibility(){
 	dim("toaPathLevel",toa!=null ? toa : plan==Raid.TOA || Scaling.toaPath(target)
 		? null : msg("path"));
 	dim("coxChallengeMode",raid==Raid.COX ? null : msg("cox"));
-	dim("miningLevel",raid==Raid.COX && target.getName().contains("guardian") ? null
-		: msg("guardians"));
+	dim("miningLevel",plan==Raid.TOA || plan==Raid.COX
+		|| raid==Raid.COX && target.getName().contains("guardian") ? null : msg("guardians"));
 	dim("killsPerTrip",raids ? msg("raidSupplies")
 		: Supplies.oneRun(target) ? msg("oneRun") : null);
 	dim("aoeTargets",rows.selected("aoe") ? null : msg("aoe"));
