@@ -7,6 +7,9 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Show spare prayer potions below the bank inventory for raid presets that reserve super restores for brews.
+- Share storage keys and container order between bank loading and item location lists.
+
 ## 1.1.8 (in progress)
 
 - Include cooked Hunter meats in trip food and bank alternatives.
