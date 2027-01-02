@@ -597,7 +597,7 @@ public class ResultViewTest
 			assertTrue(shownDps(view).contains("DPS: 5.00"));
 			assertEquals("Hold to see GE Best in slot", button.getToolTipText());
 			org.mockito.Mockito.verify(plugin, org.mockito.Mockito.never())
-				.setBankHighlightedSetup(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+				.setBankHighlightedSetup(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyBoolean());
 		});
 	}
 
@@ -702,6 +702,23 @@ public class ResultViewTest
 	}
 
 	@Test
+	public void shortTripsAdvertiseOffensiveOrProtectionPrayerWithoutPackingARefill() throws Exception
+	{
+		var prayer = new com.bestgearsetup.data.OffensivePrayer("Piety", 20, 23, 70, 70);
+		for (SearchResults results : List.of(
+			TestResults.of(new Monster(), 1, styles().getByType(), List.of(), Map.of(Combat.MELEE, prayer), Map.of(), false),
+			TestResults.of(monster("vorkath (post-quest)"), 1, styles().getByType(), List.of(), Map.of(), Map.of(), false)))
+		{
+			var plugin = mock(BestGearSetupPlugin.class);
+			when(plugin.getOwnedItems()).thenReturn(mock(com.bestgearsetup.account.OwnedItems.class));
+			var images = mock(net.runelite.client.game.ItemManager.class);
+			when(images.getImage(org.mockito.ArgumentMatchers.anyInt())).thenReturn(mock(net.runelite.client.util.AsyncBufferedImage.class));
+			SwingUtilities.invokeAndWait(() -> new ResultView(results, plugin, images, null, null, 0, null, Map.of(), (type, id) -> { }));
+			verify(plugin).setBankHighlightedSetup(best(results, Style.Type.CRUSH), List.of(), List.of(), true);
+		}
+	}
+
+	@Test
 	public void refreshingASwapKeepsItsSuppliesSeparateFromTheBank() throws Exception
 	{
 		BestGearSetupPlugin plugin = mock(BestGearSetupPlugin.class);
@@ -757,7 +774,7 @@ public class ResultViewTest
 			view.refreshSupplies();
 			assertTrue(hasText(view, "Supplies: 2 Shark"));
 			assertTrue(hasText(view, "What-if: -1.00 DPS"));
-			verify(plugin).setBankHighlightedSetup(found, List.of(), bank);
+			verify(plugin).setBankHighlightedSetup(found, List.of(), bank, false);
 		});
 	}
 
@@ -810,7 +827,7 @@ public class ResultViewTest
 	{
 		org.mockito.ArgumentCaptor<Setup> setup = org.mockito.ArgumentCaptor.forClass(Setup.class);
 		org.mockito.Mockito.verify(plugin, org.mockito.Mockito.atLeastOnce())
-			.setBankHighlightedSetup(setup.capture(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+			.setBankHighlightedSetup(setup.capture(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyBoolean());
 		org.mockito.Mockito.clearInvocations(plugin);
 		return setup.getValue();
 	}

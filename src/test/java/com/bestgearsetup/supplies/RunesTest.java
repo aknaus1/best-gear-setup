@@ -4,7 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import com.bestgearsetup.BestGearSetupPlugin;
-import com.bestgearsetup.bank.BankView;
+import com.bestgearsetup.bank.BankLayouts;
 import com.bestgearsetup.calc.Outfit;
 import com.bestgearsetup.calc.Setup;
 import com.bestgearsetup.calc.SupportSpell;
@@ -247,7 +247,7 @@ public class RunesTest
 	public void bankLayoutPutsThreeSpellItemsInThePouchRowAndTheRestInTheInventory()
 	{
 		Outfit loadout = loadout("dark demonbane", "magic staff", null);
-		Map<Integer, Integer> cells = BankView.cellsFor(new Setup(Combat.MAGIC, loadout, null,
+		Map<Integer, Integer> cells = BankLayouts.cellsFor(new Setup(Combat.MAGIC, loadout, null,
 			0, 0, Collections.emptySet(), EnumSet.of(SupportSpell.MARK_OF_DARKNESS, SupportSpell.THRALL), null, null),
 			Collections.emptyList(), Collections.emptyList());
 		// The pouch takes the first inventory slot; the items past its three follow it.
@@ -255,7 +255,7 @@ public class RunesTest
 		assertEquals(Integer.valueOf(6), cells.get(ItemID.BOOK_OF_THE_DEAD));
 		// Aether replaces soul and cosmic; it sits with the first of those (soul), in the pouch row.
 		assertEquals(Integer.valueOf(41), cells.get(ItemID.AETHERRUNE));
-		Map<Integer, Integer> thrall = BankView.cellsFor(new Setup(Combat.MELEE,
+		Map<Integer, Integer> thrall = BankLayouts.cellsFor(new Setup(Combat.MELEE,
 			loadout(null, "abyssal whip", null), null, 0, 0, Collections.emptySet(), EnumSet.of(SupportSpell.THRALL), null, null),
 			Collections.emptyList(), Collections.emptyList());
 		assertEquals(thrall.get(ItemID.COSMICRUNE), thrall.get(ItemID.AETHERRUNE));
@@ -266,7 +266,7 @@ public class RunesTest
 	{
 		Outfit loadout = loadout("fire surge", "staff of earth", null);
 		loadout.set(Slot.HEAD, gear(ItemID.WRATHRUNE, "test helm"));
-		Map<Integer, Integer> cells = BankView.cellsFor(
+		Map<Integer, Integer> cells = BankLayouts.cellsFor(
 			new Setup(Combat.MAGIC, loadout, null, 0, 0, Collections.emptySet(), Collections.emptySet(), null, null), Collections.emptyList(), Collections.emptyList());
 		// Equipment keeps its silhouette cell; a rune pouch takes the first inventory slot and its runes sit in the
 		// row under the equipment, in spellbook order.
@@ -289,7 +289,7 @@ public class RunesTest
 		combat.setId(ItemID._4DOSE2COMBAT);
 		Potion heart = new Potion();
 		heart.setId(ItemID.SATURATED_HEART);
-		Map<Integer, Integer> cells = BankView.cellsFor(new Setup(Combat.MELEE,
+		Map<Integer, Integer> cells = BankLayouts.cellsFor(new Setup(Combat.MELEE,
 			loadout(null, "abyssal whip", null), null, 0, 0, Collections.emptySet(), Collections.emptySet(), null, null), Arrays.asList(combat, heart),
 			Collections.emptyList());
 		assertEquals(Integer.valueOf(48), cells.get(ItemID._4DOSE2COMBAT));
@@ -300,7 +300,7 @@ public class RunesTest
 		attack.setId(ItemID._4DOSE2ATTACK);
 		Potion strength = new Potion();
 		strength.setId(ItemID._4DOSE2STRENGTH);
-		Map<Integer, Integer> split = BankView.cellsFor(new Setup(Combat.MELEE,
+		Map<Integer, Integer> split = BankLayouts.cellsFor(new Setup(Combat.MELEE,
 			loadout(null, "abyssal whip", null), null, 0, 0, Collections.emptySet(), Collections.emptySet(), null, null), Arrays.asList(attack, strength),
 			Collections.emptyList());
 		// A super combat covers both and sits with the first; each keeps its own cell.
@@ -309,7 +309,7 @@ public class RunesTest
 		assertEquals(Integer.valueOf(49), split.get(ItemID._4DOSE2STRENGTH));
 		BestGearSetupPlugin plugin = new BestGearSetupPlugin();
 		plugin.setBankHighlightedSetup(new Setup(Combat.MELEE, loadout(null, "abyssal whip", null), null, 0, 0, java.util.Collections.emptySet(), java.util.Collections.emptySet(), null, null),
-			Collections.singletonList(combat), Collections.emptyList());
+			Collections.singletonList(combat), Collections.emptyList(), false);
 		assertTrue(plugin.getBankHighlightIds().containsAll(Arrays.asList(ItemID._1DOSE2COMBAT,
 			ItemID._1DOSEDIVINECOMBAT)));
 	}

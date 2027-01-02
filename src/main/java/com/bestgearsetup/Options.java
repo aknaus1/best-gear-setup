@@ -75,11 +75,11 @@ default boolean showMenuOption(){return value("showMenuOption",true);}
 
 @ConfigItem(keyName=BANK_GEAR, name="Highlight bank gear",
 	description="Outline selected bank gear", section=displaySection, position=1)
-default boolean highlightBankGear(){return value("highlightBankGear",true);}
+default boolean highlightBankGear(){return value(BANK_GEAR,true);}
 
 @ConfigItem(keyName=BANK_COLOR, name="Bank color",
 	description="Bank item outline color", section=displaySection, position=2)
-default Color bankHighlightColor(){return value("bankHighlightColor",new Color(0x00,0xFF,0x80));}
+default Color bankHighlightColor(){return value(BANK_COLOR,new Color(0x00FF80));}
 
 @ConfigItem(keyName=INV_GEAR, name="Highlight inventory gear",
 	description="Outline selected inventory gear", section=displaySection, position=3)
@@ -97,7 +97,7 @@ default boolean highlightInventoryOther(){return value(INV_OTHER,false);}
 
 @ConfigItem(keyName=INV_COLOR, name="Inventory color",
 	description="Inventory item outline color", section=displaySection, position=6)
-default Color inventoryHighlightColor(){return value("inventoryHighlightColor",new Color(0x00,0xFF,0x80));}
+default Color inventoryHighlightColor(){return value(INV_COLOR,new Color(0x00FF80));}
 
 @ConfigItem(keyName=THEME_KEY, name="Theme",
 	description="Panel appearance", section=displaySection, position=7)

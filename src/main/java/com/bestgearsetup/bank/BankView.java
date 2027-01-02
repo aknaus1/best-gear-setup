@@ -7,17 +7,16 @@ import com.bestgearsetup.data.*;
 import java.awt.Rectangle;
 import java.util.*;
 import java.util.function.Function;
+import java.util.function.ObjIntConsumer;
 import javax.inject.*;
 import lombok.*;
 import net.runelite.api.*;
 import net.runelite.api.events.*;
 import net.runelite.api.gameval.*;
-import net.runelite.api.vars.InputType;
 import net.runelite.api.widgets.Widget;
 import net.runelite.api.widgets.ItemQuantityMode;
 import net.runelite.client.eventbus.*;
 import net.runelite.client.game.*;
-import net.runelite.client.plugins.banktags.BankTagsPlugin;
 import static com.bestgearsetup.supplies.Supplies.*;
 import static net.runelite.api.gameval.ItemID.*;
 
@@ -29,7 +28,10 @@ public class BankView {
 // Equipment silhouette on the bank's eight-column grid, matching the sidebar.
 private static final int[] CELLS={1,8,9,10,16,17,18,25,32,33,34};
 // Loaded ammunition flanks the legs. Pouch runes and pre-pots sit above the first extras cell.
-private static final int EXTRAS=64, ROW=36, PRAYER=_4DOSEPRAYERRESTORE;
+private static final int EXTRAS=64, ROW=36;
+// Prayer potion, super restore, Sanfew serum, moonlight moth mix and a jarred moonlight moth.
+private static final List<List<Integer>> RESTORES=List.of(BoostAccess.doseIds(2434),BoostAccess.doseIds(3024),
+	BoostAccess.doseIds(10925),List.of(29195,29213),List.of(28893));
 private static final int GEAR=0, SPELL=1, BOOST=2, RESTORE=3, ANTI=4, FOOD=5, BREW=6;
 private final Client client;
 private final ItemManager itemManager;
@@ -48,53 +50,44 @@ private final Map<Widget,Widget> copies=new IdentityHashMap<>();
 private boolean reopen;
 
 /**
- * Publish a selection from the sidebar; the bank reads one immutable snapshot per rebuild. Each item's ids are in
- * the order they may take its cell; a trip's restores, cure and food follow the boosts, whose bottles already
- * have their boost's cell.
+ * Publish an ordinary trip or an extension's inventory by slot. A cell holds its group
+ * (gear 0, spell 1, boost 2, prayer restore 3, cure 4, food 5) and item ids in preference order.
+ * Preparation cells hold pouch runes and pre-pots. Prayer extras never take a planned slot.
  */
 public void setSelection(Setup setup,List<Potion> potions,Function<Gear,List<Integer>> itemIds,
-	List<Supply> supplies){selection=layoutFor(setup,potions,itemIds,supplies);}
-
-/**
- * An extension's selection: the worn setup and its inventory by slot, each empty or its group (gear 0, spell
- * item 1, boost 2, prayer restore 3, cure or antifire 4, food 5) and its ids, its own first. A slot holding an
- * earlier slot's item repeats it. Preparation cells use spell for pouch runes and boost for pre-pots.
- */
-public void setSelection(Setup setup,Function<Gear,List<Integer>> itemIds,List<List<Integer>> inventory,
-	List<List<Integer>> preparation){
-	Layout layout=layoutFor(setup,List.of(),itemIds,List.of());
-	for(int slot=0; slot<Math.min(inventory.size(),INVENTORY_SLOTS); slot++){
-		var cell=inventory.get(slot);
-		if(cell.size()>1 && cell.get(0)>=GEAR && cell.get(0)<=FOOD)
-			layout.addOrRepeat(cell.subList(1,cell.size()),inventoryCell(slot),cell.get(0));
+	List<Supply> supplies,List<List<Integer>> inventory,List<List<Integer>> preparation,boolean prayer){
+	var layout=layoutFor(setup,potions,itemIds,supplies);
+	// The host has checked the slot count and group numbers, leaving unknown cells empty.
+	int slot=0;
+	for(var cell : inventory){
+		if(cell.size()>1) layout.addOrRepeat(cell.subList(1,cell.size()),inventoryCell(slot),cell.get(0));
+		slot++;
 	}
 	for(var cell : preparation)
-		if(cell.size()>1) layout.prepare(cell.subList(1,cell.size()),cell.get(0));
-	// A raid preset may require super restores for brews. Offer prayer potions below
-	// the inventory without letting them stand in for a missing restore.
-	if(layout.groups.getOrDefault(_4DOSE2RESTORE,-1)==RESTORE && !layout.cells.containsKey(PRAYER))
-		layout.add(BoostAccess.doseIds(PRAYER),-1,RESTORE);
+		layout.prepare(cell.subList(1,cell.size()),cell.get(0));
+	// Add only doses the plan hasn't already assigned, preserving its permitted substitutes.
+	if(prayer || layout.groups.containsValue(RESTORE))
+		for(var ids : RESTORES) layout.add(ids,-1,RESTORE);
 	selection=layout;
-}
-
-public static Map<Integer,Integer> cellsFor(Setup setup,List<Potion> potions,List<Supply> supplies){
-	return Collections.unmodifiableMap(layoutFor(setup,potions,BankView::itemIds,supplies).cells);
 }
 
 static Layout layoutFor(Setup setup,List<Potion> potions,Function<Gear,List<Integer>> itemIds,
 	List<Supply> supplies){
 	var layout=new Layout();
 	if(setup==null) return layout;
+	ObjIntConsumer<Gear> equip=(item,cell) -> {
+		if(item!=null) layout.add(itemIds.apply(item),cell,GEAR);
+	};
 	var loadout=setup.getLoadout();
 	for(var slot : Slot.values())
-		addItem(layout,itemIds,loadout.get(slot),CELLS[slot.ordinal()]);
-	addItem(layout,itemIds,loadout.getLoadedAmmo(),loadout.get(Slot.AMMO)==null ? 10 : 24);
+		equip.accept(loadout.get(slot),CELLS[slot.ordinal()]);
+	equip.accept(loadout.getLoadedAmmo(),loadout.get(Slot.AMMO)==null ? 10 : 24);
 	// The inventory is packed in the slots Supplies.usedSlots counts: the spec switch, the rune pouch
 	// and runes beyond its three, each bottle, then food.
 	var special=setup.getSpecial();
 	if(special!=null && special.isSwitch(loadout)){
 		for(var item : switches(setup)) layout.carry(itemIds.apply(item),1,GEAR);
-		addItem(layout,itemIds,special.getLoadedAmmo(),26);
+		equip.accept(special.getLoadedAmmo(),26);
 	}
 	var spellItems=Runes.required(setup);
 	if(spellItems.stream().anyMatch(id -> id!=BOOK_OF_THE_DEAD))
@@ -110,7 +103,7 @@ static Layout layoutFor(Setup setup,List<Potion> potions,Function<Gear,List<Inte
 		if(potion.isRaidSupply()) continue;
 		// Each dose of the potion, then its divine version and potions giving the same boost; as many
 		// bottles as the trip needs. A boost without a carried bottle is taken before leaving.
-		var ids=new ArrayList<>(BoostAccess.itemIds(potion));
+		var ids=List.copyOf(BoostAccess.itemIds(potion));
 		int count=supplies.stream().filter(s -> s.getIds().get(0)==potion.getId())
 			.mapToInt(Supply::getCount).findFirst().orElse(0);
 		if(count>0) layout.carry(ids,count,BOOST);
@@ -122,7 +115,7 @@ static Layout layoutFor(Setup setup,List<Potion> potions,Function<Gear,List<Inte
 		int id=ids.get(0);
 		if(!layout.cells.containsKey(id))
 			layout.carry(ids,supply.getCount(),isFood(id) || ids.contains(_4DOSEPOTIONOFSARADOMIN)
-				? FOOD : ids.contains(PRAYER) ? RESTORE : ANTI);
+				? FOOD : RESTORES.stream().anyMatch(f -> f.contains(id)) ? RESTORE : ANTI);
 	}
 	return layout;
 }
@@ -131,10 +124,6 @@ static Layout layoutFor(Setup setup,List<Potion> potions,Function<Gear,List<Inte
 static int inventoryCell(int slot){
 	return slot<INVENTORY_SLOTS ? slot/4*8+4+slot%4
 		: EXTRAS+slot-INVENTORY_SLOTS;
-}
-
-private static void addItem(Layout layout,Function<Gear,List<Integer>> itemIds,Gear item,int cell){
-	if(item!=null) layout.add(itemIds.apply(item),cell,GEAR);
 }
 
 /** The item, then its equivalent charge states. */
@@ -150,7 +139,8 @@ public static List<Integer> itemIds(Gear item){
  */
 static final class Layout {
 	// Rank follows insertion order, a cell's own item before its alternatives.
-	private final Map<Integer,Integer> cells=new LinkedHashMap<>(), groups=new HashMap<>(), ranks=new HashMap<>(),
+	final Map<Integer,Integer> cells=new LinkedHashMap<>();
+	private final Map<Integer,Integer> groups=new HashMap<>(), ranks=new HashMap<>(),
 		// Repeated inventory cells in order, e.g. the trip's second bottle.
 		repeats=new LinkedHashMap<>();
 	private final Set<Integer> primary=new HashSet<>();
@@ -284,7 +274,7 @@ public void onScriptPreFired(ScriptPreFired event){
 	} else if(script==ScriptID.BANKMAIN_BUILD){
 		restoreDragging();
 		if(client.getVarbitValue(VarbitID.BANK_CURRENTTAB)!=0
-			|| client.getVarcIntValue(VarClientID.MESLAYERMODE)==InputType.SEARCH.getType())
+			|| client.getVarcIntValue(VarClientID.MESLAYERMODE)==net.runelite.api.vars.InputType.SEARCH.getType())
 			active=false;
 	} else if(script==ScriptID.BANKMAIN_FINISHBUILDING && active){
 		int height=arrangeItems();
@@ -319,11 +309,10 @@ private int arrangeItems(){
 	// spell rune's own placeholder: the bank can't see a rune pouch, so it counts as owning the rune
 	// and keeps its cell ahead of combination runes.
 	var ordered=new ArrayList<>(matches.keySet());
-	var rank=Comparator.comparingInt((Widget w) -> layout.ranks.get(matches.get(w)));
 	ordered.sort(Comparator.comparing((Widget w) -> w.getItemQuantity()<=0
 			&& !(layout.groups.get(matches.get(w))==SPELL && layout.primary.contains(matches.get(w))))
 		.thenComparing(w -> !layout.primary.contains(matches.get(w)))
-		.thenComparing(rank)
+		.thenComparingInt(w -> layout.ranks.get(matches.get(w)))
 		.thenComparingInt(Widget::getOriginalY).thenComparingInt(Widget::getOriginalX));
 	var extras=new ArrayList<List<Widget>>();
 	for(int group=GEAR; group<=BREW; group++) extras.add(new ArrayList<>());
@@ -334,11 +323,11 @@ private int arrangeItems(){
 	// The game builds their menus and a click points back to the real stack.
 	var items=client.getItemContainer(net.runelite.api.gameval.InventoryID.BANK);
 	var spares=Arrays.stream(children).skip(items==null ? children.length : items.size())
-		.takeWhile(w -> w!=null && w.getOriginalHeight()==BankTagsPlugin.BANK_ITEM_HEIGHT).iterator();
+		.takeWhile(w -> w!=null && w.getOriginalHeight()==net.runelite.client.plugins.banktags.BankTagsPlugin.BANK_ITEM_HEIGHT).iterator();
 	// Compare the actual withdraw dose against bank alternatives. A bank stack wins ties.
 	for(var candidate : layout.cells.entrySet()){
 		int cell=candidate.getValue(), id=candidate.getKey();
-		if(cell<0 || !spares.hasNext()) break; // Extras are registered last.
+		if(cell<0 || !spares.hasNext()) break; // Optional families are added last.
 		var entry=potions.findPotion(id);
 		if(entry==null || entry.id!=id && layout.cells.containsKey(entry.id)) continue;
 		var stack=placed.get(cell);
@@ -346,21 +335,22 @@ private int arrangeItems(){
 			var real=matches.get(stack);
 			if(real==null || layout.ranks.get(real)<=layout.ranks.get(id)) continue;
 		}
-		var bottle=spares.next();
-		stored(bottle,entry);
-		placed.put(cell,bottle);
+		placed.put(cell,stored(spares.next(),entry));
 	}
 	int lastCell=layout.prepots>3 ? 56 : 55;
 	for(var slot : placed.entrySet()){
 		place(slot.getValue(),slot.getKey());
 		lastCell=Math.max(lastCell,slot.getKey());
 	}
+	var stock=new HashMap<Integer,Widget>();
 	// Displaced stacks keep their rank alongside other doses of the same potion.
 	for(var item : ordered){
 		int key=matches.get(item);
 		if(placed.get(layout.cells.get(key))==item) continue;
-		if(item.getItemQuantity()<=0) item.setHidden(true);
-		else extras.get(layout.groups.get(key)).add(item);
+		if(item.getItemQuantity()<=0 || layout.groups.get(key)==RESTORE){
+			if(item.getItemQuantity()>0) stock.put(key,item);
+			item.setHidden(true);
+		} else extras.get(layout.groups.get(key)).add(item);
 	}
 	var empty=new HashMap<Integer,Integer>();
 	for(int id : layout.primary){
@@ -381,16 +371,21 @@ private int arrangeItems(){
 		if(source!=null && source.getItemQuantity()>0 && spares.hasNext())
 			place(copy(spares.next(),source),repeat.getKey());
 	}
-	// Give planned bottles and repeats first use of spare bank widgets.
-	if(spares.hasNext() && layout.cells.getOrDefault(PRAYER,0)<0){
-		var entry=potions.findPotion(PRAYER);
-		var row=extras.get(RESTORE);
-		if(entry!=null && layout.ranks.containsKey(entry.id) && row.stream().noneMatch(w -> matches.get(w)==entry.id)){
-			var bottle=spares.next();
-			stored(bottle,entry);
-			matches.put(bottle,entry.id);
-			row.add(bottle);
-			row.sort(rank);
+	// One withdrawable choice per family, strongest dose first. Planned cells get spare widgets first.
+	if(layout.groups.containsValue(RESTORE)) for(var family : RESTORES){
+		var entry=potions.findPotion(family.get(0));
+		for(int id : family){
+			var bottle=stock.get(id);
+			var packed=placed.get(layout.cells.get(id));
+			if(bottle!=null) bottle.setHidden(false);
+			else if(packed!=null && packed.getItemId()==id && packed.getItemQuantity()>0){
+				if(!spares.hasNext()) break;
+				bottle=copy(spares.next(),packed);
+			} else if(entry!=null && entry.id==id && spares.hasNext())
+				bottle=stored(spares.next(),entry);
+			else continue;
+			extras.get(RESTORE).add(bottle);
+			break;
 		}
 	}
 	// Alternatives start below the inventory, any second pre-pot row and any overflow from long trips.
@@ -407,7 +402,7 @@ private int arrangeItems(){
 /** Stack the two sides independently. Each potion family starts a fresh row, highest dose first. */
 private int extraRows(List<List<Widget>> extras,Map<Widget,Integer> matches,int top,int column,int width,int... groups){
 	for(int group : groups){
-		boolean doses=group==BOOST || group==RESTORE || group==ANTI;
+		boolean doses=group==BOOST || group==ANTI;
 		int at=0, previous=-1;
 		for(var item : extras.get(group)){
 			int type=doses ? ItemVariationMapping.map(matches.get(item)) : 0;
@@ -462,7 +457,7 @@ private Widget copy(Widget copy,Widget source){
 }
 
 /** Bank Tags withdrawal op positions. The first op follows the player's selected quantity. */
-private void stored(Widget w,PotionStorageReader.Entry entry){
+private Widget stored(Widget w,PotionStorageReader.Entry entry){
 	w.setItemId(entry.id);
 	w.setItemQuantity(entry.count);
 	w.setItemQuantityMode(ItemQuantityMode.STACKABLE);
@@ -478,6 +473,7 @@ private void stored(Widget w,PotionStorageReader.Entry entry){
 	// A self-reference identifies a store target. Repeats point at the same target.
 	copies.put(w,w);
 	w.setHidden(false);
+	return w;
 }
 
 private void place(Widget item,int cell){

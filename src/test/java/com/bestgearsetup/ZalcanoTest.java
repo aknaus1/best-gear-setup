@@ -135,7 +135,7 @@ public class ZalcanoTest
 					var worn = plan(mode, held, 95, 60);
 					assertEquals(id, worn.worn.getWeapon().getId());
 					assertEquals(label, worn.worn.getWeapon().getName());
-					var bank = com.bestgearsetup.bank.BankView.cellsFor(
+					var bank = com.bestgearsetup.bank.BankLayouts.cellsFor(
 						BestGearSetupPlugin.bankSetup(worn.worn), List.of(), worn.pack);
 					assertTrue(bank.containsKey(id));
 					assertFalse(bank.containsKey(DRAGON));

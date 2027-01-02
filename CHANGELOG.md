@@ -7,6 +7,8 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Show the highest available dose of each prayer potion, super restore, Sanfew serum and moonlight moth mix, plus jarred moonlight moths, below bank layouts that recommend prayer or restores.
+
 ## 1.1.8 (in progress)
 
 - Outline the displayed raid gear in inventory even when it differs from the bank plan.
