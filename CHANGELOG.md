@@ -7,6 +7,8 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Use the exposed Warden core's one-tile size for melee attacks so a scythe hits it once.
+
 ## 1.1.8 (in progress)
 
 - Outline the displayed raid gear in inventory even when it differs from the bank plan.

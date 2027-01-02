@@ -118,15 +118,13 @@ static boolean tfaScaled(Monster m){
  */
 private static void toa(Monster m,Settings s){
 	boolean core=Rules.wardenCore(m);
+	// The Warden supplies the HP, but attacks land on the one-tile Core (11770 or 11771).
+	if(core) m.setSize(1);
 	int hp=core ? 4500 : m.getHitpoints();
 	int raidLevel=clamp(s.getToaRaidLevel(),0,600);
-	int raidPercent=core ? raidLevel/10 : raidLevel*2/5;
-	hp+=hp*raidPercent/100;
+	hp+=hp*(core ? raidLevel/10 : raidLevel*2/5)/100;
 	int path=clamp(s.getToaPathLevel(),0,6);
-	if(toaPath(m) && path>=1){
-		int pathPercent=8+5*(path-1);
-		hp=hp*(100+pathPercent)/100;
-	}
+	if(path>0 && toaPath(m)) hp=hp*(108+5*(path-1))/100;
 	int party=clamp(s.getPartySize(),1,8), partyPercent=90*min(party-1,2)+60*max(party-3,0);
 	hp=hp*(100+partyPercent)/100;
 	if(hp>100){

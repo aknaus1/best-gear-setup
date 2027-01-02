@@ -493,6 +493,29 @@ public class CombatMechanicsTest
 	}
 
 	@Test
+	public void scytheHitsTheEjectedCoreOnceAndTheStandingWardenThreeTimes() throws Exception
+	{
+		Outfit scythe = loadout("scythe of vitur", "scythe", "chop,slash,aggressive");
+		var settings = Scaling.Settings.builder().toaRaidLevel(300).build();
+		var monsters = Monsters.get(RuneLiteAPI.GSON);
+		for (String warden : new String[]{"elidinis' warden", "tumeken's warden"})
+		{
+			Monster record = monsters.monster(warden + " (core-ejected)");
+			Monster core = Scaling.apply(record, settings);
+			assertEquals(1, core.getSize());
+			assertEquals(5, record.getSize());
+			assertEquals(5850, core.getHitpoints());
+			Dps hit = Calc.calculate(scythe, context(core));
+			// 110 effective strength, +100 melee strength. The first hit caps at 28.
+			assertEquals(28, hit.getMaxHit());
+			assertEquals(hit.getMaxHit(), hit.getAverageHit(), EPS);
+			Monster standing = Scaling.apply(monsters.monster(warden + " (phase 3)"), settings);
+			assertEquals(5, standing.getSize());
+			assertEquals(28 + 14 + 7, Calc.calculate(scythe, context(standing)).getMaxHit());
+		}
+	}
+
+	@Test
 	public void wardenVariantNamesOverrideConflictingApiIds()
 	{
 		Monster m = monster(100, 20);
