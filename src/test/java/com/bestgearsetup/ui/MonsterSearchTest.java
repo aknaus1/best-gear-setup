@@ -198,6 +198,35 @@ public class MonsterSearchTest
 	}
 
 	@Test
+	public void gearSourceCheckboxesFitInConsecutiveCompactRows() throws Exception
+	{
+		shopAccess = true;
+		SwingUtilities.invokeAndWait(() ->
+		{
+			Sidebar panel = new Sidebar(plugin, new Options() {}, null, null, null);
+			panel.modeBox.setSelectedItem(SearchMode.UNLIMITED);
+			for (int width : new int[]{225, 242})
+			{
+				panel.setSize(width, 320);
+				layout(panel);
+				layout(panel);
+				int next = panel.modeBox.getY() + panel.modeBox.getHeight();
+				for (JCheckBox box : List.of(panel.noGeBox, panel.tradeableBox, panel.bankHighlights))
+				{
+					assertTrue(box.isVisible());
+					assertEquals(panel.modeBox.getParent(), box.getParent());
+					assertEquals(panel.modeBox.getX(), box.getX());
+					assertEquals(next, box.getY());
+					assertEquals(0, box.getMargin().top + box.getMargin().bottom);
+					assertTrue(box.getWidth() >= box.getPreferredSize().width);
+					assertTrue(box.getHeight() >= box.getPreferredSize().height);
+					next += box.getHeight();
+				}
+			}
+		});
+	}
+
+	@Test
 	public void tabFollowsVisibleMonsterAndGearSourceControlsInBothDirections() throws Exception
 	{
 		// Swing's layout comparator needs a parent Window, even when never shown.
@@ -223,18 +252,18 @@ public class MonsterSearchTest
 				var search = text(panel.searchField);
 				var assumptions = Sidebar.named(panel, "fightEditorButton");
 				panel.modeBox.setSelectedItem(SearchMode.UNLIMITED);
-				assertTabOrder(panel, search, panel.versionBox, panel.phaseBox, panel.modeBox, panel.tradeableBox, assumptions);
+				assertTabOrder(panel, search, panel.versionBox, panel.phaseBox, panel.modeBox, panel.tradeableBox, panel.bankHighlights, assumptions);
 
 				shopAccess = true;
 				panel.updateNoGe();
-				assertTabOrder(panel, panel.modeBox, panel.noGeBox, panel.tradeableBox, assumptions);
+				assertTabOrder(panel, panel.modeBox, panel.noGeBox, panel.tradeableBox, panel.bankHighlights, assumptions);
 				panel.noGeBox.doClick();
-				assertTabOrder(panel, panel.modeBox, panel.noGeBox, assumptions);
+				assertTabOrder(panel, panel.modeBox, panel.noGeBox, panel.bankHighlights, assumptions);
 				panel.noGeBox.doClick();
 
 				panel.modeBox.setSelectedItem(SearchMode.BUDGET);
 				panel.useGpButton.setEnabled(true);
-				assertTabOrder(panel, panel.modeBox, panel.noGeBox, panel.budgetField, panel.useGpButton, assumptions);
+				assertTabOrder(panel, panel.modeBox, panel.noGeBox, panel.bankHighlights, panel.budgetField, panel.useGpButton, assumptions);
 				panel.useGpButton.setEnabled(false);
 				assertTabOrder(panel, panel.budgetField, assumptions);
 
@@ -242,7 +271,7 @@ public class MonsterSearchTest
 				for (SearchMode mode : List.of(SearchMode.OWNED_ONLY, SearchMode.INVENTORY_ONLY))
 				{
 					panel.modeBox.setSelectedItem(mode);
-					assertTabOrder(panel, search, panel.modeBox, assumptions);
+					assertTabOrder(panel, search, panel.modeBox, panel.bankHighlights, assumptions);
 				}
 			}
 			finally
