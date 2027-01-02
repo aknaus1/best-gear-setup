@@ -305,6 +305,7 @@ public Sidebar(BestGearSetupPlugin plugin,Options config,ItemManager itemManager
 	// Best in slot only: the other modes already buy only tradeables, keeping owned untradeables.
 	tradeableBox.setName(TRADE_KEY);
 	settings.add(filter(tradeableBox,TRADE_KEY,msg("tradeable")));
+	settings.add(filter(bankHighlights,BANK_GEAR,msg("bankOutlines")));
 
 	budgetRow.setBorder(new EmptyBorder(4,0,0,0));
 	budgetRow.setAlignmentX(LEFT_ALIGNMENT);
@@ -359,7 +360,6 @@ public Sidebar(BestGearSetupPlugin plugin,Options config,ItemManager itemManager
 	cell.fill=GridBagConstraints.HORIZONTAL;
 	content.add(left(actions));
 	content.add(spacer(4));
-	content.add(filter(bankHighlights,BANK_GEAR,msg("bankOutlines")));
 	assumptions.setName("assumptionsSummary");
 	content.add(left(assumptions));
 
@@ -412,6 +412,7 @@ public Sidebar(BestGearSetupPlugin plugin,Options config,ItemManager itemManager
 
 private JCheckBox filter(JCheckBox box,String key,String hint){
 	smallCheckBox(box);
+	box.setMargin(new Insets(0,2,0,2));
 	box.setAlignmentX(LEFT_ALIGNMENT);
 	box.setToolTipText(hint);
 	box.addActionListener(e -> {

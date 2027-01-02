@@ -7,6 +7,8 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Group Bank highlights with No GE and Tradeable only in compact rows under Gear source.
+
 ## 1.1.8 (in progress)
 
 - Share equipment and lock messages through bundled notes, shorten settings tips and simplify local declarations.
