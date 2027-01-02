@@ -7,6 +7,8 @@ the Plugin Hub.
 
 ## Unreleased
 
+- Include cooked Hunter meats in trip food and bank alternatives.
+
 ## 1.1.8 (in progress)
 
 - Share encounter ID checks through the bundled monster tables.

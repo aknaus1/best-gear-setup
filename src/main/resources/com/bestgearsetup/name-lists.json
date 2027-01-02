@@ -236,10 +236,14 @@
     [2436, 12695], [2440, 12695], [12695, 2436, 2440],
     [2428, 9739], [113, 9739], [9739, 2428, 113]
   ],
-  "_trip foods": "One-bite foods a trip fills its free inventory slots with, as [name, item id], best heal at 99 Hitpoints first. Anglerfish leads as it can heal above the maximum; a cooked karambwan (3144) is packed beside another food for combo eating.",
+  "_trip foods": "One-bite foods as [name, item id]. Anglerfish leads for overhealing, then total healing at 99 Hitpoints including delayed Hunter healing. Instant heals win ties. Cooked karambwan (3144) is packed separately for combo eating.",
   "trip foods": [
-    ["Anglerfish", 13441], ["Manta ray", 391], ["Dark crab", 11936], ["Tuna potato", 7060], ["Sea turtle", 397], ["Shark", 385],
-    ["Cooked karambwan", 3144], ["Monkfish", 7946], ["Potato with cheese", 6705], ["Swordfish", 373], ["Bass", 365], ["Lobster", 379]
+    ["Anglerfish", 13441], ["Cooked moonlight antelope", 29143], ["Cooked dashing kebbit", 29134],
+    ["Manta ray", 391], ["Dark crab", 11936], ["Tuna potato", 7060], ["Sea turtle", 397],
+    ["Cooked sunlight antelope", 29140], ["Shark", 385], ["Cooked pyre fox", 29137],
+    ["Cooked karambwan", 3144], ["Cooked kyatt", 29152], ["Monkfish", 7946], ["Potato with cheese", 6705],
+    ["Swordfish", 373], ["Cooked graahk", 29149], ["Bass", 365], ["Lobster", 379],
+    ["Cooked barb-tailed kebbit", 29131], ["Cooked larupia", 29146], ["Cooked wild kebbit", 29128]
   ],
   "_catalogue exclusions": "Snapshot entries left out of the catalogue: unusable states, Barbarian Assault arrows and starter staves.",
   "catalogue exclusions": ["*(fractured archive)*", "*(uncharged)*", "*(no burn dmg)*", "*(unranked)*",
