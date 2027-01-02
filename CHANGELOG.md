@@ -7,10 +7,9 @@ the Plugin Hub.
 
 ## Unreleased
 
-- Use the exposed Warden core's one-tile size for melee attacks so a scythe hits it once.
-
 ## 1.1.8 (in progress)
 
+- Use the exposed Warden core's one-tile size for melee attacks so a scythe hits it once.
 - Outline the displayed raid gear in inventory even when it differs from the bank plan.
 - Let Fights edit raid party size, Tombs raid and path levels, and Mining in Assumptions.
 - Enable Mining for Chambers and Tombs plans. Share message handling and read raid names from the Assumptions data.
