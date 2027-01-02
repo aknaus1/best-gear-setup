@@ -7,11 +7,10 @@ the Plugin Hub.
 
 ## Unreleased
 
-- Let Fights edit raid party size, Tombs raid and path levels, and Mining in Assumptions.
-- Read legacy raid preferences directly during migration to avoid duplicating the setting list.
-
 ## 1.1.8 (in progress)
 
+- Let Fights edit raid party size, Tombs raid and path levels, and Mining in Assumptions.
+- Read legacy raid preferences directly during migration to avoid duplicating the setting list.
 - Include cooked Hunter meats in trip food and bank alternatives.
 - Share encounter ID checks through the bundled monster tables.
 - Plan both Shellbane gryphon fights with a Tortugan shield and at least 40 kg of worn gear. Show equipped weight on the setup.
