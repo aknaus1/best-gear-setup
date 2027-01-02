@@ -169,6 +169,27 @@ public class ExtensionHostTest
 	}
 
 	@Test
+	public void phaseOutlinesIncludePackedUnknownGearAndLoadedDartsOnlyWhileShown() throws Exception
+	{
+		BestGearSetupPlugin p = hostedRaid();
+		selectRaid(p);
+		int unknown = 999999, darts = 11230;
+		assertNull(p.gameData.findItem(unknown));
+		List<List<Integer>> inventory = List.of(List.of(0, unknown));
+		List<List<Integer>> preparation = List.of(List.of(2, darts));
+		send(p, "layout", "version", 1, "id", "bestgearsetupfights", "worn", List.of(12926), "inventory", inventory,
+			"preparation", preparation, "phaseGear", List.of(unknown, darts));
+		assertEquals(List.of(unknown, darts), BankHighlightTest.drawn(p, true, false, unknown, darts, 12926));
+		Set<Integer> bank = p.getBankHighlightIds();
+		assertTrue(bank.containsAll(List.of(unknown, darts, 12926)));
+		send(p, "layout", "version", 1, "id", "bestgearsetupfights", "worn", List.of(12926), "inventory", inventory,
+			"preparation", preparation, "phaseGear", List.of());
+		assertEquals(Highlight.BANK_ONLY, p.getHighlights().get(unknown));
+		assertEquals(Highlight.OTHER, p.getHighlights().get(darts));
+		assertEquals(bank, p.getBankHighlightIds());
+	}
+
+	@Test
 	public void specialOnlyGearAndItsVariantsKeepTheirBankCellsAndOlderLayoutsClearTheRole() throws Exception
 	{
 		BestGearSetupPlugin p = hostedRaid();

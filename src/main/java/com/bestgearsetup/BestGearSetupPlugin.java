@@ -1359,7 +1359,8 @@ private void bank(Setup setup,List<Potion> potions,List<Supplies.Supply> supplie
 	if(phaseGear==null) highlights=bankHighlights;
 	else{
 		var shown=new HashMap<>(selection);
-		gear.clear();
+		// Keep exact packed matches even if the sender has a newer item catalogue.
+		gear.retainAll(phaseGear);
 		for(int id : phaseGear) highlight(gear,gameData.findItem(id));
 		gear.forEach(id -> shown.put(id,Highlight.GEAR));
 		highlights=unmodifiableMap(shown);
