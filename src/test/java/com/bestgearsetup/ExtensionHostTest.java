@@ -136,6 +136,60 @@ public class ExtensionHostTest
 	}
 
 	@Test
+	public void raidOutfitCanDifferFromThePackedKitWithoutChangingBankOutlines() throws Exception
+	{
+		BestGearSetupPlugin p = hostedRaid();
+		selectRaid(p);
+		List<List<Integer>> inventory = List.of(List.of(0, 11804), List.of(2, 2444));
+		List<Integer> worn = List.of(4151, 6585);
+		send(p, "layout", "version", 1, "id", "bestgearsetupfights", "worn", worn, "inventory", inventory,
+			"specItems", List.of(11804), "phaseGear", worn);
+		Set<Integer> bank = p.getBankHighlightIds();
+		assertTrue(bank.containsAll(List.of(4151, 6585, 11804, 2444)));
+
+		// The recalculated room uses the items actually brought into the raid.
+		send(p, "layout", "version", 1, "id", "bestgearsetupfights", "worn", worn, "inventory", inventory,
+			"specItems", List.of(11804), "phaseGear", List.of(4587, 1725, -1, "4151"));
+		assertTrue(gearOutlined(p).containsAll(List.of(4587, 1725)));
+		assertFalse(gearOutlined(p).contains(-1));
+		assertEquals(bank, p.getBankHighlightIds());
+		assertEquals(List.of(4587, 1725), BankHighlightTest.drawn(p, true, false, 4151, 6585, 4587, 1725, 11804, 2444));
+		assertTrue(BankHighlightTest.drawn(p, false, false, 4587, 1725).isEmpty());
+		assertEquals(List.of(4151, 6585, 11804, 2444), BankHighlightTest.drawn(p, true, true, 4151, 6585, 4587, 1725, 11804, 2444));
+
+		// A planned special weapon can be the regular weapon in the displayed outfit.
+		send(p, "layout", "version", 1, "id", "bestgearsetupfights", "worn", worn, "inventory", inventory,
+			"specItems", List.of(11804), "phaseGear", List.of(11804));
+		assertEquals(List.of(11804), BankHighlightTest.drawn(p, true, false, 4587, 1725, 11804));
+		send(p, "layout", "version", 1, "id", "bestgearsetupfights", "worn", worn, "inventory", inventory,
+			"specItems", List.of(11804), "phaseGear", worn);
+		assertEquals(Highlight.SPEC, p.getHighlights().get(11804));
+		assertEquals(List.of(4151, 6585), BankHighlightTest.drawn(p, true, false, 4151, 6585, 4587, 1725, 11804));
+		assertEquals(bank, p.getBankHighlightIds());
+	}
+
+	@Test
+	public void phaseOutlinesIncludePackedUnknownGearAndLoadedDartsOnlyWhileShown() throws Exception
+	{
+		BestGearSetupPlugin p = hostedRaid();
+		selectRaid(p);
+		int unknown = 999999, darts = 11230;
+		assertNull(p.gameData.findItem(unknown));
+		List<List<Integer>> inventory = List.of(List.of(0, unknown));
+		List<List<Integer>> preparation = List.of(List.of(2, darts));
+		send(p, "layout", "version", 1, "id", "bestgearsetupfights", "worn", List.of(12926), "inventory", inventory,
+			"preparation", preparation, "phaseGear", List.of(unknown, darts));
+		assertEquals(List.of(unknown, darts), BankHighlightTest.drawn(p, true, false, unknown, darts, 12926));
+		Set<Integer> bank = p.getBankHighlightIds();
+		assertTrue(bank.containsAll(List.of(unknown, darts, 12926)));
+		send(p, "layout", "version", 1, "id", "bestgearsetupfights", "worn", List.of(12926), "inventory", inventory,
+			"preparation", preparation, "phaseGear", List.of());
+		assertEquals(Highlight.BANK_ONLY, p.getHighlights().get(unknown));
+		assertEquals(Highlight.OTHER, p.getHighlights().get(darts));
+		assertEquals(bank, p.getBankHighlightIds());
+	}
+
+	@Test
 	public void specialOnlyGearAndItsVariantsKeepTheirBankCellsAndOlderLayoutsClearTheRole() throws Exception
 	{
 		BestGearSetupPlugin p = hostedRaid();

@@ -9,6 +9,7 @@ the Plugin Hub.
 
 ## 1.1.8 (in progress)
 
+- Outline the displayed raid gear in inventory even when it differs from the bank plan.
 - Let Fights edit raid party size, Tombs raid and path levels, and Mining in Assumptions.
 - Enable Mining for Chambers and Tombs plans. Share message handling and read raid names from the Assumptions data.
 - Read legacy raid preferences directly during migration to avoid duplicating the setting list.
