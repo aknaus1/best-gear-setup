@@ -10,7 +10,6 @@ import lombok.*;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.gameval.ItemID;
-import net.runelite.client.config.ConfigManager;
 import net.runelite.client.game.*;
 import static java.util.Collections.*;
 import static net.runelite.api.gameval.InventoryID.*;
@@ -32,23 +31,21 @@ import static net.runelite.api.gameval.InventoryID.*;
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 public class OwnedItems {
 
-private static final String BANK_KEY="ownedBank", INVENTORY_KEY="ownedInventory", WORN_KEY="ownedWorn";
-private static final String MANUAL_KEY="ownedManual";
 /** Local key for the script-backed store, which has no native container id. */
 private static final int POTIONS=-2;
+private static final String MANUAL="ownedManual";
+private static final int[] STORES={LOOTING_BAG,POH_COSTUMES,POTIONS};
 /** The containers read here and the profile keys they are saved under. */
-private static final Map<Integer,String> KEYS=Map.of(BANK,BANK_KEY,INV,INVENTORY_KEY,
-	WORN,WORN_KEY,LOOTING_BAG,"ownedLootingBag",POH_COSTUMES,"ownedCostumeRoom",POTIONS,"ownedPotionStorage");
+private static final Map<Integer,String> KEYS=Map.of(BANK,"ownedBank",INV,"ownedInventory",
+	WORN,"ownedWorn",LOOTING_BAG,"ownedLootingBag",POH_COSTUMES,"ownedCostumeRoom",POTIONS,"ownedPotionStorage");
 /** The quantity assumed for an item marked owned by hand: enough of any requested stack. */
 public static final long UNLIMITED=Long.MAX_VALUE;
 
-private final ConfigManager configManager;
+private final net.runelite.client.config.ConfigManager configManager;
 private final ItemManager itemManager;
 
 /** Quantity held per canonical item id, per container. */
-volatile Map<Integer,Long> bank=emptyMap();
-volatile Map<Integer,Long> inventory=emptyMap();
-volatile Map<Integer,Long> worn=emptyMap();
+volatile Map<Integer,Long> bank=emptyMap(), inventory=emptyMap(), worn=emptyMap();
 /**
  * The looting bag, POH costume room and potion store by container id or local key.
  * One not seen yet on this profile is absent rather than empty, so DWMS's copy of it still counts.
@@ -78,30 +75,27 @@ private static final Snapshot EMPTY=new Snapshot(emptySet(),emptyMap(),false);
 /** Everything owned, and the inventory and worn equipment alone. */
 private volatile Snapshot owned=EMPTY, carried=EMPTY;
 /** Totals seen on the previous tick; a total is published once the next tick sees it again. Client thread. */
-private Map<Integer,Long> pendingOwned;
-private Map<Integer,Long> pendingCarried;
+private Map<Integer,Long> pendingOwned,pendingCarried;
 /** Something moved since the totals were last combined, and whether the combined totals are still unpublished. */
 private volatile boolean moved, unsettled;
 /** Storage recorded by Dude, Where's My Stuff?, replaced whole on each of its replies. */
 private volatile List<StoredLocation> storedLocations=List.of();
-/** Whether Dude, Where's My Stuff? answered the last storage request. */
-@Getter private volatile boolean storageConnected;
-
-@Getter private volatile boolean bankKnown;
+/** Whether the storage request was answered and whether the bank has been seen or loaded. */
+@Getter private volatile boolean storageConnected,bankKnown;
 
 /** Reload the persisted containers for the current profile. */
 public void load(){
 	storedLocations=List.of();
 	storageConnected=false;
-	var savedBank=saved(BANK_KEY);
+	var savedBank=saved(BANK);
 	bank=parseQuantities(savedBank);
-	inventory=parseQuantities(saved(INVENTORY_KEY));
-	worn=parseQuantities(saved(WORN_KEY));
-	var marked=saved(MANUAL_KEY);
+	inventory=parseQuantities(saved(INV));
+	worn=parseQuantities(saved(WORN));
+	var marked=configManager.getRSProfileConfiguration(Options.GROUP,MANUAL);
 	manual=marked==null||marked.isEmpty()?emptySet():Names.ids(Arrays.asList(marked.split(",")),new HashSet<>());
 	var seen=new HashMap<Integer,Map<Integer,Long>>();
-	for(int id : new int[]{LOOTING_BAG,POH_COSTUMES,POTIONS}){
-		String saved=saved(KEYS.get(id));
+	for(int id : STORES){
+		var saved=saved(id);
 		if(saved!=null) seen.put(id,parseQuantities(saved));
 	}
 	storage=seen;
@@ -118,8 +112,8 @@ public boolean onContainerChanged(int id,ItemContainer container){
 	if((id&0x7FFF)==POH_COSTUMES) id=POH_COSTUMES;
 	if(id==POTIONS || !KEYS.containsKey(id)) return false;
 
-	Map<Integer,Long> ids=new HashMap<>();
-	for(Item item : container.getItems()){
+	var ids=new HashMap<Integer,Long>();
+	for(var item : container.getItems()){
 		if(holdsItem(item))
 			ids.merge(itemManager.canonicalize(item.getId()),(long) item.getQuantity(),Long::sum);
 	}
@@ -128,7 +122,7 @@ public boolean onContainerChanged(int id,ItemContainer container){
 }
 
 private boolean update(int id,Map<Integer,Long> ids){
-	if(id==WORN) equipped=unmodifiableSet(new HashSet<>(ids.keySet()));
+	if(id==WORN) equipped=Set.copyOf(ids.keySet());
 
 	var previous=id==BANK ? bank : id==INV ? inventory
 		: id==WORN ? worn : storage.get(id);
@@ -141,11 +135,9 @@ private boolean update(int id,Map<Integer,Long> ids){
 		// Pre-bank totals cannot confirm the first bank snapshot, even if it is empty.
 		if(!bankKnown)pendingOwned=null;
 		bankKnown=true;
-	} else if(id==INV){
-		inventory=ids;
-	} else if(id==WORN){
-		worn=ids;
-	} else {
+	} else if(id==INV) inventory=ids;
+	else if(id==WORN) worn=ids;
+	else {
 		var next=new HashMap<>(storage);
 		next.put(id,ids);
 		storage=next;
@@ -174,7 +166,7 @@ public void setManual(int itemId,boolean owned){
 	// No item has a negative or zero id.
 	if(owned ? itemId<=0 || !next.add(itemId) : !next.remove(itemId)) return;
 	manual=next;
-	configManager.setRSProfileConfiguration(Options.GROUP,MANUAL_KEY,
+	configManager.setRSProfileConfiguration(Options.GROUP,MANUAL,
 		next.stream().map(String::valueOf).collect(Collectors.joining(",")));
 	rebuild();
 }
@@ -231,7 +223,7 @@ synchronized boolean setStoredLocations(List<StoredLocation> locations,boolean c
 	boolean statusChanged=storageConnected!=connected;
 	storageConnected=connected;
 	if(storedLocations.equals(locations)) return statusChanged;
-	storedLocations=unmodifiableList(new ArrayList<>(locations));
+	storedLocations=List.copyOf(locations);
 	moved=true;
 	return true;
 }
@@ -242,13 +234,14 @@ synchronized boolean setStoredLocations(List<StoredLocation> locations,boolean c
  */
 public List<StoredLocation> getStoredLocations(){
 	var seen=storage;
-	List<StoredLocation> all=new ArrayList<>();
-	if(!seen.getOrDefault(LOOTING_BAG,Map.of()).isEmpty())
-		all.add(new StoredLocation("carryable","Looting bag",seen.get(LOOTING_BAG)));
-	if(!seen.getOrDefault(POH_COSTUMES,Map.of()).isEmpty())
-		all.add(new StoredLocation("poh","Costume room",seen.get(POH_COSTUMES)));
-	if(!seen.getOrDefault(POTIONS,Map.of()).isEmpty())
-		all.add(new StoredLocation("potion","Potion storage",seen.get(POTIONS)));
+	var all=new ArrayList<StoredLocation>();
+	for(int id : STORES){
+		var items=seen.get(id);
+		if(items!=null && !items.isEmpty())
+			all.add(id==POTIONS ? new StoredLocation("potion","Potion storage",items)
+				: id==POH_COSTUMES ? new StoredLocation("poh","Costume room",items)
+				: new StoredLocation("carryable","Looting bag",items));
+	}
 	for(var location : storedLocations){
 		if(seen.containsKey(POTIONS) && "Potion storage".equalsIgnoreCase(location.getName())) continue;
 		boolean costumes="poh".equals(location.getCategory()) && !"Spice Rack".equals(location.getName());
@@ -263,7 +256,7 @@ public List<StoredLocation> getStoredLocations(){
 public Set<String> locations(int itemId,Collection<Integer> variants){
 	var ids=new HashSet<>(variants);
 	ids.add(itemId);
-	Set<String> names=new LinkedHashSet<>();
+	var names=new LinkedHashSet<String>();
 	if(!disjoint(ids,worn.keySet())) names.add("Equipment");
 	if(!disjoint(ids,inventory.keySet())) names.add("Inventory");
 	if(!disjoint(ids,bank.keySet())) names.add("Bank");
@@ -328,7 +321,7 @@ private static Snapshot snapshot(Snapshot previous,Map<Integer,Long> quantities,
 
 /** Sum stacks across containers; a manual entry has no known quantity, so it covers any stack. */
 static Map<Integer,Long> combine(Collection<Map<Integer,Long>> containers,Set<Integer> manual){
-	Map<Integer,Long> total=new HashMap<>();
+	var total=new HashMap<Integer,Long>();
 	for(var container : containers)
 		container.forEach((id,qty) -> total.merge(id,qty,OwnedItems::saturatedAdd));
 	for(int id : manual) total.put(id,UNLIMITED);
@@ -359,7 +352,7 @@ static String serialize(Map<Integer,Long> quantities){
 /** "id:quantity" entries; a bare "id" from older versions counts as one. */
 static Map<Integer,Long> parseQuantities(String value){
 	if(value==null || value.isEmpty()) return emptyMap();
-	Map<Integer,Long> out=new HashMap<>();
+	var out=new HashMap<Integer,Long>();
 	for(String part : value.split(",")){
 		var fields=part.trim().split(":",2);
 		try {
@@ -372,5 +365,5 @@ static Map<Integer,Long> parseQuantities(String value){
 	return out;
 }
 
-private String saved(String key){return configManager.getRSProfileConfiguration(Options.GROUP,key);}
+private String saved(int id){return configManager.getRSProfileConfiguration(Options.GROUP,KEYS.get(id));}
 }

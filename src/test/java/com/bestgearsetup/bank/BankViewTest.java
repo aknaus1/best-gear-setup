@@ -845,6 +845,62 @@ public class BankViewTest
 	}
 
 	@Test
+	public void theatrePrayerPotionsStayBelowTheInventoryEvenWhenTheRestoreIsMissing() throws Exception
+	{
+		int restore = ItemID._4DOSE2RESTORE;
+		var cell = new ArrayList<>(List.of(3));
+		cell.addAll(BoostAccess.doseIds(restore));
+		Fixture bank = new Fixture(ItemID._1DOSEPRAYERRESTORE, ItemID._4DOSEPRAYERRESTORE,
+			ItemID._2DOSEPRAYERRESTORE, ItemID._3DOSEPRAYERRESTORE, restore, ItemID._3DOSE2RESTORE);
+		when(bank.container.widget.getCanvasLocation()).thenReturn(new net.runelite.api.Point(0, 0));
+		bank.view.setSelection(setup(Slot.WEAPON, item(12926)), BankView::itemIds, List.of(cell, cell), List.of());
+		assertTrue(bank.view.show());
+		assertCell(bank, 8, 4);
+		assertCell(bank, 9, 68);
+		assertFalse(bank.items[5].widget.isSelfHidden());
+		assertCell(bank, 5, 76);
+		assertCell(bank, 7, 77);
+		assertCell(bank, 6, 78);
+		assertCell(bank, 4, 79);
+		bank.items[8].values.put("ItemId", -1);
+		bank.items[9].values.put("ItemId", -1);
+		bank.rebuild();
+		assertTrue(bank.view.missingCells().containsValue(restore));
+		assertCell(bank, 5, 68);
+		assertCell(bank, 4, 71);
+	}
+
+	@Test
+	public void storedPrayerDosesJoinTheatreExtrasOnceAfterRepeatedRestores() throws Exception
+	{
+		int restore = ItemID._4DOSE2RESTORE, prayer = ItemID._4DOSEPRAYERRESTORE;
+		Fixture bank = new Fixture(restore, ItemID._1DOSEPRAYERRESTORE);
+		bank.storedSupply(prayer, 1, 7, 20);
+		var cell = List.of(3, restore);
+		bank.view.setSelection(setup(Slot.WEAPON, item(12926)), BankView::itemIds, List.of(cell, cell), List.of());
+		assertTrue(bank.view.show());
+		assertEquals(restore, bank.spares[0].widget.getItemId());
+		var bottle = bank.spares[1].widget;
+		assertEquals(prayer, bottle.getItemId());
+		assertEquals(243, bottle.getOriginalX());
+		assertEquals(288, bottle.getOriginalY());
+		assertCell(bank, 5, 69);
+		bank.assertStoreClick(bottle, 1, 20);
+
+		bank.items[5].values.put("ItemId", prayer);
+		bank.rebuild();
+		assertCell(bank, 5, 68);
+		assertTrue(bottle.isSelfHidden());
+
+		// The ordinary prayer fallback still fills a cell when the plan allows it.
+		bank.items[4].values.put("ItemId", -1);
+		bank.view.setSelection(setup(Slot.WEAPON, item(12926)), BankView::itemIds,
+			List.of(List.of(3, restore, prayer)), List.of());
+		bank.rebuild();
+		assertCell(bank, 5, 4);
+	}
+
+	@Test
 	public void storedRestoreBeatsABankedAlternativeAndRepeatsFromTheStore() throws Exception
 	{
 		int restore = ItemID._4DOSE2RESTORE;
