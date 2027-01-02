@@ -17,7 +17,6 @@ private static final Slot[] SLOTS=Slot.values();
 private EncounterImmunities(){}
 
 static boolean classAllowed(Monster monster,Combat cls){
-	int id=monster.getId();
 	if(Rules.eclipseClone(monster) || Rules.duskOrCyclops(monster) || guardian(monster))
 		return cls==MELEE;
 	if(tekton(monster) || crystal(monster)){
@@ -26,7 +25,7 @@ static boolean classAllowed(Monster monster,Combat cls){
 	}
 	if(cls==MELEE && (AttackReach.isMeleeBlocked(monster)
 		|| AttackReach.isVespula(monster) || AttackReach.isAbyssalPortal(monster)
-		|| id==12214 || id==12215 || id==12219 || named(monster,"the leviathan"))) return false;
+		|| target(monster,"the leviathan"))) return false;
 	if(cls==MELEE && monster.hasAttribute("melee immune")
 		|| cls==RANGED && monster.hasAttribute("ranged immune")
 		|| cls==MAGIC && monster.hasAttribute("magic immune")) return false;

@@ -10,7 +10,6 @@ public final class AttackReach {
 /** Base range by weapon subcategory and name. */
 private static final Map<String,Names.NameTable> REACH=Names.tables("attack reach");
 private static final Names.NameList FLYING=Names.list("flying monsters");
-private static final int[] FLYING_IDS=ids("flying"), AVIANSIES=ids("aviansies");
 
 private AttackReach(){}
 
@@ -29,56 +28,45 @@ public static int distance(Monster monster,int requested){
 		return 7;
 	}
 	String name=monster.getLowerName();
-	boolean zulrah=monster.getId()>=2042 && monster.getId()<=2044 || name.startsWith("zulrah");
+	boolean zulrah=in("zulrah",monster) || name.startsWith("zulrah");
 	return Math.max(zulrah || isOlmHead(monster) ? 2 : 1,requested);
 }
 
 /** Olm's head is a separate target; restrictions must not apply to either hand. */
 public static boolean isOlmHead(Monster monster){
 	String name=monster.getLowerName();
-	return monster.getId()==7551 || monster.getId()==7554
+	return in("olm head",monster)
 		|| name.startsWith("great olm") && name.contains("head");
 }
 
 /** The Inferno's final boss, excluding the wave's other NPCs. */
-public static boolean isZuk(Monster monster){return monster.getId()==7706 || named(monster,"tzkal-zuk");}
+public static boolean isZuk(Monster monster){return target(monster,"tzkal-zuk");}
 
 /** Chambers of Xeric's Vespula, excluding the abyssal portal that ends the encounter. */
-public static boolean isVespula(Monster monster){
-	return monster.getId()>=7530 && monster.getId()<=7532 || named(monster,"vespula");
-}
+public static boolean isVespula(Monster monster){return target(monster,"vespula");}
 
 /** Vespula's abyssal portal in the Chambers of Xeric. */
-public static boolean isAbyssalPortal(Monster monster){
-	return monster.getId()==7533 || named(monster,"abyssal portal");
-}
+public static boolean isAbyssalPortal(Monster monster){return target(monster,"abyssal portal");}
 
 /** Slayer krakens only; Sailing krakens and the boss's tentacles have different damage rules. */
-public static boolean isKraken(Monster monster){
-	return monster.getId()==492 || monster.getId()==494
-		|| named(monster,"kraken") || named(monster,"cave kraken");
-}
+public static boolean isKraken(Monster monster){return target(monster,"kraken") || named(monster,"cave kraken");}
 
 /** Encounters where even a halberd cannot attack with melee. */
 public static boolean isMeleeBlocked(Monster monster){
 	return isZuk(monster) || isKraken(monster)
-		|| monster.getId()==5535 || named(monster,"enormous tentacle");
+		|| target(monster,"enormous tentacle");
 }
 
 private static boolean flying(Monster monster){
-	return monster.hasAttribute("flying") || in(FLYING_IDS,monster)
+	return monster.hasAttribute("flying") || in("flying",monster)
 		|| FLYING.matches(monster.getLowerName().replace('\u2019','\''));
-}
-
-private static boolean named(Monster monster,String target){
-	return versionOf(monster.getLowerName().replace('\u2019','\''),target);
 }
 
 /** Melee legality independent of the selected tile distance or missing monster tags. */
 public static boolean meleeAllowed(Monster monster,Gear weapon){
 	String type=weapon.getSubcategory();
 	boolean salamander=type.equals("salamander"), polearm=type.equals("polearm");
-	if(in(AVIANSIES,monster) || named(monster,"aviansie") || named(monster,"reanimated aviansie"))
+	if(in("aviansies",monster) || named(monster,"aviansie") || named(monster,"reanimated aviansie"))
 		return salamander;
 	return !isMeleeBlocked(monster) && (polearm || !isOlmHead(monster) && (salamander || !flying(monster)));
 }
@@ -88,7 +76,7 @@ public static String restrictionNote(Monster monster){
 	String key=isOlmHead(monster) ? "olm head" : olmPreferredClass(monster)!=null ? "olm hand"
 		: isZuk(monster) ? "zuk" : isAbyssalPortal(monster) ? "abyssal portal" : isVespula(monster) ? "vespula"
 		: isKraken(monster) ? "kraken" : isMeleeBlocked(monster) ? "melee blocked" : flying(monster) ? "flying"
-		: named(monster,"zebak") || monster.getId()==11730 ? "zebak" : null;
+		: target(monster,"zebak") ? "zebak" : null;
 	return key==null ? encounterNote(monster) : note(key);
 }
 

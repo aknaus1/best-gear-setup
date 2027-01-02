@@ -214,6 +214,107 @@ public class SlayerEquipmentTest
 			.optimize(Combat.MELEE, () -> false, done -> { }).isEmpty());
 	}
 
+	private Optimizer shellbane(String version, Limits limits, Integer... gear)
+	{
+		Context ctx = TestFactories.combatContext(bundled("shellbane gryphon (" + version + ")"),
+			Levels.maxed(), true, true, TestData.piety());
+		return Optimizers.of(data, ctx, limits, Set.of(gear)::contains, PRICE);
+	}
+
+	@Test
+	public void shellbaneCountsOnlyWornGearIncludingAtTheExactThreshold()
+	{
+		Limits owned = Limits.builder().mode(SearchMode.OWNED_ONLY).killSpecials(true).build();
+		for (String version : List.of("quest", "post-quest"))
+		{
+			// Anchor and shell alone are exactly 40 kg. A carried dagger cannot replace the anchor.
+			Optimizer optimizer = shellbane(version, owned, 10887, 31398, 1215, 89, 6570);
+			List<Setup> results = optimizer.optimize(Combat.MELEE, () -> false, done -> { });
+			assertEquals(1, results.size());
+			Setup setup = results.get(0);
+			Outfit kit = setup.getLoadout();
+			assertEquals(10887, kit.getWeapon().getId());
+			assertEquals(31398, kit.get(Slot.CAPE).getId());
+			assertEquals(40000, kit.grams());
+			assertTrue(setup.getSpecial() == null || setup.getSpecial().getWeapon() == kit.getWeapon());
+			assertTrue(optimizer.swaps(setup, Slot.WEAPON, 5, "dragon dagger").isEmpty());
+			assertTrue(optimizer.swaps(setup, Slot.CAPE, 5, "fire cape").isEmpty());
+			Outfit light = kit.copy();
+			light.set(Slot.FEET, item(Slot.FEET, "boots of lightness"));
+			light.setLoadedAmmo(kit.getWeapon());
+			assertEquals(35465, light.grams());
+			assertTrue(shellbane(version, owned, 10887, 4567, 6570)
+				.optimize(Combat.MELEE, () -> false, done -> { }).isEmpty());
+		}
+		assertEquals(0, SlayerEquipment.minimum(bundled("gryphon")));
+		assertEquals(0, SlayerEquipment.minimum(bundled("dire gryphon")));
+	}
+
+	@Test
+	public void shellbaneKeepsHeavyArmourThroughSearchFillAndPruning()
+	{
+		// The higher-strength Bandos chestplate is too light. Granite has no melee damage bonus.
+		for (FillMode fill : FillMode.values())
+		{
+			Limits owned = Limits.builder().mode(SearchMode.OWNED_ONLY).fillMode(fill).build();
+			Optimizer optimizer = shellbane("post-quest", owned, 4151, 31398, 11832, 10564, 11834);
+			Setup setup = optimizer.optimize(Combat.MELEE, () -> false, done -> { }).get(0);
+			assertEquals(10564, setup.getLoadout().get(Slot.BODY).getId());
+			assertEquals(41132, setup.getLoadout().grams());
+			assertTrue(optimizer.swaps(setup, Slot.BODY, 5, "bandos chestplate").isEmpty());
+			assertTrue(shellbane("post-quest", owned, 4151, 31398, 11832, 11834)
+				.optimize(Combat.MELEE, () -> false, done -> { }).isEmpty());
+		}
+	}
+
+	@Test
+	public void shellbaneUsesTheCapeSlotEvenWhenAmmoRecoveryIsEnabled()
+	{
+		Limits owned = Limits.builder().mode(SearchMode.OWNED_ONLY).build();
+		Optimizer optimizer = shellbane("quest", owned, 9185, 9143, 22109, 31398, 4567);
+		Setup setup = optimizer.optimize(Combat.RANGED, () -> false, done -> { }).get(0);
+		assertEquals(31398, setup.getLoadout().get(Slot.CAPE).getId());
+		assertEquals(47751, setup.getLoadout().grams());
+	}
+
+	@Test
+	public void shellbaneCanBuyTheLastGramsWithinBudget()
+	{
+		// Whip, shell, granite body and granite shield total 39,935 g. A blessing tips the balance.
+		Limits limits = Limits.builder().mode(SearchMode.BUDGET).budget(100_000L)
+			.locks(java.util.Map.of(Slot.WEAPON, Lock.item(4151), Slot.BODY, Lock.item(10564),
+				Slot.SHIELD, Lock.item(3122), Slot.CAPE, Lock.item(31398))).build();
+		Integer[] gear = {4151, 31398, 10564, 3122};
+		assertTrue(shellbane("quest", limits.toBuilder().budget(99_999L).build(), gear)
+			.optimize(Combat.MELEE, () -> false, done -> { }).isEmpty());
+		Setup bought = shellbane("quest", limits, gear).optimize(Combat.MELEE, () -> false, done -> { }).get(0);
+		assertEquals(100_000L, bought.getBuyCost());
+		assertTrue(bought.getLoadout().grams() >= 40000);
+		Limits owned = limits.toBuilder().mode(SearchMode.OWNED_ONLY).build();
+		Setup blessed = shellbane("quest", owned, 4151, 31398, 10564, 3122, 20220)
+			.optimize(Combat.MELEE, () -> false, done -> { }).get(0);
+		assertEquals(40445, blessed.getLoadout().grams());
+		assertEquals(20220, blessed.getLoadout().get(Slot.AMMO).getId());
+	}
+
+	@Test
+	public void shellbaneSearchesAllStylesInTheFullCatalogue()
+	{
+		Limits limits = Limits.builder().mode(SearchMode.UNLIMITED).killSpecials(true)
+			.spellbooks(Collections.singleton("standard")).build();
+		Optimizer optimizer = shellbane("post-quest", limits);
+		for (Combat cls : Combat.values())
+		{
+			List<Setup> results = optimizer.optimize(cls, () -> false, done -> { });
+			assertFalse(cls.toString(), results.isEmpty());
+			for (Setup setup : results)
+			{
+				assertTrue(setup.getLoadout().grams() >= 40000);
+				assertEquals(31398, setup.getLoadout().get(Slot.CAPE).getId());
+			}
+		}
+	}
+
 	@Test
 	public void twoHandedWeaponsCannotHoldARequiredShield()
 	{
@@ -306,6 +407,7 @@ public class SlayerEquipmentTest
 			{"dust devil (smoke dungeon)", Slot.HEAD, "eclipse moon helm", "facemask"},
 			{"basilisk knight", Slot.SHIELD, "dragon defender", "mirror shield"},
 			{"hydra", Slot.FEET, "primordial boots", "boots of stone"},
+			{"shellbane gryphon (quest)", Slot.CAPE, "fire cape", "tortugan shield"},
 		};
 		for (Object[] c : cases)
 		{

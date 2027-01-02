@@ -1071,6 +1071,7 @@ public void showResults(SearchResults found){
 		var message=locks.size()==1 ? escape(locks.get(0)) : msg("badLocks");
 		status+=empty ? " "+message : "<br><font color='#FF6B6B'>"+message+"</font>";
 	} else if(empty){
+		if(SlayerEquipment.minimum(found.getMonster())>0) status+=msg("wornWeight");
 		status+=config.mode()==SearchMode.OWNED_ONLY && !plugin.getOwnedItems().isBankKnown()
 			? msg("bankNeeded")
 			: config.mode()==SearchMode.INVENTORY_ONLY

@@ -50,6 +50,7 @@
   "task": "Slayer task is matched automatically; override in Assumptions.",
   "tephra": "Leave room for tephra. Charge celestial jewellery for extra ore.",
   "badLocks": "Multiple locks cannot be used. See Search details.",
+  "wornWeight": " Wear a Tortugan shield and at least 40 kg of gear. Inventory weight does not count.",
   "bankNeeded": " Open your bank once so the plugin can see what you own.",
   "inventoryOnly": " Only your inventory and worn equipment are used; withdraw gear or change the mode.",
   "maxLevels": "Not logged in: assuming 99 in all combat stats.",

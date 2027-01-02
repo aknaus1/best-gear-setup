@@ -27,6 +27,12 @@ Retrieval times are in UTC; in Pacific time, the monster snapshot was taken on 1
 status-immunity snapshot on 18 December 2026 and the equipment snapshot on 21 October 2026. The generator scripts record every change they make to the source data. If you
 redistribute the data, keep its metadata and the per-rule source links with it.
 
+## Game cache
+
+`weights.json` records equipped weights in grams for the 2,993 item IDs in the equipment snapshot.
+`tools/cache/WeightDump.java` reads the weights from a local copy of Jagex's Old School RuneScape
+cache (item archive revision 1797332191, CRC `ddfe7207`). It uses the worn forms of the Agility capes.
+
 ## OSRS Wiki DPS calculator
 
 The combat formulas are checked against the

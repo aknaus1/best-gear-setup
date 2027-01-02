@@ -332,6 +332,8 @@ private void rebuildBody(List<Potion> potions,List<Supply> supplies){
 	grid=new EquipmentGrid(selected,locks,plugin,itemManager,sprites,ammoCount,this::pickSlot);
 	updatePeek();
 	body.add(centred(grid));
+	int minimum=SlayerEquipment.minimum(target());
+	if(minimum>0) body.add(centred(stat("Worn: "+l.grams()/1000.0+" kg (min "+minimum/1000+" kg)")));
 	start=end=body.getComponentCount();
 	updateSwaps();
 	body.add(spacer(6));

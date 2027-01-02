@@ -486,6 +486,30 @@ public class ResultViewTest
 	}
 
 	@Test
+	public void shellbaneShowsWornWeightBesideTheGear() throws Exception
+	{
+		BestGearSetupPlugin plugin = mock(BestGearSetupPlugin.class);
+		when(plugin.getOwnedItems()).thenReturn(mock(com.bestgearsetup.account.OwnedItems.class));
+		var images = mock(net.runelite.client.game.ItemManager.class);
+		when(images.getImage(org.mockito.ArgumentMatchers.anyInt()))
+			.thenReturn(mock(net.runelite.client.util.AsyncBufferedImage.class));
+		SwingUtilities.invokeAndWait(() ->
+		{
+			SearchResults results = styles();
+			results.getMonster().setName("shellbane gryphon (post-quest)");
+			Outfit kit = best(results, Style.Type.CRUSH).getLoadout();
+			kit.getWeapon().setId(10887);
+			Gear shell = new Gear();
+			shell.setId(31398);
+			shell.setSlot(Slot.CAPE);
+			shell.setName("tortugan shield");
+			kit.set(Slot.CAPE, shell);
+			ResultView view = new ResultView(results, plugin, images, null, null, 0, null, Map.of(), (type, id) -> { });
+			assertTrue(hasText(view, "Worn: 40.0 kg (min 40 kg)"));
+		});
+	}
+
+	@Test
 	public void aRecalculationOpensOnThePickedStyle() throws Exception
 	{
 		com.bestgearsetup.BestGearSetupPlugin plugin = org.mockito.Mockito.mock(com.bestgearsetup.BestGearSetupPlugin.class);

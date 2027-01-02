@@ -46,7 +46,7 @@ public static Raid raid(Monster m){
 	if(m.hasAttribute("theatre of blood")){
 		// Names take priority: some ToB variant IDs are shared between modes.
 		boolean entry=name.contains("entry") || name.contains("story")
-			|| !name.contains("normal") && !name.contains("hard") && in(TOB_ENTRY_IDS,m);
+			|| !name.contains("normal") && !name.contains("hard") && in("tob entry",m);
 		return entry ? Raid.TOB_ENTRY : Raid.TOB;
 	}
 	return toaScaled(m) ? Raid.TOA : Raid.NONE;
@@ -160,11 +160,6 @@ static boolean overlord(Monster m){
 		|| name.startsWith("arcane scarab");
 }
 
-// ------------------------------------------------------------------ Theatre of Blood
-
-/** Entry-mode IDs from the reference calculator, used only when the name does not identify the mode. */
-private static final int[] TOB_ENTRY_IDS=ids("tob entry"), COX_MAGIC_DEFENCE=ids("cox magic defence");
-
 // ------------------------------------------------------------------ Chambers of Xeric
 
 /*
@@ -234,7 +229,7 @@ private static void cox(Monster m,Settings s){
 		int members=min(party-1,50)-3*(min(party,50)/8);
 		m.setHitpoints(olmHand(m) ? 600+300*members : 800+400*members);
 		if(m.getLowerName().contains("mage hand") || !m.getLowerName().startsWith("great olm")
-			&& (m.getId()==7550 || m.getId()==7553))
+			&& in("olm mage hand",m))
 			m.setMagicLevel(m.getMagicLevel()/2);
 	}
 }
@@ -242,26 +237,23 @@ private static void cox(Monster m,Settings s){
 /** Targets whose Magic level counts as a defensive level. */
 private static boolean coxMagicIsDefensive(Monster m){
 	String name=m.getLowerName();
-	return tekton(m) || olmHand(m) || in(COX_MAGIC_DEFENCE,m) || name.startsWith("abyssal portal")
+	return tekton(m) || olmHand(m) || in("cox magic defence",m) || name.startsWith("abyssal portal")
 		|| name.startsWith("deathly ranger") || named(m,"vespula") || name.startsWith("vespine soldier");
 }
 
 private static boolean coxScaledAlone(Monster m){
 	String name=m.getLowerName();
-	int id=m.getId();
-	return id==7548 || id==7549 || id==7538 || id==7539
+	return in("cox solo",m)
 		|| name.startsWith("scavenger beast") || name.startsWith("vespine soldier");
 }
 
 private static boolean olm(Monster m){
-	int id=m.getId();
-	return id>=7550 && id<=7555 || m.getLowerName().startsWith("great olm");
+	return in("olm",m) || m.getLowerName().startsWith("great olm");
 }
 
 private static boolean olmHand(Monster m){
 	String name=m.getLowerName();
-	int id=m.getId();
-	return olm(m) && (name.contains("hand") || !name.startsWith("great olm") && id!=7551 && id!=7554);
+	return olm(m) && (name.contains("hand") || !name.startsWith("great olm") && !in("olm head",m));
 }
 
 // ------------------------------------------------------------------ helpers
